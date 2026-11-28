@@ -22,6 +22,12 @@ class SettingsCheckActivity: ComponentActivity() {
     "lyrics" -> LyricsProviderSettings({ finish() })
     "home" -> HomeSettingsPage({ finish() })
     "appearance" -> AppearanceSettingsPage({ finish() })
+    "detail" -> DetailPage(
+      DetailTarget("album", "fixture-album", "Fixture album", null),
+      DetailState.Ready(DetailContent("Fixture album", "Layout fixture, not live data", null,
+        (1..6).map { com.music.innertube.models.SongItem(id = "fixture-detail-$it", title = "Fixture track $it",
+          artists = listOf(com.music.innertube.models.Artist("Fixture artist", null)), thumbnail = "") }, emptyList())),
+      null, { finish() }, {}, {})
     "artwork" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
      Text("Artwork styles", style=MaterialTheme.typography.titleLarge)
      ArtworkStyle.entries.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth()) {

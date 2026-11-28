@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
@@ -176,6 +177,7 @@ internal fun DetailPage(
     fun SongItem.asSaved() = com.orismusic.client.library.SavedSong(id, title, artists.joinToString { it.name }, thumbnail)
     fun statusOf(song: SongItem) = com.orismusic.client.playback.offlineRowStatus(
         song.id, savedOffline.any { it.id == song.id }, offlineBusy, offlineFailed, offlineStatus)
+    val waiting by com.orismusic.client.playback.OfflineBatch.waiting.collectAsState()
     var confirmSave by remember { mutableStateOf(false) }
     val coverUrl = target.thumbnail ?: ready?.thumbnail
     val coverShape = if (target.kind == "artist") CircleShape else OrisShapes.Panel
@@ -245,16 +247,15 @@ internal fun DetailPage(
                             val statuses = ready.songs.map { statusOf(it) }
                             val total = statuses.size
                             val done = statuses.count { it == com.orismusic.client.playback.OfflineStatus.READY }
-                            val busy = statuses.count { it == com.orismusic.client.playback.OfflineStatus.DOWNLOADING }
+                            val busy = ready.songs.count { statusOf(it) == com.orismusic.client.playback.OfflineStatus.DOWNLOADING || it.id in waiting }
                             val broken = statuses.count { it == com.orismusic.client.playback.OfflineStatus.FAILED }
                             Spacer(Modifier.height(8.dp))
                             TextButton(
                                 onClick = {
                                     when {
-                                        busy > 0 -> ready.songs.filter { statusOf(it) == com.orismusic.client.playback.OfflineStatus.DOWNLOADING }
-                                            .forEach { com.orismusic.client.playback.OfflineAudio.cancel(appContext, it.id) }
-                                        broken > 0 -> ready.songs.filter { statusOf(it) == com.orismusic.client.playback.OfflineStatus.FAILED }
-                                            .forEach { com.orismusic.client.playback.OfflineAudio.download(appContext, it.asSaved()) }
+                                        busy > 0 -> com.orismusic.client.playback.OfflineBatch.cancel(appContext, ready.songs.map { it.id })
+                                        broken > 0 -> com.orismusic.client.playback.OfflineBatch.enqueue(appContext,
+                                            ready.songs.filter { statusOf(it) == com.orismusic.client.playback.OfflineStatus.FAILED }.map { it.asSaved() })
                                         done < total -> confirmSave = true
                                     }
                                 },
@@ -272,14 +273,14 @@ internal fun DetailPage(
                                 })
                             }
                             if (confirmSave) {
-                                val todo = ready.songs.filter { statusOf(it) == null || statusOf(it) == com.orismusic.client.playback.OfflineStatus.PARTIAL || statusOf(it) == com.orismusic.client.playback.OfflineStatus.UNKNOWN }
+                                val todo = ready.songs.filter { it.id !in waiting }.filter { statusOf(it) == null || statusOf(it) == com.orismusic.client.playback.OfflineStatus.PARTIAL || statusOf(it) == com.orismusic.client.playback.OfflineStatus.UNKNOWN }
                                 androidx.compose.material3.AlertDialog(
                                     onDismissRequest = { confirmSave = false },
                                     title = { Text("Save ${todo.size} songs for offline?") },
-                                    text = { Text("They download one after another and use storage on this phone. You can cancel while it runs.") },
+                                    text = { Text("They download one after another and use storage on this phone. Cancel here stops the one running and all still waiting. They keep going if you leave this page, and any still waiting are dropped if the app closes.") },
                                     confirmButton = {
                                         TextButton(onClick = {
-                                            todo.forEach { com.orismusic.client.playback.OfflineAudio.download(appContext, it.asSaved()) }
+                                            com.orismusic.client.playback.OfflineBatch.enqueue(appContext, todo.map { it.asSaved() })
                                             confirmSave = false
                                         }) { Text("Save") }
                                     },
@@ -322,6 +323,7 @@ internal fun DetailPage(
                             thumbnail = song.thumbnail,
                             onClick = { play(content, index) },
                             offline = statusOf(song),
+                            waiting = song.id in waiting,
                         )
                     }
                     content.more.forEachIndexed { sectionIndex, (heading, items) ->
@@ -354,8 +356,10 @@ internal fun DetailPage(
 private fun DetailRow(
     title: String, subtitle: String, thumbnail: String?, onClick: () -> Unit,
     offline: com.orismusic.client.playback.OfflineStatus? = null,
+    waiting: Boolean = false,
 ) {
     com.orismusic.client.ui.components.SongRow(title = title, subtitle = subtitle, thumbnail = thumbnail, onClick = onClick) {
+        if (waiting && offline == null) Icon(Icons.Filled.Schedule, contentDescription = "Waiting to download", tint = MaterialTheme.colorScheme.outline)
         when (offline) {
             com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
