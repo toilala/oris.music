@@ -270,7 +270,7 @@ fun NowPlayingScreen(
                     } else {
                         val side = min(maxWidth.value - 40f, maxHeight.value).coerceAtLeast(120f).dp
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            ArtworkCarousel(connection, side, onArtworkBounds, artworkAlpha, onArtworkResolved)
+                            ArtworkCarousel(connection, side, onArtworkBounds, artworkAlpha, reveal, onArtworkResolved)
                         }
                     }
                 }
@@ -500,6 +500,7 @@ private fun ArtworkCarousel(
     side: androidx.compose.ui.unit.Dp,
     onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
     alphaOf: () -> Float,
+    reveal: () -> Float,
     onResolved: (String?) -> Unit,
 ) {
     val player = connection.player
@@ -525,8 +526,7 @@ private fun ArtworkCarousel(
         state = pagerState,
         modifier = Modifier
             .size(side)
-            .androidx_pos(onBounds)
-            .graphicsLayer { alpha = alphaOf() },
+            .androidx_pos(onBounds),
         pageSpacing = 16.dp,
         flingBehavior = PagerDefaults.flingBehavior(
             state = pagerState,
@@ -562,7 +562,8 @@ private fun ArtworkCarousel(
                 },
         ) {
             StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
-                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = onResolved)
+                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = onResolved,
+                pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
         }
     }
 }

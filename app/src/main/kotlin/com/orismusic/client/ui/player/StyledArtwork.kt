@@ -21,7 +21,8 @@ import com.orismusic.client.ui.components.Artwork
 /** One renderer for the player and settings. Frames never change the carousel's bounds. */
 @Composable
 fun StyledArtwork(url: String?, title: String?, modifier: Modifier = Modifier,
-    style: ArtworkStyle = com.orismusic.client.settings.PlayerSettings.artworkStyle, sample: Boolean = false, onResolved: ((String?) -> Unit)? = null) {
+    style: ArtworkStyle = com.orismusic.client.settings.PlayerSettings.artworkStyle, sample: Boolean = false, onResolved: ((String?) -> Unit)? = null,
+    pictureAlpha: () -> Float = { 1f }, plateAlpha: () -> Float = { 1f }) {
     val ink = MaterialTheme.colorScheme.primary
     val shape = when(style) {
         ArtworkStyle.Disc, ArtworkStyle.Halo -> CircleShape
@@ -36,10 +37,10 @@ fun StyledArtwork(url: String?, title: String?, modifier: Modifier = Modifier,
         }
         val inset = when(style) { ArtworkStyle.Halo -> 14.dp; ArtworkStyle.Tilt, ArtworkStyle.Float -> 16.dp; else -> 0.dp }
         if (style == ArtworkStyle.Float) Box(Modifier.fillMaxSize().padding(start = 25.dp, top = 26.dp, end = 7.dp, bottom = 6.dp)
-            .clip(RoundedCornerShape(12.dp)).background(ink.copy(alpha = .1f)))
-        if (style == ArtworkStyle.Tilt) Box(Modifier.fillMaxSize().padding(16.dp).graphicsLayer { rotationZ = 3f }
+            .graphicsLayer { alpha = plateAlpha() }.clip(RoundedCornerShape(12.dp)).background(ink.copy(alpha = .1f)))
+        if (style == ArtworkStyle.Tilt) Box(Modifier.fillMaxSize().padding(16.dp).graphicsLayer { rotationZ = 3f; alpha = plateAlpha() }
             .clip(RoundedCornerShape(6.dp)).background(ink.copy(alpha = .18f)))
-        Box(Modifier.fillMaxSize().padding(inset).graphicsLayer { rotationZ = if (style == ArtworkStyle.Tilt) -4f else 0f }
+        Box(Modifier.fillMaxSize().padding(inset).graphicsLayer { rotationZ = if (style == ArtworkStyle.Tilt) -4f else 0f; alpha = pictureAlpha() }
             .clip(shape).then(if(style == ArtworkStyle.Ticket) Modifier.border(1.dp, ink.copy(alpha = .4f), shape) else Modifier)) {
             if (sample) Canvas(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF754F49), Color(0xFF2A3543), Color(0xFF89836A))))) {
                 drawCircle(Color(0xFFCFB5A1).copy(alpha=.48f), size.minDimension*.36f, androidx.compose.ui.geometry.Offset(size.width*.8f,size.height*.22f))

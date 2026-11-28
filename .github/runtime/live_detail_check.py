@@ -31,21 +31,19 @@ adb('shell', 'input', 'text', 'Adele%s30')
 time.sleep(0.3)
 
 
-def ime_search_key():
-    for n in tree().iter('node'):
-        if n.get('package') != PKG and (n.get('content-desc') or '').lower() in ('search', 'go'):
-            pts = list(map(int, __import__('re').findall(r'\d+', n.get('bounds'))))
-            return (pts[0] + pts[2]) // 2, (pts[1] + pts[3]) // 2
-    return None
+def screen_size():
+    out = adb('shell', 'wm', 'size').decode()
+    w, h = map(int, __import__('re').findall(r'(\d+)x(\d+)', out)[-1])
+    return w, h
 
 
-key = ime_search_key()
-if key:
-    adb('shell', 'input', 'tap', str(key[0]), str(key[1]))
-    print('LIVE submitted with the keyboard search key', flush=True)
-else:
-    adb('shell', 'input', 'keyevent', '66')
-    print('LIVE keyboard search key not found, submitted with a generic Enter key event', flush=True)
+# The keyboard's action key is not exposed to uiautomator on this image, so tap where it
+# is drawn: bottom-right key of the on-screen keyboard (about 92% across, 91% down).
+w, h = screen_size()
+other = sorted({(n.get('package'), n.get('class')) for n in tree().iter('node') if n.get('package') != PKG})
+print('LIVE other windows on screen: %s' % other[:6], flush=True)
+adb('shell', 'input', 'tap', str(int(w * 0.92)), str(int(h * 0.907)))
+print('LIVE tapped the keyboard search key at (%d, %d)' % (int(w * 0.92), int(h * 0.907)), flush=True)
 time.sleep(10)
 try:
     wait_label('Albums', seconds=60, pkg=PKG)
@@ -62,6 +60,33 @@ try:
     screen('live_album_detail')
     seen = labels()
     print('LIVE album detail opened; save-all control present: %s' % any(l.startswith(('Save all', 'Save the other', 'Saved for offline')) for l in seen), flush=True)
+    # End of the list with the mini player up: the last track row must clear the dock.
+    last = None
+    for _ in range(14):
+        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.75)), str(w // 2), str(int(h * 0.25)), '250')
+        time.sleep(0.6)
+        now = labels()
+        if now == last:
+            break
+        last = now
+    time.sleep(2)
+    screen('live_album_end')
+    root = tree()
+    def bounds(n):
+        return list(map(int, __import__('re').findall(r'\d+', n.get('bounds'))))
+    mini = ('Offline fixture tone', 'Oris test', "Can't play this song", 'No connection')
+    nodes = [n for n in root.iter('node') if n.get('package') == PKG]
+    dock = [bounds(n)[1] for n in nodes if (n.get('content-desc') or '') in ('Home', 'Search', 'Library')]
+    rows = [(bounds(n)[3], n.get('text')) for n in nodes
+            if n.get('text') and n.get('text') not in mini and not n.get('text').startswith(('Save', 'Adele', '30'))
+            and bounds(n)[3] < h]
+    mini_top = [bounds(n)[1] for n in nodes if n.get('text') == 'Offline fixture tone']
+    last_row = max(rows) if rows else None
+    print('LIVE album end: last row %s, mini title top %s, dock top %s' % (last_row, mini_top[:1], dock[:1]), flush=True)
+    if last_row and dock and last_row[0] > min(dock):
+        print('LIVE INSET overlap: last row bottom %d is below the dock top %d' % (last_row[0], min(dock)), flush=True)
+    elif last_row:
+        print('LIVE INSET ok: last row bottom is above the dock', flush=True)
 except Exception as e:
     print('LIVE MISS album detail: ' + str(e), flush=True)
     screen('live_detail_miss')

@@ -2,3 +2,4 @@ light_dock_check.py
 offline_check.py
 live_detail_check.py
 detail_offline_check.py
+plate_open_check.py
