@@ -20,8 +20,15 @@ adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
 try:
     wait_label('Search', seconds=60, pkg=PKG)
-    tap('Search', pkg=PKG)
-    wait_label('Songs, albums, artists', seconds=30, pkg=PKG)
+    time.sleep(3)
+    for attempt in range(3):
+        tap('Search', pkg=PKG)
+        try:
+            wait_label('Songs, albums, artists', seconds=8, pkg=PKG)
+            break
+        except AssertionError:
+            print('LIVE search tab tap %d did not open Search, retrying' % (attempt + 1), flush=True)
+    wait_label('Songs, albums, artists', seconds=10, pkg=PKG)
     tap('Songs, albums, artists', pkg=PKG)
 except AssertionError as e:
     screen('live_search_miss')

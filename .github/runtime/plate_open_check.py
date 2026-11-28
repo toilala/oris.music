@@ -3,6 +3,7 @@
 frames, plus a settled capture, so a back plate that is missing during the flight and pops in
 at the end shows up. Style is set through the saved player look before launch."""
 import os
+import re
 import subprocess
 import time
 
