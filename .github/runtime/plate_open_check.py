@@ -74,7 +74,7 @@ def record_stop(name, proc):
         # are the verdicts and they run on the live UI regardless.
         print('RECORD THIN ' + name + ' (evidence lost, assertions unaffected)', flush=True)
         return
-    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=40, span=3.0, width=270, start_at=0.0)
+    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=48, span=8.0, width=270, tail=True, start_at=0.0)
 
 
 def set_style(name):
@@ -108,7 +108,7 @@ for style in ('Float', 'Tilt'):
         time.sleep(0.5)
     assert pill, 'mini player pill never appeared for the local tone'
     name = 'plate-%s-open.mp4' % style.lower()
-    proc = record_start(name, 8)
+    proc = record_start(name, 11)
     adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
     wait_label('Collapse player', seconds=10)
     time.sleep(2)
