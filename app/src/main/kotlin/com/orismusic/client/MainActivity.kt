@@ -450,6 +450,15 @@ class MainActivity : ComponentActivity() {
                                     // that opens from that pill to the full screen, rounded corners
                                     // relaxing as it goes. The window follows the same progress value
                                     // as the drag, so a grab mid-close lands on the visible surface.
+                                    val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
+                                    var flightReadyFor by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                                    val flightReady = flyArt != null && flightReadyFor == flyArt
+                                    if (flyArt != null) {
+                                        com.orismusic.client.ui.components.Artwork(
+                                            flyArt, Modifier.size(1.dp), androidx.compose.ui.graphics.RectangleShape, null, px = 200,
+                                            onLoaded = { flightReadyFor = flyArt },
+                                        )
+                                    }
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
@@ -507,7 +516,7 @@ class MainActivity : ComponentActivity() {
                                             connection = conn,
                                             onCollapse = { navigation = navigation.closePlayer() },
                                             onArtworkBounds = { playerCover = it.translate(0f, -startTop * (1f - morph.value)) },
-                                            artworkAlpha = { if (miniCover != null && conn.currentMetadata.value?.artworkUri != null && morph.value < 0.985f) 0f else 1f },
+                                            artworkAlpha = { if (miniCover != null && flightReady && morph.value < 0.985f) 0f else 1f },
                                             reveal = { morph.value },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->
@@ -522,8 +531,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
-                                    val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
-                                    if (flyFrom != null && flyTo != null && flyArt != null && flyFrom.width > 1f && t > 0.004f && t < 0.985f) {
+                                    if (flightReady && flyFrom != null && flyTo != null && flyArt != null && flyFrom.width > 1f && t > 0.004f && t < 0.985f) {
                                         val density = androidx.compose.ui.platform.LocalDensity.current
                                         val style = com.orismusic.client.settings.PlayerSettings.artworkStyle
                                         val inset = with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
