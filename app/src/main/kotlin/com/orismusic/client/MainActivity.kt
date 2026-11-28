@@ -263,6 +263,7 @@ class MainActivity : ComponentActivity() {
                         var miniRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         var miniCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         var flyOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                        var playerArtReady by remember { mutableStateOf<String?>(null) }
                         var playerCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         val dragScope = androidx.compose.runtime.rememberCoroutineScope()
                         val dragDeltas = remember { FloatArray(4) }
@@ -446,6 +447,7 @@ class MainActivity : ComponentActivity() {
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { flyOrigin = it.positionInRoot() }) {
                                     val fullH = constraints.maxHeight.toFloat()
                                     val t = morph.value
+                                    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { playerArtReady = null } }
                                     // The player grows out of the mini player's own rectangle: a window
                                     // that opens from that pill to the full screen, rounded corners
                                     // relaxing as it goes. The window follows the same progress value
@@ -455,7 +457,7 @@ class MainActivity : ComponentActivity() {
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
                                     val flying = flyFrom != null && flyTo != null && flyPainter != null &&
-                                        flyFrom.width > 1f && t > 0.004f && t < 0.985f
+                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || playerArtReady != flyArt)
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
@@ -514,6 +516,7 @@ class MainActivity : ComponentActivity() {
                                             onCollapse = { navigation = navigation.closePlayer() },
                                             onArtworkBounds = { playerCover = it.translate(0f, -startTop * (1f - morph.value)) },
                                             artworkAlpha = { if (flying) 0f else 1f },
+                                            onArtworkResolved = { url -> dragScope.launch { kotlinx.coroutines.delay(350); playerArtReady = url } },
                                             reveal = { morph.value },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->

@@ -233,6 +233,7 @@ fun Artwork(
     onLoaded: (() -> Unit)? = null,
     fade: Boolean = true,
     share: Boolean = false,
+    onResolved: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val request = remember(url, px, fade) {
@@ -252,6 +253,7 @@ fun Artwork(
     // A cover that is missing or fails to load gets a considered stand-in, not a hole:
     // a quiet two-tone wash seeded from the title, with a single note at its centre.
     if (url.isNullOrBlank() || failed) {
+        LaunchedEffect(url) { onResolved?.invoke(url) }
         val seed = kotlin.math.abs((contentDescription ?: url ?: "oris").hashCode())
         val hues = listOf(
             MaterialTheme.colorScheme.tertiary,
@@ -280,10 +282,10 @@ fun Artwork(
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         onSuccess = {
-            loaded = true; LoadedCovers.add(url); onLoaded?.invoke()
+            loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
-        onError = { failed = true; LoadedCovers.remove(url) },
+        onError = { failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
         modifier = modifier.clip(shape).background(pulse),
     )
 }

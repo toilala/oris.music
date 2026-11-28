@@ -113,6 +113,7 @@ fun NowPlayingScreen(
     onOpenArtist: (String, String) -> Unit = { _, _ -> },
     onArtworkBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
     artworkAlpha: () -> Float = { 1f },
+    onArtworkResolved: (String?) -> Unit = {},
     reveal: () -> Float = { 1f },
 ) {
     val context = LocalContext.current
@@ -269,7 +270,7 @@ fun NowPlayingScreen(
                     } else {
                         val side = min(maxWidth.value - 40f, maxHeight.value).coerceAtLeast(120f).dp
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            ArtworkCarousel(connection, side, onArtworkBounds, artworkAlpha)
+                            ArtworkCarousel(connection, side, onArtworkBounds, artworkAlpha, onArtworkResolved)
                         }
                     }
                 }
@@ -499,6 +500,7 @@ private fun ArtworkCarousel(
     side: androidx.compose.ui.unit.Dp,
     onBounds: (androidx.compose.ui.geometry.Rect) -> Unit,
     alphaOf: () -> Float,
+    onResolved: (String?) -> Unit,
 ) {
     val player = connection.player
     val index by connection.currentMediaItemIndex.collectAsState()
@@ -560,7 +562,7 @@ private fun ArtworkCarousel(
                 },
         ) {
             StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
-                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize())
+                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = onResolved)
         }
     }
 }

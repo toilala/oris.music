@@ -21,7 +21,7 @@ import com.orismusic.client.ui.components.Artwork
 /** One renderer for the player and settings. Frames never change the carousel's bounds. */
 @Composable
 fun StyledArtwork(url: String?, title: String?, modifier: Modifier = Modifier,
-    style: ArtworkStyle = com.orismusic.client.settings.PlayerSettings.artworkStyle, sample: Boolean = false) {
+    style: ArtworkStyle = com.orismusic.client.settings.PlayerSettings.artworkStyle, sample: Boolean = false, onResolved: ((String?) -> Unit)? = null) {
     val ink = MaterialTheme.colorScheme.primary
     val shape = when(style) {
         ArtworkStyle.Disc, ArtworkStyle.Halo -> CircleShape
@@ -44,7 +44,7 @@ fun StyledArtwork(url: String?, title: String?, modifier: Modifier = Modifier,
             if (sample) Canvas(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF754F49), Color(0xFF2A3543), Color(0xFF89836A))))) {
                 drawCircle(Color(0xFFCFB5A1).copy(alpha=.48f), size.minDimension*.36f, androidx.compose.ui.geometry.Offset(size.width*.8f,size.height*.22f))
                 drawCircle(Color(0xFF1C2E32).copy(alpha=.7f), size.minDimension*.5f, androidx.compose.ui.geometry.Offset(size.width*.1f,size.height*.85f))
-            } else Artwork(url, Modifier.fillMaxSize(), shape, title, px = 1000)
+            } else Artwork(url, Modifier.fillMaxSize(), shape, title, px = 1000, onResolved = onResolved)
             if (style == ArtworkStyle.Disc) {
                 Canvas(Modifier.fillMaxSize()) {
                     listOf(.31f,.34f,.37f,.4f,.43f,.46f).forEach { drawCircle(Color.Black.copy(alpha=.3f), size.minDimension*it,
