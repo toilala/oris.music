@@ -195,8 +195,10 @@ fun QueueScreen(
                             enableDismissFromStartToEnd = false,
                             enableDismissFromEndToStart = !isNow,
                             backgroundContent = {
-                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) {
-                                    Text("Remove", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
+                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                                        Text("Remove", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             },
                         ) {
