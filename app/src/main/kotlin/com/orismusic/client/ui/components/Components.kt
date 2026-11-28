@@ -222,9 +222,12 @@ fun Artwork(
     contentDescription: String? = null,
     px: Int = 600,
     onLoaded: (() -> Unit)? = null,
+    fade: Boolean = true,
 ) {
     val context = LocalContext.current
-    val request = remember(url, px) { ImageRequest.Builder(context).data(upscaleCover(url, px)).crossfade(300).build() }
+    val request = remember(url, px, fade) {
+        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
+    }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
     // A soft pulse while the cover loads, so empty boxes read as "loading" and not "broken".

@@ -426,19 +426,14 @@ fun SearchScreen(
 
             if (mode == SearchMode.Library) {
                 when {
-                    query.isBlank() -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                        Text(
-                            "Search your liked songs, history, playlists and offline saves. Works without a connection.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    localResults.isEmpty() -> Column(Modifier.padding(24.dp)) {
-                        Text(
-                            "Nothing in your library matches \"$query\"",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    query.isBlank() -> com.orismusic.client.ui.components.EmptyState(
+                        Icons.Filled.Search, "Search your library",
+                        "Search your liked songs, history, playlists and offline saves. Works without a connection.",
+                    )
+                    localResults.isEmpty() -> com.orismusic.client.ui.components.EmptyState(
+                        Icons.Filled.Search, "Nothing found",
+                        "Nothing in your library matches \"$query\"",
+                    )
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomInsetPadding()) {
                         items(localResults.size, key = { "local-${localResults[it].song.id}" }) { i ->
                             val result = localResults[i]

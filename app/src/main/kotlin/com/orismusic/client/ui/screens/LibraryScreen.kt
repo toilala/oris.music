@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.filled.MoreVert
@@ -269,14 +272,10 @@ fun LibraryScreen(
                 TextButton(onClick = { importing = true }) { Text("Import playlist") }
             }
             if (playlists.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Make a playlist, then add songs from any song's menu.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(32.dp),
-                    )
-                }
+                com.orismusic.client.ui.components.EmptyState(
+                    Icons.Rounded.QueueMusic, "No playlists yet",
+                    "Make one, then add songs from any song's menu.",
+                )
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     itemsIndexed(playlists, key = { _, p -> p.id }) { i, p ->
@@ -380,17 +379,10 @@ fun LibraryScreen(
                 }
             }
         } else if (songs.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = when (section) {
-                        0 -> "Tap the heart on the player to keep a song here."
-                        3 -> "In the player, tap More, then Save for offline to keep a song."
-                        else -> "Songs you play will show up here."
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(32.dp),
-                )
+            when (section) {
+                0 -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.Favorite, "No liked songs yet", "Tap the heart on the player to keep a song here.")
+                3 -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.Download, "Nothing saved offline", "In the player, tap More, then Save for offline.")
+                else -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.History, "Nothing played yet", "Songs you play will show up here.")
             }
         } else {
             val shown = songs.matching(query)

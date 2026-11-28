@@ -42,6 +42,10 @@ def settings():
 
 
 if shot('screens_settings', settings):
+    shot('screens_settings_appearance', lambda: tap('Appearance'))
+    back()
+    time.sleep(1)
+    shot('screens_settings_player', lambda: tap('Player'))
     back()
     time.sleep(1)
 tap('Home')
