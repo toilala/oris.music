@@ -141,11 +141,20 @@ def home_offline(shot):
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
     wait_label('Could not load your home feed', seconds=120, pkg=PKG)
-    time.sleep(2)
-    shown = labels()
-    screen(shot)
-    assert 'These play without a connection' in shown, 'Home offline has no saved shelf: ' + repr(shown[:30])
+    for attempt in range(3):
+        time.sleep(3)
+        name = shot if attempt == 0 else '%s_try%d' % (shot, attempt + 1)
+        screen(name)
+        shown = labels()
+        if 'These play without a connection' in shown and 'Could not load your home feed' in shown:
+            break
+        print('HOME offline capture %s was not the failed state with the shelf, labels: %s' % (name, ' / '.join(l for l in shown if l)[:300]), flush=True)
+    else:
+        raise AssertionError('Home offline never settled on the failed card with the saved shelf')
     assert 'Fixture track 1' in shown and 'Fixture track 2' not in shown, 'Home shelf lists the wrong songs'
+    time.sleep(4)
+    screen(shot + '_later')
+    print('HOME offline settled: captures %s and %s_later' % (name, shot), flush=True)
 
 
 try:

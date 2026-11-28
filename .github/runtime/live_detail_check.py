@@ -2,6 +2,7 @@
 """Live Search and album Detail attempt on the real network. Records what the runner can
 actually reach; a miss is evidence about access, not an assertion failure. Never starts
 a download or plays audio."""
+import subprocess
 import time
 
 from playback_check import adb, back, tap, wait_label, screen, tree, PKG
@@ -13,12 +14,19 @@ def labels():
     return [n.get('text') or n.get('content-desc') or '' for n in tree().iter('node') if n.get('package') == PKG]
 
 
+for radio in ('wifi', 'data'):
+    subprocess.run(['adb', 'shell', 'svc', radio, 'enable'], capture_output=True)
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
-wait_label('Search', seconds=60, pkg=PKG)
-tap('Search', pkg=PKG)
-wait_label('Songs, albums, artists', seconds=30, pkg=PKG)
-tap('Songs, albums, artists', pkg=PKG)
+try:
+    wait_label('Search', seconds=60, pkg=PKG)
+    tap('Search', pkg=PKG)
+    wait_label('Songs, albums, artists', seconds=30, pkg=PKG)
+    tap('Songs, albums, artists', pkg=PKG)
+except AssertionError as e:
+    screen('live_search_miss')
+    print('LIVE MISS search field: %s | on screen: %s' % (e, ' / '.join(l for l in labels() if l)[:400]), flush=True)
+    raise
 adb('shell', 'input', 'text', 'Adele%s30')
 time.sleep(0.3)
 
