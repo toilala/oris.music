@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -54,8 +55,9 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SettingsGroup("Background") {
             ToggleRow(
                 "Keep playing after app is removed from recents",
                 if (keepPlaying) "On: music can continue after you swipe the app away."
@@ -77,27 +79,29 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             run {
                 val powerManager = remember(context) { context.getSystemService(android.os.PowerManager::class.java) }
                 val batteryExempt = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-                androidx.compose.foundation.layout.Column(
-                    Modifier.clickable(
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp).clickable(
                         indication = null,
                         interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     ) { openBackgroundBatterySettings(context) },
                 ) {
-                    Text("Unrestricted battery use", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Unrestricted battery use", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         if (batteryExempt) "On: Android will not limit the app in the background."
                         else "Off: some phones stop music in the background to save battery. Tap to allow unrestricted background use.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    }
+                    Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             run {
                 val notifGranted = android.os.Build.VERSION.SDK_INT < 33 ||
                     context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                androidx.compose.foundation.layout.Column(
-                    Modifier.clickable(
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp).clickable(
                         indication = null,
                         interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     ) {
@@ -108,14 +112,16 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                         )
                     },
                 ) {
-                    Text("Player controls in notifications", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Player controls in notifications", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         if (notifGranted) "On: Android lets the app show the player notification."
                         else "Off: the player notification is blocked, which makes background playback fragile. Tap to allow it.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    }
+                    Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             ToggleRow(
@@ -127,6 +133,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 preferences.playbackNotification = it
                 playbackNotification = it
             }
+            }
+            SettingsGroup("Queue") {
             ToggleRow(
                 "Remember the queue",
                 if (persistentQueue) "On: reopening the app brings back your last queue, paused where you left it."
@@ -148,6 +156,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             ) { v ->
                 modesScope.launch { com.orismusic.client.playback.ShuffleRepeatMemory.setRemember(context, v) }
             }
+            }
+            SettingsGroup("Listening") {
             ToggleRow("Skip silence", "Jumps over quiet gaps in songs and between tracks.", skipSilence) {
                 preferences.skipSilence = it
                 skipSilence = it
@@ -171,7 +181,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 if (!it) com.orismusic.client.playback.SleepTimer.cancel()
             }
             Column {
-                Text("Playback speed", style = MaterialTheme.typography.titleMedium)
+                Text("Playback speed", style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PlaybackPreferences.SPEEDS.forEach { option ->
@@ -268,6 +278,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(24.dp))
         }
