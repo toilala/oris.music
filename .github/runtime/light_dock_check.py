@@ -16,10 +16,18 @@ adb('shell', 'am', 'force-stop', PKG)
 subprocess.run(['adb', 'shell', f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/appearance.xml'"],
                input=light_xml.encode(), check=True)
 adb('shell', 'am', 'start', '-n', MAIN)
-wait_label('Home', seconds=60)
+try:
+    wait_label('Home', seconds=60)
+except AssertionError:
+    screen('light_dock_nohome')
+    raise
 # Capture at rest, not mid-load: wait for real feed content so the shot is not the
 # shimmer/skeleton window that made the earlier idle capture read as dimmed.
-wait_label('Quick picks', seconds=60)
+try:
+    wait_label('Quick picks', seconds=60)
+except AssertionError:
+    screen('light_dock_noquick')
+    raise
 time.sleep(4)
 screen('light_dock_idle')
 

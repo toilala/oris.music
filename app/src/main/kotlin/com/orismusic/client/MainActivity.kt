@@ -538,15 +538,19 @@ class MainActivity : ComponentActivity() {
                                         val endRect = androidx.compose.ui.geometry.Rect(
                                             flyTo.left + inset, flyTo.top + inset, flyTo.right - inset, flyTo.bottom - inset,
                                         )
-                                        val l = flyFrom.left + (endRect.left - flyFrom.left) * t - flyOrigin.x
-                                        val tp = flyFrom.top + (endRect.top - flyFrom.top) * t - flyOrigin.y
-                                        val w = flyFrom.width + (endRect.width - flyFrom.width) * t
-                                        val h = flyFrom.height + (endRect.height - flyFrom.height) * t
+                                        val side0 = minOf(flyFrom.width, flyFrom.height)
+                                        val side1 = minOf(endRect.width, endRect.height)
+                                        val w = side0 + (side1 - side0) * t
+                                        val h = w
+                                        val cx = flyFrom.center.x + (endRect.center.x - flyFrom.center.x) * t
+                                        val cy = flyFrom.center.y + (endRect.center.y - flyFrom.center.y) * t
+                                        val l = cx - w / 2f - flyOrigin.x
+                                        val tp = cy - h / 2f - flyOrigin.y
                                         val share = com.orismusic.client.ui.player.ArtworkLanding.corners(style)
-                                        val endShort = minOf(endRect.width, endRect.height)
+                                        val endShort = side1
                                         fun corner(i: Int): androidx.compose.ui.unit.Dp {
                                             val end = if (share == null) with(density) { 6.dp.toPx() } else share[i] * endShort
-                                            return with(density) { (flyFrom.width / 2f + (end - flyFrom.width / 2f) * t).toDp() }
+                                            return with(density) { (side0 / 2f + (end - side0 / 2f) * t).toDp() }
                                         }
                                         Box(
                                             Modifier
