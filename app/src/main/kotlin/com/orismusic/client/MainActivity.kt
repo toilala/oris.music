@@ -459,6 +459,10 @@ class MainActivity : ComponentActivity() {
                                             onLoaded = { flightReadyFor = flyArt },
                                         )
                                     }
+                                    val flyFrom = miniCover
+                                    val flyTo = playerCover
+                                    val flying = flyFrom != null && flyTo != null && flyArt != null && flightReady &&
+                                        flyFrom.width > 1f && t > 0.004f && t < 0.985f
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
@@ -516,7 +520,7 @@ class MainActivity : ComponentActivity() {
                                             connection = conn,
                                             onCollapse = { navigation = navigation.closePlayer() },
                                             onArtworkBounds = { playerCover = it.translate(0f, -startTop * (1f - morph.value)) },
-                                            artworkAlpha = { if (miniCover != null && morph.value < 0.985f) 0f else 1f },
+                                            artworkAlpha = { if (flying) 0f else 1f },
                                             reveal = { morph.value },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->
@@ -529,9 +533,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                         }
                                     }
-                                    val flyFrom = miniCover
-                                    val flyTo = playerCover
-                                    if (flyFrom != null && flyTo != null && flyArt != null && flyFrom.width > 1f && t > 0.004f && t < 0.985f) {
+                                    if (flying && flyFrom != null && flyTo != null) {
                                         val density = androidx.compose.ui.platform.LocalDensity.current
                                         val style = com.orismusic.client.settings.PlayerSettings.artworkStyle
                                         val inset = with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }

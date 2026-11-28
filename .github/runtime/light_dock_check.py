@@ -7,6 +7,19 @@ import subprocess
 import time
 from playback_check import adb, wait_label, screen, PKG
 
+def wait_feed(seconds=60):
+    # Home may open on either feed section depending on what the library holds;
+    # either one proves real content has replaced the skeleton.
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for label in ('Quick picks', 'Continue listening'):
+            try:
+                return wait_label(label, seconds=3)
+            except AssertionError:
+                pass
+    raise AssertionError('UI never showed Home feed content')
+
+
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 TONE_ACTIVITY = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 
@@ -24,7 +37,7 @@ except AssertionError:
 # Capture at rest, not mid-load: wait for real feed content so the shot is not the
 # shimmer/skeleton window that made the earlier idle capture read as dimmed.
 try:
-    wait_label('Quick picks', seconds=60)
+    wait_feed()
 except AssertionError:
     screen('light_dock_noquick')
     raise
@@ -45,7 +58,7 @@ subprocess.run(['adb', 'shell', f"run-as {PKG} sh -c 'cat > shared_prefs/appeara
                input=dark_xml.encode(), check=True)
 # Theme switch must also settle: photograph the dark theme at rest after switching back.
 adb('shell', 'am', 'start', '-n', MAIN)
-wait_label('Quick picks', seconds=60)
+wait_feed()
 time.sleep(4)
 screen('dark_after_switch')
 adb('shell', 'am', 'start', '-n', TONE_ACTIVITY)
