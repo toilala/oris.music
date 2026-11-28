@@ -56,7 +56,7 @@ fun NavigationSettings(onBack: () -> Unit) {
     val names = listOf("Home", "Search", "Library")
     val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Search, Icons.Rounded.LibraryMusic)
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Navigation") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Navigation", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

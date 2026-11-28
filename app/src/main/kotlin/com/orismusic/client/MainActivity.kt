@@ -504,7 +504,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((t - 0.01f) / 0.08f).coerceIn(0f, 1f) }.background(MaterialTheme.colorScheme.surfaceContainerHigh))
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
@@ -516,7 +516,7 @@ class MainActivity : ComponentActivity() {
                                             connection = conn,
                                             onCollapse = { navigation = navigation.closePlayer() },
                                             onArtworkBounds = { playerCover = it.translate(0f, -startTop * (1f - morph.value)) },
-                                            artworkAlpha = { if (miniCover != null && flightReady && morph.value < 0.985f) 0f else 1f },
+                                            artworkAlpha = { if (miniCover != null && morph.value < 0.985f) 0f else 1f },
                                             reveal = { morph.value },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->
@@ -531,7 +531,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
-                                    if (flightReady && flyFrom != null && flyTo != null && flyArt != null && flyFrom.width > 1f && t > 0.004f && t < 0.985f) {
+                                    if (flyFrom != null && flyTo != null && flyArt != null && flyFrom.width > 1f && t > 0.004f && t < 0.985f) {
                                         val density = androidx.compose.ui.platform.LocalDensity.current
                                         val style = com.orismusic.client.settings.PlayerSettings.artworkStyle
                                         val inset = with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
@@ -552,12 +552,12 @@ class MainActivity : ComponentActivity() {
                                             Modifier
                                                 .offset { IntOffset(l.toInt(), tp.toInt()) }
                                                 .size(with(density) { w.toDp() }, with(density) { h.toDp() })
-                                                .graphicsLayer { rotationZ = com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t },
+                                                .graphicsLayer { rotationZ = com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t; alpha = (t / 0.05f).coerceIn(0f, 1f) },
                                         ) {
                                             com.orismusic.client.ui.components.Artwork(
                                                 flyArt, Modifier.fillMaxSize(),
                                                 androidx.compose.foundation.shape.RoundedCornerShape(corner(0), corner(1), corner(2), corner(3)),
-                                                null, px = 200,
+                                                null, px = 200, fade = false,
                                             )
                                         }
                                     }

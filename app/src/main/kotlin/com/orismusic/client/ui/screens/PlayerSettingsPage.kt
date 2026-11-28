@@ -25,7 +25,7 @@ import com.orismusic.client.ui.player.*
 @Composable
 fun PlayerSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    Scaffold(topBar = { TopAppBar(title = { Text("Player") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) }) { padding ->
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Player", onBack) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerLookPreview()

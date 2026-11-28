@@ -50,7 +50,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     var persistentQueue by remember { mutableStateOf(preferences.persistentQueue) }
     var speed by remember { mutableStateOf(preferences.playbackSpeed) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Playback") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Playback", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

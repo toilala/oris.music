@@ -43,7 +43,7 @@ import com.orismusic.client.settings.ShelfStyle
 fun HomeSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Home") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Home", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),

@@ -55,7 +55,7 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val look = AppearanceSettings
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Appearance") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Appearance", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
