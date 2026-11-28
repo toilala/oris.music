@@ -49,6 +49,7 @@ import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.shimmer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -275,13 +276,16 @@ fun HomeScreen(
                                 }
                             }
                         }
-                        is HomeFeedState.Failed -> item(key = "failed") {
-                            com.orismusic.client.ui.components.AsyncError(
-                                title = "Could not load your home feed",
-                                body = "You're offline, or the service can't be reached right now.",
-                                details = state.message,
-                                onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
-                            )
+                        is HomeFeedState.Failed -> {
+                            item(key = "failed") {
+                                com.orismusic.client.ui.components.AsyncError(
+                                    title = "Could not load your home feed",
+                                    body = "You're offline, or the service can't be reached right now.",
+                                    details = state.message,
+                                    onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
+                                )
+                            }
+                            item(key = "saved-offline") { SavedOfflineShelf(playerConnection) }
                         }
                         is HomeFeedState.Ready -> if (HomeSettings.youtube) {
                             quickPicks?.let { (picks, _) ->
@@ -729,3 +733,29 @@ private fun GenericCard(
 }
 
 private class QuickResult(val picks: Pair<List<SongItem>, String>?)
+
+/** Offline route: when the feed cannot load, the songs that are really on this phone are right here. */
+@Composable
+private fun SavedOfflineShelf(connection: PlayerConnection?) {
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    remember { com.orismusic.client.playback.OfflineAudio.load(appContext) }
+    val saved by com.orismusic.client.playback.OfflineAudio.downloaded.collectAsState()
+    val status by com.orismusic.client.playback.OfflineAudio.status.collectAsState()
+    val ready = saved.filter { status[it.id] == com.orismusic.client.playback.OfflineStatus.READY }
+    if (ready.isEmpty()) return
+    Column {
+        SectionHeader(title = "Saved for offline", subtitle = "These play without a connection")
+        ready.take(5).forEachIndexed { index, song ->
+            com.orismusic.client.ui.components.SongRow(
+                title = song.title, subtitle = song.artist, thumbnail = song.thumbnail,
+                onClick = {
+                    connection?.playQueue(com.orismusic.client.playback.queues.ListQueue(
+                        title = "Saved for offline", items = ready.map { it.toPlayableItem() }, startIndex = index))
+                    com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                },
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}

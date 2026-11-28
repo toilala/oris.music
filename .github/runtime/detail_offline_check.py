@@ -125,4 +125,41 @@ screen('library_saved_mixed')
 shown = labels()
 assert 'Fixture track 2' not in shown, 'a failed song is listed as saved in Library'
 print('DETAIL OK Library lists only the saved song', flush=True)
+
+# Phase 4: no network. The saved song from phase 3 must be reachable from Home itself.
+import subprocess
+
+
+def theme(name):
+    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+           '<string name="theme">' + name + '</string></map>')
+    subprocess.run(['adb', 'shell', f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/appearance.xml'"],
+                   input=xml.encode(), check=True)
+
+
+def home_offline(shot):
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
+    wait_label('Could not load your home feed', seconds=120, pkg=PKG)
+    time.sleep(2)
+    shown = labels()
+    screen(shot)
+    assert 'These play without a connection' in shown, 'Home offline has no saved shelf: ' + repr(shown[:30])
+    assert 'Fixture track 1' in shown and 'Fixture track 2' not in shown, 'Home shelf lists the wrong songs'
+
+
+try:
+    adb('shell', 'am', 'force-stop', PKG)
+    subprocess.run(['adb', 'shell', 'svc', 'wifi', 'disable'], capture_output=True)
+    subprocess.run(['adb', 'shell', 'svc', 'data', 'disable'], capture_output=True)
+    time.sleep(3)
+    theme('Dark')
+    home_offline('home_offline_dark')
+    theme('Light')
+    home_offline('home_offline_light')
+    print('DETAIL OK Home offline lists only the saved song, dark and light', flush=True)
+finally:
+    theme('Dark')
+    subprocess.run(['adb', 'shell', 'svc', 'wifi', 'enable'], capture_output=True)
+    subprocess.run(['adb', 'shell', 'svc', 'data', 'enable'], capture_output=True)
 print('PASS: album bulk save path exercised (fixture tracks)', flush=True)
