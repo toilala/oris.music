@@ -33,6 +33,11 @@ try:
     wait_label('Home', seconds=60)
 except AssertionError:
     screen('light_dock_nohome')
+    for cmd in (['logcat', '-b', 'crash', '-d', '-t', '40'], ['shell', 'pidof', PKG],
+                ['shell', 'dumpsys', 'activity', 'activities']):
+        out = subprocess.run(['adb'] + (cmd if cmd[0] == 'shell' else cmd), capture_output=True, text=True).stdout
+        keep = [l for l in out.splitlines() if 'FATAL' in l or 'Exception' in l or PKG in l or 'ResumedActivity' in l or not l.startswith(' ')]
+        print('LIGHT_DOCK_DIAG', cmd[-1], '|', ' / '.join(l.strip()[:160] for l in keep[:12]), flush=True)
     raise
 # Capture at rest, not mid-load: wait for real feed content so the shot is not the
 # shimmer/skeleton window that made the earlier idle capture read as dimmed.
