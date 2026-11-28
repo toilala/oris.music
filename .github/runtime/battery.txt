@@ -1,5 +1,4 @@
-light_dock_check.py
-offline_check.py
+settings_pages_check.py
+morph_gesture_check.py
+terminal_stop_check.py
 live_detail_check.py
-detail_offline_check.py
-plate_open_check.py

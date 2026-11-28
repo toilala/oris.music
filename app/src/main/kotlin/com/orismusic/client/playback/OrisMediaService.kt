@@ -411,6 +411,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var originalQueueSize: Int = 0
 
     private val skipWalkGuard = ConsecutiveFailureGuard()
+    private var lastStopCause = StopCause.Other
     private var pausedForExplicitRetry = false
     private var retryJob: Job? = null
     private var retryCount = 0
@@ -958,6 +959,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
         if (id != errorMediaId) { errorMediaId = id; errorRetries = 0 }
         errorRetries++
+        lastStopCause = classifyStop(error.errorCodeName, generateSequence<Throwable>(error) { it.cause }.take(6).map { it::class.simpleName.orEmpty() }.toList())
         val keepPlaying = player.playWhenReady
         val pinned = id != null && id == pinnedMediaId
         val maxRetries = if (pinned) 6 else 3
@@ -1002,7 +1004,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                         pausedForExplicitRetry = true
                         player.pause()
                         com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
-                            terminalStopMessage(),
+                            terminalStopMessage(lastStopCause),
                         )
                         return@launch
                     }

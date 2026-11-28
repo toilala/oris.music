@@ -42,7 +42,25 @@ fun retriesExhausted(pinned: Boolean, hasNext: Boolean, guard: ConsecutiveFailur
 fun streakPauseMessage(limit: Int): String =
     "Playback paused: $limit songs failed in a row. Tap play to try again."
 
+/** What the loader said about the song that ran out of retries. */
+enum class StopCause { Other, NoConnection, SavedFileMissing }
+
+/** Reads the loader's error code and cause class names (no messages, urls or ids). A missing
+ *  local file and an unreachable remote source are different truths, so they stay apart. */
+fun classifyStop(errorCodeName: String, causeNames: List<String>): StopCause {
+    val names = causeNames.map { it.lowercase() }
+    return when {
+        errorCodeName.contains("FILE_NOT_FOUND") || names.any { it.contains("filenotfound") } -> StopCause.SavedFileMissing
+        errorCodeName.contains("NETWORK") || errorCodeName.contains("TIMEOUT") ||
+            names.any { it.contains("unknownhost") || it.contains("connectexception") || it.contains("sockettimeout") || it.contains("noroutetohost") } -> StopCause.NoConnection
+        else -> StopCause.Other
+    }
+}
+
 /** Why playback stopped when there was no next song to walk to. No try count: each app
  *  retry wraps the loader's own attempts, so any single number would be wrong. */
-fun terminalStopMessage(): String =
-    "Playback stopped: this song failed to load after retrying. Tap play to try again."
+fun terminalStopMessage(cause: StopCause = StopCause.Other): String = when (cause) {
+    StopCause.NoConnection -> "Playback stopped: no connection to load this song. Check your network and tap play to try again."
+    StopCause.SavedFileMissing -> "Playback stopped: the saved copy of this song is missing. Tap play to try again."
+    StopCause.Other -> "Playback stopped: this song failed to load after retrying. Tap play to try again."
+}

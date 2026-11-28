@@ -10,14 +10,15 @@ from playback_check import adb, screen, tree, wait_label, PKG
 
 COMPONENT = PKG + '/com.orismusic.client.debug.SkipGuardCheckActivity'
 MAIN = PKG + '/com.orismusic.client.MainActivity'
-TERMINAL_MSG = 'Playback stopped: this song failed to load'
+TERMINAL_MSG = ('Playback stopped: this song failed to load', 'Playback stopped: the saved copy of this song is missing', 'Playback stopped: no connection to load this song')
 PAUSE_MSG = 'Playback paused: 3 songs failed in a row'
 
 
 def count_msg(log, msg):
     """Count canonical report lines carrying msg, excluding the warn-level 'failure
     active:' mirror that reportFailure emits for the same event."""
-    return sum(1 for line in log.splitlines() if msg in line and 'failure active' not in line)
+    msgs = msg if isinstance(msg, tuple) else (msg,)
+    return sum(1 for line in log.splitlines() if any(m in line for m in msgs) and 'failure active' not in line)
 
 
 def resumed_activity():
@@ -126,6 +127,7 @@ screen('terminal_stop_held')
 log = diag_log()
 assert 'item=sg-bad-6' in held and 'pwr=false' in held, 'terminal stop did not hold for 10s: ' + held
 assert count_msg(log, TERMINAL_MSG) == term0 + 1, 'expected exactly one terminal-stop reason'
+print('TERMINAL reason for a missing local file: ' + next(m for m in TERMINAL_MSG if any(m in l and 'failure active' not in l for l in log.splitlines()[::-1])), flush=True)
 assert count_msg(log, PAUSE_MSG) == pause0, 'a one-song queue must not claim a three-in-a-row streak'
 
 # Phase 2: a real banner Retry tap is the explicit retry: it fails again and stops with

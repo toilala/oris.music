@@ -86,6 +86,7 @@ fun diagnosticSummary(raw: String): String {
         "no playable stream" in t -> "This song can't play right now. Try another one."
         // The skip guard's pause message is already human wording; show it as-is.
         "failed in a row" in t -> raw
+        "saved copy" in t -> raw
         // The terminal stop's after-retrying reason is human wording too; never flatten it.
         "failed to load after retrying" in t -> raw
         else -> "This song couldn't play. Try again."
@@ -96,6 +97,7 @@ fun diagnosticSummary(raw: String): String {
 fun diagnosticShort(raw: String): String {
     val t = raw.lowercase()
     return when {
+        "saved copy" in t -> "Saved copy missing"
         "network" in t || "unable to resolve host" in t || "eai_" in t || "cannot resolve" in t -> "No connection"
         "timed out" in t -> "Taking too long"
         "refused" in t -> "Playback refused"

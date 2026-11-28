@@ -458,6 +458,7 @@ class MainActivity : ComponentActivity() {
                                     val flyTo = playerCover
                                     val flying = flyFrom != null && flyTo != null && flyPainter != null &&
                                         flyFrom.width > 1f && t > 0.004f && (t < 0.985f || playerArtReady != flyArt)
+                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || playerArtReady != flyArt)
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
@@ -515,7 +516,7 @@ class MainActivity : ComponentActivity() {
                                             connection = conn,
                                             onCollapse = { navigation = navigation.closePlayer() },
                                             onArtworkBounds = { playerCover = it.translate(0f, -startTop * (1f - morph.value)) },
-                                            artworkAlpha = { if (flying) 0f else 1f },
+                                            artworkAlpha = { if (hideArt) 0f else 1f },
                                             onArtworkResolved = { url -> dragScope.launch { kotlinx.coroutines.delay(350); playerArtReady = url } },
                                             reveal = { morph.value },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },

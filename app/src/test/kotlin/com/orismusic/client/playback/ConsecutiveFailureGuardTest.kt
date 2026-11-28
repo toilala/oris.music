@@ -111,6 +111,18 @@ class ConsecutiveFailureGuardTest {
     }
 
     @Test
+    fun `a missing saved file and an unreachable network stay different reasons`() {
+        assertEquals(StopCause.SavedFileMissing, classifyStop("ERROR_CODE_IO_FILE_NOT_FOUND", listOf("ExoPlaybackException")))
+        assertEquals(StopCause.SavedFileMissing, classifyStop("ERROR_CODE_IO_UNSPECIFIED", listOf("HttpDataSourceException", "FileNotFoundException")))
+        assertEquals(StopCause.NoConnection, classifyStop("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED", emptyList()))
+        assertEquals(StopCause.NoConnection, classifyStop("ERROR_CODE_IO_UNSPECIFIED", listOf("UnknownHostException")))
+        assertEquals(StopCause.Other, classifyStop("ERROR_CODE_DECODING_FAILED", listOf("IllegalStateException")))
+        assertTrue(terminalStopMessage(StopCause.SavedFileMissing).contains("saved copy"))
+        assertFalse(terminalStopMessage(StopCause.SavedFileMissing).contains("network"))
+        assertTrue(terminalStopMessage(StopCause.NoConnection).contains("no connection"))
+    }
+
+    @Test
     fun `the streak pause message keeps its own wording`() {
         assertEquals("Playback paused: 3 songs failed in a row. Tap play to try again.", streakPauseMessage(3))
     }
