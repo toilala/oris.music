@@ -451,17 +451,10 @@ class MainActivity : ComponentActivity() {
                                     // relaxing as it goes. The window follows the same progress value
                                     // as the drag, so a grab mid-close lands on the visible surface.
                                     val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
-                                    var flightReadyFor by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-                                    val flightReady = flyArt != null && flightReadyFor == flyArt
-                                    if (flyArt != null) {
-                                        com.orismusic.client.ui.components.Artwork(
-                                            flyArt, Modifier.size(1.dp), androidx.compose.ui.graphics.RectangleShape, null, px = 200,
-                                            onLoaded = { flightReadyFor = flyArt },
-                                        )
-                                    }
+                                    val flyPainter = com.orismusic.client.ui.components.SharedCover.get(flyArt)
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
-                                    val flying = flyFrom != null && flyTo != null && flyArt != null && flightReady &&
+                                    val flying = flyFrom != null && flyTo != null && flyPainter != null &&
                                         flyFrom.width > 1f && t > 0.004f && t < 0.985f
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
@@ -560,10 +553,11 @@ class MainActivity : ComponentActivity() {
                                                 .size(with(density) { w.toDp() }, with(density) { h.toDp() })
                                                 .graphicsLayer { rotationZ = com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t; alpha = (t / 0.05f).coerceIn(0f, 1f) },
                                         ) {
-                                            com.orismusic.client.ui.components.Artwork(
-                                                flyArt, Modifier.fillMaxSize(),
-                                                androidx.compose.foundation.shape.RoundedCornerShape(corner(0), corner(1), corner(2), corner(3)),
-                                                null, px = 200, fade = false,
+                                            androidx.compose.foundation.Image(
+                                                painter = flyPainter!!,
+                                                contentDescription = null,
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(corner(0), corner(1), corner(2), corner(3))),
                                             )
                                         }
                                     }

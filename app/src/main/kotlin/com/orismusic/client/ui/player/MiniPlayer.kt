@@ -210,7 +210,7 @@ fun MiniPlayer(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(40.dp).onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(CircleShape).border(1.dp, outline.copy(alpha = 0.3f), CircleShape),
                 ) {
-                    Artwork(artwork, Modifier.size(40.dp), CircleShape, metadata.title?.toString(), px = 200)
+                    Artwork(artwork, Modifier.size(40.dp), CircleShape, metadata.title?.toString(), px = 200, share = true)
                 }
             }
             Spacer(Modifier.width(16.dp))

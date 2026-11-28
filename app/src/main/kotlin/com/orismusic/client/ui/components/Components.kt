@@ -66,6 +66,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
 
 /** True when the user asked the OS for no animations (animator duration scale 0). */
@@ -183,6 +184,14 @@ fun Modifier.entrance(index: Int = 0): Modifier = composed {
  * Covers that have already drawn once in this process. A card that comes back on screen can then
  * offer its shared-cover key from the first frame, before Coil reports success again.
  */
+/** The decoded cover the mini player is showing, so the open flight can draw those same pixels at once. */
+object SharedCover {
+    private var key by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var painter by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.painter.Painter?>(null)
+    fun put(url: String, p: androidx.compose.ui.graphics.painter.Painter) { key = url; painter = p }
+    fun get(url: String?): androidx.compose.ui.graphics.painter.Painter? = if (url != null && url == key) painter else null
+}
+
 object LoadedCovers {
     private val urls = LinkedHashSet<String>()
     @Synchronized fun has(url: String?) = url != null && url in urls
@@ -223,6 +232,7 @@ fun Artwork(
     px: Int = 600,
     onLoaded: (() -> Unit)? = null,
     fade: Boolean = true,
+    share: Boolean = false,
 ) {
     val context = LocalContext.current
     val request = remember(url, px, fade) {
@@ -269,7 +279,10 @@ fun Artwork(
         model = request,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
-        onSuccess = { loaded = true; LoadedCovers.add(url); onLoaded?.invoke() },
+        onSuccess = {
+            loaded = true; LoadedCovers.add(url); onLoaded?.invoke()
+            if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
+        },
         onError = { failed = true; LoadedCovers.remove(url) },
         modifier = modifier.clip(shape).background(pulse),
     )
