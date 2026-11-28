@@ -434,7 +434,12 @@ fun SearchScreen(
                         Icons.Filled.Search, "Nothing found",
                         "Nothing in your library matches \"$query\"",
                     )
-                    else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomInsetPadding()) {
+                    else -> {
+                        // Results reorder as the query grows; without this the list keeps its
+                        // anchor on the item that moved and opens scrolled past the top.
+                        val localState = androidx.compose.foundation.lazy.rememberLazyListState()
+                        androidx.compose.runtime.LaunchedEffect(query) { localState.scrollToItem(0) }
+                        LazyColumn(Modifier.fillMaxSize(), state = localState, contentPadding = bottomInsetPadding()) {
                         items(localResults.size, key = { "local-${localResults[it].song.id}" }) { i ->
                             val result = localResults[i]
                             SongRow(
@@ -465,6 +470,7 @@ fun SearchScreen(
                                 },
                             )
                         }
+                    }
                     }
                 }
                 return@Column

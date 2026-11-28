@@ -255,7 +255,7 @@ fun LibraryScreen(
             FilterChip(selected = section == 3, onClick = { section = 3 },
                 label = { Text("Saved (${saved.size})") })
         }
-        if (songs.isNotEmpty() && (section != 2 || opened != null)) {
+        val filterField: @androidx.compose.runtime.Composable () -> Unit = {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -264,6 +264,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
         }
+        if (songs.isNotEmpty() && section != 2) filterField()
         if (section == 2 && opened == null) {
             Row {
                 TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -299,15 +300,17 @@ fun LibraryScreen(
                 }
             }
         } else if (section == 2 && opened != null) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { openPlaylist = null }) { Text("All playlists") }
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { openPlaylist = null }) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "All playlists")
+                }
+                Text(opened.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
                 }
             }
-            Text(opened.name, style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 16.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (songs.isNotEmpty()) filterField()
             val shown = songs.matching(query)
             val playable = shown.matchedForPlayback()
             if (songs.isEmpty()) {
