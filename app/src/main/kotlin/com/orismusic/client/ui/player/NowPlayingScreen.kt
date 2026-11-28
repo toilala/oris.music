@@ -464,6 +464,7 @@ fun NowPlayingScreen(
                 modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.72f).dp).navigationBarsPadding(),
                 onBack = { queueOpen = false },
                 onOpenPlayer = { queueOpen = false },
+                inSheet = true,
             )
         }
     }

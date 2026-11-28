@@ -21,7 +21,8 @@ class LocalPlaybackCheckActivity : Activity() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val player = (binder as OrisMediaService.MusicBinder).service.player
             val rate = 8000
-            val samples = rate * 2
+            val fixtures = intent.getBooleanExtra("fixtures", false)
+            val samples = rate * (if (fixtures) 60 else 2)
             val bytes = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
             bytes.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVEfmt ".toByteArray())
             bytes.putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
@@ -50,12 +51,47 @@ class LocalPlaybackCheckActivity : Activity() {
             player.setMediaItem(MediaItem.Builder().setUri(file.toURI().toString())
                 .setMediaId("runtime-local-tone")
                 .setMediaMetadata(MediaMetadata.Builder().setTitle("Runtime local tone").setArtist("Oris test").setArtworkUri(android.net.Uri.fromFile(cover)).build()).build())
+            if (fixtures) seedFixtures(player, file, cover)
             player.repeatMode = Player.REPEAT_MODE_ONE
             player.prepare()
             player.play()
         }
         override fun onServiceDisconnected(name: ComponentName?) {}
     }
+    /** Controlled content for layout checks only: it says nothing about live lyrics or library data. */
+    private fun seedFixtures(player: androidx.media3.common.Player, tone: java.io.File, cover: java.io.File) {
+        val art = android.net.Uri.fromFile(cover)
+        val titles = listOf("Paper Lanterns", "Slow Burn Summer", "Eleven Windows", "A Very Long Song Title That Should Wrap Or Truncate Cleanly", "Night Bus Home", "Salt and Pepper Skies", "Glass Hour", "Tin Roof Rain", "Second Wind", "Harbour Lights", "The Quiet Part Loud", "Last Train Out")
+        titles.forEachIndexed { i, title ->
+            player.addMediaItem(MediaItem.Builder().setUri(tone.toURI().toString())
+                .setMediaId("runtime-fixture-" + (i + 2))
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(if (i % 3 == 0) "Oris test" else "Fixture Artist " + (i + 1)).setArtworkUri(art).build()).build())
+        }
+        val text = listOf(
+            "Paper lanterns on the water tonight", "Every little light is leaving", "I counted all the windows on the street",
+            "And not a single one was dark", "So I stayed a little longer than I meant to", "Long enough to learn the names of the boats",
+            "Slow burn summer, hold the line", "Hold it till the morning comes", "Eleven windows, eleven stories",
+            "None of them were mine", "Say it once and say it plainly", "Say it like you mean it this time",
+            "Harbour lights keep turning home", "Last train out is leaving soon", "Carry what you can and let the rest go",
+            "The water keeps the lanterns now",
+        )
+        com.orismusic.client.lyrics.LyricsRepository.fixtures["runtime-local-tone"] = com.orismusic.client.lyrics.LyricsDocument(
+            "Fixture", text.mapIndexed { i, line -> com.orismusic.client.lyrics.LyricLine(i * 3500L + 500L, line) },
+            listOf(com.orismusic.client.lyrics.LyricCredit("Layout fixture, not live lyrics", "")),
+        )
+        val library = com.orismusic.client.library.LibraryStore.get(this)
+        val playlists = com.orismusic.client.library.PlaylistStore.get(this)
+        val songs = titles.mapIndexed { i, title ->
+            com.orismusic.client.library.SavedSong("runtime-fixture-" + (i + 2), title, "Fixture Artist " + (i + 1), art.toString())
+        }
+        if (library.liked.value.isNotEmpty()) return
+        songs.take(7).reversed().forEach { library.toggleLike(it) }
+        songs.takeLast(8).forEach { library.recordPlay(it) }
+        val id = playlists.create("Fixture mix")
+        songs.take(6).forEach { playlists.add(id, it) }
+        playlists.create("Late night")
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         status = TextView(this).apply { text = "Preparing local audio"; textSize = 24f }

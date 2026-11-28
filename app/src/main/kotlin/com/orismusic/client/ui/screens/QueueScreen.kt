@@ -53,6 +53,7 @@ fun QueueScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onOpenPlayer: () -> Unit = {},
+    inSheet: Boolean = false,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var saving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -102,9 +103,9 @@ fun QueueScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
-                title = { Text("Queue") },
+                title = { Text(if (inSheet) "Up next" else "Queue", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (!inSheet) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back from queue")
                     }
                 },
@@ -113,7 +114,7 @@ fun QueueScreen(
                         onClick = { saving = true },
                         enabled = count > 0,
                     ) { Text(if (saved) "Saved" else "Save") }
-                    IconButton(onClick = onOpenPlayer, enabled = count > 0) {
+                    if (!inSheet) IconButton(onClick = onOpenPlayer, enabled = count > 0) {
                         Icon(Icons.Filled.ExpandLess, "Open player")
                     }
                 },

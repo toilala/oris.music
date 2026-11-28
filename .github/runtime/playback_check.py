@@ -53,7 +53,7 @@ def first_motion(mp4_path, threshold=0.03):
     return None
 
 
-def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540, anchor=False):
+def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540, anchor=False, tail=False):
     # The gesture sits at the start of every leg's recording, so sample the first span
     # seconds densely instead of spreading few frames across a mostly idle tail.
     """Key frames of a recorded transition as ORIS_IMAGE chunks, so the motion itself
@@ -76,7 +76,10 @@ def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540, anchor=False)
         print('FRAMES UNREADABLE ' + tag, flush=True)
         return
     start = 0.0
-    if anchor:
+    if tail:
+        start = max(0.0, total - span)
+        print('FRAMES ' + tag + ' tail start=' + format(start, '.2f') + ' total=' + format(total, '.2f'), flush=True)
+    elif anchor:
         moved = first_motion(mp4_path)
         if moved is not None:
             start = max(0.0, moved - 0.25)

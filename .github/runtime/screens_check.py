@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Targeted captures: Search, Library, Settings, then the player's lyrics view and queue sheet.
-Each capture is independent; a screen the script could not reach is printed as SCREENS MISS."""
+"""Targeted captures with controlled fixtures (layout and interaction only, not live data):
+a long queue, timed lyrics, a populated Library and a Library-mode search. Each capture is
+independent; a screen the script could not reach is printed as SCREENS MISS."""
 import time
 
-from playback_check import adb, wait_label, screen, tap, back, PKG, OUT
+from playback_check import adb, wait_label, screen, tap, back, dismiss_ime, PKG, OUT
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 TONE = 'Runtime local tone'
 
 
-def shot(name, steps):
+def shot(name, steps, settle=1.5):
     try:
         steps()
-        time.sleep(1.5)
+        time.sleep(settle)
         screen(name)
         print('SCREENS OK ' + name, flush=True)
         return True
@@ -22,21 +23,44 @@ def shot(name, steps):
         return False
 
 
+def swipe(x1, y1, x2, y2, ms=350):
+    adb('shell', 'input', 'swipe', str(x1), str(y1), str(x2), str(y2), str(ms))
+
+
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 adb('shell', 'am', 'force-stop', PKG)
-adb('shell', 'am', 'start', '-n', COMPONENT)
+adb('shell', 'am', 'start', '-n', COMPONENT, '--ez', 'fixtures', 'true')
 wait_label('Local audio playing', seconds=30)
 time.sleep(2)
 adb('shell', 'am', 'start', '-n', MAIN)
 wait_label('Home', seconds=60)
 time.sleep(2)
 
-shot('screens_search', lambda: tap('Search'))
-shot('screens_library', lambda: tap('Library'))
+shot('screens_home', lambda: None)
+shot('screens_library_liked', lambda: tap('Library'))
+shot('screens_library_liked_b', lambda: swipe(540, 1700, 540, 900), settle=1.0)
+shot('screens_library_recent', lambda: tap('Recent (8)'))
+shot('screens_library_playlists', lambda: tap('Playlists (2)'))
+shot('screens_library_playlist_open', lambda: tap('Fixture mix'))
+back()
+
+
+def library_search():
+    tap('Search')
+    tap('Library', bottom=False, pkg=PKG)
+    tap('Songs, albums, artists')
+    adb('shell', 'input', 'text', 'Fixture')
+    time.sleep(1)
+    dismiss_ime()
+
+
+shot('screens_search_library', library_search)
+shot('screens_search_cleared', lambda: tap('Clear search'))
 
 
 def settings():
+    tap('Library')
     tap('Settings', bottom=False)
     wait_label('Appearance')
 
@@ -44,12 +68,9 @@ def settings():
 if shot('screens_settings', settings):
     shot('screens_settings_appearance', lambda: tap('Appearance'))
     back()
-    time.sleep(1)
     shot('screens_settings_player', lambda: tap('Player'))
     back()
-    time.sleep(1)
     back()
-    time.sleep(1)
 tap('Home')
 time.sleep(1)
 
@@ -61,7 +82,27 @@ def open_player():
 
 
 if shot('screens_player', open_player):
-    shot('screens_lyrics', lambda: tap('Lyrics'))
+    shot('screens_lyrics_a', lambda: tap('Lyrics'), settle=2.0)
+    shot('screens_lyrics_b', lambda: time.sleep(9), settle=0.5)
+    shot('screens_lyrics_scrolled', lambda: swipe(540, 1700, 540, 900), settle=1.0)
     shot('screens_lyrics_off', lambda: tap('Lyrics'))
-    shot('screens_queue', lambda: tap('Queue'))
+    shot('screens_queue_top', lambda: tap('Queue'))
+    shot('screens_queue_scrolled', lambda: swipe(540, 2000, 540, 800), settle=1.0)
+    shot('screens_queue_bottom', lambda: swipe(540, 2000, 540, 400), settle=1.0)
+    back()
+    time.sleep(1)
+
+    def compact_queue():
+        adb('shell', 'wm', 'size', '1080x1500')
+        time.sleep(3)
+        try:
+            wait_label('Collapse player', seconds=5)
+        except AssertionError:
+            open_player()
+        tap('Queue')
+        time.sleep(1.5)
+
+    shot('screens_queue_compact', compact_queue)
+    shot('screens_queue_compact_scrolled', lambda: swipe(540, 1300, 540, 500), settle=1.0)
+    adb('shell', 'wm', 'size', 'reset')
 print('PASS: targeted screen captures attempted', flush=True)

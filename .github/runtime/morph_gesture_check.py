@@ -76,7 +76,7 @@ def record_stop(name, proc):
         print('RECORD THIN ' + name + ' (evidence lost, assertions unaffected)', flush=True)
         return
     dense = name.startswith(('morph-leg1', 'morph-leg4'))
-    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=40 if dense else 10, span=3.0 if dense else 6.0, width=270 if dense else 540, anchor=dense)
+    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=40 if dense else 10, span=3.5 if dense else 6.0, width=270 if dense else 540, anchor=dense and name.startswith('morph-leg4'), tail=name.startswith('morph-leg1'))
 
 
 def swipe(x1, y1, x2, y2, ms):
