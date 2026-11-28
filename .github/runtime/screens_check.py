@@ -73,6 +73,7 @@ def library_search():
 
 
 shot('screens_search_library', library_search)
+shot('screens_search_end', lambda: [swipe(540, 1700, 540, 500, 250) for _ in range(4)], settle=1.0)
 shot('screens_search_cleared', lambda: tap('Clear search'))
 
 
