@@ -88,4 +88,41 @@ later = (count('Downloading'), count('Waiting to download'))
 print('DETAIL HELD 8s later: active=%d waiting=%d' % later, flush=True)
 assert later == (0, 0), 'a song started after cancel'
 print('DETAIL OK cancel stopped the active song and cleared the waiting ones; nothing started later', flush=True)
+
+# Phase 3: mixed outcome. The local server serves the first song completely and refuses
+# every later request, so one song is saved and five fail. Retry must leave the saved
+# song alone (a second request would be refused and flip it), and Library must list
+# exactly the saved one.
+adb('shell', 'am', 'force-stop', PKG)
+out = adb('shell', 'am', 'start', '-n', DETAIL, '--es', 'page', 'detail_mixed').decode(errors='replace')
+print('DETAIL_START mixed ' + ' '.join(out.split())[:120], flush=True)
+wait_label('Save all for offline', seconds=40, pkg=PKG)
+tap('Save all for offline', pkg=PKG)
+wait_label('Save 6 songs for offline?', seconds=10, pkg=PKG)
+tap('Save', pkg=PKG)
+wait_label('5 failed, retry', seconds=90, pkg=PKG)
+time.sleep(2)
+screen('detail_mixed_failed')
+state = (count('Saved for offline'), count('Offline download failed'))
+print('DETAIL MIXED after bulk: saved=%d failed=%d' % state, flush=True)
+assert state == (1, 5), 'mixed bulk save should leave one saved and five failed'
+tap('5 failed, retry', pkg=PKG)
+time.sleep(2)
+wait_label('5 failed, retry', seconds=90, pkg=PKG)
+time.sleep(2)
+screen('detail_mixed_retried')
+state = (count('Saved for offline'), count('Offline download failed'), count('Downloading'))
+print('DETAIL MIXED after retry: saved=%d failed=%d active=%d' % state, flush=True)
+assert state == (1, 5, 0), 'retry must keep the saved song and only retry the failed ones'
+print('DETAIL OK retry left the saved song alone and kept per-song failures', flush=True)
+adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
+wait_label('Library', seconds=60, pkg=PKG)
+tap('Library', pkg=PKG)
+tap('Saved (1)', pkg=PKG)
+wait_label('Fixture track 1', seconds=20, pkg=PKG)
+time.sleep(1)
+screen('library_saved_mixed')
+shown = labels()
+assert 'Fixture track 2' not in shown, 'a failed song is listed as saved in Library'
+print('DETAIL OK Library lists only the saved song', flush=True)
 print('PASS: album bulk save path exercised (fixture tracks)', flush=True)

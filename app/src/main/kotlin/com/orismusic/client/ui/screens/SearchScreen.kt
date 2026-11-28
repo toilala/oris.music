@@ -246,6 +246,8 @@ fun SearchScreen(
         delay(320)
         val response = YouTube.searchSuggestions(clean)
         response.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        // A search submitted while this request was in flight must not get stale suggestions laid over its results.
+        if (clean == submittedQuery) return@LaunchedEffect
         suggestions = response.getOrNull()?.queries.orEmpty().take(5)
         // Hands-free search: a short pause after typing runs the query on its own.
         delay(400)
