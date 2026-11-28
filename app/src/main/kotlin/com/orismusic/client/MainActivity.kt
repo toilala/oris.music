@@ -504,11 +504,11 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((t - 0.01f) / 0.08f).coerceIn(0f, 1f) }.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((t - 0.01f) / 0.2f).coerceIn(0f, 1f) }.background(MaterialTheme.colorScheme.surfaceContainerHigh))
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
-                                                alpha = ((t - 0.02f) / 0.1f).coerceIn(0f, 1f)
+                                                alpha = ((t - 0.12f) / 0.2f).coerceIn(0f, 1f)
                                                 translationY = startTop * (1f - t)
                                             },
                                         ) {
