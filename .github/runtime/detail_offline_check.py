@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Album page bulk save, layout fixture only: six made-up tracks that cannot be fetched.
-Checks the explicit Save all button, its confirm dialog, that opening the page starts
-nothing, and the real bulk path: waiting and failed rows, retry, and cancel clearing
-every song still waiting. The tracks failing is the expected outcome; this says nothing
-about live downloads."""
+"""Album page bulk save, layout fixture only: six made-up tracks.
+Phase 1 (tracks that cannot be fetched): the explicit Save all button, its confirm dialog,
+that opening the page starts nothing, then the real bulk path with failed rows and retry.
+Phase 2 (a local server that never finishes a download): the first song is genuinely in
+flight with five waiting behind it; tapping cancel must leave nothing running or waiting
+and start nothing afterwards. This says nothing about live downloads."""
 import time
 
 from playback_check import adb, wait_label, screen, tap, tree, PKG
@@ -51,24 +52,40 @@ while time.monotonic() < deadline:
 screen('detail_failed')
 print('DETAIL SNAPSHOT after wait: failed=%d waiting=%d' % (count('Offline download failed'), count('Waiting to download')), flush=True)
 
-# Cancel while songs are still waiting: start again and cancel straight away.
 retry = [l for l in labels() if l.endswith('failed, retry')]
 if retry:
     tap(retry[0], pkg=PKG)
     time.sleep(1)
     screen('detail_retrying')
     print('DETAIL SNAPSHOT retry: waiting=%d' % count('Waiting to download'), flush=True)
-    cancel = [l for l in labels() if l.startswith('Saving ') and l.endswith('tap to cancel')]
-    if cancel:
-        tap(cancel[0], pkg=PKG)
-        time.sleep(3)
-        screen('detail_cancelled')
-        print('DETAIL SNAPSHOT after cancel: waiting=%d busy-label=%d' % (count('Waiting to download'),
-              sum(1 for l in labels() if l.startswith('Saving '))), flush=True)
-        assert count('Waiting to download') == 0, 'cancel left songs waiting'
-        print('DETAIL OK cancel cleared the waiting songs', flush=True)
-    else:
-        print('DETAIL SKIP cancel: retry finished before the button could be tapped', flush=True)
 else:
     print('DETAIL SKIP retry: no failed state reached', flush=True)
-print('PASS: album bulk save path exercised (fixture tracks, failures expected)', flush=True)
+
+# Phase 2: held download. Song 1 stays in flight, the rest must wait their turn.
+adb('shell', 'am', 'force-stop', PKG)
+out = adb('shell', 'am', 'start', '-n', DETAIL, '--es', 'page', 'detail_held').decode(errors='replace')
+print('DETAIL_START held ' + ' '.join(out.split())[:120], flush=True)
+wait_label('Save all for offline', seconds=40, pkg=PKG)
+tap('Save all for offline', pkg=PKG)
+wait_label('Save 6 songs for offline?', seconds=10, pkg=PKG)
+tap('Save', pkg=PKG)
+time.sleep(5)
+active, waiting = count('Downloading'), count('Waiting to download')
+screen('detail_held_saving')
+print('DETAIL HELD before cancel: active=%d waiting=%d failed=%d' % (active, waiting, count('Offline download failed')), flush=True)
+assert active == 1 and waiting == 5, 'held bulk save did not run one song with five waiting'
+print('DETAIL OK one active, five waiting', flush=True)
+cancel = [l for l in labels() if l.startswith('Saving ') and l.endswith('tap to cancel')]
+assert cancel, 'no cancel button while a download is in flight'
+tap(cancel[0], pkg=PKG)
+time.sleep(4)
+screen('detail_held_cancelled')
+after = (count('Downloading'), count('Waiting to download'), count('Offline download failed'))
+print('DETAIL HELD after cancel: active=%d waiting=%d failed=%d' % after, flush=True)
+assert after[0] == 0 and after[1] == 0, 'cancel left a song running or waiting'
+time.sleep(8)
+later = (count('Downloading'), count('Waiting to download'))
+print('DETAIL HELD 8s later: active=%d waiting=%d' % later, flush=True)
+assert later == (0, 0), 'a song started after cancel'
+print('DETAIL OK cancel stopped the active song and cleared the waiting ones; nothing started later', flush=True)
+print('PASS: album bulk save path exercised (fixture tracks)', flush=True)

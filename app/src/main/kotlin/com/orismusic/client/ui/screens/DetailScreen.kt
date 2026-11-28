@@ -1,5 +1,7 @@
 package com.orismusic.client.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.theme.coverKey
 import com.orismusic.client.ui.theme.sharedCover
@@ -362,7 +364,12 @@ private fun DetailRow(
         if (waiting && offline == null) Icon(Icons.Filled.Schedule, contentDescription = "Waiting to download", tint = MaterialTheme.colorScheme.outline)
         when (offline) {
             com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    Modifier.size(22.dp).semantics { contentDescription = "Downloading" },
+                    strokeWidth = 3.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                )
             com.orismusic.client.playback.OfflineStatus.FAILED ->
                 Icon(Icons.Filled.Close, contentDescription = "Offline download failed", tint = MaterialTheme.colorScheme.error)
             com.orismusic.client.playback.OfflineStatus.READY ->

@@ -1,5 +1,4 @@
-morph_gesture_check.py
-screens_check.py
 light_dock_check.py
 offline_check.py
 detail_offline_check.py
+live_detail_check.py

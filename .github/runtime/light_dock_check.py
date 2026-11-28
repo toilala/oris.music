@@ -5,18 +5,25 @@ bottom band in the earlier light_home capture was a capture artifact or a real
 layout/system-bar defect."""
 import subprocess
 import time
-from playback_check import adb, wait_label, screen, PKG
+from playback_check import adb, wait_label, screen, tree, PKG
 
 def wait_feed(seconds=60):
-    # Home may open on either feed section depending on what the library holds;
-    # either one proves real content has replaced the skeleton.
+    # Home may open on the hero first or either feed section depending on what the
+    # library holds; any of these shows real content has replaced the skeleton.
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        for label in ('Quick picks', 'Continue listening'):
+        for label in ('Quick picks', 'Continue listening', 'Picked for you'):
             try:
                 return wait_label(label, seconds=3)
             except AssertionError:
                 pass
+    screen('light_dock_nofeed')
+    for cmd in (['shell', 'pidof', PKG], ['shell', 'dumpsys', 'activity', 'activities'], ['logcat', '-b', 'crash', '-d', '-t', '40']):
+        out = subprocess.run(['adb'] + cmd, capture_output=True, text=True).stdout
+        keep = [l for l in out.splitlines() if 'FATAL' in l or 'Exception' in l or 'ResumedActivity' in l or not l.startswith(' ')]
+        print('LIGHT_DOCK_DIAG', cmd[-1], '|', ' / '.join(l.strip()[:160] for l in keep[:12]), flush=True)
+    texts = [n.get('text') for n in tree().iter('node') if n.get('text') and n.get('package') == PKG]
+    print('LIGHT_DOCK_DIAG visible text |', ' / '.join(texts[:25]), flush=True)
     raise AssertionError('UI never showed Home feed content')
 
 
@@ -48,11 +55,7 @@ except AssertionError:
     raise
 # Capture at rest, not mid-load: wait for real feed content so the shot is not the
 # shimmer/skeleton window that made the earlier idle capture read as dimmed.
-try:
-    wait_feed()
-except AssertionError:
-    screen('light_dock_noquick')
-    raise
+wait_feed()
 time.sleep(4)
 screen('light_dock_idle')
 

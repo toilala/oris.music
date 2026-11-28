@@ -16,13 +16,14 @@ import com.orismusic.client.settings.*
 class SettingsCheckActivity: ComponentActivity() {
  override fun onCreate(state: Bundle?) { super.onCreate(state)
   val page=intent.getStringExtra("page") ?: "settings"
+  if (page=="detail_held") holdDownloads()
   setContent { OrisTheme { Surface(color=MaterialTheme.colorScheme.background, contentColor=MaterialTheme.colorScheme.onSurface) {
    when(page) {
     "player" -> PlayerSettingsPage({ finish() })
     "lyrics" -> LyricsProviderSettings({ finish() })
     "home" -> HomeSettingsPage({ finish() })
     "appearance" -> AppearanceSettingsPage({ finish() })
-    "detail" -> DetailPage(
+    "detail", "detail_held" -> DetailPage(
       DetailTarget("album", "fixture-album", "Fixture album", null),
       DetailState.Ready(DetailContent("Fixture album", "Layout fixture, not live data", null,
         (1..6).map { com.music.innertube.models.SongItem(id = "fixture-detail-$it", title = "Fixture track $it",
@@ -37,5 +38,24 @@ class SettingsCheckActivity: ComponentActivity() {
     else -> SettingsScreen({ finish() })
    }
   } } }
+ }
+ private fun holdDownloads() {
+  val server = java.net.ServerSocket(0, 8, java.net.InetAddress.getByName("127.0.0.1"))
+  com.orismusic.client.playback.OfflineAudio.fixtureUri = "http://127.0.0.1:${server.localPort}/held.mp3"
+  Thread {
+   while (true) {
+    val socket = try { server.accept() } catch (e: Exception) { return@Thread }
+    Thread {
+     try {
+      val input = socket.getInputStream().bufferedReader()
+      while (input.readLine().orEmpty().isNotEmpty()) {}
+      val out = socket.getOutputStream()
+      out.write("HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: 50000000\r\n\r\n".toByteArray())
+      val chunk = ByteArray(1024)
+      while (true) { out.write(chunk); out.flush(); Thread.sleep(400) }
+     } catch (e: Exception) { runCatching { socket.close() } }
+    }.start()
+   }
+  }.start()
  }
 }
