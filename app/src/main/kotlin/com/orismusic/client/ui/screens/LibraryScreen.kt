@@ -214,12 +214,7 @@ fun LibraryScreen(
         )
     }
     Column(modifier = modifier.artworkTintBackdrop(history.firstOrNull()?.thumbnail)) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Library",
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.weight(1f),
-            )
+        com.orismusic.client.ui.components.ScreenHeader("Library") {
             IconButton(onClick = { showStats = !showStats }) {
                 Icon(
                     Icons.Rounded.Insights,

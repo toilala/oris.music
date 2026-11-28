@@ -345,6 +345,7 @@ fun SearchScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            com.orismusic.client.ui.components.ScreenHeader("Search")
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

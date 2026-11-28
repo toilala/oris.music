@@ -3,6 +3,7 @@ package com.orismusic.client.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,9 +49,17 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Settings") }, navigationIcon = {
-            TextButton(onClick = onBack) { Text("Back") }
-        }) },
+        topBar = {
+            com.orismusic.client.ui.components.ScreenHeader(
+                "Settings",
+                Modifier.statusBarsPadding(),
+                leading = {
+                    androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.padding(end = 4.dp)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
