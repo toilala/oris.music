@@ -2,6 +2,14 @@ package com.orismusic.client.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.LinearScale
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.rememberScrollState
@@ -66,7 +74,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SettingsFolder.entries.filter { it != SettingsFolder.None }.forEach { folder ->
-                SettingsLink(folder.title, folder.detail) { openPage = folder }
+                SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
             }
             Spacer(Modifier.height(4.dp))
             val context = LocalContext.current
@@ -134,24 +142,32 @@ fun SettingsScreen(
     }
 }
 
-private enum class SettingsFolder(val title: String, val detail: String) {
+private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     None("", ""),
-    Appearance("Appearance", "Colours, backgrounds and app icon"),
-    Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding"),
-    Player("Player", "Artwork, controls and gestures"),
-    Home("Home", "A quieter feed, your way"),
-    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer"),
-    Lyrics("Lyrics", "Look, reading and sources"),
+    Appearance("Appearance", "Colours, backgrounds and app icon", Icons.Rounded.Palette),
+    Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
+    Player("Player", "Artwork, controls and gestures", Icons.Rounded.PlayCircle),
+    Home("Home", "A quieter feed, your way", Icons.Rounded.Home),
+    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", Icons.Rounded.Tune),
+    Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),
 }
 
 @Composable
-private fun SettingsLink(title: String, detail: String, onClick: () -> Unit) {
+private fun SettingsLink(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, onClick: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            if (icon != null) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

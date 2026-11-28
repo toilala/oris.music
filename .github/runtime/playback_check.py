@@ -41,7 +41,19 @@ def ensure_ffmpeg():
     print('FFMPEG ' + ('ready' if ok else 'unavailable (apt rc=' + str(r.returncode) + ')'), flush=True)
     return ok
 
-def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540):
+def first_motion(mp4_path, threshold=0.03):
+    # Time of the first visible change: the gesture is anchored by the picture itself,
+    # not by a wall-clock guess about when the recorder and the tap lined up.
+    r = subprocess.run(['ffmpeg', '-v', 'info', '-i', mp4_path, '-vf', f"select='gt(scene,{threshold})',showinfo",
+                        '-f', 'null', '-'], capture_output=True)
+    for line in r.stderr.decode(errors='ignore').splitlines():
+        m = re.search(r'pts_time:([0-9.]+)', line)
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540, anchor=False):
     # The gesture sits at the start of every leg's recording, so sample the first span
     # seconds densely instead of spreading few frames across a mostly idle tail.
     """Key frames of a recorded transition as ORIS_IMAGE chunks, so the motion itself
@@ -63,9 +75,15 @@ def emit_mp4_frames(tag, mp4_path, frames=10, span=6.0, width=540):
     if total <= 0:
         print('FRAMES UNREADABLE ' + tag, flush=True)
         return
-    window = min(total, span)
+    start = 0.0
+    if anchor:
+        moved = first_motion(mp4_path)
+        if moved is not None:
+            start = max(0.0, moved - 0.25)
+        print('FRAMES ' + tag + ' start=' + format(start, '.2f') + ' motion=' + str(moved), flush=True)
+    window = max(0.1, min(total - start, span))
     for i in range(frames):
-        ts = window * (i + 0.5) / frames
+        ts = start + window * (i + 0.5) / frames
         png = f'{OUT}/{tag}_f{i}.png'
         r = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', f'{ts:.2f}', '-i', mp4_path,
                             '-frames:v', '1', '-vf', f'scale={width}:-1', png], capture_output=True)

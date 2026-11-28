@@ -390,7 +390,7 @@ fun SearchScreen(
             }
             Spacer(Modifier.height(4.dp))
 
-            if (mode == SearchMode.Online) Row(
+            if (mode == SearchMode.Online && submittedQuery.isNotBlank()) Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
