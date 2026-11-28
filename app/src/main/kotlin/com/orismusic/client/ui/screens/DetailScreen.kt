@@ -27,6 +27,11 @@ import com.orismusic.client.ui.theme.OrisShapes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +42,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -160,6 +167,16 @@ internal fun DetailPage(
     modifier: Modifier = Modifier,
 ) {
     val ready = (state as? DetailState.Ready)?.content
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    remember { com.orismusic.client.playback.OfflineAudio.load(appContext) }
+    val savedOffline by com.orismusic.client.playback.OfflineAudio.downloaded.collectAsState()
+    val offlineBusy by com.orismusic.client.playback.OfflineAudio.inProgress.collectAsState()
+    val offlineFailed by com.orismusic.client.playback.OfflineAudio.failed.collectAsState()
+    val offlineStatus by com.orismusic.client.playback.OfflineAudio.status.collectAsState()
+    fun SongItem.asSaved() = com.orismusic.client.library.SavedSong(id, title, artists.joinToString { it.name }, thumbnail)
+    fun statusOf(song: SongItem) = com.orismusic.client.playback.offlineRowStatus(
+        song.id, savedOffline.any { it.id == song.id }, offlineBusy, offlineFailed, offlineStatus)
+    var confirmSave by remember { mutableStateOf(false) }
     val coverUrl = target.thumbnail ?: ready?.thumbnail
     val coverShape = if (target.kind == "artist") CircleShape else OrisShapes.Panel
     fun play(content: DetailContent, start: Int, shuffle: Boolean = false) {
@@ -225,6 +242,50 @@ internal fun DetailPage(
                                     Text("Shuffle")
                                 }
                             }
+                            val statuses = ready.songs.map { statusOf(it) }
+                            val total = statuses.size
+                            val done = statuses.count { it == com.orismusic.client.playback.OfflineStatus.READY }
+                            val busy = statuses.count { it == com.orismusic.client.playback.OfflineStatus.DOWNLOADING }
+                            val broken = statuses.count { it == com.orismusic.client.playback.OfflineStatus.FAILED }
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(
+                                onClick = {
+                                    when {
+                                        busy > 0 -> ready.songs.filter { statusOf(it) == com.orismusic.client.playback.OfflineStatus.DOWNLOADING }
+                                            .forEach { com.orismusic.client.playback.OfflineAudio.cancel(appContext, it.id) }
+                                        broken > 0 -> ready.songs.filter { statusOf(it) == com.orismusic.client.playback.OfflineStatus.FAILED }
+                                            .forEach { com.orismusic.client.playback.OfflineAudio.download(appContext, it.asSaved()) }
+                                        done < total -> confirmSave = true
+                                    }
+                                },
+                                enabled = done < total || busy > 0,
+                                modifier = Modifier.testTag("detail-save-all"),
+                            ) {
+                                Icon(if (done == total) Icons.Filled.Check else Icons.Filled.Download, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(when {
+                                    busy > 0 -> "Saving $done of $total, tap to cancel"
+                                    broken > 0 -> "$broken failed, retry"
+                                    done == total -> "Saved for offline"
+                                    done > 0 -> "Save the other ${total - done} for offline"
+                                    else -> "Save all for offline"
+                                })
+                            }
+                            if (confirmSave) {
+                                val todo = ready.songs.filter { statusOf(it) == null || statusOf(it) == com.orismusic.client.playback.OfflineStatus.PARTIAL || statusOf(it) == com.orismusic.client.playback.OfflineStatus.UNKNOWN }
+                                androidx.compose.material3.AlertDialog(
+                                    onDismissRequest = { confirmSave = false },
+                                    title = { Text("Save ${todo.size} songs for offline?") },
+                                    text = { Text("They download one after another and use storage on this phone. You can cancel while it runs.") },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            todo.forEach { com.orismusic.client.playback.OfflineAudio.download(appContext, it.asSaved()) }
+                                            confirmSave = false
+                                        }) { Text("Save") }
+                                    },
+                                    dismissButton = { TextButton(onClick = { confirmSave = false }) { Text("Not now") } },
+                                )
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                     } else if (state is DetailState.Loading) {
@@ -260,6 +321,7 @@ internal fun DetailPage(
                             subtitle = song.artists.joinToString { it.name },
                             thumbnail = song.thumbnail,
                             onClick = { play(content, index) },
+                            offline = statusOf(song),
                         )
                     }
                     content.more.forEachIndexed { sectionIndex, (heading, items) ->
@@ -289,8 +351,25 @@ internal fun DetailPage(
 }
 
 @Composable
-private fun DetailRow(title: String, subtitle: String, thumbnail: String?, onClick: () -> Unit) {
-    com.orismusic.client.ui.components.SongRow(title = title, subtitle = subtitle, thumbnail = thumbnail, onClick = onClick)
+private fun DetailRow(
+    title: String, subtitle: String, thumbnail: String?, onClick: () -> Unit,
+    offline: com.orismusic.client.playback.OfflineStatus? = null,
+) {
+    com.orismusic.client.ui.components.SongRow(title = title, subtitle = subtitle, thumbnail = thumbnail, onClick = onClick) {
+        when (offline) {
+            com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            com.orismusic.client.playback.OfflineStatus.FAILED ->
+                Icon(Icons.Filled.Close, contentDescription = "Offline download failed", tint = MaterialTheme.colorScheme.error)
+            com.orismusic.client.playback.OfflineStatus.READY ->
+                Icon(Icons.Filled.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
+            com.orismusic.client.playback.OfflineStatus.PARTIAL ->
+                Icon(Icons.Filled.Warning, contentDescription = "Only partly saved for offline", tint = MaterialTheme.colorScheme.outline)
+            com.orismusic.client.playback.OfflineStatus.UNKNOWN ->
+                Icon(Icons.Filled.Info, contentDescription = "Offline copy not verified yet", tint = MaterialTheme.colorScheme.outline)
+            null -> Unit
+        }
+    }
 }
 
 

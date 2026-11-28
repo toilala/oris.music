@@ -20,6 +20,13 @@ def wait_feed(seconds=60):
     raise AssertionError('UI never showed Home feed content')
 
 
+def start(component, *flags):
+    out = adb('shell', 'am', 'start', '-n', component, *flags).decode(errors='replace')
+    print('LIGHT_DOCK_START', component.split('/')[-1], '|', ' '.join(out.split())[:160], flush=True)
+    if 'Error' in out or 'does not exist' in out or 'Exception' in out:
+        raise AssertionError('am start failed for ' + component)
+
+
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 TONE_ACTIVITY = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 
@@ -28,9 +35,9 @@ light_xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
 adb('shell', 'am', 'force-stop', PKG)
 subprocess.run(['adb', 'shell', f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/appearance.xml'"],
                input=light_xml.encode(), check=True)
-adb('shell', 'am', 'start', '-n', MAIN)
+start(MAIN)
 try:
-    wait_label('Home', seconds=60)
+    wait_label('Home', seconds=60, pkg=PKG)
 except AssertionError:
     screen('light_dock_nohome')
     for cmd in (['logcat', '-b', 'crash', '-d', '-t', '40'], ['shell', 'pidof', PKG],
@@ -50,9 +57,9 @@ time.sleep(4)
 screen('light_dock_idle')
 
 # Playing: the debug local tone behind the real MainActivity, mini player visible.
-adb('shell', 'am', 'start', '-n', TONE_ACTIVITY)
+start(TONE_ACTIVITY)
 wait_label('Local audio playing', seconds=30)
-adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+start(MAIN, '-f', '0x04000000')
 time.sleep(4)
 screen('light_dock_playing')
 
@@ -62,13 +69,13 @@ adb('shell', 'am', 'force-stop', PKG)
 subprocess.run(['adb', 'shell', f"run-as {PKG} sh -c 'cat > shared_prefs/appearance.xml'"],
                input=dark_xml.encode(), check=True)
 # Theme switch must also settle: photograph the dark theme at rest after switching back.
-adb('shell', 'am', 'start', '-n', MAIN)
+start(MAIN)
 wait_feed()
 time.sleep(4)
 screen('dark_after_switch')
-adb('shell', 'am', 'start', '-n', TONE_ACTIVITY)
+start(TONE_ACTIVITY)
 wait_label('Local audio playing', seconds=30)
-adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+start(MAIN, '-f', '0x04000000')
 time.sleep(4)
 screen('dark_dock_playing')
 for _ in range(14):
