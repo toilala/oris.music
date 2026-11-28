@@ -458,6 +458,7 @@ fun NowPlayingScreen(
     if (queueOpen) {
         androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { queueOpen = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             com.orismusic.client.ui.screens.QueueScreen(
