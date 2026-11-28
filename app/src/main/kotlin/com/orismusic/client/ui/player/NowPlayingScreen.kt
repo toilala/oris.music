@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -461,7 +462,7 @@ fun NowPlayingScreen(
         ) {
             com.orismusic.client.ui.screens.QueueScreen(
                 connection = connection,
-                modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.72f).dp).navigationBarsPadding(),
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.72f).navigationBarsPadding(),
                 onBack = { queueOpen = false },
                 onOpenPlayer = { queueOpen = false },
                 inSheet = true,

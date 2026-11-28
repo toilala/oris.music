@@ -43,10 +43,15 @@ def pill_visible():
     return None
 
 
+TAP_AT = {}
+
+
 def record_start(name, seconds):
+    began = time.monotonic()
     proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', str(seconds),
                              '/sdcard/' + name], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     time.sleep(1.2)
+    proc.began = began
     return proc
 
 
@@ -76,7 +81,7 @@ def record_stop(name, proc):
         print('RECORD THIN ' + name + ' (evidence lost, assertions unaffected)', flush=True)
         return
     dense = name.startswith(('morph-leg1', 'morph-leg4'))
-    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=40 if dense else 10, span=3.5 if dense else 6.0, width=270 if dense else 540, anchor=dense and name.startswith('morph-leg4'), tail=name.startswith('morph-leg1'))
+    emit_mp4_frames(name[:-4], OUT + '/' + name, frames=40 if dense else 10, span=3.5 if dense else 6.0, width=270 if dense else 540, anchor=dense and name.startswith('morph-leg4'), tail=name.startswith('morph-leg1'), start_at=TAP_AT.get(name))
 
 
 def swipe(x1, y1, x2, y2, ms):
@@ -123,6 +128,7 @@ print('PILL center=' + str(pill), flush=True)
 
 # Leg 1: tap opens through the morph.
 proc = record_start('morph-leg1-tap-open.mp4', 12)
+TAP_AT['morph-leg1-tap-open.mp4'] = time.monotonic() - proc.began - 0.6
 adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
 wait_label('Collapse player', seconds=10)
 record_stop('morph-leg1-tap-open.mp4', proc)

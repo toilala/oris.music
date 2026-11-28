@@ -4,7 +4,9 @@ a long queue, timed lyrics, a populated Library and a Library-mode search. Each 
 independent; a screen the script could not reach is printed as SCREENS MISS."""
 import time
 
-from playback_check import adb, wait_label, screen, tap, back, dismiss_ime, PKG, OUT
+import re
+
+from playback_check import adb, wait_label, screen, tap, back, dismiss_ime, tree, PKG, OUT
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
@@ -27,6 +29,21 @@ def swipe(x1, y1, x2, y2, ms=350):
     adb('shell', 'input', 'swipe', str(x1), str(y1), str(x2), str(y2), str(ms))
 
 
+def tap_chip(prefix):
+    """Taps a Library chip by its name, whatever count it currently shows."""
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        for n in tree().iter('node'):
+            text = n.get('text') or n.get('content-desc') or ''
+            if re.fullmatch(re.escape(prefix) + r' \(\d+\)', text):
+                p = list(map(int, re.findall(r'\d+', n.get('bounds'))))
+                adb('shell', 'input', 'tap', str((p[0] + p[2]) // 2), str((p[1] + p[3]) // 2))
+                time.sleep(1)
+                return text
+        time.sleep(1)
+    raise AssertionError('no ' + prefix + ' chip')
+
+
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 adb('shell', 'am', 'force-stop', PKG)
@@ -40,8 +57,8 @@ time.sleep(2)
 shot('screens_home', lambda: None)
 shot('screens_library_liked', lambda: tap('Library'))
 shot('screens_library_liked_b', lambda: swipe(540, 1700, 540, 900), settle=1.0)
-shot('screens_library_recent', lambda: tap('Recent (9)'))
-shot('screens_library_playlists', lambda: tap('Playlists (2)'))
+shot('screens_library_recent', lambda: tap_chip('Recent'))
+shot('screens_library_playlists', lambda: tap_chip('Playlists'))
 shot('screens_library_playlist_open', lambda: tap('Fixture mix'))
 back()
 
