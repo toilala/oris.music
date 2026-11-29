@@ -1,6 +1,10 @@
 package com.orismusic.client.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +27,12 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, leading: @Composa
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.tertiary),
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.width(9.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, fontFamily = com.orismusic.client.ui.theme.DisplaySerif,
+            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         actions()
     }
 }

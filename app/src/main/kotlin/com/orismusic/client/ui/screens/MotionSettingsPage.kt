@@ -82,9 +82,9 @@ private fun MotionPreview() {
                 .clip(RoundedCornerShape(lerp(30.dp, 22.dp, k)))
                 .background(scheme.surfaceContainerHigh),
         ) {
-            val cover = lerp(44.dp, 120.dp, t.coerceIn(0f, 1.08f))
+            val cover = lerp(44.dp, 104.dp, t.coerceIn(0f, 1.08f))
             Box(
-                Modifier.align(Alignment.TopStart).padding(lerp(8.dp, 68.dp, k), lerp(8.dp, 18.dp, k))
+                Modifier.align(Alignment.TopStart).padding(lerp(8.dp, 76.dp, k), lerp(8.dp, 18.dp, k))
                     .size(cover).clip(RoundedCornerShape(lerp(22.dp, 18.dp, k)))
                     .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))),
             )
