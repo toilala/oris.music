@@ -112,5 +112,58 @@ def shots(theme, tag):
         screen(f'nav_c_{tag}_open')
 
 
+def cold(theme, tag):
+    prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    put('oris-library', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map></map>")
+    launch_playing()
+    box = None
+    for _ in range(8):
+        box = find_text('Community playlists')
+        if box:
+            break
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '700')
+        time.sleep(2)
+    print(f'NAV_COMMUNITY {tag} header={box}', flush=True)
+    screen(f'nav_c_{tag}_shelf')
+
+
+def banner(theme, tag, seeded):
+    prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    if seeded:
+        seed_library()
+    else:
+        put('oris-library', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map></map>")
+    launch_playing()
+    adb('shell', 'input', 'swipe', '540', '2000', '540', '2000', '10')
+    time.sleep(1)
+    name = f'rec_{tag}.mp4'
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '22', '--size', '540x1170', '/sdcard/' + name],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(2)
+    screen(f'nav_b_{tag}_p1')
+    for _ in range(3):
+        adb('shell', 'input', 'swipe', '900', '700', '200', '700', '350')
+        time.sleep(3)
+    screen(f'nav_b_{tag}_p4')
+    box = find_text('Play something random')
+    print(f'NAV_RANDOM {tag} button={box}', flush=True)
+    if box:
+        adb('shell', 'input', 'tap', str((box[0] + box[2]) // 2), str((box[1] + box[3]) // 2))
+        time.sleep(4)
+        screen(f'nav_b_{tag}_random')
+    try:
+        proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    os.makedirs(OUT, exist_ok=True)
+    subprocess.run(['adb', 'pull', '/sdcard/' + name, f'{OUT}/{name}'], check=True)
+    movie(f'nav_rec_{tag}', f'{OUT}/{name}')
+
+
+banner('Dark', 'warm', True)
+banner('Dark', 'cold2', False)
 shots('Light', 'light')
 shots('Dark', 'dark')
+cold('Dark', 'cold')
