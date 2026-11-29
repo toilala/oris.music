@@ -39,6 +39,9 @@ class SkipGuardCheckActivity : Activity() {
         val player = player ?: return
         // --es queue single: one bad item only, for the terminal-stop check.
         val single = intent?.getStringExtra("queue") == "single"
+        // The service restores the last remembered modes, and the earlier fixture leaves repeat-one on.
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.shuffleModeEnabled = false
         player.setMediaItems(
             if (single) listOf(bad(6))
             else listOf(bad(1), bad(2), good(1), bad(3), bad(4), bad(5), good(2)),

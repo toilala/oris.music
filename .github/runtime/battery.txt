@@ -1,2 +1,1 @@
-nav_hide_check.py
 skip_guard_check.py
