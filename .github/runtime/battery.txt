@@ -1,1 +1,1 @@
-skip_guard_check.py
+nav_shots.py
