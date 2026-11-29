@@ -248,13 +248,11 @@ fun HomeScreen(
                             heroSongs.isNotEmpty() -> Box {
                                 if (deck) HomeDeck(heroSongs, playerConnection, scroll)
                                 else HomeHero(heroSongs, playerConnection, scroll)
-                                HomeHeader(scroll, overArtwork = !deck)
                             }
                             hero is HeroPick.Pending && !deck -> Box {
                                 Box(Modifier.fillMaxWidth().height(520.dp + topInset).shimmer())
-                                HomeHeader(scroll)
                             }
-                            else -> HomeHeader(scroll)
+                            else -> Spacer(Modifier.height(12.dp))
                         }
                         }
                     }
@@ -319,22 +317,13 @@ fun HomeScreen(
                 onDispose { HeroBars.over = false }
             }
             if (barAlpha > 0f) {
-                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().graphicsLayer { alpha = barAlpha }) {
-                    Box(
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                            .statusBarsPadding().height(52.dp).padding(horizontal = 22.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text("Home", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                    Box(
-                        Modifier.fillMaxWidth().height(14.dp).background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(MaterialTheme.colorScheme.background, androidx.compose.ui.graphics.Color.Transparent),
-                            ),
-                        ),
-                    )
-                }
+                Box(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().graphicsLayer { alpha = barAlpha }
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background.copy(alpha = 0.85f), androidx.compose.ui.graphics.Color.Transparent),
+                        ))
+                        .statusBarsPadding().height(20.dp),
+                )
             }
 
         }
@@ -469,49 +458,6 @@ private fun HomeHero(songs: List<SongItem>, connection: PlayerConnection?, scrol
                         .background(androidx.compose.ui.graphics.Color.White.copy(alpha = if (active) 0.95f else 0.35f)),
                 )
             }
-        }
-    }
-}
-
-/** Fixed-size first frame: feed loading never changes the header's position. */
-@Composable
-private fun HomeHeader(scroll: () -> Int, overArtwork: Boolean = false) {
-    val hour = remember { java.time.LocalTime.now().hour }
-    val greeting = when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..16 -> "Good afternoon"
-        in 17..21 -> "Good evening"
-        else -> "Late-night soundtrack"
-    }
-    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        reveal.animateTo(1f, OrisMotion.slow())
-    }
-    Row(
-        Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(44.dp).graphicsLayer {
-            val progress = reveal.value
-            scaleX = 0.92f + 0.08f * progress
-            scaleY = scaleX
-            rotationZ = -18f * (1f - progress)
-        }, contentAlignment = Alignment.Center) {
-            OrisLogo(Modifier.size(38.dp), tint = if (overArtwork) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                remember { java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")).uppercase() },
-                style = MaterialTheme.typography.labelMedium,
-                color = if (overArtwork) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.tertiary,
-                letterSpacing = androidx.compose.ui.unit.TextUnit(1.8f, androidx.compose.ui.unit.TextUnitType.Sp),
-            )
-            Text(greeting, style = MaterialTheme.typography.headlineSmall,
-                fontFamily = com.orismusic.client.ui.theme.DisplaySerif,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                color = if (overArtwork) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
