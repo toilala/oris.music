@@ -242,7 +242,7 @@ def player_ref(theme, tag):
     prefs(theme, 0)
     launch_fixtures()
     name = f'rec_{tag}.mp4'
-    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '40', '--size', '540x1170', '/sdcard/' + name],
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '60', '--size', '540x1170', '/sdcard/' + name],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     time.sleep(2)
     tap_mini_player('Runtime local tone')
@@ -264,13 +264,31 @@ def player_ref(theme, tag):
     tap('Close lyrics')
     time.sleep(2)
     screen(f'nav_pl_{tag}_closed')
+    nxt, prv = find_text('Next'), find_text('Previous')
+    print(f'NAV_RAPID next={nxt} prev={prv}', flush=True)
+    if nxt and prv:
+        def poke(b):
+            adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+        poke(nxt)
+        time.sleep(0.25)
+        screen(f'nav_pl_{tag}_rapidA')
+        poke(nxt)
+        time.sleep(0.25)
+        poke(nxt)
+        time.sleep(0.6)
+        screen(f'nav_pl_{tag}_rapidB')
+        poke(prv)
+        time.sleep(0.3)
+        poke(prv)
+        time.sleep(1.8)
+        screen(f'nav_pl_{tag}_rapidC')
     tap('More controls and queue')
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_panel')
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(1.5)
     try:
-        proc.wait(timeout=40)
+        proc.wait(timeout=65)
     except subprocess.TimeoutExpired:
         proc.kill()
     subprocess.run(['adb', 'pull', '/sdcard/' + name, f'{OUT}/{name}'], check=True)

@@ -588,9 +588,9 @@ private fun ArtworkCarousel(
         ) {
             if (full) Artwork(
                 item?.mediaMetadata?.artworkUri?.toString(), Modifier.fillMaxSize().graphicsLayer { alpha = alphaOf() },
-                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, onResolved = onResolved,
+                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, onResolved = if (page == pagerState.currentPage) onResolved else null,
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
-                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = onResolved,
+                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
         }
     }
