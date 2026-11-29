@@ -432,7 +432,7 @@ private fun HomeHero(cards: List<HeroCard>, randomPool: List<SongItem>, connecti
                     Modifier.fillMaxSize().graphicsLayer {
                         val off = (pager.currentPage - page) + pager.currentPageOffsetFraction
                         scaleX = 1.2f; scaleY = 1.2f
-                        translationX = off * size.width * 0.3f
+                        translationX = off * size.width * 0.22f
                         translationY = scroll() * 0.25f
                     },
                     androidx.compose.ui.graphics.RectangleShape, song.title, 1200,

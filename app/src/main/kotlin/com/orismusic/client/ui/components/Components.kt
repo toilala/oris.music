@@ -223,6 +223,12 @@ fun upscaleCover(url: String?, px: Int): String? {
     return out
 }
 
+private val videoThumb = Regex("^https?://i\\.ytimg\\.com/vi(?:_webp)?/([\\w-]{11})/[a-z]*default\\.(?:jpg|webp)")
+
+/** Video songs only carry a 480x360 or 640x480 still; the same video usually has a 1280x720 one. */
+fun largeVideoStill(url: String?): String? =
+    url?.let { videoThumb.find(it)?.groupValues?.get(1) }?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
+
 @Composable
 fun Artwork(
     url: String?,
@@ -236,8 +242,10 @@ fun Artwork(
     onResolved: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val request = remember(url, px, fade) {
-        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
+    val still = remember(url, px) { if (px >= 800) largeVideoStill(url) else null }
+    var stillFailed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    val request = remember(url, px, fade, still, stillFailed) {
+        ImageRequest.Builder(context).data(if (still != null && !stillFailed) still else upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
     }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
@@ -282,10 +290,11 @@ fun Artwork(
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         onSuccess = {
+            if (still != null && !stillFailed && it.result.image.width < 640) { stillFailed = true; return@AsyncImage }
             loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
-        onError = { failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
+        onError = { if (still != null && !stillFailed) { stillFailed = true; return@AsyncImage }; failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
         modifier = modifier.clip(shape).background(pulse),
     )
 }
@@ -294,13 +303,12 @@ fun Artwork(
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
     Column(modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        // The Oris signature: a small satellite dot ahead of a serif title.
+        // The Oris signature: a small satellite dot ahead of the title.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape)
                 .background(MaterialTheme.colorScheme.tertiary))
             Spacer(Modifier.width(9.dp))
             Text(title, style = MaterialTheme.typography.titleLarge,
-                fontFamily = com.orismusic.client.ui.theme.DisplaySerif,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (subtitle != null) {

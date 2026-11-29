@@ -252,8 +252,8 @@ class MainActivity : ComponentActivity() {
                                     available: androidx.compose.ui.geometry.Offset,
                                     source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
                                 ): androidx.compose.ui.geometry.Offset {
-                                    if (available.y < -3f) navCollapsed = true
-                                    else if (available.y > 3f) navCollapsed = false
+                                    if (available.y < -14f) navCollapsed = true
+                                    else if (available.y > 8f) navCollapsed = false
                                     return androidx.compose.ui.geometry.Offset.Zero
                                 }
                             }
@@ -321,7 +321,7 @@ class MainActivity : ComponentActivity() {
                                             Box(
                                                 Modifier
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = (1f - morph.value * 6f).coerceIn(0f, 1f) },
+                                                    .graphicsLayer { alpha = (1f - morph.value * 3.2f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -332,12 +332,12 @@ class MainActivity : ComponentActivity() {
                                             }
                                             androidx.compose.animation.AnimatedVisibility(
                                                 visible = !navHidden,
-                                                enter = androidx.compose.animation.expandVertically(OrisMotion.soft()) + androidx.compose.animation.fadeIn(OrisMotion.quick()),
-                                                exit = androidx.compose.animation.shrinkVertically(OrisMotion.soft()) + androidx.compose.animation.fadeOut(OrisMotion.micro()),
+                                                enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f))) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(480, delayMillis = 80)),
+                                                exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f))) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(420)),
                                             ) {
                                                 Box(Modifier.graphicsLayer {
-                                                    translationY = morph.value * 140.dp.toPx()
-                                                    alpha = (1f - morph.value * 2f).coerceIn(0f, 1f)
+                                                    translationY = morph.value * 90.dp.toPx()
+                                                    alpha = (1f - morph.value * 1.25f).coerceIn(0f, 1f)
                                                 }) {
                                                     FloatingNav(
                                                         selected = selectedTab,
@@ -357,7 +357,7 @@ class MainActivity : ComponentActivity() {
                                                 Box(
                                                     Modifier
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = (1f - morph.value * 6f).coerceIn(0f, 1f) },
+                                                        .graphicsLayer { alpha = (1f - morph.value * 3.2f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,
@@ -368,8 +368,8 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                             Box(Modifier.graphicsLayer {
-                                                translationY = morph.value * 140.dp.toPx()
-                                                alpha = (1f - morph.value * 2f).coerceIn(0f, 1f)
+                                                translationY = morph.value * 90.dp.toPx()
+                                                alpha = (1f - morph.value * 1.25f).coerceIn(0f, 1f)
                                             }) {
                                                 FloatingNav(
                                                     selected = selectedTab,

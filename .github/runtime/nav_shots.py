@@ -162,7 +162,37 @@ def banner(theme, tag, seeded):
     movie(f'nav_rec_{tag}', f'{OUT}/{name}')
 
 
+def collapse(theme, tag):
+    prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
+    launch_playing()
+    name = f'rec_{tag}.mp4'
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '24', '--size', '540x1170', '/sdcard/' + name],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(2)
+    tap_mini_player('Runtime local tone')
+    time.sleep(3)
+    screen(f'nav_p_{tag}_open')
+    adb('shell', 'input', 'swipe', '540', '500', '540', '1700', '500')
+    time.sleep(3)
+    screen(f'nav_p_{tag}_landed')
+    adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '400')
+    time.sleep(2.5)
+    screen(f'nav_p_{tag}_navhidden')
+    adb('shell', 'input', 'swipe', '540', '800', '540', '1700', '400')
+    time.sleep(3)
+    screen(f'nav_p_{tag}_navback')
+    try:
+        proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    subprocess.run(['adb', 'pull', '/sdcard/' + name, f'{OUT}/{name}'], check=True)
+    movie(f'nav_rec_{tag}', f'{OUT}/{name}')
+
+
 banner('Dark', 'warm', True)
+collapse('Dark', 'coll')
 banner('Dark', 'cold2', False)
 shots('Light', 'light')
 shots('Dark', 'dark')

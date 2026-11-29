@@ -66,5 +66,5 @@ object OrisMotion {
 
     /** The player sheet settling back into the mini player. */
     fun <T> playerClose(): SpringSpec<T> =
-        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.7f else 1f, stiff(195f))
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.7f else 1f, stiff(250f))
 }
