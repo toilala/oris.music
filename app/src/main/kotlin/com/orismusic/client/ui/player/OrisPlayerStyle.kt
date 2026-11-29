@@ -164,7 +164,7 @@ internal fun OrbitPlayButton(
             }
         }
         val bare = style == com.orismusic.client.settings.PlayButtonStyle.Bare
-        Icon(icon, contentDescription, Modifier.size(if (bare) 76.dp else 36.dp), tint = if (bare) btnText else btnIcon)
+        Icon(icon, contentDescription, Modifier.size((if (bare) 76.dp else 36.dp) * com.orismusic.client.settings.PlayerSettings.transportSize.k), tint = if (bare) btnText else btnIcon)
     }
 }
 
@@ -194,7 +194,7 @@ internal fun GhostSkipButton(
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Icon(icon, contentDescription, Modifier.size(64.dp), tint = btnText)
+        Icon(icon, contentDescription, Modifier.size(64.dp * com.orismusic.client.settings.PlayerSettings.transportSize.k), tint = btnText)
     }
 }
 

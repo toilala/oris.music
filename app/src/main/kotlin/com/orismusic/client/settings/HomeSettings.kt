@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 
-enum class HomeDensity(val label: String, val gap: Int) { Airy("Airy", 26), Cozy("Cozy", 18), Tight("Tight", 10) }
+enum class HomeDensity(val label: String, val gap: Int) { Airy("Airy", 34), Cozy("Cozy", 28), Tight("Tight", 16) }
 enum class HomeCorners(val label: String, val k: Float) {
     Sharp("Sharp", 0.3f), Soft("Soft", 1f), Round("Round", 1.8f);
     fun shape(base: Int) = androidx.compose.foundation.shape.RoundedCornerShape((base * k).dp)

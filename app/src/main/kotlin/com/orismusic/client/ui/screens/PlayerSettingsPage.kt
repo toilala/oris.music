@@ -32,7 +32,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
             Text("Preview · tap play or try the seek bar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsGroup("Look") {
                 ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
-                ChoiceRow("Play button", PlayButtonStyle.entries, PlayerSettings.playButton, { it.label }) { PlayerSettings.playButton = it; PlayerSettings.save() }
+                ChoiceRow("Button size", TransportSize.entries, PlayerSettings.transportSize, { it.label }) { PlayerSettings.transportSize = it; PlayerSettings.save() }
                 ChoiceRow("Skip buttons", SkipGlyph.entries, PlayerSettings.skipGlyph, { it.label }) { PlayerSettings.skipGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
             }

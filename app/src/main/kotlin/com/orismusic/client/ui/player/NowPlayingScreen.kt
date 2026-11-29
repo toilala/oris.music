@@ -274,43 +274,6 @@ fun NowPlayingScreen(
                     )
                 }
                 if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
-
-                Row(
-                    Modifier.align(Alignment.TopStart).offset(y = h * 0.555f).fillMaxWidth()
-                        .padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false)) { t ->
-                                Text(
-                                    t,
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
-                                    color = PlayerTextButtonColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            badge?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Crossfade(targetState = artist, label = "artist fade") { a ->
-                            Text(
-                                a,
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                                color = PlayerTextButtonColor.copy(alpha = 0.7f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = if (artistId != null) Modifier.clickable { onOpenArtist(artistId, artist) } else Modifier,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TonalRoundButton(Icons.Rounded.Lyrics, "Lyrics", false) { lyricsOpen = true }
-                        TonalRoundButton(Icons.Rounded.KeyboardArrowDown, "Collapse player", false, onClick = onCollapse)
-                    }
-                }
             } else {
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).statusBarsPadding()) {
                     Spacer(Modifier.height(6.dp))
@@ -350,7 +313,48 @@ fun NowPlayingScreen(
             val safeDuration = duration.coerceAtLeast(0L)
             val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: position.coerceAtLeast(0L)
             val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
-            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.634f - 10.dp).fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
+            // Title, seek and transport share one column so a larger font pushes them apart
+            // instead of overlapping; the weights keep the proportions of the reference.
+            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f)) {
+                if (lyricsOpen) Spacer(Modifier.height(64.dp)) else {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false)) { t ->
+                            Text(
+                                t,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                                color = PlayerTextButtonColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        badge?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Crossfade(targetState = artist, label = "artist fade") { a ->
+                        Text(
+                            a,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                            color = PlayerTextButtonColor.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (artistId != null) Modifier.clickable { onOpenArtist(artistId, artist) } else Modifier,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TonalRoundButton(Icons.Rounded.Lyrics, "Lyrics", false) { lyricsOpen = true }
+                    TonalRoundButton(Icons.Rounded.KeyboardArrowDown, "Collapse player", false, onClick = onCollapse)
+                }
+            }
+                }
+                Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
                 if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                         WaveSeekBar(
@@ -399,9 +403,10 @@ fun NowPlayingScreen(
                 }
             }
 
+                Spacer(Modifier.weight(3.4f))
             // Transport: bare glyphs, spaced by the screen width.
             Row(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.805f - 44.dp).fillMaxWidth().height(88.dp).stage(reveal, 0.42f, 0.8f),
+                Modifier.fillMaxWidth().height(88.dp).stage(reveal, 0.42f, 0.8f),
                 horizontalArrangement = Arrangement.spacedBy((w * 0.285f - 88.dp).coerceAtLeast(8.dp), Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -434,6 +439,9 @@ fun NowPlayingScreen(
                     contentDescription = "Next",
                     direction = 1,
                 )
+            }
+
+                Spacer(Modifier.weight(2.6f))
             }
 
             // The panel peeking up from the bottom: one tap opens everything else.

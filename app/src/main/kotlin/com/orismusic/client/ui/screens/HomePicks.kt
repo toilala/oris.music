@@ -65,7 +65,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 private const val ROWS_PER_PAGE = 4
-private const val PICKS_PER_PAGE = 8
+private const val PICKS_PER_PAGE = 6
 
 /** The home feed's own song shelf to show as the Quick picks list: the shelf the feed
  * labels for quick listening when it carries one, else its strongest song shelf.
@@ -124,15 +124,14 @@ fun QuickPicksSection(
     }
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 2.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(MaterialTheme.colorScheme.tertiary))
                 Spacer(Modifier.width(9.dp))
-                Text("Quick picks", style = MaterialTheme.typography.titleLarge,
-                    fontFamily = com.orismusic.client.ui.theme.DisplaySerif)
+                Text("Quick picks", style = MaterialTheme.typography.titleLarge)
             }
             if (songs.isNotEmpty()) Row(
                 Modifier.clip(RoundedCornerShape(50))
@@ -165,11 +164,11 @@ fun QuickPicksSection(
                 pageSize = PageSize.Fixed(maxWidth - 40.dp),
                 contentPadding = PaddingValues(start = 20.dp),
                 pageSpacing = 10.dp,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 4.dp),
             ) { page ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     songs.drop(page * PICKS_PER_PAGE).take(PICKS_PER_PAGE).chunked(2).forEachIndexed { row, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEachIndexed { col, song ->
                                 QuickPickChip(
                                     song = song,
@@ -219,13 +218,13 @@ private fun QuickPickChip(
                     onLongClick = { menu = true },
                     pressedScale = 0.97f,
                 )
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(song.thumbnail, Modifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, song.title, px = 160)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = buildString {
                     append(song.artists.joinToString { it.name })
                     song.duration?.let { append(" \u00b7 ").append(mmss(it)) }
