@@ -2,6 +2,7 @@
 """Every Settings sub-page on the real app, in the light theme, the dark theme and with large
 text. Layout evidence only: a page that cannot be reached is printed as SETTINGS MISS and
 fails the check."""
+import subprocess
 import time
 
 from playback_check import adb, wait_label, screen, tap, back, PKG
@@ -11,8 +12,19 @@ PAGES = ['Appearance', 'Navigation', 'Player', 'Home', 'Playback', 'Lyrics']
 missed = []
 
 
-def sweep(tag, ends):
+def set_theme(name):
+    if name:
+        xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+               '<string name="theme">' + name + '</string></map>')
+        cmd = "mkdir -p shared_prefs && cat > shared_prefs/appearance.xml"
+    else:
+        xml, cmd = '', 'rm -f shared_prefs/appearance.xml'
+    subprocess.run(['adb', 'shell', "run-as %s sh -c '%s'" % (PKG, cmd)], input=xml.encode(), check=True)
+
+
+def sweep(tag, ends, theme=None):
     adb('shell', 'am', 'force-stop', PKG)
+    set_theme(theme)
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Library', seconds=60, pkg=PKG)
     time.sleep(3)
@@ -46,15 +58,13 @@ def sweep(tag, ends):
 original_font = adb('shell', 'settings', 'get', 'system', 'font_scale').decode().strip()
 try:
     sweep('', True)
-    adb('shell', 'cmd', 'uimode', 'night', 'yes')
-    time.sleep(2)
-    sweep('dark_', False)
-    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    sweep('dark_', False, 'Dark')
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.3')
     time.sleep(2)
     sweep('large_', False)
 finally:
-    adb('shell', 'cmd', 'uimode', 'night', 'no')
+    adb('shell', 'am', 'force-stop', PKG)
+    set_theme(None)
     adb('shell', 'settings', 'put', 'system', 'font_scale', original_font if original_font not in ('', 'null') else '1.0')
 assert not missed, 'unreachable settings pages: ' + ', '.join(missed)
 print('PASS: settings sub-pages captured', flush=True)
