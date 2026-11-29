@@ -142,7 +142,15 @@ def wait_label(label, seconds=25, pkg=None):
             if label in (node.get('text'), node.get('content-desc')):
                 return node
         time.sleep(1)
-    screen('failure')
+    slug = ''.join(c if c.isalnum() else '_' for c in label)[:24]
+    screen('failure_' + slug)
+    try:
+        focus = [l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities').decode().splitlines() if 'topResumedActivity' in l or 'mResumedActivity' in l][:1]
+        pkgs = sorted({n.get('package') or '' for n in tree().iter('node')})
+        texts = [t for t in (n.get('text') or n.get('content-desc') for n in tree().iter('node')) if t][:14]
+        print('FAILURE SCREEN waiting for %r: resumed=%s packages=%s visible=%s' % (label, focus, pkgs, texts), flush=True)
+    except Exception as e:
+        print('FAILURE SCREEN diagnostics unavailable: %s' % type(e).__name__, flush=True)
     try:
         open(f'{OUT}/failure-logcat.txt', 'wb').write(adb('logcat', '-d'))
         adb('shell', 'uiautomator', 'dump', '/sdcard/oris-fail.xml')
