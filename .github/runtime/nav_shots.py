@@ -188,6 +188,22 @@ def cold(theme, tag):
     screen(f'nav_c_{tag}_shelf')
 
 
+def banner_labels(tag):
+    from playback_check import tree
+    seen = []
+    for i in range(7):
+        adb('shell', 'input', 'swipe', '200', '700', '900', '700', '250')
+        time.sleep(0.5)
+    for i in range(7):
+        labels = [n.get('text') for n in tree().iter('node') if (n.get('text') or '').startswith(('On repeat', 'Because you listen to', 'Picked for you', 'Continue listening'))]
+        print(f'NAV_BANNER {tag} step={i} labels={labels[:2]}', flush=True)
+        adb('shell', 'input', 'swipe', '900', '700', '200', '700', '250')
+        time.sleep(0.6)
+    for i in range(7):
+        adb('shell', 'input', 'swipe', '200', '700', '900', '700', '250')
+        time.sleep(0.5)
+
+
 def banner(theme, tag, seeded):
     prefs(theme, 0)
     adb('shell', 'am', 'force-stop', PKG)
@@ -201,6 +217,7 @@ def banner(theme, tag, seeded):
     proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '22', '--size', '540x1170', '/sdcard/' + name],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     time.sleep(2)
+    banner_labels(tag)
     screen(f'nav_b_{tag}_p1')
     for i in range(3):
         adb('shell', 'input', 'swipe', '900', '700', '200', '700', '350')
@@ -288,20 +305,28 @@ def player_ref(theme, tag):
     tap('Lyrics')
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_lyrics')
+    pz = find_text('Pause')
+    print(f'NAV_LYR_PAUSE {pz}', flush=True)
+    if pz:
+        adb('shell', 'input', 'tap', str((pz[0] + pz[2]) // 2), str((pz[1] + pz[3]) // 2))
+        time.sleep(1.2)
+    screen(f'nav_pl_{tag}_l0')
     nb, pb = find_text('Next'), find_text('Previous')
     print(f'NAV_LYR_BTNS next={nb} prev={pb}', flush=True)
     def lpoke(b):
         adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
-    screen(f'nav_pl_{tag}_skip1')
     if nb and pb:
         lpoke(nb)
-        time.sleep(1.0)
+        time.sleep(1.5)
+        screen(f'nav_pl_{tag}_l1')
         lpoke(nb)
+        time.sleep(1.5)
+        screen(f'nav_pl_{tag}_l3')
+        lpoke(pb)
+        time.sleep(0.5)
+        screen(f'nav_pl_{tag}_l2')
+        lpoke(pb)
         time.sleep(1.0)
-        lpoke(pb)
-        time.sleep(0.3)
-        lpoke(pb)
-        time.sleep(2.5)
     screen(f'nav_pl_{tag}_back')
     tap('Close lyrics')
     time.sleep(2)
@@ -356,13 +381,4 @@ def player_real(theme, tag):
 
 
 player_ref('Dark', 'pl')
-player_real('Dark', 'real')
 banner('Dark', 'warm', True)
-collapse('Dark', 'coll')
-banner('Dark', 'cold2', False)
-shots('Light', 'light')
-shots('Dark', 'dark')
-endshown('Dark', 'dark')
-endshown('Light', 'light')
-stream_baseline()
-cold('Dark', 'cold')
