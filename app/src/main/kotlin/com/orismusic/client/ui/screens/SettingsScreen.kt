@@ -149,7 +149,7 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     Appearance("Appearance", "Colours, backgrounds and app icon", Icons.Rounded.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
     Motion("Motion", "Animation speed, player feel and mini player swipes", Icons.Rounded.Speed),
-    Player("Player", "Artwork, controls and gestures", Icons.Rounded.PlayCircle),
+    Player("Player", "Look, controls and gestures", Icons.Rounded.PlayCircle),
     Home("Home", "A quieter feed, your way", Icons.Rounded.Home),
     Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", Icons.Rounded.Tune),
     Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),

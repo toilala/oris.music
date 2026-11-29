@@ -369,6 +369,33 @@ def player_real(theme, tag):
     navlog(tag)
 
 
+def settings_pages(theme, tag):
+    prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
+    launch_playing()
+    tap('Library')
+    time.sleep(2.5)
+    tap('Settings')
+    time.sleep(2.5)
+    screen(f'nav_set_{tag}_root')
+    tap('Player', bottom=False)
+    time.sleep(2.5)
+    screen(f'nav_set_{tag}_player_top')
+    adb('shell', 'input', 'swipe', '540', '1700', '540', '800', '500')
+    time.sleep(1.5)
+    screen(f'nav_set_{tag}_player_mid')
+    box = find_text('Gestures and playback display')
+    print(f'NAV_SETTINGS {tag} fold={box}', flush=True)
+    if box:
+        adb('shell', 'input', 'tap', '400', str((box[1] + box[3]) // 2))
+        time.sleep(1.5)
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '500')
+        time.sleep(1.5)
+        screen(f'nav_set_{tag}_player_fold')
+    crashcheck(tag)
+
+
 def focus():
     try:
         return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'focus.txt')).read().split()
@@ -393,6 +420,8 @@ if want('collapse'):
     collapse('Dark', 'coll')
 if want('banner_cold'):
     banner('Dark', 'cold2', False)
+if want('settings'):
+    settings_pages('Dark', 'dark')
 if want('home'):
     shots('Light', 'light')
     shots('Dark', 'dark')
