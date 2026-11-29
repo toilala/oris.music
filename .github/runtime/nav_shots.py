@@ -61,17 +61,40 @@ def mpref(speed, feel, swipes):
         f'<boolean name="mini_gestures" value="{"true" if swipes else "false"}" /></map>')
 
 
-def shots(theme, tag):
+SEED = [
+    ('lib-1', 'All I Want for Christmas Is You', 'Mariah Carey', 'https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg'),
+    ('lib-2', 'Last Christmas', 'Wham!', None),
+    ('lib-3', 'Snowman', 'Sia', None),
+    ('lib-4', 'Santa Tell Me', 'Ariana Grande', None),
+    ('lib-5', 'Rockin Around The Christmas Tree', 'Brenda Lee', None),
+    ('lib-6', 'Jingle Bell Rock', 'Bobby Helms', None),
+]
+
+
+def seed_library():
+    import json
+    rows = [dict(id=i, title=t, artist=a, **({'thumb': th} if th else {})) for i, t, a, th in SEED]
+    body = json.dumps(json.dumps(rows)).strip('"').replace('\\"', '&quot;')
+    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    put('oris-library', head + f'<string name="liked">{body}</string><string name="history">{body}</string></map>')
+
+
+def shots(theme, tag, scroll):
     prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
     launch_playing()
-    screen(f'nav_h_{tag}_top')
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
-    time.sleep(2)
-    screen(f'nav_h_{tag}_scroll1')
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '1300', '1500')
-    time.sleep(2)
-    screen(f'nav_h_{tag}_scroll2')
+    if scroll:
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
+        time.sleep(2)
+        screen(f'nav_h_{tag}_scroll1')
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '1300', '1500')
+        time.sleep(2)
+        screen(f'nav_h_{tag}_scroll2')
+    tap('Library', pkg=PKG)
+    time.sleep(3)
+    screen(f'nav_l_{tag}_liked')
 
 
-shots('Light', 'light')
-shots('Dark', 'dark')
+shots('Dark', 'dark', True)
+shots('Light', 'light', False)
