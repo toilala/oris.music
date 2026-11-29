@@ -63,7 +63,7 @@ def mpref(speed, feel, swipes):
 
 SEED = [
     ('lib-1', 'All I Want for Christmas Is You', 'Mariah Carey', 'https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg'),
-    ('lib-2', 'Last Christmas', 'Wham!', None),
+    ('lib-2', 'Last Christmas', 'Wham!', 'https://i.ytimg.com/vi/E8gmARGvPlI/hqdefault.jpg'),
     ('lib-3', 'Snowman', 'Sia', None),
     ('lib-4', 'Santa Tell Me', 'Ariana Grande', None),
     ('lib-5', 'Rockin Around The Christmas Tree', 'Brenda Lee', None),
@@ -71,12 +71,25 @@ SEED = [
 ]
 
 
+def navlog(tag):
+    import re
+    out = subprocess.run(['adb', 'logcat', '-d', '-s', 'NAV_DRAG:I', 'NAV_ART:I'], capture_output=True, text=True).stdout
+    for line in out.splitlines()[-14:]:
+        if 'NAV_' in line:
+            print(f'NAVLOG {tag} ' + re.sub(r'https?://\S+', '[url]', line.split(': ', 1)[-1])[:160], flush=True)
+    err = subprocess.run(['adb', 'logcat', '-d', '-t', '1500'], capture_output=True, text=True).stdout
+    hits = [re.sub(r'https?://\S+', '[url]', l)[-200:] for l in err.splitlines() if re.search(r'PlaybackException|errorCode|ERROR_CODE|HttpDataSource|InvalidResponseCode', l)]
+    for l in hits[-6:]:
+        print(f'NAVERR {tag} {l}', flush=True)
+
+
 def seed_library():
     import json
     rows = [dict(id=i, title=t, artist=a, **({'thumb': th} if th else {})) for i, t, a, th in SEED]
     body = json.dumps(json.dumps(rows)).strip('"').replace('\\"', '&quot;')
+    counts = '{&quot;lib-1&quot;:3,&quot;lib-2&quot;:1}'
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-    put('oris-library', head + f'<string name="liked">{body}</string><string name="history">{body}</string></map>')
+    put('oris-library', head + f'<string name="liked">{body}</string><string name="history">{body}</string><string name="counts">{counts}</string></map>')
 
 
 def find_text(label):
@@ -117,6 +130,9 @@ def shots(theme, tag):
         time.sleep(0.7)
     time.sleep(1.5)
     screen(f'nav_h_{tag}_end')
+    adb('shell', 'input', 'swipe', '540', '900', '540', '1300', '350')
+    time.sleep(2)
+    screen(f'nav_h_{tag}_endnav')
 
 
 def cold(theme, tag):
@@ -143,16 +159,17 @@ def banner(theme, tag, seeded):
     else:
         put('oris-library', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map></map>")
     launch_playing()
-    adb('shell', 'input', 'swipe', '540', '2000', '540', '2000', '10')
     time.sleep(1)
     name = f'rec_{tag}.mp4'
     proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '22', '--size', '540x1170', '/sdcard/' + name],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     time.sleep(2)
     screen(f'nav_b_{tag}_p1')
-    for _ in range(3):
+    for i in range(3):
         adb('shell', 'input', 'swipe', '900', '700', '200', '700', '350')
         time.sleep(3)
+        if i < 2:
+            screen(f'nav_b_{tag}_p{i + 2}')
     screen(f'nav_b_{tag}_p4')
     box = None
     for _ in range(4):
@@ -166,8 +183,10 @@ def banner(theme, tag, seeded):
     print(f'NAV_RANDOM {tag} button={box}', flush=True)
     if box:
         adb('shell', 'input', 'tap', str((box[0] + box[2]) // 2), str((box[1] + box[3]) // 2))
-        time.sleep(4)
+        time.sleep(5)
         screen(f'nav_b_{tag}_random')
+        print(f'NAV_RANDOM_AFTER {tag} player_open={bool(find_text("Close player") or find_text("More controls and queue"))} mini_tone={bool(find_text("Runtime local tone"))}', flush=True)
+        navlog(tag)
     try:
         proc.wait(timeout=30)
     except subprocess.TimeoutExpired:
@@ -198,6 +217,7 @@ def collapse(theme, tag):
     adb('shell', 'input', 'swipe', '540', '800', '540', '1700', '400')
     time.sleep(3)
     screen(f'nav_p_{tag}_navback')
+    navlog(tag)
     try:
         proc.wait(timeout=30)
     except subprocess.TimeoutExpired:
@@ -237,6 +257,8 @@ def player_ref(theme, tag):
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_skip2')
     tap('Previous')
+    time.sleep(1.2)
+    tap('Previous')
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_back')
     tap('Close lyrics')
@@ -270,6 +292,7 @@ def player_real(theme, tag):
     adb('shell', 'input', 'tap', '480', '1990')
     time.sleep(4)
     screen(f'nav_pr_{tag}_open')
+    navlog(tag)
 
 
 player_ref('Dark', 'pl')

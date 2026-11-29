@@ -470,13 +470,19 @@ class MainActivity : ComponentActivity() {
                                     // that opens from that pill to the full screen, rounded corners
                                     // relaxing as it goes. The window follows the same progress value
                                     // as the drag, so a grab mid-close lands on the visible surface.
+                                    // The landing may hold the flying cover until the player's own art is ready, but only
+                                    // briefly: a track change while open must never leave it stuck over the title row.
+                                    var flightSettled by remember { mutableStateOf(false) }
+                                    androidx.compose.runtime.LaunchedEffect(t >= 0.985f) {
+                                        if (t >= 0.985f) { kotlinx.coroutines.delay(700); flightSettled = true } else flightSettled = false
+                                    }
                                     val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
                                     val flyPainter = com.orismusic.client.ui.components.SharedCover.get(flyArt)
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
                                     val flying = flyFrom != null && flyTo != null && flyPainter != null &&
-                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
-                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
+                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (!flightSettled && playerCoverShown && playerArtReady != flyArt))
+                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (!flightSettled && playerCoverShown && playerArtReady != flyArt))
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
                                     fun settleSheet(vDown: Float) {

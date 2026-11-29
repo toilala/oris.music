@@ -291,6 +291,7 @@ fun Artwork(
         contentScale = ContentScale.Crop,
         onSuccess = {
             if (still != null && !stillFailed && it.result.image.width < 640) { stillFailed = true; return@AsyncImage }
+            if (px >= 800) android.util.Log.i("NAV_ART", "id=" + (url?.let { videoThumb.find(it)?.groupValues?.get(1) } ?: "other") + " maxres=" + (still != null && !stillFailed) + " size=" + it.result.image.width + "x" + it.result.image.height)
             loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
@@ -302,7 +303,7 @@ fun Artwork(
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Column(modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp)) {
         // The Oris signature: a small satellite dot ahead of the title.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape)
