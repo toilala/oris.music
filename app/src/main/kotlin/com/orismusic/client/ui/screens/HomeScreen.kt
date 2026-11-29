@@ -308,7 +308,7 @@ fun HomeScreen(
             val barAlpha by androidx.compose.runtime.remember {
                 androidx.compose.runtime.derivedStateOf {
                     if (listState.firstVisibleItemIndex > 0) 1f
-                    else ((listState.firstVisibleItemScrollOffset - with(density) { 220.dp.toPx() }) / with(density) { 120.dp.toPx() }).coerceIn(0f, 1f)
+                    else ((listState.firstVisibleItemScrollOffset - with(density) { 24.dp.toPx() }) / with(density) { 70.dp.toPx() }).coerceIn(0f, 1f)
                 }
             }
             val overHero = heroSongs.isNotEmpty() && HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Banner && barAlpha < 0.5f
@@ -322,7 +322,7 @@ fun HomeScreen(
                         .background(androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background.copy(alpha = 0.85f), androidx.compose.ui.graphics.Color.Transparent),
                         ))
-                        .statusBarsPadding().height(20.dp),
+                        .statusBarsPadding().height(28.dp),
                 )
             }
 

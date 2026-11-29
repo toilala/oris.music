@@ -64,13 +64,14 @@ fun Modifier.glassBody(shape: Shape, tint: Color, solid: Color, blur: Dp = 20.dp
         .onGloballyPositioned { pos = it.positionInRoot() }
         .clip(shape)
         .drawWithContent {
+            val mode = com.orismusic.client.settings.NavSettings.glassDebug
             val px = blur.toPx()
-            glass.renderEffect = BlurEffect(px, px, TileMode.Clamp)
+            glass.renderEffect = if (mode == 2) null else BlurEffect(px, px, TileMode.Clamp)
             glass.record {
                 translate(backdrop.origin.x - pos.x, backdrop.origin.y - pos.y) { drawLayer(backdrop.layer) }
             }
             drawLayer(glass)
-            drawRect(tint)
+            if (mode == 0) drawRect(tint)
             drawContent()
         }
 }

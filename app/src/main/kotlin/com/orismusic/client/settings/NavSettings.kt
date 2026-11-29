@@ -29,6 +29,7 @@ object NavSettings {
     var lift by mutableStateOf(NavLift.Snug)
     var hideOnScroll by mutableStateOf(false)
     var haptics by mutableStateOf(false)
+    var glassDebug = 0
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -48,6 +49,7 @@ object NavSettings {
         lift = prefs.enum("lift", NavLift.Snug)
         hideOnScroll = prefs.getBoolean("hide_on_scroll", false)
         haptics = prefs.getBoolean("haptics", false)
+        glassDebug = prefs.getInt("glass_debug", 0)
     }
 
     fun save() {

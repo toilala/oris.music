@@ -176,11 +176,11 @@ fun MiniPlayer(
                     },
                 )
             }
-            .heightIn(min = if (wide) 60.dp else 64.dp)
+            .heightIn(min = if (wide) 56.dp else 64.dp)
             .then(
                 if (embedded) Modifier
                 else Modifier
-                    .glassBody(pillShape, pillColor.copy(alpha = 0.62f), pillColor)
+                    .glassBody(pillShape, pillColor.copy(alpha = 0.5f), pillColor)
                     .border(1.dp, outline.copy(alpha = 0.3f), pillShape),
             )
             .pressClickable(onExpand, 0.985f),

@@ -132,7 +132,7 @@ fun OrisDock(
                 if (embedded) Modifier
                 else Modifier
                     .shadow(if (wide) 10.dp else 0.dp, shape, clip = false)
-                    .then(if (NavSettings.style == NavStyle.Glass) Modifier.glassBody(shape, body.copy(alpha = 0.62f), body) else Modifier.clip(shape).background(body))
+                    .then(if (NavSettings.style == NavStyle.Glass) Modifier.glassBody(shape, body.copy(alpha = 0.5f), body) else Modifier.clip(shape).background(body))
                     .border(
                         BorderStroke(
                             1.dp,
