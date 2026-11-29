@@ -53,6 +53,9 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             ToggleRow("Minimal Home", "Continue listening, Quick picks and one discovery shelf. Turn off for your full feed.", HomeSettings.minimal) {
                 HomeSettings.minimal = it; HomeSettings.save()
             }
+            ToggleRow("Oris logo", "A small mark in the top-left corner over the banner.", HomeSettings.logo) {
+                HomeSettings.logo = it; HomeSettings.save()
+            }
             SettingsFold("Sections and layout") {
             Text("These extra sections appear when Minimal Home is off.", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             ToggleRow("Top banner", "The big artwork banner at the top. Off gives a plain header.", HomeSettings.bannerOn) {

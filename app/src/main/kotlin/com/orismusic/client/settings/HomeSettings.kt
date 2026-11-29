@@ -43,6 +43,7 @@ object HomeSettings {
 
     var minimal by mutableStateOf(true)
     var hero by mutableStateOf(true)
+    var logo by mutableStateOf(true)
     /** Whether the banner also shows on Minimal Home. Settings saved before this existed keep their old look. */
     var minimalBanner by mutableStateOf(true)
     val bannerOn get() = hero && (!minimal || minimalBanner)
@@ -67,6 +68,7 @@ object HomeSettings {
         store = p
         minimal = p.getBoolean("minimal", true)
         hero = p.getBoolean("hero", true)
+        logo = p.getBoolean("logo", true)
         minimalBanner = if (p.contains("minimal_banner")) p.getBoolean("minimal_banner", true) else !p.contains("minimal")
         youtube = p.getBoolean("youtube", true)
         heroStyle = p.enum("hero_style_chosen", p.enum("hero_style", HeroStyle.Banner))
@@ -109,6 +111,7 @@ object HomeSettings {
         store?.edit()
             ?.putBoolean("minimal", minimal)
             ?.putBoolean("hero", hero)
+            ?.putBoolean("logo", logo)
             ?.putBoolean("minimal_banner", minimalBanner)
             ?.putBoolean("youtube", youtube)
             ?.putString("hero_style", heroStyle.name)
@@ -126,6 +129,7 @@ object HomeSettings {
 
     fun reset() {
         minimal = true
+        logo = true
         shelfStyle = ShelfStyle.Scatter; hero = true; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
         coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; motion = HomeMotion.Lively; becauseCount = 3
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()

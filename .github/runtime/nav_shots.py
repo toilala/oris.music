@@ -79,22 +79,38 @@ def seed_library():
     put('oris-library', head + f'<string name="liked">{body}</string><string name="history">{body}</string></map>')
 
 
-def shots(theme, tag, scroll):
+def find_text(label):
+    from playback_check import tree
+    for n in tree().iter('node'):
+        if n.get('text') == label or n.get('content-desc') == label:
+            import re
+            return list(map(int, re.findall(r'\d+', n.get('bounds'))))
+    return None
+
+
+def shots(theme, tag):
     prefs(theme, 0)
     adb('shell', 'am', 'force-stop', PKG)
     seed_library()
     launch_playing()
-    if scroll:
-        adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
+    screen(f'nav_h_{tag}_top')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
+    time.sleep(2)
+    screen(f'nav_h_{tag}_scroll1')
+    box = None
+    for _ in range(8):
+        box = find_text('Community playlists')
+        if box:
+            break
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '700')
         time.sleep(2)
-        screen(f'nav_h_{tag}_scroll1')
-        adb('shell', 'input', 'swipe', '540', '1500', '540', '1300', '1500')
-        time.sleep(2)
-        screen(f'nav_h_{tag}_scroll2')
-    tap('Library', pkg=PKG)
-    time.sleep(3)
-    screen(f'nav_l_{tag}_liked')
+    print(f'NAV_COMMUNITY {tag} header={box}', flush=True)
+    screen(f'nav_c_{tag}_shelf')
+    if box:
+        adb('shell', 'input', 'tap', '300', str(box[3] + 260))
+        time.sleep(7)
+        screen(f'nav_c_{tag}_open')
 
 
-shots('Dark', 'dark', True)
-shots('Light', 'light', False)
+shots('Light', 'light')
+shots('Dark', 'dark')

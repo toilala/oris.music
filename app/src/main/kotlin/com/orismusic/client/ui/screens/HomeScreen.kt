@@ -298,7 +298,7 @@ fun HomeScreen(
                                     }
                                 }
                             }
-                            if (community.isNotEmpty() && !HomeSettings.minimal) item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen) }
+                            if (community.isNotEmpty()) item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen) }
                             feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second)
                         }
                     }
@@ -315,6 +315,13 @@ fun HomeScreen(
             androidx.compose.runtime.DisposableEffect(overHero) {
                 HeroBars.over = overHero
                 onDispose { HeroBars.over = false }
+            }
+            if (HomeSettings.logo && heroSongs.isNotEmpty() && HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Banner && barAlpha < 1f) {
+                OrisLogo(
+                    Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 20.dp, top = 10.dp).size(30.dp)
+                        .graphicsLayer { alpha = 1f - barAlpha },
+                    tint = androidx.compose.ui.graphics.Color.White,
+                )
             }
             if (barAlpha > 0f) {
                 Box(
