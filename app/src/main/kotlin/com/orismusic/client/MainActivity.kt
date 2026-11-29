@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.QueueMusic
@@ -304,8 +306,14 @@ class MainActivity : ComponentActivity() {
                                 val conn = connection
                                 if (conn != null && dockMeta != null) {
                                     val navHidden = navCollapsed && com.orismusic.client.settings.NavSettings.hideOnScroll
+                                    // The nav row carries the system bar inset; once it tucks away the mini player must keep it.
+                                    val systemBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars
+                                        .asPaddingValues().calculateBottomPadding()
+                                    val keepInset by androidx.compose.animation.core.animateDpAsState(
+                                        if (navHidden) systemBottom else 0.dp, OrisMotion.soft(), label = "dock inset",
+                                    )
                                     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = keepInset)) {
                                             Box(
                                                 Modifier
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }

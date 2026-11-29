@@ -118,6 +118,25 @@ class NavHideTest {
         check(navGone) {
             "PRODUCT: nav row still in the tree after a proven scroll with hide_on_scroll on"
         }
-        note("VERDICT: nav hidden on scroll, mini player stayed")
+        val pillBottom = pillAfter.visibleBounds.bottom
+        note("hidden pill bottom=$pillBottom display=${device.displayHeight}")
+        val res = instrumentation.targetContext.resources
+        val navBarId = res.getIdentifier("navigation_bar_height", "dimen", "android")
+        val systemNavHeight = if (navBarId > 0) res.getDimensionPixelSize(navBarId) else 0
+        note("system nav bar height=$systemNavHeight")
+        check(pillBottom <= device.displayHeight - systemNavHeight) {
+            "PRODUCT: mini player slid under the system navigation buttons while the nav row was hidden"
+        }
+
+        // 5. Reverse scroll brings the nav row back.
+        instrumentation.runOnMainSync { NavSettings.hideOnScroll = true }
+        device.swipe(cx, device.displayHeight / 3, cx, device.displayHeight / 3 + 650, 40)
+        val navBack = device.wait(Until.hasObject(By.desc("Library")), 5_000)
+        SystemClock.sleep(600)
+        note("nav-back=$navBack pill-back=" + pill()?.visibleBounds?.toShortString())
+        shot("navhide-3-returned.png")
+        instrumentation.runOnMainSync { NavSettings.hideOnScroll = false }
+        check(navBack) { "PRODUCT: nav row did not return on reverse scroll" }
+        note("VERDICT: nav hidden on scroll, mini player stayed above system buttons, nav returned on reverse scroll")
     }
 }
