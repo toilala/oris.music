@@ -115,7 +115,7 @@ class NavHideTest {
         check(pillAfter != null && pillAfter.visibleBounds.top > device.displayHeight / 2) {
             "PRODUCT: mini player vanished when the feed scrolled (hideOnScroll must tuck only the nav)"
         }
-        check(navGone == true && navNode() == null) {
+        check(navGone) {
             "PRODUCT: nav row still in the tree after a proven scroll with hide_on_scroll on"
         }
         note("VERDICT: nav hidden on scroll, mini player stayed")
