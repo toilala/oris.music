@@ -161,17 +161,6 @@ def endshown(theme, tag):
     crashcheck(tag)
 
 
-def stream_baseline():
-    import re
-    for vid in ('aAkMkVFwAoo', 'jNQXAC9IVRw'):
-        try:
-            r = subprocess.run(['sh', '-c', f'python3 -m pip install -q -U yt-dlp >/dev/null 2>&1; python3 -m yt_dlp --skip-download --no-warnings -f bestaudio --print "%(id)s ok %(format_id)s" https://www.youtube.com/watch?v={vid} 2>&1 | tail -2'],
-                               capture_output=True, text=True, timeout=120)
-            print(f'NAV_BASELINE {vid} ' + re.sub(r'https?://\S+', '[url]', r.stdout.strip())[-220:], flush=True)
-        except Exception as e:
-            print(f'NAV_BASELINE {vid} error {type(e).__name__}', flush=True)
-
-
 def cold(theme, tag):
     prefs(theme, 0)
     adb('shell', 'am', 'force-stop', PKG)
@@ -380,5 +369,33 @@ def player_real(theme, tag):
     navlog(tag)
 
 
-player_ref('Dark', 'pl')
-banner('Dark', 'warm', True)
+def focus():
+    try:
+        return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'focus.txt')).read().split()
+    except OSError:
+        return []
+
+
+ONLY = focus()
+
+
+def want(name):
+    return not ONLY or name in ONLY
+
+
+if want('lyrics'):
+    player_ref('Dark', 'pl')
+if want('real'):
+    player_real('Dark', 'real')
+if want('banner'):
+    banner('Dark', 'warm', True)
+if want('collapse'):
+    collapse('Dark', 'coll')
+if want('banner_cold'):
+    banner('Dark', 'cold2', False)
+if want('home'):
+    shots('Light', 'light')
+    shots('Dark', 'dark')
+    endshown('Dark', 'dark')
+    endshown('Light', 'light')
+    cold('Dark', 'cold')
