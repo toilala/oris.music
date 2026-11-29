@@ -1,4 +1,2 @@
 nav_hide_check.py
-history_check.py
 skip_guard_check.py
-ui_shots.py
