@@ -268,6 +268,7 @@ class MainActivity : ComponentActivity() {
                         var miniCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         var flyOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                         var playerArtReady by remember { mutableStateOf<String?>(null) }
+                        var playerCoverShown by remember { mutableStateOf(true) }
                         var playerCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         val dragScope = androidx.compose.runtime.rememberCoroutineScope()
                         val dragDeltas = remember { FloatArray(4) }
@@ -473,8 +474,8 @@ class MainActivity : ComponentActivity() {
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
                                     val flying = flyFrom != null && flyTo != null && flyPainter != null &&
-                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || playerArtReady != flyArt)
-                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || playerArtReady != flyArt)
+                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
+                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
                                     val from = miniRect
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
@@ -535,6 +536,7 @@ class MainActivity : ComponentActivity() {
                                             artworkAlpha = { if (hideArt) 0f else 1f },
                                             onArtworkResolved = { url -> dragScope.launch { kotlinx.coroutines.delay(350); playerArtReady = url } },
                                             reveal = { morph.value },
+                                            onCoverVisible = { playerCoverShown = it },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->
                                                 openScope.launch {
@@ -548,8 +550,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                     if (flying && flyFrom != null && flyTo != null) {
                                         val density = androidx.compose.ui.platform.LocalDensity.current
-                                        val style = com.orismusic.client.settings.PlayerSettings.artworkStyle
-                                        val fullCover = com.orismusic.client.settings.PlayerSettings.fullCover
+                                        val style = com.orismusic.client.settings.ArtworkStyle.Classic
+                                        val fullCover = true
                                         val inset = if (fullCover) 0f else with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
                                         val endRect = androidx.compose.ui.geometry.Rect(
                                             flyTo.left + inset, flyTo.top + inset, flyTo.right - inset, flyTo.bottom - inset,

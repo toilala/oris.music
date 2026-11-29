@@ -191,6 +191,53 @@ def collapse(theme, tag):
     movie(f'nav_rec_{tag}', f'{OUT}/{name}')
 
 
+def launch_fixtures():
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', MAIN)
+    wait_label('Home', seconds=60)
+    wait_feed()
+    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+    wait_label('Local audio playing', seconds=30)
+    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+    time.sleep(4)
+
+
+def player_ref(theme, tag):
+    """The player layout, then lyrics on and a real skip through a 13-track queue, then the panel."""
+    prefs(theme, 0)
+    launch_fixtures()
+    name = f'rec_{tag}.mp4'
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '40', '--size', '540x1170', '/sdcard/' + name],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(2)
+    tap_mini_player('Runtime local tone')
+    time.sleep(3.5)
+    screen(f'nav_pl_{tag}_open')
+    tap('Lyrics')
+    time.sleep(2.5)
+    screen(f'nav_pl_{tag}_lyrics')
+    tap('Next')
+    time.sleep(0.8)
+    screen(f'nav_pl_{tag}_skip1')
+    time.sleep(2.5)
+    screen(f'nav_pl_{tag}_skip2')
+    tap('Close lyrics')
+    time.sleep(2)
+    screen(f'nav_pl_{tag}_closed')
+    tap('More controls and queue')
+    time.sleep(2.5)
+    screen(f'nav_pl_{tag}_panel')
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(1.5)
+    try:
+        proc.wait(timeout=40)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    subprocess.run(['adb', 'pull', '/sdcard/' + name, f'{OUT}/{name}'], check=True)
+    movie(f'nav_rec_{tag}', f'{OUT}/{name}')
+
+
+player_ref('Dark', 'pl')
 banner('Dark', 'warm', True)
 collapse('Dark', 'coll')
 banner('Dark', 'cold2', False)

@@ -29,6 +29,9 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,6 +73,7 @@ import com.orismusic.client.ui.components.DiagnosticHistoryDialog
 internal fun PlayerTray(
     connection: PlayerConnection,
     onQueue: () -> Unit,
+    onLyrics: () -> Unit = {},
     onDismiss: () -> Unit,
     stopAfterSongActive: Boolean = false,
     onStopAfterSong: () -> Unit = {},
@@ -155,6 +159,16 @@ internal fun PlayerTray(
                         else -> com.orismusic.client.playback.OfflineAudio.download(context, sg)
                     }
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                val liked by library.liked.collectAsState()
+                val isLiked = song != null && liked.any { it.id == song.id }
+                ActionTile(
+                    if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f),
+                ) { song?.let { library.toggleLike(it) } }
+                ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 var playlistMenu by remember { mutableStateOf(false) }

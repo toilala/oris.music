@@ -118,7 +118,7 @@ internal fun OrbitPlayButton(
         val phase by spin.animateFloat(0f, 1f,
             infiniteRepeatable(tween(OrisMotion.BreathPeriod, easing = LinearEasing)), label = "shape breath")
         val active by animateFloatAsState(if (playing) 1f else 0f, OrisMotion.standard(), label = "shape active")
-        Canvas(Modifier.size(76.dp)) {
+        if (style != com.orismusic.client.settings.PlayButtonStyle.Bare) Canvas(Modifier.size(76.dp)) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension / 2f
             when (style) {
@@ -163,7 +163,8 @@ internal fun OrbitPlayButton(
                 drawCircle(btnText.copy(alpha = ringAlpha), radius = 3.dp.toPx(), center = dot)
             }
         }
-        Icon(icon, contentDescription, Modifier.size(36.dp), tint = btnIcon)
+        val bare = style == com.orismusic.client.settings.PlayButtonStyle.Bare
+        Icon(icon, contentDescription, Modifier.size(if (bare) 76.dp else 36.dp), tint = if (bare) btnText else btnIcon)
     }
 }
 
@@ -193,14 +194,7 @@ internal fun GhostSkipButton(
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Canvas(Modifier.size(64.dp)) {
-            drawCircle(
-                btnText.copy(alpha = ringAlpha),
-                radius = size.minDimension / 2f - 1.dp.toPx(),
-                style = Stroke(1.4.dp.toPx()),
-            )
-        }
-        Icon(icon, contentDescription, Modifier.size(32.dp), tint = btnText)
+        Icon(icon, contentDescription, Modifier.size(64.dp), tint = btnText)
     }
 }
 
@@ -242,10 +236,10 @@ internal fun ClusterButton(
 
 /** Slim seek track: a 10dp rounded bar, no thumb, active portion in solid white. */
 @Composable
-internal fun SlimSliderTrack(fraction: Float, modifier: Modifier = Modifier) {
+internal fun SlimSliderTrack(fraction: Float, modifier: Modifier = Modifier, thickness: androidx.compose.ui.unit.Dp = 10.dp) {
     val btnText = PlayerTextButtonColor
     Canvas(modifier) {
-        val height = 10.dp.toPx()
+        val height = thickness.toPx()
         val top = (size.height - height) / 2f
         val corner = CornerRadius(height / 2f)
         drawRoundRect(

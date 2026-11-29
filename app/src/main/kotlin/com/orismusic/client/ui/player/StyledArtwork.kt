@@ -21,7 +21,7 @@ import com.orismusic.client.ui.components.Artwork
 /** One renderer for the player and settings. Frames never change the carousel's bounds. */
 @Composable
 fun StyledArtwork(url: String?, title: String?, modifier: Modifier = Modifier,
-    style: ArtworkStyle = com.orismusic.client.settings.PlayerSettings.artworkStyle, sample: Boolean = false, onResolved: ((String?) -> Unit)? = null,
+    style: ArtworkStyle = ArtworkStyle.Classic, sample: Boolean = false, onResolved: ((String?) -> Unit)? = null,
     pictureAlpha: () -> Float = { 1f }, plateAlpha: () -> Float = { 1f }) {
     val ink = MaterialTheme.colorScheme.primary
     val shape = when(style) {

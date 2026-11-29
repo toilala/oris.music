@@ -7,9 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class PlayerBackgroundStyle(val label: String) { Gradient("Artwork gradient"), Blur("Blurred artwork"), Solid("Solid black") }
+enum class SkipGlyph(val label: String) { Double("Double arrows"), Bar("Skip bar") }
 enum class ArtworkStyle(val label: String) { Classic("Classic"), Soft("Soft square"), Disc("Record"), Halo("Halo"), Arch("Arch"), Tilt("Offbeat"), Ticket("Ticket"), Float("Floating") }
-enum class PlayButtonStyle(val label: String) { Orbit("Orbit ring"), Disc("Plain disc"), Pebble("Soft pebble"), Bloom("Bloom"), Ripple("Quiet ripple") }
-enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Wave("Wave") }
+enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit ring"), Disc("Plain disc"), Pebble("Soft pebble"), Bloom("Bloom"), Ripple("Quiet ripple") }
+enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Thick("Thick line"), Wave("Wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
@@ -23,10 +24,9 @@ enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("M
 object PlayerSettings {
     private var store: android.content.SharedPreferences? = null
 
-    var fullCover by mutableStateOf(true)
-    var artworkStyle by mutableStateOf(ArtworkStyle.Classic)
+    var skipGlyph by mutableStateOf(SkipGlyph.Double)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var playButton by mutableStateOf(PlayButtonStyle.Orbit)
+    var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
     var remaining by mutableStateOf(false)
     var lyricSize by mutableStateOf(LyricSize.Regular)
@@ -44,10 +44,9 @@ object PlayerSettings {
         if (store != null) return
         val p = context.applicationContext.getSharedPreferences("player_look", Context.MODE_PRIVATE)
         store = p
-        fullCover = p.getBoolean("full_cover", true)
-        artworkStyle = p.enum("artwork_style", ArtworkStyle.Classic)
+        skipGlyph = p.enum("skip_glyph", SkipGlyph.Double)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        playButton = p.enum("play_button", PlayButtonStyle.Orbit)
+        playButton = p.enum("play_button_v2", PlayButtonStyle.Bare)
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
         remaining = p.getBoolean("remaining", false)
         lyricSize = p.enum("lyric_size", LyricSize.Regular)
@@ -62,10 +61,9 @@ object PlayerSettings {
 
     fun save() {
         store?.edit()
-            ?.putBoolean("full_cover", fullCover)
-            ?.putString("artwork_style", artworkStyle.name)
+            ?.putString("skip_glyph", skipGlyph.name)
             ?.putString("background_style", backgroundStyle.name)
-            ?.putString("play_button", playButton.name)
+            ?.putString("play_button_v2", playButton.name)
             ?.putString("seek_bar", seekBar.name)
             ?.putBoolean("remaining", remaining)
             ?.putString("lyric_size", lyricSize.name)?.putBoolean("lyrics_centered", lyricsCentered)
@@ -77,9 +75,8 @@ object PlayerSettings {
     }
 
     fun reset() {
-        fullCover = true
-        artworkStyle = ArtworkStyle.Classic
-        backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Orbit; seekBar = PlayerSeekBar.Slim
+        skipGlyph = SkipGlyph.Double
+        backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer
