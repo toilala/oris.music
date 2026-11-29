@@ -6,6 +6,7 @@ package com.orismusic.client.ui.player
  * https://github.com/EchoMusicApp/Echo-Music). All code here is Oris's own.
  */
 
+import com.orismusic.client.ui.components.glassBody
 import com.orismusic.client.ui.theme.OrisMotion
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -179,8 +180,7 @@ fun MiniPlayer(
             .then(
                 if (embedded) Modifier
                 else Modifier
-                    .clip(pillShape)
-                    .background(pillColor)
+                    .glassBody(pillShape, pillColor.copy(alpha = 0.62f), pillColor)
                     .border(1.dp, outline.copy(alpha = 0.3f), pillShape),
             )
             .pressClickable(onExpand, 0.985f),

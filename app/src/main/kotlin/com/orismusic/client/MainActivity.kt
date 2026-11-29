@@ -48,6 +48,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
+import com.orismusic.client.ui.components.backdropSource
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -282,6 +283,8 @@ class MainActivity : ComponentActivity() {
                                 morph.animateTo(0f, OrisMotion.pop(), initialVelocity = iv)
                             }
                         }
+                        val backdrop = com.orismusic.client.ui.components.rememberBackdrop()
+                        androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.components.LocalBackdrop provides backdrop) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize().nestedScroll(navScroll),
                             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -380,6 +383,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         ) { innerPadding ->
+                            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
                             androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.LocalBottomInset provides innerPadding.calculateBottomPadding()) {
                             com.orismusic.client.ui.theme.DetailStage(
                                 detail = detail,
@@ -440,6 +444,8 @@ class MainActivity : ComponentActivity() {
                             }
                             }
                             }
+                            }
+                        }
                         }
 
                         if (settingsOpen) {
