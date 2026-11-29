@@ -7,11 +7,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.ExperimentalTextApi
+import com.orismusic.client.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-private val Inter = FontFamily.Default
+@OptIn(ExperimentalTextApi::class)
+private val Inter = FontFamily(
+    listOf(400, 500, 600, 700).map { w ->
+        Font(R.font.google_sans_flex, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    },
+)
 
 /** a look module's font, standing in for inter across the app while that look is on; null is inter */
 object LookFont {
@@ -21,11 +29,10 @@ object LookFont {
 // read through a state, so text set in it follows a look's font turning on or off
 val InterFontFamily: FontFamily get() = LookFont.family ?: Inter
 
-/** Oris's editorial voice: serif for moments that speak (greetings, section titles), Inter for reading. */
-val DisplaySerif: FontFamily = FontFamily.Serif
+val DisplaySerif: FontFamily get() = InterFontFamily
 
-private val GlobalFontWeight = FontWeight.SemiBold
-private val GlobalLetterSpacing = (-0.05).em
+private val GlobalFontWeight = FontWeight.Medium
+private val GlobalLetterSpacing = 0.em
 
 /** the app's text styles in [font], rebuilt when a look's font comes or goes */
 fun appTypography(font: FontFamily) = Typography(
