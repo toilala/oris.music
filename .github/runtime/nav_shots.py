@@ -65,26 +65,13 @@ def shots(theme, tag):
     prefs(theme, 0)
     launch_playing()
     screen(f'nav_h_{tag}_top')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
+    time.sleep(2)
+    screen(f'nav_h_{tag}_scroll1')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '1300', '1500')
+    time.sleep(2)
+    screen(f'nav_h_{tag}_scroll2')
 
 
 shots('Light', 'light')
 shots('Dark', 'dark')
-
-# Player open and close at two speeds, recorded: the tap time is printed so the open can be timed.
-prefs('Light', 0)
-for speed in ('Snappy', 'Relaxed'):
-    mpref(speed, 'Smooth', True)
-    launch_playing()
-    rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '9', '/sdcard/open.mp4'],
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    t0 = time.monotonic()
-    time.sleep(2)
-    print(f'NAV_TIMELINE {speed} tap mini at t={time.monotonic() - t0:.2f}s', flush=True)
-    adb('shell', 'input', 'tap', '540', '2005')
-    time.sleep(3.5)
-    print(f'NAV_TIMELINE {speed} back at t={time.monotonic() - t0:.2f}s', flush=True)
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    rec.communicate(timeout=60)
-    time.sleep(2)
-    adb('pull', '/sdcard/open.mp4', f'{OUT}/open_{speed.lower()}.mp4')
-    movie(f'nav_rec_{speed.lower()}', f'{OUT}/open_{speed.lower()}.mp4')

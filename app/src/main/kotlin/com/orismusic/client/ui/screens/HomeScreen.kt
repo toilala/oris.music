@@ -308,7 +308,7 @@ fun HomeScreen(
             val barAlpha by androidx.compose.runtime.remember {
                 androidx.compose.runtime.derivedStateOf {
                     if (listState.firstVisibleItemIndex > 0) 1f
-                    else ((listState.firstVisibleItemScrollOffset - with(density) { 24.dp.toPx() }) / with(density) { 70.dp.toPx() }).coerceIn(0f, 1f)
+                    else (listState.firstVisibleItemScrollOffset / with(density) { 56.dp.toPx() }).coerceIn(0f, 1f)
                 }
             }
             val overHero = heroSongs.isNotEmpty() && HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Banner && barAlpha < 0.5f
@@ -322,7 +322,7 @@ fun HomeScreen(
                         .background(androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background.copy(alpha = 0.85f), androidx.compose.ui.graphics.Color.Transparent),
                         ))
-                        .statusBarsPadding().height(28.dp),
+                        .statusBarsPadding().height(36.dp),
                 )
             }
 
@@ -414,9 +414,10 @@ private fun HomeHero(songs: List<SongItem>, connection: PlayerConnection?, scrol
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f),
                             0.22f to androidx.compose.ui.graphics.Color.Transparent,
-                            0.5f to androidx.compose.ui.graphics.Color.Transparent,
-                            0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                            0.9f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                            0.34f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.5f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f),
+                            0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.64f),
+                            0.9f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.64f),
                             1f to bg,
                         ),
                     ),
