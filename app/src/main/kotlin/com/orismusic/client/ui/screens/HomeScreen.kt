@@ -422,13 +422,17 @@ private fun HomeHero(songs: List<SongItem>, connection: PlayerConnection?, scrol
                     ),
                 )
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = 64.dp)) {
-                    Text("Picked for you", style = MaterialTheme.typography.labelLarge,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f))
-                    Text(song.title, style = MaterialTheme.typography.headlineMedium,
+                    val heroShadow = androidx.compose.ui.graphics.Shadow(
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                        androidx.compose.ui.geometry.Offset(0f, 2f), 10f,
+                    )
+                    Text("Picked for you", style = MaterialTheme.typography.labelLarge.copy(shadow = heroShadow),
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.86f))
+                    Text(song.title, style = MaterialTheme.typography.headlineMedium.copy(shadow = heroShadow),
                         color = androidx.compose.ui.graphics.Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp))
-                    Text(song.artists.joinToString { it.name }, style = MaterialTheme.typography.bodyLarge,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.artists.joinToString { it.name }, style = MaterialTheme.typography.bodyLarge.copy(shadow = heroShadow),
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(
                         Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50))
                             .background(MaterialTheme.colorScheme.tertiary)
