@@ -130,7 +130,7 @@ fun MiniPlayer(
     val pillColor by androidx.compose.animation.animateColorAsState(
         targetValue = artworkTint?.let {
             androidx.compose.ui.graphics.lerp(
-                MaterialTheme.colorScheme.surfaceContainerHigh, it, if (isPlaying) 0.40f else 0.26f,
+                MaterialTheme.colorScheme.surfaceContainerHigh, it, if (isPlaying) 0.22f else 0.14f,
             )
         } ?: MaterialTheme.colorScheme.surfaceContainerHigh,
         animationSpec = OrisMotion.slow(), label = "mini pill colour",

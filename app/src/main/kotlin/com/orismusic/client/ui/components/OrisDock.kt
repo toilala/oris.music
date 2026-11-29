@@ -110,10 +110,10 @@ fun OrisDock(
     // still shapes how wide the lens sits in its tab. Embedded in the dock cluster the
     // tabs instead share the cluster's full width, so the nav edges align with the
     // mini player above them.
-    val tabW = (if (showLabels) 76 else 60).dp + (NavSettings.size.extra / 2).dp
+    val tabW = (if (showLabels) 76 else if (wide) 68 else 60).dp + (NavSettings.size.extra / 2).dp
     val density = androidx.compose.ui.platform.LocalDensity.current
     var measuredW by remember { mutableStateOf(0.dp) }
-    val shared = embedded || wide
+    val shared = embedded
     val effTabW = if (shared && measuredW > 0.dp) (measuredW - 8.dp) / count else tabW
     Box(
         (if (shared) modifier.fillMaxWidth() else modifier.width(tabW * count + 8.dp))
@@ -122,7 +122,7 @@ fun OrisDock(
                 else Modifier,
             ),
     ) {
-        val lensInset = if (wide) 20.dp else (12 - NavSettings.width.extra / 4).dp
+        val lensInset = if (wide) 8.dp else (12 - NavSettings.width.extra / 4).dp
         val left by animateDpAsState(effTabW * sel, spring(0.6f, if (stretch && right) 220f else if (stretch) 1000f else 420f), label = "lens left")
         val end by animateDpAsState(effTabW * (sel + 1), spring(0.6f, if (stretch && right) 1000f else if (stretch) 220f else 420f), label = "lens right")
     Box(
@@ -131,6 +131,7 @@ fun OrisDock(
             .then(
                 if (embedded) Modifier
                 else Modifier
+                    .shadow(if (wide) 10.dp else 0.dp, shape, clip = false)
                     .clip(shape)
                     .background(body)
                     .border(
@@ -169,7 +170,7 @@ fun OrisDock(
                 val pressed by pressSrc.collectIsPressedAsState()
                 val pressScale by animateFloatAsState(if (pressed) 0.82f else 1f, OrisMotion.press(), label = "tab press")
                 val activeTint = if (effect == NavEffect.Dot) accent else onAccent
-                val tint by animateColorAsState(if (active) activeTint else scheme.onSurfaceVariant, label = "tint")
+                val tint by animateColorAsState(if (active) activeTint else if (wide) scheme.onSurface.copy(alpha = 0.8f) else scheme.onSurfaceVariant, label = "tint")
                 Column(
                     Modifier.width(effTabW).height(tabH)
                         // The tab itself carries the accessible name: a clickable control must
