@@ -56,7 +56,7 @@ def movie(name, src):
 
 
 # Diagnostic on the same busy backdrop: normal, blur only, sharp copy only.
-for theme, tag in (('Light', 'light'), ('Dark', 'dark')):
+for theme, tag in (('Light', 'light'),):
     for mode, label in ((0, 'normal'), (1, 'blur_only'), (2, 'sharp_copy')):
         if theme == 'Dark' and mode == 1:
             continue
@@ -69,23 +69,39 @@ for theme, tag in (('Light', 'light'), ('Dark', 'dark')):
 # Recorded motion, normal glass, dark: scroll down and up, tab switches, then open the player.
 prefs('Dark', 0)
 launch_playing()
-rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '30', '/sdcard/nav.mp4'],
+t0 = time.monotonic()
+rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '75', '/sdcard/nav.mp4'],
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def mark(what):
+    print(f'NAV_TIMELINE t={time.monotonic() - t0:.1f}s {what}', flush=True)
+
+
 time.sleep(1.5)
+mark('scroll down')
 adb('shell', 'input', 'swipe', '540', '1800', '540', '700', '900')
 time.sleep(1.5)
+mark('scroll up')
 adb('shell', 'input', 'swipe', '540', '700', '540', '1800', '900')
 time.sleep(1.5)
+mark('tap Search')
 tap('Search')
 time.sleep(2)
+mark('tap Library')
 tap('Library')
 time.sleep(2)
+mark('tap Home')
 tap('Home')
 time.sleep(2)
+mark('tap mini player (open)')
 tap_mini_player('Runtime local tone')
 time.sleep(3)
+mark('back (close)')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 time.sleep(3)
-rec.communicate(timeout=60)
+mark('end')
+rec.communicate(timeout=120)
+time.sleep(3)
 adb('pull', '/sdcard/nav.mp4', f'{OUT}/nav.mp4')
 movie('nav_movie', f'{OUT}/nav.mp4')
