@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dock composition in light and dark, and the motion settings page."""
+"""Motion options on the real app: persistence, reset, swipe off and open speed."""
 import os
 import subprocess
 import time
@@ -55,40 +55,46 @@ def movie(name, src):
     emit_image(name, open(small, 'rb').read())
 
 
-def shots(theme, tag):
-    prefs(theme, 0)
-    launch_playing()
-    screen(f'nav_c_{tag}_home')
-    for _ in range(9):
-        adb('shell', 'input', 'swipe', '540', '1900', '540', '700', '350')
+def mpref(speed, feel, swipes):
+    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    put('motion', head + f'<string name="speed">{speed}</string><string name="player_feel">{feel}</string>'
+        f'<boolean name="mini_gestures" value="{"true" if swipes else "false"}" /></map>')
+
+
+def mini_swipe_up():
+    adb('shell', 'input', 'swipe', '540', '2010', '540', '1500', '250')
     time.sleep(1.5)
-    screen(f'nav_c_{tag}_home_end')
-    tap('Search')
-    time.sleep(2.5)
-    screen(f'nav_c_{tag}_search')
-    tap('Library')
-    time.sleep(2.5)
-    screen(f'nav_c_{tag}_library')
 
 
-shots('Light', 'light')
-shots('Dark', 'dark')
-
-# Motion settings page, light: closed, then the preview card opened.
 prefs('Light', 0)
+for swipes, tag in ((False, 'off'), (True, 'on')):
+    mpref('Standard', 'Smooth', swipes)
+    launch_playing()
+    mini_swipe_up()
+    screen(f'nav_m_swipe_{tag}')
+
+for speed in ('Snappy', 'Relaxed'):
+    mpref(speed, 'Smooth', True)
+    launch_playing()
+    tap_mini_player('Runtime local tone')
+    screen(f'nav_m_open_{speed.lower()}')
+
+mpref('Relaxed', 'Springy', False)
 launch_playing()
 tap('Library')
 time.sleep(2)
 try:
     tap('Settings')
     time.sleep(2)
-    screen('nav_c_settings')
     tap('Motion')
     time.sleep(2)
-    screen('nav_c_motion_closed')
+    screen('nav_m_page_saved')
+    tap('Reset motion')
+    time.sleep(1.5)
+    screen('nav_m_page_reset')
     adb('shell', 'input', 'tap', '540', '700')
-    time.sleep(2)
-    screen('nav_c_motion_open')
+    time.sleep(2.5)
+    screen('nav_m_preview_open')
 except Exception as e:
     print('MOTION_PAGE_FAIL ' + repr(e), flush=True)
-    screen('nav_c_motion_fail')
+    screen('nav_m_fail')

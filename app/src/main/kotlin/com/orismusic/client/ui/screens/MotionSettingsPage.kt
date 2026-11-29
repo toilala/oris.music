@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.orismusic.client.settings.MotionSettings
@@ -69,26 +70,45 @@ private fun MotionPreview() {
         progress.animateTo(if (open) 1f else 0f, if (open) OrisMotion.playerOpen() else OrisMotion.playerClose())
     }
     val t = progress.value
+    val k = t.coerceIn(0f, 1f)
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow)
+        Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow)
             .clickable { open = !open },
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
-            Modifier.padding(12.dp).fillMaxWidth().height(lerp(56.dp, 196.dp, t.coerceIn(0f, 1.1f)))
-                .clip(RoundedCornerShape(lerp(28.dp, 20.dp, t.coerceIn(0f, 1f))))
+            Modifier.padding(12.dp).fillMaxWidth().height(lerp(60.dp, 256.dp, t.coerceIn(0f, 1.08f)))
+                .clip(RoundedCornerShape(lerp(30.dp, 22.dp, k)))
                 .background(scheme.surfaceContainerHigh),
         ) {
+            val cover = lerp(44.dp, 120.dp, t.coerceIn(0f, 1.08f))
             Box(
-                Modifier.align(Alignment.TopStart).padding(lerp(8.dp, 20.dp, t.coerceIn(0f, 1f)))
-                    .size(lerp(40.dp, 96.dp, t.coerceIn(0f, 1.1f))).clip(RoundedCornerShape(lerp(20.dp, 16.dp, t.coerceIn(0f, 1f))))
-                    .background(scheme.primary),
+                Modifier.align(Alignment.TopStart).padding(lerp(8.dp, 68.dp, k), lerp(8.dp, 18.dp, k))
+                    .size(cover).clip(RoundedCornerShape(lerp(22.dp, 18.dp, k)))
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))),
             )
+            Column(
+                Modifier.align(Alignment.TopStart).padding(start = 64.dp, top = 15.dp).graphicsLayer { alpha = 1f - k * 3f }
+            ) {
+                Box(Modifier.height(10.dp).fillMaxWidth(0.34f).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.7f)))
+                Spacer(Modifier.height(7.dp))
+                Box(Modifier.height(8.dp).fillMaxWidth(0.22f).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.3f)))
+            }
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(32.dp).clip(CircleShape)
-                    .background(scheme.onSurface.copy(alpha = 0.16f * (1f - t.coerceIn(0f, 1f)))),
+                Modifier.align(Alignment.TopEnd).padding(end = lerp(14.dp, 14.dp, k), top = 10.dp).size(40.dp)
+                    .graphicsLayer { alpha = 1f - k * 3f }.clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.16f)),
             )
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 22.dp).graphicsLayer { alpha = ((k - 0.4f) * 2f).coerceIn(0f, 1f) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.height(12.dp).fillMaxWidth(0.5f).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.7f)))
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.height(4.dp).fillMaxWidth().clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.18f)))
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.size(52.dp).clip(CircleShape).background(scheme.primary))
+            }
         }
     }
 }
