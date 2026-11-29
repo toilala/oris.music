@@ -192,7 +192,7 @@ internal fun PlayerTray(
                 }
                 var timerMenu by remember { mutableStateOf(false) }
                 val timerEnd by SleepTimer.endsAt.collectAsState()
-                Box(Modifier.weight(1f)) {
+                if (com.orismusic.client.settings.AppearanceSettings.sleepTimerButton) Box(Modifier.weight(1f)) {
                     ActionTile(Icons.Rounded.Timer, "Sleep", timerEnd != null || stopAfterSongActive, 56.dp, Modifier.fillMaxWidth()) { timerMenu = true }
                     DropdownMenu(timerMenu, { timerMenu = false }) {
                         if (timerEnd != null || stopAfterSongActive) DropdownMenuItem({ Text("Turn off timer") }, { SleepTimer.cancel(); onCancelStopAfterSong(); timerMenu = false })

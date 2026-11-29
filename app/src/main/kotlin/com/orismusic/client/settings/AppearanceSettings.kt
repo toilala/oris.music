@@ -56,7 +56,7 @@ object AppearanceSettings {
     var adaptiveBackground by mutableStateOf(true)
     var backgroundMode by mutableStateOf(BackgroundMode.Gradient)
     /** Show the sleep timer button on the player. Off by default. */
-    var sleepTimerButton by mutableStateOf(false)
+    var sleepTimerButton by mutableStateOf(true)
     var intensity by mutableFloatStateOf(0.75f)
     /** Hide the Android status bar; a swipe from the top edge shows it briefly. */
     var hideStatusBar by mutableStateOf(false)
@@ -73,7 +73,7 @@ object AppearanceSettings {
         amoled = prefs.getBoolean("amoled", false)
         adaptiveBackground = prefs.getBoolean("adaptive", true)
         backgroundMode = BackgroundMode.entries.firstOrNull { it.name == prefs.getString("mode", "") } ?: BackgroundMode.Gradient
-        sleepTimerButton = prefs.getBoolean("sleep_button", false)
+        sleepTimerButton = prefs.getBoolean("sleep_button_on", true)
         intensity = prefs.getFloat("intensity", 0.75f)
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
@@ -89,7 +89,7 @@ object AppearanceSettings {
             ?.putBoolean("amoled", amoled)
             ?.putBoolean("adaptive", adaptiveBackground)
             ?.putString("mode", backgroundMode.name)
-            ?.putBoolean("sleep_button", sleepTimerButton)
+            ?.putBoolean("sleep_button_on", sleepTimerButton)
             ?.putFloat("intensity", intensity)
             ?.putBoolean("hide_status", hideStatusBar)
             ?.putString("accent", accent.name)
