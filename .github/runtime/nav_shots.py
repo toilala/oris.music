@@ -27,10 +27,10 @@ def put(name, xml):
                    input=xml.encode(), check=True)
 
 
-def prefs(theme, mode):
+def prefs(theme, mode, hide=True):
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     put('appearance', head + f'<string name="theme">{theme}</string></map>')
-    put('navigation', head + f'<int name="glass_debug" value="{mode}" /><boolean name="hide_on_scroll" value="true" /></map>')
+    put('navigation', head + f'<int name="glass_debug" value="{mode}" /><boolean name="hide_on_scroll" value="{"true" if hide else "false"}" /></map>')
 
 
 def launch_playing():
@@ -65,7 +65,7 @@ SEED = [
     ('lib-1', 'All I Want for Christmas Is You', 'Mariah Carey', 'https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg'),
     ('lib-2', 'Last Christmas', 'Wham!', 'https://i.ytimg.com/vi/E8gmARGvPlI/hqdefault.jpg'),
     ('lib-3', 'Snowman', 'Sia', None),
-    ('lib-4', 'Santa Tell Me', 'Ariana Grande', None),
+    ('lib-4', 'Christmas (Baby Please Come Home)', 'Mariah Carey', 'https://i.ytimg.com/vi/E8gmARGvPlI/hqdefault.jpg'),
     ('lib-5', 'Rockin Around The Christmas Tree', 'Brenda Lee', None),
     ('lib-6', 'Jingle Bell Rock', 'Bobby Helms', None),
 ]
@@ -78,8 +78,8 @@ def navlog(tag):
         if 'NAV_' in line:
             print(f'NAVLOG {tag} ' + re.sub(r'https?://\S+', '[url]', line.split(': ', 1)[-1])[:160], flush=True)
     err = subprocess.run(['adb', 'logcat', '-d', '-t', '1500'], capture_output=True, text=True).stdout
-    hits = [re.sub(r'https?://\S+', '[url]', l)[-200:] for l in err.splitlines() if re.search(r'PlaybackException|errorCode|ERROR_CODE|HttpDataSource|InvalidResponseCode|OrisDiag|StreamResolve|Cannot resolve', l)]
-    for l in hits[-10:]:
+    hits = [re.sub(r'https?://\S+', '[url]', l)[-200:] for l in err.splitlines() if re.search(r'PlaybackException|errorCode|ERROR_CODE|HttpDataSource|InvalidResponseCode|OrisDiag|StreamResolve|Cannot resolve|YTPlayerUtils|Direct client|Extraction failed', l)]
+    for l in hits[-24:]:
         print(f'NAVERR {tag} {l}', flush=True)
 
 
@@ -133,6 +133,43 @@ def shots(theme, tag):
     adb('shell', 'input', 'swipe', '540', '900', '540', '1300', '350')
     time.sleep(2)
     screen(f'nav_h_{tag}_endnav')
+    for _ in range(4):
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '700', '350')
+        time.sleep(1.4)
+        adb('shell', 'input', 'swipe', '540', '900', '540', '1300', '350')
+        time.sleep(1.4)
+    screen(f'nav_h_{tag}_cycles')
+    crashcheck(tag)
+
+
+def crashcheck(tag):
+    out = subprocess.run(['adb', 'logcat', '-d', '-t', '4000'], capture_output=True, text=True).stdout
+    n = sum(1 for l in out.splitlines() if 'FATAL EXCEPTION' in l or 'Padding must be non-negative' in l)
+    print(f'NAV_FATAL {tag} count={n}', flush=True)
+
+
+def endshown(theme, tag):
+    prefs(theme, 0, hide=False)
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
+    launch_playing()
+    for _ in range(16):
+        adb('shell', 'input', 'swipe', '540', '1900', '540', '700', '350')
+        time.sleep(0.7)
+    time.sleep(1.5)
+    screen(f'nav_s_{tag}_end')
+    crashcheck(tag)
+
+
+def stream_baseline():
+    import re
+    for vid in ('aAkMkVFwAoo', 'jNQXAC9IVRw'):
+        try:
+            r = subprocess.run(['sh', '-c', f'python3 -m pip install -q -U yt-dlp >/dev/null 2>&1; python3 -m yt_dlp --skip-download --no-warnings -f bestaudio --print "%(id)s ok %(format_id)s" https://www.youtube.com/watch?v={vid} 2>&1 | tail -2'],
+                               capture_output=True, text=True, timeout=120)
+            print(f'NAV_BASELINE {vid} ' + re.sub(r'https?://\S+', '[url]', r.stdout.strip())[-220:], flush=True)
+        except Exception as e:
+            print(f'NAV_BASELINE {vid} error {type(e).__name__}', flush=True)
 
 
 def cold(theme, tag):
@@ -251,15 +288,20 @@ def player_ref(theme, tag):
     tap('Lyrics')
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_lyrics')
-    tap('Next')
-    time.sleep(0.8)
+    nb, pb = find_text('Next'), find_text('Previous')
+    print(f'NAV_LYR_BTNS next={nb} prev={pb}', flush=True)
+    def lpoke(b):
+        adb('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
     screen(f'nav_pl_{tag}_skip1')
-    time.sleep(2.5)
-    screen(f'nav_pl_{tag}_skip2')
-    tap('Previous')
-    time.sleep(1.2)
-    tap('Previous')
-    time.sleep(2.5)
+    if nb and pb:
+        lpoke(nb)
+        time.sleep(1.0)
+        lpoke(nb)
+        time.sleep(1.0)
+        lpoke(pb)
+        time.sleep(0.3)
+        lpoke(pb)
+        time.sleep(2.5)
     screen(f'nav_pl_{tag}_back')
     tap('Close lyrics')
     time.sleep(2)
@@ -320,4 +362,7 @@ collapse('Dark', 'coll')
 banner('Dark', 'cold2', False)
 shots('Light', 'light')
 shots('Dark', 'dark')
+endshown('Dark', 'dark')
+endshown('Light', 'light')
+stream_baseline()
 cold('Dark', 'cold')
