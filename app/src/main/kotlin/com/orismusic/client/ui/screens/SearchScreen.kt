@@ -91,6 +91,7 @@ import com.orismusic.client.music.MusicCandidates
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.playback.queues.MusicRadioQueue
 import com.orismusic.client.search.rememberQuery
+import com.orismusic.client.search.suggestionsStillWanted
 import com.orismusic.client.ui.bottomInsetPadding
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.SongRow
@@ -247,7 +248,7 @@ fun SearchScreen(
         val response = YouTube.searchSuggestions(clean)
         response.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         // A search submitted while this request was in flight must not get stale suggestions laid over its results.
-        if (clean == submittedQuery) return@LaunchedEffect
+        if (!suggestionsStillWanted(clean, query, submittedQuery)) return@LaunchedEffect
         suggestions = response.getOrNull()?.queries.orEmpty().take(5)
         // Hands-free search: a short pause after typing runs the query on its own.
         delay(400)

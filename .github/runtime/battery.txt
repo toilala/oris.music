@@ -1,4 +1,11 @@
 settings_pages_check.py
-morph_gesture_check.py
-terminal_stop_check.py
-live_detail_check.py
+recents_check.py
+lyrics_check.py
+ui_shots.py
+large_text_check.py
+inset_check.py
+nav_hide_check.py
+playlist_journey_check.py
+notif_check.py
+home_picks_check.py
+eq_check.py

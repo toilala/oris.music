@@ -13,4 +13,13 @@ class SearchHistoryTest {
     @Test fun historyHasTwelveEntryLimit() {
         assertEquals(12, rememberQuery((1..12).map { "$it" }, "New").size)
     }
+    @Test fun lateSuggestionsForSubmittedTextAreDropped() {
+        assertFalse(suggestionsStillWanted("adele", "adele", "adele"))
+    }
+    @Test fun lateSuggestionsForOlderTextAreDropped() {
+        assertFalse(suggestionsStillWanted("ade", "adele", ""))
+    }
+    @Test fun suggestionsForCurrentUnsubmittedTextShow() {
+        assertTrue(suggestionsStillWanted("adele", " adele ", "ade"))
+    }
 }

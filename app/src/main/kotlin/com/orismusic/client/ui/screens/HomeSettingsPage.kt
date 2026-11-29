@@ -115,7 +115,7 @@ private fun HomePreview() {
                     contentAlignment = Alignment.Center,
                 ) { Text(if (deck) "Deck" else "Banner", style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f)) }
             }
-            Text(if (HomeSettings.minimal) "Continue listening" else "Recently played", style = MaterialTheme.typography.titleSmall)
+            Text(if (HomeSettings.minimal) "Continue listening" else "Recently played", style = MaterialTheme.typography.titleSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f))
             val scatter = HomeSettings.shelfStyle == com.orismusic.client.settings.ShelfStyle.Scatter
             Row(horizontalArrangement = Arrangement.spacedBy(if (scatter) (-8).dp else 10.dp)) {
                 colors.take(4).forEachIndexed { i, c ->
