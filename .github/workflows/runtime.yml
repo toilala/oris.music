@@ -1,6 +1,10 @@
 name: Emulator playback runtime check
 on:
   workflow_dispatch:
+    inputs:
+      api:
+        description: Emulator API level
+        default: '29'
 permissions:
   contents: read
 jobs:
@@ -35,7 +39,7 @@ jobs:
       - name: Run emulator playback check
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
+          api-level: ${{ inputs.api || '29' }}
           arch: x86_64
           target: default
           profile: pixel_6
