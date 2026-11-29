@@ -319,7 +319,7 @@ class MainActivity : ComponentActivity() {
                                         if (navHidden) systemBottom else 0.dp, OrisMotion.soft(), label = "dock inset",
                                     )
                                     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = keepInset)) {
+                                        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = keepInset.coerceAtLeast(0.dp))) {
                                             Box(
                                                 Modifier
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }

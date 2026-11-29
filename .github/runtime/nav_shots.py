@@ -78,8 +78,8 @@ def navlog(tag):
         if 'NAV_' in line:
             print(f'NAVLOG {tag} ' + re.sub(r'https?://\S+', '[url]', line.split(': ', 1)[-1])[:160], flush=True)
     err = subprocess.run(['adb', 'logcat', '-d', '-t', '1500'], capture_output=True, text=True).stdout
-    hits = [re.sub(r'https?://\S+', '[url]', l)[-200:] for l in err.splitlines() if re.search(r'PlaybackException|errorCode|ERROR_CODE|HttpDataSource|InvalidResponseCode', l)]
-    for l in hits[-6:]:
+    hits = [re.sub(r'https?://\S+', '[url]', l)[-200:] for l in err.splitlines() if re.search(r'PlaybackException|errorCode|ERROR_CODE|HttpDataSource|InvalidResponseCode|OrisDiag|StreamResolve|Cannot resolve', l)]
+    for l in hits[-10:]:
         print(f'NAVERR {tag} {l}', flush=True)
 
 
@@ -305,7 +305,7 @@ def player_real(theme, tag):
         tap('Play', bottom=False)
     except Exception:
         adb('shell', 'input', 'tap', '216', '850')
-    time.sleep(9)
+    time.sleep(12)
     screen(f'nav_pr_{tag}_home')
     adb('shell', 'input', 'tap', '480', '1990')
     time.sleep(4)
