@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 
 enum class PlayerBackgroundStyle(val label: String) { Gradient("Artwork gradient"), Blur("Blurred artwork"), Solid("Solid black") }
 enum class TransportSize(val label: String, val k: Float) { Compact("Compact", 0.85f), Regular("Regular", 1f), Large("Large", 1.15f) }
+enum class PlayGlyph(val label: String) { Rounded("Rounded"), Sharp("Sharp"), Outlined("Outline") }
 enum class SkipGlyph(val label: String) { Double("Double arrows"), Bar("Skip bar") }
 enum class ArtworkStyle(val label: String) { Classic("Classic"), Soft("Soft square"), Disc("Record"), Halo("Halo"), Arch("Arch"), Tilt("Offbeat"), Ticket("Ticket"), Float("Floating") }
 enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit ring"), Disc("Plain disc"), Pebble("Soft pebble"), Bloom("Bloom"), Ripple("Quiet ripple") }
@@ -26,6 +27,7 @@ object PlayerSettings {
     private var store: android.content.SharedPreferences? = null
 
     var skipGlyph by mutableStateOf(SkipGlyph.Double)
+    var playGlyph by mutableStateOf(PlayGlyph.Rounded)
     var transportSize by mutableStateOf(TransportSize.Regular)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
@@ -47,6 +49,7 @@ object PlayerSettings {
         val p = context.applicationContext.getSharedPreferences("player_look", Context.MODE_PRIVATE)
         store = p
         skipGlyph = p.enum("skip_glyph", SkipGlyph.Double)
+        playGlyph = p.enum("play_glyph", PlayGlyph.Rounded)
         transportSize = p.enum("transport_size", TransportSize.Regular)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
         playButton = PlayButtonStyle.Bare
@@ -65,6 +68,7 @@ object PlayerSettings {
     fun save() {
         store?.edit()
             ?.putString("skip_glyph", skipGlyph.name)
+            ?.putString("play_glyph", playGlyph.name)
             ?.putString("transport_size", transportSize.name)
             ?.putString("background_style", backgroundStyle.name)
                         ?.putString("seek_bar", seekBar.name)
@@ -78,7 +82,7 @@ object PlayerSettings {
     }
 
     fun reset() {
-        skipGlyph = SkipGlyph.Double; transportSize = TransportSize.Regular
+        skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular

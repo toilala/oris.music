@@ -33,6 +33,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
             SettingsGroup("Look") {
                 ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                 ChoiceRow("Button size", TransportSize.entries, PlayerSettings.transportSize, { it.label }) { PlayerSettings.transportSize = it; PlayerSettings.save() }
+                ChoiceRow("Play glyph", PlayGlyph.entries, PlayerSettings.playGlyph, { it.label }) { PlayerSettings.playGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Skip buttons", SkipGlyph.entries, PlayerSettings.skipGlyph, { it.label }) { PlayerSettings.skipGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
             }
@@ -68,7 +69,7 @@ internal fun PlayerLookPreview() {
                 Text("Your next favourite", style = MaterialTheme.typography.titleSmall, color = PlayerTextButtonColor)
                 Text("Artwork preview", style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .55f))
             }
-            OrbitPlayButton(playing, { playing = !playing }, icon = if(playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            OrbitPlayButton(playing, { playing = !playing }, icon = if(playing) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
                 contentDescription = "Preview play", style = PlayerSettings.playButton)
         }
         if (PlayerSettings.seekBar == PlayerSeekBar.Wave) SeekPreview(progress, MaterialTheme.colorScheme.primary) { progress = it }

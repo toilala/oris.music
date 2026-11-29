@@ -7,6 +7,12 @@ package com.orismusic.client.ui.player
  */
 
 import com.orismusic.client.ui.theme.OrisMotion
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.sharp.PlayArrow
+import androidx.compose.material.icons.sharp.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Pause
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -354,4 +360,16 @@ internal fun rememberPlayerGradientColors(url: String?): List<Color>? {
 @Composable
 internal fun InvisibleSliderThumb() {
     Spacer(Modifier.size(0.dp))
+}
+
+internal fun com.orismusic.client.settings.PlayGlyph.play(): ImageVector = when (this) {
+    com.orismusic.client.settings.PlayGlyph.Rounded -> androidx.compose.material.icons.Icons.Rounded.PlayArrow
+    com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.PlayArrow
+    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.PlayArrow
+}
+
+internal fun com.orismusic.client.settings.PlayGlyph.pause(): ImageVector = when (this) {
+    com.orismusic.client.settings.PlayGlyph.Rounded -> androidx.compose.material.icons.Icons.Rounded.Pause
+    com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.Pause
+    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.Pause
 }

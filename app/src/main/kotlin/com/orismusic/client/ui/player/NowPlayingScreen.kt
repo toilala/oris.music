@@ -430,7 +430,7 @@ fun NowPlayingScreen(
                             connection.player.playWhenReady = true
                         } else connection.togglePlayPause()
                     },
-                    icon = if (ended) Icons.Rounded.Replay else if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    icon = if (ended) Icons.Rounded.Replay else if (isPlaying) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
                     contentDescription = if (ended) "Replay" else if (isPlaying) "Pause" else "Play",
                 )
                 GhostSkipButton(

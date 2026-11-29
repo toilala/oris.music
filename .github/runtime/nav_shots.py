@@ -382,6 +382,27 @@ def settings_pages(theme, tag):
     tap('Player', bottom=False)
     time.sleep(2.5)
     screen(f'nav_set_{tag}_player_top')
+    tap('Sharp', bottom=False)
+    time.sleep(1)
+    screen(f'nav_set_{tag}_glyph_sharp')
+    tap('Outline', bottom=False)
+    time.sleep(1)
+    screen(f'nav_set_{tag}_glyph_outline')
+    tap_preview = find_text('Preview play')
+    if tap_preview:
+        adb('shell', 'input', 'tap', str((tap_preview[0] + tap_preview[2]) // 2), str((tap_preview[1] + tap_preview[3]) // 2))
+        time.sleep(1)
+        screen(f'nav_set_{tag}_glyph_outline_pause')
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', MAIN)
+    wait_label('Home', seconds=60)
+    tap('Library')
+    time.sleep(2.5)
+    tap('Settings')
+    time.sleep(2.5)
+    tap('Player', bottom=False)
+    time.sleep(2.5)
+    screen(f'nav_set_{tag}_glyph_persist')
     adb('shell', 'input', 'swipe', '540', '1700', '540', '800', '500')
     time.sleep(1.5)
     screen(f'nav_set_{tag}_player_mid')
@@ -394,6 +415,19 @@ def settings_pages(theme, tag):
         time.sleep(1.5)
         screen(f'nav_set_{tag}_player_fold')
     crashcheck(tag)
+
+
+def glyph_player(theme, tag, glyph):
+    prefs(theme, 0)
+    put('player_look', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+        f'<string name="play_glyph">{glyph}</string></map>')
+    launch_fixtures()
+    tap_mini_player('Runtime local tone')
+    time.sleep(3.5)
+    screen(f'nav_gl_{tag}_playing')
+    tap('Pause')
+    time.sleep(1.2)
+    screen(f'nav_gl_{tag}_paused')
 
 
 def focus():
@@ -422,6 +456,10 @@ if want('banner_cold'):
     banner('Dark', 'cold2', False)
 if want('settings'):
     settings_pages('Dark', 'dark')
+if want('glyph'):
+    glyph_player('Dark', 'sharp', 'Sharp')
+    glyph_player('Dark', 'outline', 'Outlined')
+    glyph_player('Dark', 'rounded', 'Rounded')
 if want('home'):
     shots('Light', 'light')
     shots('Dark', 'dark')
