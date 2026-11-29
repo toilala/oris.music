@@ -31,6 +31,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
             PlayerLookPreview()
             Text("Preview · tap play or try the seek bar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsGroup("Look") {
+                ToggleRow("Full-screen cover", "The artwork fills the top of the player and fades into the controls.", PlayerSettings.fullCover) { PlayerSettings.fullCover = it; PlayerSettings.save() }
                 ChoiceRow("Artwork", ArtworkStyle.entries, PlayerSettings.artworkStyle, { it.label }) { PlayerSettings.artworkStyle = it; PlayerSettings.save() }
                 ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                 ChoiceRow("Play button", PlayButtonStyle.entries, PlayerSettings.playButton, { it.label }) { PlayerSettings.playButton = it; PlayerSettings.save() }

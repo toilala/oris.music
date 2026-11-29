@@ -23,6 +23,7 @@ enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("M
 object PlayerSettings {
     private var store: android.content.SharedPreferences? = null
 
+    var fullCover by mutableStateOf(true)
     var artworkStyle by mutableStateOf(ArtworkStyle.Classic)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
     var playButton by mutableStateOf(PlayButtonStyle.Orbit)
@@ -43,6 +44,7 @@ object PlayerSettings {
         if (store != null) return
         val p = context.applicationContext.getSharedPreferences("player_look", Context.MODE_PRIVATE)
         store = p
+        fullCover = p.getBoolean("full_cover", true)
         artworkStyle = p.enum("artwork_style", ArtworkStyle.Classic)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
         playButton = p.enum("play_button", PlayButtonStyle.Orbit)
@@ -60,6 +62,7 @@ object PlayerSettings {
 
     fun save() {
         store?.edit()
+            ?.putBoolean("full_cover", fullCover)
             ?.putString("artwork_style", artworkStyle.name)
             ?.putString("background_style", backgroundStyle.name)
             ?.putString("play_button", playButton.name)
@@ -74,6 +77,7 @@ object PlayerSettings {
     }
 
     fun reset() {
+        fullCover = true
         artworkStyle = ArtworkStyle.Classic
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Orbit; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false

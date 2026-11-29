@@ -37,6 +37,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -204,6 +205,32 @@ fun NowPlayingScreen(
         }
         Box(Modifier.fillMaxSize().background(playerBase.copy(alpha = if (backgroundStyle == PlayerBackgroundStyle.Blur) 0.6f else 0.2f)))
 
+        var coverBottom by remember { mutableStateOf(0f) }
+        val fullCover = PlayerSettings.fullCover && !lyricsOpen
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        if (fullCover) {
+            val coverHeight = if (coverBottom > 0f) with(density) { coverBottom.toDp() }
+                else (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
+            Box(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().height(coverHeight)
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(0f to Color.Black, 0.62f to Color.Black, 1f to Color.Transparent),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    },
+            ) {
+                ArtworkCarousel(connection, 0.dp, onArtworkBounds, artworkAlpha, reveal, onArtworkResolved, full = true)
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.42f), 0.22f to Color.Transparent),
+                    ),
+                )
+            }
+        }
+
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Spacer(Modifier.height(6.dp))
             // Header: collapse control, or a mini artwork + title while lyrics are open.
@@ -263,7 +290,10 @@ fun NowPlayingScreen(
             if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
 
             // Top area: artwork carousel, or the lyrics list in its place.
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
+                coverBottom = it.boundsInRoot().bottom + with(density) { 40.dp.toPx() }
+            }) {
+                if (fullCover) return@BoxWithConstraints
                 Crossfade(targetState = lyricsOpen, animationSpec = OrisMotion.standard(), label = "player mode") { open ->
                     if (open) {
                         LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true)
@@ -502,6 +532,7 @@ private fun ArtworkCarousel(
     alphaOf: () -> Float,
     reveal: () -> Float,
     onResolved: (String?) -> Unit,
+    full: Boolean = false,
 ) {
     val player = connection.player
     val index by connection.currentMediaItemIndex.collectAsState()
@@ -524,10 +555,9 @@ private fun ArtworkCarousel(
 
     HorizontalPager(
         state = pagerState,
-        modifier = Modifier
-            .size(side)
+        modifier = (if (full) Modifier.fillMaxSize() else Modifier.size(side))
             .androidx_pos(onBounds),
-        pageSpacing = 16.dp,
+        pageSpacing = if (full) 0.dp else 16.dp,
         flingBehavior = PagerDefaults.flingBehavior(
             state = pagerState,
             snapPositionalThreshold = when (PlayerSettings.swipeSensitivity) {
@@ -544,9 +574,9 @@ private fun ArtworkCarousel(
                 .fillMaxSize()
                 .graphicsLayer {
                     val t = 1f - pageOffset
-                    val s = lerp(0.85f, 1f, t)
+                    val s = if (full) 1f else lerp(0.85f, 1f, t)
                     scaleX = s; scaleY = s
-                    alpha = lerp(0.3f, 1f, t)
+                    alpha = if (full) t else lerp(0.3f, 1f, t)
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(
@@ -561,7 +591,10 @@ private fun ArtworkCarousel(
                     )
                 },
         ) {
-            StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
+            if (full) Artwork(
+                item?.mediaMetadata?.artworkUri?.toString(), Modifier.fillMaxSize().graphicsLayer { alpha = alphaOf() },
+                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, onResolved = onResolved,
+            ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = onResolved,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
         }

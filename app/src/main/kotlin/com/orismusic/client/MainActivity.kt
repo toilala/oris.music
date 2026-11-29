@@ -549,14 +549,15 @@ class MainActivity : ComponentActivity() {
                                     if (flying && flyFrom != null && flyTo != null) {
                                         val density = androidx.compose.ui.platform.LocalDensity.current
                                         val style = com.orismusic.client.settings.PlayerSettings.artworkStyle
-                                        val inset = with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
+                                        val fullCover = com.orismusic.client.settings.PlayerSettings.fullCover
+                                        val inset = if (fullCover) 0f else with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
                                         val endRect = androidx.compose.ui.geometry.Rect(
                                             flyTo.left + inset, flyTo.top + inset, flyTo.right - inset, flyTo.bottom - inset,
                                         )
                                         val side0 = minOf(flyFrom.width, flyFrom.height)
                                         val side1 = minOf(endRect.width, endRect.height)
-                                        val w = side0 + (side1 - side0) * t
-                                        val h = w
+                                        val w = side0 + ((if (fullCover) endRect.width else side1) - side0) * t
+                                        val h = side0 + ((if (fullCover) endRect.height else side1) - side0) * t
                                         val cx = flyFrom.center.x + (endRect.center.x - flyFrom.center.x) * t
                                         val cy = flyFrom.center.y + (endRect.center.y - flyFrom.center.y) * t
                                         val l = cx - w / 2f - flyOrigin.x
@@ -564,14 +565,14 @@ class MainActivity : ComponentActivity() {
                                         val share = com.orismusic.client.ui.player.ArtworkLanding.corners(style)
                                         val endShort = side1
                                         fun corner(i: Int): androidx.compose.ui.unit.Dp {
-                                            val end = if (share == null) with(density) { 6.dp.toPx() } else share[i] * endShort
+                                            val end = if (fullCover) 0f else if (share == null) with(density) { 6.dp.toPx() } else share[i] * endShort
                                             return with(density) { (side0 / 2f + (end - side0 / 2f) * t).toDp() }
                                         }
                                         Box(
                                             Modifier
                                                 .offset { IntOffset(l.toInt(), tp.toInt()) }
                                                 .size(with(density) { w.toDp() }, with(density) { h.toDp() })
-                                                .graphicsLayer { rotationZ = com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t; alpha = (t / 0.05f).coerceIn(0f, 1f) },
+                                                .graphicsLayer { rotationZ = if (fullCover) 0f else com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t; alpha = (t / 0.05f).coerceIn(0f, 1f) },
                                         ) {
                                             androidx.compose.foundation.Image(
                                                 painter = flyPainter!!,
