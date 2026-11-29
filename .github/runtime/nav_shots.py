@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Glass diagnostic and recorded motion for the floating nav and mini player."""
+"""Dock composition in light and dark, and the motion settings page."""
 import os
 import subprocess
 import time
@@ -55,53 +55,40 @@ def movie(name, src):
     emit_image(name, open(small, 'rb').read())
 
 
-# Diagnostic on the same busy backdrop: normal, blur only, sharp copy only.
-for theme, tag in (('Light', 'light'),):
-    for mode, label in ((0, 'normal'), (1, 'blur_only'), (2, 'sharp_copy')):
-        if theme == 'Dark' and mode == 1:
-            continue
-        prefs(theme, mode)
-        launch_playing()
-        adb('shell', 'input', 'swipe', '540', '1800', '540', '1250', '700')
-        time.sleep(1.5)
-        screen(f'nav_g_{tag}_{label}')
+def shots(theme, tag):
+    prefs(theme, 0)
+    launch_playing()
+    screen(f'nav_c_{tag}_home')
+    for _ in range(9):
+        adb('shell', 'input', 'swipe', '540', '1900', '540', '700', '350')
+    time.sleep(1.5)
+    screen(f'nav_c_{tag}_home_end')
+    tap('Search')
+    time.sleep(2.5)
+    screen(f'nav_c_{tag}_search')
+    tap('Library')
+    time.sleep(2.5)
+    screen(f'nav_c_{tag}_library')
 
-# Recorded motion, normal glass, dark: scroll down and up, tab switches, then open the player.
-prefs('Dark', 0)
+
+shots('Light', 'light')
+shots('Dark', 'dark')
+
+# Motion settings page, light: closed, then the preview card opened.
+prefs('Light', 0)
 launch_playing()
-t0 = time.monotonic()
-rec = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '75', '/sdcard/nav.mp4'],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-
-
-def mark(what):
-    print(f'NAV_TIMELINE t={time.monotonic() - t0:.1f}s {what}', flush=True)
-
-
-time.sleep(1.5)
-mark('scroll down')
-adb('shell', 'input', 'swipe', '540', '1800', '540', '700', '900')
-time.sleep(1.5)
-mark('scroll up')
-adb('shell', 'input', 'swipe', '540', '700', '540', '1800', '900')
-time.sleep(1.5)
-mark('tap Search')
-tap('Search')
-time.sleep(2)
-mark('tap Library')
 tap('Library')
 time.sleep(2)
-mark('tap Home')
-tap('Home')
-time.sleep(2)
-mark('tap mini player (open)')
-tap_mini_player('Runtime local tone')
-time.sleep(3)
-mark('back (close)')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-time.sleep(3)
-mark('end')
-rec.communicate(timeout=120)
-time.sleep(3)
-adb('pull', '/sdcard/nav.mp4', f'{OUT}/nav.mp4')
-movie('nav_movie', f'{OUT}/nav.mp4')
+try:
+    tap('Settings')
+    time.sleep(2)
+    screen('nav_c_settings')
+    tap('Motion')
+    time.sleep(2)
+    screen('nav_c_motion_closed')
+    adb('shell', 'input', 'tap', '540', '700')
+    time.sleep(2)
+    screen('nav_c_motion_open')
+except Exception as e:
+    print('MOTION_PAGE_FAIL ' + repr(e), flush=True)
+    screen('nav_c_motion_fail')

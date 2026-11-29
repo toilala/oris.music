@@ -78,6 +78,7 @@ object AppearanceSettings {
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
         NavSettings.init(context)
+        MotionSettings.init(context)
         HomeSettings.init(context)
         PlayerSettings.init(context)
     }

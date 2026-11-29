@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -48,6 +49,7 @@ fun SettingsScreen(
     when (openPage) {
         SettingsFolder.Appearance -> { AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Navigation -> { NavigationSettings(onBack = { openPage = SettingsFolder.None }); return }
+        SettingsFolder.Motion -> { MotionSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Player -> { PlayerSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Home -> { HomeSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Playback -> { PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection); return }
@@ -146,6 +148,7 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     None("", ""),
     Appearance("Appearance", "Colours, backgrounds and app icon", Icons.Rounded.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
+    Motion("Motion", "Animation speed, player feel and mini player swipes", Icons.Rounded.Speed),
     Player("Player", "Artwork, controls and gestures", Icons.Rounded.PlayCircle),
     Home("Home", "A quieter feed, your way", Icons.Rounded.Home),
     Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", Icons.Rounded.Tune),

@@ -2,6 +2,8 @@ package com.orismusic.client.ui.components
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -74,4 +76,17 @@ fun Modifier.glassBody(shape: Shape, tint: Color, solid: Color, blur: Dp = 20.dp
             if (mode == 0) drawRect(tint)
             drawContent()
         }
+}
+
+/** Softens the page right behind the dock so rows fade out instead of cutting at its edge. Touches pass through. */
+@androidx.compose.runtime.Composable
+fun androidx.compose.foundation.layout.BoxScope.DockScrim(height: androidx.compose.ui.unit.Dp) {
+    val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+    androidx.compose.foundation.layout.Box(
+        androidx.compose.ui.Modifier
+            .align(androidx.compose.ui.Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(height)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, bg.copy(alpha = 0.62f)))),
+    )
 }

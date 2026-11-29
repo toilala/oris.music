@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import com.orismusic.client.ui.components.backdropSource
+import com.orismusic.client.ui.components.DockScrim
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -276,11 +277,11 @@ class MainActivity : ComponentActivity() {
                         // state owns the intent; this effect is the animator of record.
                         androidx.compose.runtime.LaunchedEffect(showPlayer) {
                             if (showPlayer) {
-                                morph.animateTo(1f, OrisMotion.smooth())
+                                morph.animateTo(1f, OrisMotion.playerOpen())
                             } else if (morph.value > 0.005f) {
                                 val iv = morphVelocity
                                 morphVelocity = 0f
-                                morph.animateTo(0f, OrisMotion.pop(), initialVelocity = iv)
+                                morph.animateTo(0f, OrisMotion.playerClose(), initialVelocity = iv)
                             }
                         }
                         val backdrop = com.orismusic.client.ui.components.rememberBackdrop()
@@ -444,6 +445,7 @@ class MainActivity : ComponentActivity() {
                             }
                             }
                             }
+                            DockScrim(innerPadding.calculateBottomPadding() + 32.dp)
                             }
                         }
                         }
@@ -498,7 +500,7 @@ class MainActivity : ComponentActivity() {
                                                             if (v < -900f || morph.value >= 0.8f ||
                                                                 (interruptedClose && v < 900f && morph.value >= 0.35f)
                                                             ) {
-                                                                morph.animateTo(1f, OrisMotion.smooth(), initialVelocity = (-v / fullH).coerceIn(-12f, 12f))
+                                                                morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-v / fullH).coerceIn(-12f, 12f))
                                                             } else {
                                                                 // The effect runs the close; hand it the flick speed.
                                                                 morphVelocity = (-v / fullH).coerceIn(-12f, 0f)
@@ -506,7 +508,7 @@ class MainActivity : ComponentActivity() {
                                                             }
                                                         }
                                                     },
-                                                    onDragCancel = { dragScope.launch { morph.animateTo(1f, OrisMotion.smooth()) } },
+                                                    onDragCancel = { dragScope.launch { morph.animateTo(1f, OrisMotion.playerOpen()) } },
                                                     onVerticalDrag = { change, amount ->
                                                         change.consume()
                                                         dragDeltas[dragDeltaIx % 4] = amount

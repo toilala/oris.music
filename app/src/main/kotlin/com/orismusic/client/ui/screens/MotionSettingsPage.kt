@@ -1,0 +1,94 @@
+package com.orismusic.client.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.orismusic.client.settings.MotionSettings
+import com.orismusic.client.settings.MotionSpeed
+import com.orismusic.client.settings.PlayerFeel
+import com.orismusic.client.ui.theme.OrisMotion
+
+/** Motion options with a live card: tap it to open and close a player the way the app does. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MotionSettingsPage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Motion", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MotionPreview()
+            Text("Tap the card to open and close it. It uses the same motion as the real player.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ChoiceRow("Animation speed", MotionSpeed.entries, MotionSettings.speed, { it.label }) { MotionSettings.speed = it; MotionSettings.save() }
+            ChoiceRow("Player feel", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
+            ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.", MotionSettings.miniGestures) {
+                MotionSettings.miniGestures = it; MotionSettings.save()
+            }
+            TextButton(onClick = { MotionSettings.reset() }) { Text("Reset motion") }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun MotionPreview() {
+    val progress = remember { Animatable(0f) }
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(open, MotionSettings.speed, MotionSettings.playerFeel) {
+        progress.animateTo(if (open) 1f else 0f, if (open) OrisMotion.playerOpen() else OrisMotion.playerClose())
+    }
+    val t = progress.value
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)).background(scheme.surfaceContainerLow)
+            .clickable { open = !open },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(
+            Modifier.padding(12.dp).fillMaxWidth().height(lerp(56.dp, 196.dp, t.coerceIn(0f, 1.1f)))
+                .clip(RoundedCornerShape(lerp(28.dp, 20.dp, t.coerceIn(0f, 1f))))
+                .background(scheme.surfaceContainerHigh),
+        ) {
+            Box(
+                Modifier.align(Alignment.TopStart).padding(lerp(8.dp, 20.dp, t.coerceIn(0f, 1f)))
+                    .size(lerp(40.dp, 96.dp, t.coerceIn(0f, 1.1f))).clip(RoundedCornerShape(lerp(20.dp, 16.dp, t.coerceIn(0f, 1f))))
+                    .background(scheme.primary),
+            )
+            Box(
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).size(32.dp).clip(CircleShape)
+                    .background(scheme.onSurface.copy(alpha = 0.16f * (1f - t.coerceIn(0f, 1f)))),
+            )
+        }
+    }
+}

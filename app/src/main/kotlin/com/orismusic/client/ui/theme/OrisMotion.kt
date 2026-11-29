@@ -6,11 +6,17 @@ import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import com.orismusic.client.settings.MotionSettings
+import com.orismusic.client.settings.PlayerFeel
 
 /** The app's one motion scale: pick a named feel instead of inventing a number at the call
  *  site. snap() stays the zero. Two specs stay local on purpose: the dock lens stretch and
  *  the dock hide tuck (both directional finger effects, not shared feels). */
 object OrisMotion {
+    private val scale get() = MotionSettings.speed.factor
+    private fun ms(base: Int) = (base * scale).toInt()
+    private fun stiff(base: Float) = base / (scale * scale)
+
     const val Micro = 140
     const val Quick = 250
     const val Standard = 350
@@ -25,32 +31,40 @@ object OrisMotion {
     const val SlowDrift = 17000
 
     fun <T> micro(delayMillis: Int = 0, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        tween(Micro, delayMillis, easing)
+        tween(ms(Micro), delayMillis, easing)
 
     fun <T> quick(delayMillis: Int = 0, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        tween(Quick, delayMillis, easing)
+        tween(ms(Quick), delayMillis, easing)
 
     fun <T> standard(delayMillis: Int = 0, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        tween(Standard, delayMillis, easing)
+        tween(ms(Standard), delayMillis, easing)
 
     fun <T> slow(delayMillis: Int = 0, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        tween(Slow, delayMillis, easing)
+        tween(ms(Slow), delayMillis, easing)
 
     fun <T> entrance(delayMillis: Int = 0, easing: Easing = FastOutSlowInEasing): TweenSpec<T> =
-        tween(Entrance, delayMillis, easing)
+        tween(ms(Entrance), delayMillis, easing)
 
     /** Playful pop: no overshoot, low stiffness (player open/close). */
-    fun <T> pop(): SpringSpec<T> = spring(1f, 195f)
+    fun <T> pop(): SpringSpec<T> = spring(1f, stiff(195f))
 
     /** No-overshoot slide. */
-    fun <T> smooth(): SpringSpec<T> = spring(1f, 300f)
+    fun <T> smooth(): SpringSpec<T> = spring(1f, stiff(300f))
 
     /** Default spring for dots, offsets and thumbs. */
-    fun <T> settle(): SpringSpec<T> = spring(0.6f, 400f)
+    fun <T> settle(): SpringSpec<T> = spring(0.6f, stiff(400f))
 
     /** Calm settle with a little give. */
-    fun <T> soft(): SpringSpec<T> = spring(0.8f, 380f)
+    fun <T> soft(): SpringSpec<T> = spring(0.8f, stiff(380f))
 
     /** Finger-down feedback. */
-    fun <T> press(): SpringSpec<T> = spring(0.5f, 500f)
+    fun <T> press(): SpringSpec<T> = spring(0.5f, stiff(500f))
+
+    /** The player sheet rising from the mini player. */
+    fun <T> playerOpen(): SpringSpec<T> =
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.78f else 1f, stiff(300f))
+
+    /** The player sheet settling back into the mini player. */
+    fun <T> playerClose(): SpringSpec<T> =
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.7f else 1f, stiff(195f))
 }

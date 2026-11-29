@@ -152,7 +152,8 @@ fun MiniPlayer(
                 translationX = offX.value; translationY = offY.value
                 alpha = 1f - minOf(0.85f, abs(offX.value) / 700f + offY.value.coerceAtLeast(0f) / 350f)
             }
-            .pointerInput(connection) {
+            .pointerInput(connection, com.orismusic.client.settings.MotionSettings.miniGestures) {
+                if (!com.orismusic.client.settings.MotionSettings.miniGestures) return@pointerInput
                 detectDragGestures(
                     onDragEnd = {
                         scope.launch {
