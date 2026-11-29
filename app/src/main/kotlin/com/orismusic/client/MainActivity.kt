@@ -248,12 +248,15 @@ class MainActivity : ComponentActivity() {
                         var navCollapsed by remember { mutableStateOf(false) }
                         val navScroll = remember {
                             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                                private var travel = 0f
                                 override fun onPreScroll(
                                     available: androidx.compose.ui.geometry.Offset,
                                     source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
                                 ): androidx.compose.ui.geometry.Offset {
-                                    if (available.y < -14f) navCollapsed = true
-                                    else if (available.y > 8f) navCollapsed = false
+                                    if (available.y * travel < 0f) travel = 0f
+                                    travel += available.y
+                                    if (travel < -140f) navCollapsed = true
+                                    else if (travel > 60f) navCollapsed = false
                                     return androidx.compose.ui.geometry.Offset.Zero
                                 }
                             }
@@ -271,8 +274,6 @@ class MainActivity : ComponentActivity() {
                         var playerCoverShown by remember { mutableStateOf(true) }
                         var playerCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         val dragScope = androidx.compose.runtime.rememberCoroutineScope()
-                        val dragDeltas = remember { FloatArray(4) }
-                        var dragDeltaIx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
                         // One progress value owns the sheet: open, reverse, drag and settle all
                         // move the same fullscreen slide, so no handoff can jump. Navigation
                         // state owns the intent; this effect is the animator of record.
@@ -477,6 +478,21 @@ class MainActivity : ComponentActivity() {
                                         flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
                                     val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (playerCoverShown && playerArtReady != flyArt))
                                     val from = miniRect
+                                    val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
+                                    fun settleSheet(vDown: Float) {
+                                        dragScope.launch {
+                                            val interruptedClose = grabbedMidClose
+                                            grabbedMidClose = false
+                                            val reopen = vDown < -900f || (vDown < 700f && morph.value >= (if (interruptedClose) 0.35f else 0.85f))
+                                            android.util.Log.i("NAV_DRAG", "release morph=" + morph.value + " v=" + vDown + " reopen=" + reopen)
+                                            if (reopen) {
+                                                morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-vDown / fullH).coerceIn(-8f, 8f))
+                                            } else {
+                                                morphVelocity = (-vDown / fullH).coerceIn(-5f, 0f)
+                                                navigation = navigation.closePlayer()
+                                            }
+                                        }
+                                    }
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
                                             .fillMaxSize()
@@ -486,34 +502,15 @@ class MainActivity : ComponentActivity() {
                                                     onDragStart = {
                                                         // Grabbing the sheet mid-close reasserts open
                                                         // intent, so gesture and navigation never fork.
+                                                        tracker.resetTracking()
                                                         grabbedMidClose = !navigation.playerOpen
                                                         if (grabbedMidClose) navigation = navigation.openPlayer()
                                                     },
-                                                    onDragEnd = {
-                                                        dragScope.launch {
-                                                            val v = (dragDeltas.average() * 60).toFloat() // px/s, down positive
-                                                            dragDeltas.fill(0f)
-                                                            val interruptedClose = grabbedMidClose
-                                                            grabbedMidClose = false
-                                                            // Upward flick is opening intent even below the threshold.
-                                                            // A grab that interrupted a closing sheet reopens too,
-                                                            // unless the finger clearly threw it back down.
-                                                            if (v < -900f || morph.value >= 0.8f ||
-                                                                (interruptedClose && v < 900f && morph.value >= 0.35f)
-                                                            ) {
-                                                                morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-v / fullH).coerceIn(-12f, 12f))
-                                                            } else {
-                                                                // The effect runs the close; hand it the flick speed.
-                                                                morphVelocity = (-v / fullH).coerceIn(-12f, 0f)
-                                                                navigation = navigation.closePlayer()
-                                                            }
-                                                        }
-                                                    },
-                                                    onDragCancel = { dragScope.launch { morph.animateTo(1f, OrisMotion.playerOpen()) } },
+                                                    onDragEnd = { settleSheet(tracker.calculateVelocity().y) },
+                                                    onDragCancel = { settleSheet(tracker.calculateVelocity().y) },
                                                     onVerticalDrag = { change, amount ->
                                                         change.consume()
-                                                        dragDeltas[dragDeltaIx % 4] = amount
-                                                        dragDeltaIx++
+                                                        tracker.addPosition(change.uptimeMillis, change.position)
                                                         // Floor at 0.01 so the overlay cannot dispose itself out from under
                                                         // an active gesture; the release path owns the final close.
                                                         dragScope.launch { morph.snapTo((morph.value - amount / fullH).coerceIn(0.01f, 1f)) }
@@ -662,7 +659,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
     val hidden = collapsed && com.orismusic.client.settings.NavSettings.hideOnScroll
     // Quick low-overshoot spring: the bar tucks away under the finger instead of bouncing out.
     val slide by androidx.compose.animation.core.animateFloatAsState(
-        if (hidden) 1f else 0f, spring(0.9f, 700f), label = "dock hide",
+        if (hidden) 1f else 0f, spring(1f, 260f), label = "dock hide",
     )
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxWidth().navigationBarsPadding()

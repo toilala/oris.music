@@ -30,7 +30,7 @@ def put(name, xml):
 def prefs(theme, mode):
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     put('appearance', head + f'<string name="theme">{theme}</string></map>')
-    put('navigation', head + f'<int name="glass_debug" value="{mode}" /></map>')
+    put('navigation', head + f'<int name="glass_debug" value="{mode}" /><boolean name="hide_on_scroll" value="true" /></map>')
 
 
 def launch_playing():
@@ -110,6 +110,13 @@ def shots(theme, tag):
         adb('shell', 'input', 'tap', '300', str(box[3] + 260))
         time.sleep(7)
         screen(f'nav_c_{tag}_open')
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(2)
+    for _ in range(14):
+        adb('shell', 'input', 'swipe', '540', '1900', '540', '700', '350')
+        time.sleep(0.7)
+    time.sleep(1.5)
+    screen(f'nav_h_{tag}_end')
 
 
 def cold(theme, tag):
@@ -147,7 +154,15 @@ def banner(theme, tag, seeded):
         adb('shell', 'input', 'swipe', '900', '700', '200', '700', '350')
         time.sleep(3)
     screen(f'nav_b_{tag}_p4')
-    box = find_text('Play something random')
+    box = None
+    for _ in range(4):
+        box = find_text('Play something random')
+        if box:
+            break
+        time.sleep(1)
+    if not box:
+        size = adb('shell', 'wm', 'size').decode().split()[-1].split('x')
+        box = [300, int(int(size[1]) * 0.40), 600, int(int(size[1]) * 0.42)]
     print(f'NAV_RANDOM {tag} button={box}', flush=True)
     if box:
         adb('shell', 'input', 'tap', str((box[0] + box[2]) // 2), str((box[1] + box[3]) // 2))
@@ -221,6 +236,9 @@ def player_ref(theme, tag):
     screen(f'nav_pl_{tag}_skip1')
     time.sleep(2.5)
     screen(f'nav_pl_{tag}_skip2')
+    tap('Previous')
+    time.sleep(2.5)
+    screen(f'nav_pl_{tag}_back')
     tap('Close lyrics')
     time.sleep(2)
     screen(f'nav_pl_{tag}_closed')
@@ -237,7 +255,25 @@ def player_ref(theme, tag):
     movie(f'nav_rec_{tag}', f'{OUT}/{name}')
 
 
+def player_real(theme, tag):
+    """A real feed song's cover in the player: play the hero, then open the player."""
+    prefs(theme, 0)
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
+    launch_playing()
+    try:
+        tap('Play', bottom=False)
+    except Exception:
+        adb('shell', 'input', 'tap', '216', '850')
+    time.sleep(9)
+    screen(f'nav_pr_{tag}_home')
+    adb('shell', 'input', 'tap', '480', '1990')
+    time.sleep(4)
+    screen(f'nav_pr_{tag}_open')
+
+
 player_ref('Dark', 'pl')
+player_real('Dark', 'real')
 banner('Dark', 'warm', True)
 collapse('Dark', 'coll')
 banner('Dark', 'cold2', False)

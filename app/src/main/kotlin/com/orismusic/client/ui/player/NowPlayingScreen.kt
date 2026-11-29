@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -450,7 +451,7 @@ fun NowPlayingScreen(
                     ?.let { player.getMediaItemAt(it).mediaMetadata.title?.toString() }
             }
             Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.935f).fillMaxWidth()
+                Modifier.align(Alignment.TopStart).offset(y = minOf(h * 0.935f, h - androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() - 46.dp)).fillMaxWidth()
                     .padding(horizontal = w * 0.06f).height(180.dp)
                     .clip(RoundedCornerShape(30.dp))
                     .background(PlayerTextButtonColor.copy(alpha = 0.12f))
