@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Motion options on the real app: persistence, reset, swipe off and open speed."""
+"""Home composition in light and dark."""
 import os
 import subprocess
 import time
@@ -55,46 +55,14 @@ def movie(name, src):
     emit_image(name, open(small, 'rb').read())
 
 
-def mpref(speed, feel, swipes):
-    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-    put('motion', head + f'<string name="speed">{speed}</string><string name="player_feel">{feel}</string>'
-        f'<boolean name="mini_gestures" value="{"true" if swipes else "false"}" /></map>')
-
-
-def mini_swipe_up():
-    adb('shell', 'input', 'swipe', '540', '2010', '540', '1500', '250')
-    time.sleep(1.5)
-
-
-prefs('Light', 0)
-for swipes, tag in ((False, 'off'), (True, 'on')):
-    mpref('Standard', 'Smooth', swipes)
+def shots(theme, tag):
+    prefs(theme, 0)
     launch_playing()
-    mini_swipe_up()
-    screen(f'nav_m_swipe_{tag}')
-
-for speed in ('Snappy', 'Relaxed'):
-    mpref(speed, 'Smooth', True)
-    launch_playing()
-    tap_mini_player('Runtime local tone')
-    screen(f'nav_m_open_{speed.lower()}')
-
-mpref('Relaxed', 'Springy', False)
-launch_playing()
-tap('Library')
-time.sleep(2)
-try:
-    tap('Settings')
-    time.sleep(2)
-    tap('Motion')
-    time.sleep(2)
-    screen('nav_m_page_saved')
-    tap('Reset motion')
+    screen(f'nav_h_{tag}_top')
+    adb('shell', 'input', 'swipe', '540', '1800', '540', '1000', '500')
     time.sleep(1.5)
-    screen('nav_m_page_reset')
-    adb('shell', 'input', 'tap', '540', '700')
-    time.sleep(2.5)
-    screen('nav_m_preview_open')
-except Exception as e:
-    print('MOTION_PAGE_FAIL ' + repr(e), flush=True)
-    screen('nav_m_fail')
+    screen(f'nav_h_{tag}_mid')
+
+
+shots('Light', 'light')
+shots('Dark', 'dark')

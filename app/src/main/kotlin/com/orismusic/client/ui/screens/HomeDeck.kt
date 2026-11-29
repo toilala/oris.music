@@ -76,7 +76,7 @@ fun HomeDeck(songs: List<SongItem>, connection: PlayerConnection?, scroll: () ->
         }
     }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxWidth().height(500.dp + topInset)) {
+    Box(Modifier.fillMaxWidth().height(430.dp + topInset)) {
         Crossfade(
             targetState = pager.currentPage, animationSpec = OrisMotion.slow(), label = "deck-bg",
             modifier = Modifier.fillMaxSize()

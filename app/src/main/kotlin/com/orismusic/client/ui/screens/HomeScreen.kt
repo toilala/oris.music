@@ -250,7 +250,7 @@ fun HomeScreen(
                                 else HomeHero(heroSongs, playerConnection, scroll)
                             }
                             hero is HeroPick.Pending && !deck -> Box {
-                                Box(Modifier.fillMaxWidth().height(520.dp + topInset).shimmer())
+                                Box(Modifier.fillMaxWidth().height(430.dp + topInset).shimmer())
                             }
                             else -> Spacer(Modifier.height(12.dp))
                         }
@@ -395,7 +395,7 @@ private fun HomeHero(songs: List<SongItem>, connection: PlayerConnection?, scrol
         }
     }
     val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxWidth().height(520.dp + topInset)) {
+    Box(Modifier.fillMaxWidth().height(430.dp + topInset)) {
         androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
             val song = songs[page]
             Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape)) {
