@@ -169,6 +169,13 @@ def playing_samples(title, count, gap=1.2, seconds=45):
     return samples
 
 
+
+def tray_shows(label):
+    """The remembered repeat mode can already be set when the check starts, so ask first."""
+    time.sleep(1)
+    return any(label in (n.get('text'), n.get('content-desc')) for n in tree().iter('node'))
+
+
 def phase(name):
     print('PHASE ' + name, flush=True)
 
@@ -235,10 +242,12 @@ if __name__ == '__main__':
     # the loop itself is OBSERVED as a wrap in the same session's playing positions.
     phase('repeat-one')
     tap('More')
-    wait_label('Repeat', seconds=15)
-    tap('Repeat')
-    wait_label('Repeat all', seconds=15)
-    tap('Repeat all')
+    wait_label('Repeat one' if tray_shows('Repeat one') else 'Repeat all' if tray_shows('Repeat all') else 'Repeat', seconds=15)
+    if not tray_shows('Repeat one'):
+        if not tray_shows('Repeat all'):
+            tap('Repeat')
+            wait_label('Repeat all', seconds=15)
+        tap('Repeat all')
     wait_label('Repeat one', seconds=15)
     print('REPEAT-ONE: tray shows Repeat one (selected via OFF -> ALL -> ONE)', flush=True)
     screen('history_repeat_one_set')

@@ -80,7 +80,8 @@ def wait_status(fragment, seconds):
             print('STATUS ' + last, flush=True)
             return last
         time.sleep(1)
-    screen('failure')
+    screen('failure_skip_guard')
+    print('OrisDiag tail:\n' + '\n'.join(diag_log().splitlines()[-30:]), flush=True)
     raise AssertionError('skip-guard status never showed ' + repr(fragment) + ' (last: ' + repr(last) + ')')
 
 

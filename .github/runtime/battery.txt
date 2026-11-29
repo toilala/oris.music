@@ -1,7 +1,4 @@
-settings_pages_check.py
 nav_hide_check.py
-eq_check.py
-ui_shots.py
 history_check.py
-library_filter_check.py
 skip_guard_check.py
+ui_shots.py

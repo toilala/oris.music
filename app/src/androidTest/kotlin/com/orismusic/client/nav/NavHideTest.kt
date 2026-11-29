@@ -85,7 +85,8 @@ class NavHideTest {
         val anchor = device.wait(Until.findObject(By.text("Quick picks")), 30_000)
         check(anchor != null) { "SETUP FAILURE: no feed section to anchor the swipe on" }
         val cx = device.displayWidth / 2
-        val sy = (anchor.visibleBounds.bottom + 260).coerceAtMost(device.displayHeight - 450)
+        // Start above the section header: below it the dock covers the feed and a swipe there scrolls nothing.
+        val sy = (anchor.visibleBounds.top - 140).coerceIn(device.displayHeight / 3, device.displayHeight * 3 / 4)
         val gTopBefore = greeting()?.visibleBounds?.top
         note("swipe from y=$sy greeting-before=$gTopBefore")
         device.swipe(cx, sy, cx, sy - 650, 40)
