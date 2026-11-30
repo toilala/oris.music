@@ -236,12 +236,12 @@ internal fun DetailPage(
                         if (ready.songs.isNotEmpty()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { play(ready, 0) }, enabled = connection != null) {
-                                    Icon(Icons.Filled.PlayArrow, null)
+                                    Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
                                     Spacer(Modifier.width(6.dp))
                                     Text("Play")
                                 }
                                 OutlinedButton(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null) {
-                                    Icon(Icons.Filled.Shuffle, null)
+                                    Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
                                     Spacer(Modifier.width(6.dp))
                                     Text("Shuffle")
                                 }
@@ -264,7 +264,7 @@ internal fun DetailPage(
                                 enabled = done < total || busy > 0,
                                 modifier = Modifier.testTag("detail-save-all"),
                             ) {
-                                Icon(if (done == total) Icons.Filled.Check else Icons.Filled.Download, null)
+                                Icon(if (done == total) com.orismusic.client.ui.theme.OrisIcons.Check else com.orismusic.client.ui.theme.OrisIcons.Download, null)
                                 Spacer(Modifier.width(6.dp))
                                 Text(when {
                                     busy > 0 -> "Saving $done of $total, tap to cancel"
@@ -371,13 +371,13 @@ private fun DetailRow(
                     trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                 )
             com.orismusic.client.playback.OfflineStatus.FAILED ->
-                Icon(Icons.Filled.Close, contentDescription = "Offline download failed", tint = MaterialTheme.colorScheme.error)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Offline download failed", tint = MaterialTheme.colorScheme.error)
             com.orismusic.client.playback.OfflineStatus.READY ->
-                Icon(Icons.Filled.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
             com.orismusic.client.playback.OfflineStatus.PARTIAL ->
-                Icon(Icons.Filled.Warning, contentDescription = "Only partly saved for offline", tint = MaterialTheme.colorScheme.outline)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Warning, contentDescription = "Only partly saved for offline", tint = MaterialTheme.colorScheme.outline)
             com.orismusic.client.playback.OfflineStatus.UNKNOWN ->
-                Icon(Icons.Filled.Info, contentDescription = "Offline copy not verified yet", tint = MaterialTheme.colorScheme.outline)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Info, contentDescription = "Offline copy not verified yet", tint = MaterialTheme.colorScheme.outline)
             null -> Unit
         }
     }

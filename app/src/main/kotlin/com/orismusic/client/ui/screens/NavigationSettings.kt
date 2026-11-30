@@ -54,7 +54,7 @@ fun NavigationSettings(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     var previewTab by remember { mutableIntStateOf(0) }
     val names = listOf("Home", "Search", "Library")
-    val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Search, Icons.Rounded.LibraryMusic)
+    val icons = listOf(com.orismusic.client.ui.theme.OrisIcons.Home, com.orismusic.client.ui.theme.OrisIcons.Search, Icons.Rounded.LibraryMusic)
     Scaffold(
         topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Navigation", onBack) },
     ) { padding ->
@@ -145,7 +145,7 @@ internal fun SettingsFold(title: String, content: @Composable () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Icon(
-                    if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    if (open) com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowUp else com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown,
                     contentDescription = if (open) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

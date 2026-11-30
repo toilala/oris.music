@@ -356,7 +356,7 @@ fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text("Songs, albums, artists") },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                leadingIcon = { Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = {
                         query = ""; submittedQuery = ""; suggestions = emptyList()
@@ -418,7 +418,7 @@ fun SearchScreen(
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Filled.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(16.dp))
                             Text(suggestion, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -430,11 +430,11 @@ fun SearchScreen(
             if (mode == SearchMode.Library) {
                 when {
                     query.isBlank() -> com.orismusic.client.ui.components.EmptyState(
-                        Icons.Filled.Search, "Search your library",
+                        com.orismusic.client.ui.theme.OrisIcons.Search, "Search your library",
                         "Search your liked songs, history, playlists and offline saves. Works without a connection.",
                     )
                     localResults.isEmpty() -> com.orismusic.client.ui.components.EmptyState(
-                        Icons.Filled.Search, "Nothing found",
+                        com.orismusic.client.ui.theme.OrisIcons.Search, "Nothing found",
                         "Nothing in your library matches \"$query\"",
                     )
                     else -> {
@@ -466,7 +466,7 @@ fun SearchScreen(
                                         }
                                         if (currentId == result.song.id) PlayingBars(isPlaying)
                                         IconButton(onClick = { menuFor = result.song }) {
-                                            Icon(Icons.Filled.MoreVert, contentDescription = "Song actions",
+                                            Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                                                 tint = MaterialTheme.colorScheme.outline)
                                         }
                                     }
@@ -499,7 +499,7 @@ fun SearchScreen(
                                     .padding(horizontal = 4.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Outlined.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(com.orismusic.client.ui.theme.OrisIcons.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.width(16.dp))
                                 Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -595,7 +595,7 @@ fun SearchScreen(
                                                     menuFor = SavedSong(result.id, result.title,
                                                         result.artists.joinToString { it.name }.ifBlank { "Song" }, result.thumbnail)
                                                 }) {
-                                                    Icon(Icons.Filled.MoreVert, contentDescription = "Song actions",
+                                                    Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                                                         tint = MaterialTheme.colorScheme.outline)
                                                 }
                                             }
@@ -660,7 +660,7 @@ private fun TopResultCard(song: SongItem, playing: Boolean, onClick: () -> Unit,
                 Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = MaterialTheme.colorScheme.onTertiary)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, contentDescription = "Play", tint = MaterialTheme.colorScheme.onTertiary)
             }
         }
     }

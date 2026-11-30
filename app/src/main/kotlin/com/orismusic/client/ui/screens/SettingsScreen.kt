@@ -146,12 +146,12 @@ fun SettingsScreen(
 
 private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     None("", ""),
-    Appearance("Appearance", "Colours, backgrounds and app icon", Icons.Rounded.Palette),
+    Appearance("Appearance", "Colours, backgrounds and app icon", com.orismusic.client.ui.theme.OrisIcons.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
-    Motion("Motion", "Animation speed, player feel and mini player swipes", Icons.Rounded.Speed),
+    Motion("Motion", "Animation speed, player feel and mini player swipes", com.orismusic.client.ui.theme.OrisIcons.Speed),
     Player("Player", "Look, controls and gestures", Icons.Rounded.PlayCircle),
-    Home("Home", "A quieter feed, your way", Icons.Rounded.Home),
-    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", Icons.Rounded.Tune),
+    Home("Home", "A quieter feed, your way", com.orismusic.client.ui.theme.OrisIcons.Home),
+    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", com.orismusic.client.ui.theme.OrisIcons.Tune),
     Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),
 }
 

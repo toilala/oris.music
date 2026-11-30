@@ -227,10 +227,10 @@ fun LibraryScreen(
                 )
             }
             IconButton(onClick = onQueue) {
-                Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue")
+                Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
             }
             IconButton(onClick = onSettings) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
             }
         }
         if (showStats) {
@@ -274,7 +274,7 @@ fun LibraryScreen(
             }
             if (playlists.isEmpty()) {
                 com.orismusic.client.ui.components.EmptyState(
-                    Icons.Rounded.QueueMusic, "No playlists yet",
+                    com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "No playlists yet",
                     "Make one, then add songs from any song's menu.",
                 )
             } else {
@@ -328,12 +328,12 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty()) {
-                        Icon(Icons.Filled.PlayArrow, null)
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
                         Text("Play")
                     }
                     OutlinedButton(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty()) {
-                        Icon(Icons.Filled.Shuffle, null)
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
                         Spacer(Modifier.width(6.dp))
                         Text("Shuffle")
                     }
@@ -375,7 +375,7 @@ fun LibraryScreen(
                                     overflow = TextOverflow.Ellipsis)
                             }
                             IconButton(onClick = { playlistStore.remove(opened.id, song.id) }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Remove from playlist")
+                                Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Remove from playlist")
                             }
                         }
                     }
@@ -383,9 +383,9 @@ fun LibraryScreen(
             }
         } else if (songs.isEmpty()) {
             when (section) {
-                0 -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.Favorite, "No liked songs yet", "Tap the heart on the player to keep a song here.")
-                3 -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.Download, "Nothing saved offline", "In the player, tap More, then Save for offline.")
-                else -> com.orismusic.client.ui.components.EmptyState(Icons.Rounded.History, "Nothing played yet", "Songs you play will show up here.")
+                0 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No liked songs yet", "Tap the heart on the player to keep a song here.")
+                3 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Download, "Nothing saved offline", "In the player, tap More, then Save for offline.")
+                else -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.History, "Nothing played yet", "Songs you play will show up here.")
             }
         } else {
             val shown = songs.matching(query)
@@ -411,12 +411,12 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty()) {
-                    Icon(Icons.Filled.PlayArrow, null)
+                    Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
                     Text("Play")
                 }
                 OutlinedButton(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty()) {
-                    Icon(Icons.Filled.Shuffle, null)
+                    Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
                     Spacer(Modifier.width(6.dp))
                     Text("Shuffle")
                 }
@@ -553,21 +553,21 @@ private fun SavedSongRow(
                 androidx.compose.material3.CircularProgressIndicator(
                     Modifier.size(18.dp), strokeWidth = 2.dp)
             com.orismusic.client.playback.OfflineStatus.FAILED ->
-                Icon(Icons.Filled.Close, contentDescription = "Offline download failed",
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Offline download failed",
                     tint = MaterialTheme.colorScheme.error)
             com.orismusic.client.playback.OfflineStatus.READY ->
-                Icon(Icons.Filled.Check, contentDescription = "Saved for offline",
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Check, contentDescription = "Saved for offline",
                     tint = MaterialTheme.colorScheme.primary)
             com.orismusic.client.playback.OfflineStatus.PARTIAL ->
-                Icon(Icons.Filled.Warning, contentDescription = "Only partly saved for offline",
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Warning, contentDescription = "Only partly saved for offline",
                     tint = MaterialTheme.colorScheme.outline)
             com.orismusic.client.playback.OfflineStatus.UNKNOWN ->
-                Icon(Icons.Filled.Info, contentDescription = "Offline copy not verified yet",
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Info, contentDescription = "Offline copy not verified yet",
                     tint = MaterialTheme.colorScheme.outline)
             null -> Unit
         }
         IconButton(onClick = { menu = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Song actions",
+            Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                 tint = MaterialTheme.colorScheme.outline)
         }
         if (menu) {
@@ -614,7 +614,7 @@ private fun SavedSongRow(
         )
         IconButton(onClick = onToggleLike) {
             Icon(
-                Icons.Filled.Favorite,
+                com.orismusic.client.ui.theme.OrisIcons.Favorite,
                 contentDescription = if (liked) "Remove from liked songs" else "Like song",
                 tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 modifier = Modifier.graphicsLayer { scaleX = heart; scaleY = heart },
