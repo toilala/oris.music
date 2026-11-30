@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ fun QueueScreen(
     onBack: () -> Unit = {},
     onOpenPlayer: () -> Unit = {},
     inSheet: Boolean = false,
+    onImmersiveChange: (Boolean) -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var saving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -170,6 +172,31 @@ fun QueueScreen(
                     val header = if (currentIndex > 0) 1 + currentIndex else 0
                     listState.scrollToItem((header - 1).coerceAtLeast(0))
                 }
+                // Immersive (Mochy QueueScreen): scrolling down slides the player's controls away,
+                // scrolling back up restores them. Read off the list's nested scroll, which
+                // programmatic scrolls don't go through.
+                var immersive by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onImmersiveChange(false) } }
+                androidx.compose.runtime.LaunchedEffect(immersive) { onImmersiveChange(immersive) }
+                val scrollWatcher = androidx.compose.runtime.remember {
+                    object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                        private var travel = 0f
+
+                        override fun onPostScroll(
+                            consumed: androidx.compose.ui.geometry.Offset,
+                            available: androidx.compose.ui.geometry.Offset,
+                            source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                        ): androidx.compose.ui.geometry.Offset {
+                            val dy = consumed.y
+                            if (dy == 0f) return androidx.compose.ui.geometry.Offset.Zero
+                            // Accumulated in one direction, so a jittery finger doesn't flip it back and forth.
+                            travel = if ((travel < 0f) == (dy < 0f)) travel + dy else dy
+                            if (travel < -24f) immersive = true
+                            if (travel > 24f || !listState.canScrollBackward) immersive = false
+                            return androidx.compose.ui.geometry.Offset.Zero
+                        }
+                    }
+                }
                 @androidx.compose.runtime.Composable
                 fun Header(text: String) = Text(
                     text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
@@ -214,7 +241,7 @@ fun QueueScreen(
                         }
                     }
                 }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     if (currentIndex > 0) {
                         item(key = "h-prev") { Header("Previously played") }
                         items(count = currentIndex, key = { "p$it" }) { Box(Modifier.entrance(it)) { QueueRow(it, dim = true) } }

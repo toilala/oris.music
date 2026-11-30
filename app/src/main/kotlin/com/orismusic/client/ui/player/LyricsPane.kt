@@ -47,10 +47,21 @@ import com.orismusic.client.ui.screens.LyricsProviderSettings
 import com.orismusic.client.lyrics.*
 import com.orismusic.client.playback.PlayerConnection
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import com.orismusic.client.ui.glass.agslRenderEffect
+import com.orismusic.client.ui.glass.createAgslShader
+import com.orismusic.client.ui.glass.setAgslUniform
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -77,6 +88,35 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     var expanded by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
+    // Immersive mode (Mochy LyricsScreen): after 3.5s without user scrolling, or on a downward
+    // scroll, the player's controls slide away; an upward scroll brings them back. Programmatic
+    // auto-scrolls are reference-counted out of the check.
+    var immersive by remember { mutableStateOf(false) }
+    var autoScrollCount by remember { mutableIntStateOf(0) }
+    val listDragged by list.interactionSource.collectIsDraggedAsState()
+    val userScrolling by remember { derivedStateOf { listDragged || (list.isScrollInProgress && autoScrollCount == 0) } }
+    DisposableEffect(Unit) { onDispose { onImmersiveChange(false) } }
+    LaunchedEffect(immersive) { if (embedded) onImmersiveChange(immersive) }
+    LaunchedEffect(immersive, list, embedded) {
+        if (immersive || !embedded) return@LaunchedEffect
+        snapshotFlow { userScrolling }.collectLatest { scrolling ->
+            if (!scrolling) {
+                delay(3_500L)
+                immersive = true
+            }
+        }
+    }
+    LaunchedEffect(list, embedded) {
+        if (!embedded) return@LaunchedEffect
+        var previous = -1L
+        snapshotFlow { list.firstVisibleItemIndex.toLong() * 1_000_000L + list.firstVisibleItemScrollOffset }.collect { now ->
+            val last = previous
+            previous = now
+            if (last < 0L || autoScrollCount > 0) return@collect
+            val delta = now - last
+            if (delta > 6L) immersive = true else if (delta < -6L) immersive = false
+        }
+    }
     BackHandler { onClose() }
     LaunchedEffect(id, title, artist, album, durationSeconds, source, retry, options) {
         if (document != null) return@LaunchedEffect
@@ -91,7 +131,11 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
     LaunchedEffect(active) {
         if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll) return@LaunchedEffect
-        if (active >= 0 && !list.isScrollInProgress) list.animateScrollToItem(active, scrollOffset = -(list.layoutInfo.viewportSize.height / 3))
+        if (active >= 0 && !list.isScrollInProgress) {
+            autoScrollCount++
+            try { list.animateScrollToItem(active, scrollOffset = -(list.layoutInfo.viewportSize.height / 3)) }
+            finally { autoScrollCount-- }
+        }
     }
     val artUrl = metadata?.artworkUri?.toString()
     val glow by androidx.compose.animation.animateColorAsState(
@@ -180,8 +224,15 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                         itemsIndexed(lyrics.lines) { index, line ->
                             Box(Modifier.entrance(index)) {
                             LyricRow(
-                                line = line, timed = lyrics.timed, selected = index == active,
-                                distance = if (!lyrics.timed || active < 0) 0 else kotlin.math.abs(index - active),
+                                line = line, timed = lyrics.timed,
+                                lineState = when {
+                                    !lyrics.timed -> LineActive
+                                    index == active -> LineActive
+                                    index == active + 1 -> LineUpcoming
+                                    index < active -> LinePast
+                                    else -> LineDefault
+                                },
+                                blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
                                 position = position + lyricOffset, embedded = embedded,
                                 onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                             )
@@ -203,42 +254,74 @@ private fun InterludeDots(progress: Float) {
     }
 }
 
-/** One lyric line: bold white words that dim with distance; karaoke sweep on the active line.
- * Line styling follows Echo Music's MetroLyricsLine (GPL-3.0); code is Oris's own. */
+// Lyric line look ported from Mochy Music (GPL-3.0) ui/player/LyricsGlowLine.kt: resting
+// alpha/scale per line state, distance blur stages, the waiting-drop rise, word-by-word
+// karaoke rise, and the AGSL bloom trailing the sung word (API 33+; Mochy's FakeGlow below).
+private const val LineActive = 0
+private const val LineUpcoming = 1
+private const val LinePast = 2
+private const val LineDefault = 3
+
+private val BlurStageRadii = floatArrayOf(0f, 5f, 12f)
+private val LyricsWaitingDrop = 3.dp
+private const val ActiveUnsungAlpha = 0.58f
+private const val FakeGlowAlpha = 0.16f
+private const val BloomCutoff = 0.01f
+private const val BloomRadiusPx = 2.6f
+private const val BloomStrength = 1.6f
+private const val BloomLagChars = 1.6f
+private const val BloomSpanChars = 3.5f
+private const val WaveHeadStepPx = 0.5f
+
+private fun restingAlphaOf(state: Int): Float = when (state) {
+    LineActive -> 1f
+    LineUpcoming -> 0.5f
+    LinePast -> 0.24f
+    else -> 0.38f
+}
+
+private fun restingScaleOf(state: Int): Float = when (state) {
+    LineActive -> 1.06f
+    LineUpcoming -> 0.98f
+    LinePast -> 0.93f
+    else -> 0.95f
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LyricRow(
     line: LyricLine,
     timed: Boolean,
-    selected: Boolean,
-    distance: Int,
+    lineState: Int,
+    blurStage: Int,
     position: Long,
     embedded: Boolean,
     onSeek: (Long) -> Unit,
 ) {
-    // Neighbouring lines fade back but stay readable: a lyric you cannot make out
-    // is worse than no fade at all, especially paused at the start.
-    val targetAlpha = when {
-        !timed -> 1f
-        selected -> 1f
-        distance <= 2 -> 0.55f
-        distance == 3 -> 0.45f
-        distance == 4 -> 0.35f
-        else -> 0.28f
-    }
-    val alpha by animateFloatAsState(targetAlpha, OrisMotion.standard(), label = "line alpha")
-    val scale by animateFloatAsState(if (selected) 1f else 0.85f, OrisMotion.standard(), label = "line scale")
+    val selected = lineState == LineActive
+    val alpha by animateFloatAsState(restingAlphaOf(lineState), OrisMotion.standard(), label = "line alpha")
+    val scale by animateFloatAsState(restingScaleOf(lineState), OrisMotion.standard(), label = "line scale")
+    val wordless = line.words.isNullOrEmpty()
+    // A line without word timing sits a little below its place while it waits and rises into
+    // place as it becomes active; word-synced lines rise word by word instead.
+    val drop by animateFloatAsState(
+        if (selected || !timed || !wordless) 0f else 1f,
+        spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
+        label = "line rise",
+    )
     val settings = com.orismusic.client.settings.PlayerSettings
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
     val lineStyle = lyricReadingStyle()
-    val blurDp = if (!embedded || !timed || selected) 0.dp else if (distance == 1) 2.dp else 5.dp
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val blurDp = if (!timed) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
     val lineModifier = Modifier
         .fillMaxWidth()
         .then(if (blurDp > 0.dp) Modifier.blur(blurDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
         .graphicsLayer {
             transformOrigin = TransformOrigin(if (settings.lyricsCentered) 0.5f else 0f, 0.5f)
             scaleX = scale; scaleY = scale
+            translationY = drop * LyricsWaitingDrop.toPx()
         }
         .clip(RoundedCornerShape(16.dp))
         .combinedClickable(
@@ -251,28 +334,176 @@ private fun LyricRow(
         .padding(horizontal = if (embedded) 36.dp else 24.dp, vertical = (8 * 1.3f).dp)
     val lineWords = line.words
     if (selected && timed && !lineWords.isNullOrEmpty()) {
-        // Karaoke: the sung words sweep through the active line.
-        val currentWord = lineWords.indexOfLast { position >= it.startMs }
+        // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
+        // (API 33+) or, below it, Mochy's FakeGlow soft light behind the held word.
+        val rowBounds = remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+        val headBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+        val shader = remember {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                sharedBloomShader ?: createAgslShader(BloomAgsl).also { sharedBloomShader = it }
+            } else null
+        }
+        val cache = remember { WaveEffectCache() }
         val wordInk = PlayerTextButtonColor
-        val karaoke = buildAnnotatedString {
+        val currentWord = lineWords.indexOfLast { position >= it.startMs }
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = lineModifier
+                .onGloballyPositioned { rowBounds.value = it.boundsInRoot() }
+                .then(if (shader != null) Modifier.graphicsLayer {
+                    val head = headBounds.value
+                    val row = rowBounds.value
+                    if (head == null || row.width <= 0f || row.height <= 0f || BloomStrength <= BloomCutoff) {
+                        renderEffect = null
+                        return@graphicsLayer
+                    }
+                    val sc = if (size.width > 0f) row.width / size.width else 1f
+                    val headX = (head.right - row.left) / sc
+                    val lineTop = (head.top - row.top) / sc
+                    val lineBottom = (head.bottom - row.top) / sc
+                    val charWidth = (lineBottom - lineTop) * 0.5f
+                    shader.setAgslUniform("layerSize", size.width, size.height)
+                    shader.setAgslUniform("headX", headX)
+                    shader.setAgslUniform("lineTop", lineTop)
+                    shader.setAgslUniform("lineBottom", lineBottom)
+                    shader.setAgslUniform("lineStart", 0f)
+                    shader.setAgslUniform("flowDir", 1f)
+                    shader.setAgslUniform("bloom", BloomStrength)
+                    shader.setAgslUniform("bloomR", BloomRadiusPx)
+                    shader.setAgslUniform("bloomLag", charWidth * BloomLagChars)
+                    shader.setAgslUniform("bloomSpan", charWidth * BloomSpanChars)
+                    shader.setAgslUniform("highQuality", 1f)
+                    shader.setAgslUniform("hasPrev", 0f)
+                    shader.setAgslUniform("prevTop", 0f)
+                    shader.setAgslUniform("prevBottom", 0f)
+                    shader.setAgslUniform("prevEnd", 0f)
+                    renderEffect = cache.effectFor(shader, headX, lineTop, size.width, size.height)
+                } else Modifier),
+        ) {
             lineWords.forEachIndexed { wi, w ->
-                withStyle(SpanStyle(
-                    color = wordInk.copy(alpha = if (wi <= currentWord) 1f else 0.55f),
-                    fontWeight = if (wi == currentWord) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold,
-                )) { append(w.text) }
-                if (wi < lineWords.lastIndex) append(" ")
+                val sung = position >= w.startMs
+                val isCurrent = wi == currentWord
+                val rise by animateFloatAsState(
+                    if (sung) 0f else 1f,
+                    spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
+                    label = "word rise",
+                )
+                Text(
+                    w.text,
+                    style = lineStyle.copy(fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
+                    color = wordInk.copy(alpha = if (sung) 1f else ActiveUnsungAlpha),
+                    modifier = Modifier
+                        .graphicsLayer { translationY = rise * LyricsWaitingDrop.toPx() }
+                        .then(if (isCurrent) Modifier.onGloballyPositioned { headBounds.value = it.boundsInRoot() } else Modifier)
+                        .then(if (isCurrent && shader == null) Modifier.drawBehind {
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.radialGradient(
+                                    listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = FakeGlowAlpha), androidx.compose.ui.graphics.Color.Transparent),
+                                    center = center,
+                                    radius = size.maxDimension,
+                                ),
+                            )
+                        } else Modifier),
+                )
+                if (wi < lineWords.lastIndex) Text(" ", style = lineStyle)
             }
         }
-        Text(karaoke, style = lineStyle, modifier = lineModifier)
     } else {
         Text(
-            line.text.ifBlank { "\u266a" },
-            style = lineStyle,
+            line.text.ifBlank { "♪" },
+            style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
             color = PlayerTextButtonColor.copy(alpha = alpha),
             modifier = lineModifier,
         )
     }
 }
+
+// RenderEffects are immutable snapshots of the shader's uniforms, so a moving head re-creates
+// the effect; the cache reuses it while the quantised head and layer size hold (Mochy).
+private class WaveEffectCache {
+    private var lastHead = Int.MIN_VALUE
+    private var lastTop = Int.MIN_VALUE
+    private var lastWidth = Int.MIN_VALUE
+    private var lastHeight = Int.MIN_VALUE
+    private var effect: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun effectFor(shader: Any, headX: Float, lineTop: Float, width: Float, height: Float): androidx.compose.ui.graphics.RenderEffect? {
+        val h = (headX / WaveHeadStepPx).roundToInt()
+        val t = (lineTop / WaveHeadStepPx).roundToInt()
+        val w = width.roundToInt()
+        val ht = height.roundToInt()
+        val cached = effect
+        if (cached != null && h == lastHead && t == lastTop && w == lastWidth && ht == lastHeight) return cached
+        val built = agslRenderEffect(shader, "content").asComposeRenderEffect()
+        lastHead = h; lastTop = t; lastWidth = w; lastHeight = ht
+        effect = built
+        return built
+    }
+}
+
+// compiled once for every line: each line sets all its uniforms right before it builds its effect
+private var sharedBloomShader: Any? = null
+
+/** Style 1 shader: bloom only, trailing the sung head. Verbatim from Mochy's LyricsGlowLine.kt. */
+private const val BloomAgsl = """
+uniform shader content;
+uniform float2 layerSize;
+uniform float headX;
+uniform float lineTop;
+uniform float lineBottom;
+uniform float lineStart;
+uniform float prevTop;
+uniform float prevBottom;
+uniform float prevEnd;
+uniform float hasPrev;
+uniform float flowDir;
+uniform float bloom;
+uniform float bloomR;
+uniform float bloomLag;
+uniform float bloomSpan;
+uniform float highQuality;
+
+// Outside the content, eval() returns its edge pixels stretched out - the hard line that ran off
+// the side of the active lyric. Samples outside are transparent instead.
+half4 sampleIn(float2 p) {
+    if (p.x < 0.0 || p.y < 0.0 || p.x > layerSize.x || p.y > layerSize.y) return half4(0.0);
+    return content.eval(p);
+}
+
+half4 main(float2 coord) {
+    half4 c = sampleIn(coord);
+
+    float onCur  = (coord.y < lineTop || coord.y > lineBottom) ? 0.0 : 1.0;
+    float onPrev = (hasPrev < 0.5 || coord.y < prevTop || coord.y > prevBottom) ? 0.0 : 1.0;
+    float onLine = max(onCur, onPrev);
+    if (onLine <= 0.0) return c;
+
+    // Distance from the head along the reading flow, wrapping onto the previous visual line.
+    // flowDir is -1 on a right-to-left line, where the flow runs the other way across the screen.
+    float dxCur  = (coord.x - headX) * flowDir;
+    float dxPrev = -((prevEnd - coord.x) + (headX - lineStart)) * flowDir;
+    float dx = onPrev > 0.5 ? dxPrev : dxCur;
+
+    float bdx = dx + bloomLag;
+    float ba = min(1.0, abs(bdx) / max(bloomSpan, 1.0));
+    float bw = 1.0 - ba;
+    float bbell = bw * bw * (3.0 - 2.0 * bw);
+    if (bbell <= 0.0) return c;
+
+    half4 b = sampleIn(coord + float2(bloomR, bloomR))
+            + sampleIn(coord + float2(bloomR, -bloomR))
+            + sampleIn(coord + float2(-bloomR, bloomR))
+            + sampleIn(coord + float2(-bloomR, -bloomR));
+    half weight = 0.25;
+    if (highQuality > 0.5) {
+        b += sampleIn(coord + float2(bloomR, 0.0))
+           + sampleIn(coord - float2(bloomR, 0.0))
+           + sampleIn(coord + float2(0.0, bloomR))
+           + sampleIn(coord - float2(0.0, bloomR));
+        weight = 0.125;
+    }
+    return c + b * (bloom * bbell * weight);
+}
+"""
 
 /**
  * LYRICS mode: a compact header (collapse, mini artwork, title, artist), a scrollable
@@ -375,8 +606,15 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                         itemsIndexed(lyrics.lines) { index, line ->
                             Box(Modifier.entrance(index)) {
                             LyricRow(
-                                line = line, timed = lyrics.timed, selected = index == active,
-                                distance = if (!lyrics.timed || active < 0) 0 else kotlin.math.abs(index - active),
+                                line = line, timed = lyrics.timed,
+                                lineState = when {
+                                    !lyrics.timed -> LineActive
+                                    index == active -> LineActive
+                                    index == active + 1 -> LineUpcoming
+                                    index < active -> LinePast
+                                    else -> LineDefault
+                                },
+                                blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
                                 position = position + lyricOffset, embedded = true,
                                 onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                             )

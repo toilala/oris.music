@@ -73,6 +73,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,6 +153,29 @@ fun NowPlayingScreen(
     var trayOpen by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
     val pageOpen = lyricsOpen || queueOpen
+    // Immersive pages slide the controls away; a page grows its header out of the player's
+    // title and cover. Mechanics ported from Mochy Music (GPL-3.0) BottomSheetPlayer.
+    var lyricsImmersive by remember { mutableStateOf(false) }
+    var queueImmersive by remember { mutableStateOf(false) }
+    val controlsHidden = animateFloatAsState(
+        if ((lyricsImmersive && lyricsOpen) || (queueImmersive && queueOpen)) 1f else 0f,
+        androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
+        label = "controlsHide",
+    )
+    val pageProgress = animateFloatAsState(
+        if (pageOpen) 1f else 0f,
+        if (pageOpen) androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 230f)
+        else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 280f),
+        label = "pageTransition",
+    )
+    var titleSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var artworkSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    // Composition gates flip once per open and once per close; the animation itself is read
+    // in graphicsLayer/draw blocks so the player doesn't recompose on every frame of it.
+    val coverShown by remember { derivedStateOf { pageProgress.value < 0.999f } }
+    val pageShown by remember { derivedStateOf { pageProgress.value > 0.001f } }
+    val morphCoverShown by remember { derivedStateOf { pageProgress.value > 0.001f && pageProgress.value < 0.999f && artworkSourceRect?.let { it.width > 1f } == true } }
+    val morphTitleShown by remember { derivedStateOf { pageProgress.value > 0f } }
     var offsetDialog by remember { mutableStateOf(false) }
     // "Finish current song": pause when the track changes or the queue ends.
     var stopAfterSongId by remember { mutableStateOf<String?>(null) }
@@ -216,7 +241,8 @@ fun NowPlayingScreen(
             val sideGap = 32.dp
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
-            if (!pageOpen) {
+            if (coverShown) {
+              Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - pageProgress.value }) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.58f).fillMaxWidth().height(h * 0.42f)) {
                     if (android.os.Build.VERSION.SDK_INT >= 31) CoverReflection(
@@ -240,7 +266,7 @@ fun NowPlayingScreen(
                             )
                         },
                 ) {
-                    ArtworkCarousel(connection, 0.dp, onArtworkBounds, artworkAlpha, reveal, onArtworkResolved, full = true)
+                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true)
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.2f to Color.Transparent),
@@ -275,8 +301,11 @@ fun NowPlayingScreen(
                     )
                 }
                 if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
-            } else {
-                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).statusBarsPadding()) {
+              }
+            }
+            if (pageShown) {
+                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).statusBarsPadding()
+                    .graphicsLayer { val pp = pageProgress.value; alpha = pp; translationY = (1f - pp) * 36.dp.toPx() }) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
                         verticalAlignment = Alignment.CenterVertically,
@@ -285,18 +314,9 @@ fun NowPlayingScreen(
                             Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(10.dp), title, px = 200)
                         }
                         Spacer(Modifier.width(18.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = PlayerTextButtonColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                artist,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = PlayerTextButtonColor.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        // The header's title and artist are the morphing copy flown up from the
+                        // player's title, composed below (Mochy MorphingSongInfo).
+                        Spacer(Modifier.weight(1f))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (queueOpen) {
@@ -307,9 +327,10 @@ fun NowPlayingScreen(
                                 onBack = { queueOpen = false },
                                 onOpenPlayer = { queueOpen = false },
                                 inSheet = true,
+                                onImmersiveChange = { queueImmersive = it },
                             )
                         } else {
-                            LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true)
+                            LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true, onImmersiveChange = { lyricsImmersive = it })
                         }
                     }
                 }
@@ -323,12 +344,13 @@ fun NowPlayingScreen(
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
             Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f)) {
-                if (pageOpen) {
+                Box(Modifier.fillMaxWidth()) {
+                if (pageShown) {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                     val likedSongs by library.liked.collectAsState()
                     val savedSong = remember(metadata, index) { connection.currentSavedSong() }
                     val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
-                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap), horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer { alpha = pageProgress.value }, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                         PressScaleActionButton(
                             icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
                             label = if (isLiked) "Unlike" else "Like",
@@ -348,14 +370,15 @@ fun NowPlayingScreen(
                             )
                         }
                     }
-                } else {
+                }
+                if (coverShown) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f),
+                Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f).graphicsLayer { alpha = 1f - pageProgress.value },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false)) { t ->
+                        Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false).onGloballyPositioned { if (!pageOpen) titleSourceRect = it.boundsInRoot() }) { t ->
                             Text(
                                 t,
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -402,6 +425,13 @@ fun NowPlayingScreen(
                 }
             }
                 }
+                }
+            Column(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+                val hidden = controlsHidden.value
+                alpha = 1f - hidden
+                translationY = hidden * size.height * 0.55f
+                letTouchesThroughWhenHidden()
+            }) {
                 Spacer(Modifier.weight(1f))
             Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
                 if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
@@ -472,6 +502,7 @@ fun NowPlayingScreen(
 
                 Spacer(Modifier.weight(2.6f))
             }
+            }
 
             val nextItem = remember(index, mediaId) {
                 player.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }
@@ -509,8 +540,50 @@ fun NowPlayingScreen(
                 onOpenQueue = { lyricsOpen = false; queueOpen = !queueOpen },
                 onLongPress = { trayOpen = true },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
-                    .stage(reveal, 0.52f, 0.9f),
+                    .stage(reveal, 0.52f, 0.9f)
+                    .graphicsLayer {
+                        val hidden = controlsHidden.value
+                        alpha = 1f - hidden
+                        translationY = hidden * size.height * 0.75f
+                        letTouchesThroughWhenHidden()
+                    },
             )
+
+            // Header morph: the player's title flies into the page header and the artwork shrinks
+            // into its 60dp cover (Mochy MorphingSongInfo; the cover leg is a trimmed MorphingCover).
+            if (morphTitleShown) {
+                MorphingSongInfo(
+                    title = title,
+                    artist = artist,
+                    lyricsProgressProvider = { pageProgress.value },
+                    sourceRectProvider = { titleSourceRect },
+                    targetY = topInset + 38.dp,
+                    screenWidth = w,
+                )
+            }
+            val morphFrom = artworkSourceRect
+            if (morphCoverShown && morphFrom != null) {
+                val targetLeft = with(density) { 36.dp.toPx() }
+                val targetTop = with(density) { (topInset + 28.dp).toPx() }
+                val targetSize = with(density) { 60.dp.toPx() }
+                Box(
+                    Modifier
+                        .offset { androidx.compose.ui.unit.IntOffset(morphFrom.left.toInt(), morphFrom.top.toInt()) }
+                        .size(with(density) { morphFrom.width.toDp() })
+                        .graphicsLayer {
+                            val pp = pageProgress.value
+                            val sc = androidx.compose.ui.util.lerp(1f, targetSize / morphFrom.width, pp)
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = sc; scaleY = sc
+                            translationX = (targetLeft - morphFrom.left) * pp
+                            translationY = (targetTop - morphFrom.top) * pp
+                            shape = RoundedCornerShape(androidx.compose.ui.unit.lerp(0.dp, 10.dp, pp))
+                            clip = true
+                        },
+                ) {
+                    Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), title, px = 400)
+                }
+            }
         }
     }
 
