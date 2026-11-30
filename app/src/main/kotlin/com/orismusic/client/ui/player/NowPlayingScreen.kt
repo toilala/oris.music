@@ -327,10 +327,11 @@ fun NowPlayingScreen(
                         Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false)) { t ->
                             Text(
                                 t,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = PlayerTextButtonColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
                             )
                         }
                         badge?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
@@ -339,7 +340,7 @@ fun NowPlayingScreen(
                     Crossfade(targetState = artist, label = "artist fade") { a ->
                         Text(
                             a,
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                            style = MaterialTheme.typography.titleMedium,
                             color = PlayerTextButtonColor.copy(alpha = 0.7f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -357,7 +358,7 @@ fun NowPlayingScreen(
                 Spacer(Modifier.weight(1f))
             Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
                 if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = sideGap)) {
                         WaveSeekBar(
                             player = player,
                             durationMs = safeDuration,
@@ -369,7 +370,7 @@ fun NowPlayingScreen(
                 } else {
                     val view = androidx.compose.ui.platform.LocalView.current
                     var lastTick by remember { mutableStateOf(-1) }
-                    val thickness = if (PlayerSettings.seekBar == PlayerSeekBar.Thick) 12.dp else 6.dp
+                    val thickness = if (PlayerSettings.seekBar == PlayerSeekBar.Thick) 16.dp else 10.dp
                     Slider(
                         value = fraction,
                         onValueChange = { v ->
