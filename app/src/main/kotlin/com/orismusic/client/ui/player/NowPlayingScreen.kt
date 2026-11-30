@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -239,7 +240,17 @@ fun NowPlayingScreen(
             val w = maxWidth
             val sideGap = 32.dp
 
+            val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
             if (!lyricsOpen) {
+              Box(Modifier.fillMaxSize().glassRoot(glassState)) {
+                Artwork(
+                    art,
+                    Modifier.align(Alignment.TopStart).offset(y = h * 0.35f).fillMaxWidth().height(h * 0.65f)
+                        .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f }.blur(60.dp),
+                    androidx.compose.ui.graphics.RectangleShape,
+                    null,
+                    px = 300,
+                )
                 Box(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
                         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
@@ -258,6 +269,16 @@ fun NowPlayingScreen(
                         ),
                     )
                 }
+              }
+              com.orismusic.client.ui.glass.CoverFrost(
+                  glassState = glassState,
+                  progressProvider = reveal,
+                  maxHeight = h,
+              )
+              com.orismusic.client.ui.glass.ControlsShade(
+                  progressProvider = reveal,
+                  maxHeight = h,
+              )
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = maxOf(h * 0.06f, topInset + 8.dp))
                         .width(w * 0.24f).height(4.dp).clip(CircleShape)
@@ -442,34 +463,36 @@ fun NowPlayingScreen(
                 Spacer(Modifier.weight(2.6f))
             }
 
-            // The panel peeking up from the bottom: one tap opens everything else.
-            val nextTitle = remember(index, mediaId) {
+            val nextItem = remember(index, mediaId) {
                 player.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }
-                    ?.let { player.getMediaItemAt(it).mediaMetadata.title?.toString() }
+                    ?.let { player.getMediaItemAt(it).mediaMetadata }
             }
-            Box(
-                Modifier.align(Alignment.TopStart).offset(y = minOf(h * 0.935f, h - androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() - 46.dp)).fillMaxWidth()
-                    .padding(horizontal = w * 0.06f).height(180.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(PlayerTextButtonColor.copy(alpha = 0.12f))
-                    .clickable { trayOpen = true }
-                    .semantics { contentDescription = "More controls and queue" }
-                    .stage(reveal, 0.52f, 0.9f),
-            ) {
-                Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        repeat(3) { i -> Box(Modifier.size(6.dp).clip(CircleShape).background(PlayerTextButtonColor.copy(alpha = if (i == 0) 0.95f else 0.35f))) }
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Text(
-                        if (nextTitle != null) "Up next  $nextTitle" else "Queue and more",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PlayerTextButtonColor.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            var lyricDoc by remember(mediaId) { mutableStateOf<com.orismusic.client.lyrics.LyricsDocument?>(null) }
+            LaunchedEffect(mediaId, title, duration > 0) {
+                if (mediaId.isBlank() || title.isBlank() || duration <= 0) return@LaunchedEffect
+                lyricDoc = runCatching {
+                    com.orismusic.client.lyrics.LyricsRepository.load(
+                        mediaId, title, artist, metadata?.albumTitle?.toString().orEmpty(),
+                        (duration.coerceAtLeast(0) / 1000).toInt(), "automatic",
+                        com.orismusic.client.settings.LyricsPreferences(context).read(),
                     )
-                }
+                }.getOrNull()
             }
+            val lyricLine = lyricDoc?.let { doc ->
+                val at = com.orismusic.client.lyrics.activeLyric(doc.lines, position + com.orismusic.client.settings.LyricTiming.offset(mediaId))
+                doc.lines.getOrNull(at)?.text
+            }
+            FlagshipDeck(
+                lyricLine = lyricLine,
+                nextTitle = nextItem?.title?.toString(),
+                nextArtist = nextItem?.artist?.toString(),
+                nextArtwork = nextItem?.artworkUri?.toString(),
+                onOpenLyrics = { lyricsOpen = true },
+                onOpenQueue = { queueOpen = true },
+                onLongPress = { trayOpen = true },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 26.dp)
+                    .stage(reveal, 0.52f, 0.9f),
+            )
         }
     }
 
