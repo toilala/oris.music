@@ -129,11 +129,13 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
+    // The sung line rests just under the top of the list: 5.5% of its height, at least 72dp.
+    val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(active) {
         if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll) return@LaunchedEffect
         if (active >= 0 && !list.isScrollInProgress) {
             autoScrollCount++
-            try { list.animateScrollToItem(active, scrollOffset = -(list.layoutInfo.viewportSize.height / 3)) }
+            try { list.animateScrollToItem(active, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()) }
             finally { autoScrollCount-- }
         }
     }
@@ -312,7 +314,7 @@ private fun LyricRow(
     val settings = com.orismusic.client.settings.PlayerSettings
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
-    val lineStyle = lyricReadingStyle()
+    val lineStyle = lyricReadingStyle(embedded)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val blurDp = if (!timed) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
     val lineModifier = Modifier
@@ -331,7 +333,14 @@ private fun LyricRow(
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(line.text))
             },
         )
-        .padding(horizontal = if (embedded) 36.dp else 24.dp, vertical = (8 * 1.3f).dp)
+        // Source line insets: the anchored side lines up with the artwork (36dp); the far side
+        // keeps 44dp so the sung line's 1.06 zoom does not grow past the edge.
+        .padding(
+            start = if (embedded) 36.dp else 24.dp,
+            end = if (embedded) 44.dp else 24.dp,
+            top = if (embedded) 16.dp else (8 * 1.3f).dp,
+            bottom = if (embedded) 16.dp else (8 * 1.3f).dp,
+        )
     val lineWords = line.words
     if (selected && timed && !lineWords.isNullOrEmpty()) {
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
@@ -546,8 +555,9 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
+    val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(active) {
-        if (active >= 0 && !list.isScrollInProgress) list.animateScrollToItem(active, scrollOffset = -(list.layoutInfo.viewportSize.height / 3))
+        if (active >= 0 && !list.isScrollInProgress) list.animateScrollToItem(active, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt())
     }
     val artUrl = metadata?.artworkUri?.toString()
     val tint by androidx.compose.animation.animateColorAsState(
@@ -657,8 +667,18 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
 
 /** Shared by the real lyrics pane and settings preview. */
 @Composable
-fun lyricReadingStyle(): androidx.compose.ui.text.TextStyle {
+fun lyricReadingStyle(embedded: Boolean = false): androidx.compose.ui.text.TextStyle {
     val settings = com.orismusic.client.settings.PlayerSettings
+    if (embedded) {
+        // The player page's line: 32sp on a 40sp line height, bold, heavy like the reference.
+        // The sung line switches to extra bold where the style is applied.
+        return androidx.compose.ui.text.TextStyle(
+            fontSize = 32.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            lineHeight = 40.sp,
+            textAlign = if (settings.lyricsCentered) TextAlign.Center else TextAlign.Start,
+        )
+    }
     val sizeSp = when(settings.lyricSize) {
         com.orismusic.client.settings.LyricSize.Compact -> 20
         com.orismusic.client.settings.LyricSize.Regular -> 24

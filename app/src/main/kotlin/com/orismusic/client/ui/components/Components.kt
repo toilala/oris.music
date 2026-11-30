@@ -207,27 +207,31 @@ object LoadedCovers {
 
 /** Cover art with a soft placeholder and a crossfade when it arrives. */
 /**
- * YouTube Music hands out small cover URLs (60 to 226 px). Their image host serves any size from the same
- * path, so ask for the size we actually draw. Other hosts are left alone.
+ * YouTube Music hands out small cover URLs (60 to 226 px). The image hosts serve any size from the
+ * same path, so rewrite the request to the size we actually draw: a clean `=w-h` on the base URL
+ * with no stale suffix. Video stills ask for the 1280 frame; YouTubeThumbnailFallbackInterceptor
+ * retries the next smaller variant when it does not exist for that video.
  */
+private val ytimgQuality = Regex("(default|mqdefault|hqdefault|sddefault|maxresdefault|hq720)\\.jpg")
+private val bareGoogleHost = Regex("https://lh\\d+\\.googleusercontent\\.com/.*")
+
 fun upscaleCover(url: String?, px: Int): String? {
     if (url.isNullOrBlank()) return url
-    if (!url.contains("googleusercontent.com") && !url.contains("ggpht.com")) return url
-    var out: String = url
-    Regex("=w(\\d+)-h(\\d+)").find(out)?.let { m ->
-        if (m.groupValues[1] == m.groupValues[2] && m.groupValues[1].toInt() < px) out = out.replace(m.value, "=w$px-h$px")
+    if (url.contains("i.ytimg.com")) {
+        return url.replace(ytimgQuality, if (px >= 1200) "maxresdefault.jpg" else "hqdefault.jpg")
     }
-    Regex("=s(\\d+)").find(out)?.let { m ->
-        if (m.groupValues[1].toInt() < px) out = out.replace(m.value, "=s$px")
+    if (url.contains("googleusercontent.com") && url.contains("=w")) {
+        return "${url.split("=w")[0]}=w$px-h$px-p-l90-rj"
     }
-    return out
+    if (url.contains("ggpht.com")) {
+        // Only the size after "=" is swapped; picture ids can themselves contain "-s".
+        return "${url.substringBefore("=")}=s$px"
+    }
+    if (bareGoogleHost.matchEntire(url) != null) {
+        return "${url.split("=")[0]}=w$px-h$px-p-l90-rj"
+    }
+    return url
 }
-
-private val videoThumb = Regex("^https?://i\\.ytimg\\.com/vi(?:_webp)?/([\\w-]{11})/[a-z]*default\\.(?:jpg|webp)")
-
-/** Video songs only carry a 480x360 or 640x480 still; the same video usually has a 1280x720 one. */
-fun largeVideoStill(url: String?): String? =
-    url?.let { videoThumb.find(it)?.groupValues?.get(1) }?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
 
 @Composable
 fun Artwork(
@@ -242,10 +246,8 @@ fun Artwork(
     onResolved: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val still = remember(url, px) { if (px >= 800) largeVideoStill(url) else null }
-    var stillFailed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
-    val request = remember(url, px, fade, still, stillFailed) {
-        ImageRequest.Builder(context).data(if (still != null && !stillFailed) still else upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
+    val request = remember(url, px, fade) {
+        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
     }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
@@ -290,12 +292,10 @@ fun Artwork(
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         onSuccess = {
-            if (still != null && !stillFailed && it.result.image.width < 640) { stillFailed = true; return@AsyncImage }
-            if (px >= 800) android.util.Log.i("NAV_ART", "id=" + (url?.let { videoThumb.find(it)?.groupValues?.get(1) } ?: "other") + " maxres=" + (still != null && !stillFailed) + " size=" + it.result.image.width + "x" + it.result.image.height)
             loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
-        onError = { if (still != null && !stillFailed) { stillFailed = true; return@AsyncImage }; failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
+        onError = { failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
         modifier = modifier.clip(shape).background(pulse),
     )
 }

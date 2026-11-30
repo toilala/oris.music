@@ -70,6 +70,7 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
         return ImageLoader.Builder(this).apply {
             components {
                 add(SvgDecoder.Factory())
+                add(com.orismusic.client.ui.components.YouTubeThumbnailFallbackInterceptor())
             }
             crossfade(300)
             allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
