@@ -248,7 +248,7 @@ fun NowPlayingScreen(
               Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - pageProgress.value }) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.58f).fillMaxWidth().height(h * 0.42f)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 31) CoverReflection(
+                    CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
                         magnify = { 1f },
@@ -258,16 +258,9 @@ fun NowPlayingScreen(
                     )
                     CoverVeil(art, { 1f }, Modifier.fillMaxSize())
                 }
+                // The art ends into its own blurred mirror below: no fade mask, the mirror is the blend.
                 Box(
-                    Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
-                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                Brush.verticalGradient(0f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                            )
-                        },
+                    Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f),
                 ) {
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true)
                     Box(
@@ -337,13 +330,6 @@ fun NowPlayingScreen(
                         }
                     }
                 }
-                // The sheet's drag bar sits on the pages too, centred just under the status bar.
-                Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = topInset + 8.dp)
-                        .width(w * 0.24f).height(4.dp).clip(CircleShape)
-                        .graphicsLayer { alpha = pageProgress.value }
-                        .background(PlayerTextButtonColor.copy(alpha = 0.4f)),
-                )
             }
 
             // Seek bar: slim, thick or wave, chosen in Player settings.
@@ -701,7 +687,7 @@ private fun ArtworkCarousel(
         ) {
             if (full) Artwork(
                 item?.mediaMetadata?.artworkUri?.toString(), Modifier.fillMaxSize().graphicsLayer { alpha = alphaOf() },
-                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, onResolved = if (page == pagerState.currentPage) onResolved else null,
+                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (page == pagerState.currentPage) onResolved else null,
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })

@@ -75,14 +75,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * Controls over the player wash: white over the dark wash, warm ink over the light one.
- * The player follows the app theme; the wash behind it lightens to match.
+ * Content over the player wash is always white: the wash follows the artwork, never the app
+ * theme, and the glare-driven shade darkens light covers for it. Icons on white chips stay black.
  */
-internal val PlayerInk = Color(0xFF1A1613)
 internal val PlayerTextButtonColor: Color
-    @Composable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else PlayerInk
+    @Composable get() = Color.White
 internal val PlayerIconButtonColor: Color
-    @Composable get() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.Black else Color.White
+    @Composable get() = Color.Black
 
 /** One chip shape for every small player button: a soft square, no fan-out ends. */
 internal val PlayerChipShape = RoundedCornerShape(14.dp)
