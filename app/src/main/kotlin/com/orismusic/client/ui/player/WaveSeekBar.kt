@@ -80,12 +80,7 @@ fun WaveSeekBar(
 
     val style = SeekStyle.Wave
     val view = androidx.compose.ui.platform.LocalView.current
-    val amp = 0f
-    val trackH by androidx.compose.animation.core.animateDpAsState(
-        if (dragging) 16.dp else 10.dp,
-        androidx.compose.animation.core.spring(androidx.compose.animation.core.Spring.DampingRatioMediumBouncy, androidx.compose.animation.core.Spring.StiffnessMedium),
-        label = "track height",
-    )
+    val amp by animateFloatAsState(if (isPlaying && !dragging && style == SeekStyle.Wave) 1f else 0f, OrisMotion.slow(), label = "wave amp")
     val thumb by animateFloatAsState(if (dragging) 34f else 22f, OrisMotion.settle(), label = "thumb")
     val phaseAnim = rememberInfiniteTransition(label = "wave phase")
     val phase by phaseAnim.animateFloat(
@@ -131,7 +126,7 @@ fun WaveSeekBar(
             val w = size.width
             val cy = size.height / 2f
             val x = (if (dragging) dragFrac else progress) * w
-            val strokeW = trackH.toPx()
+            val strokeW = 5.dp.toPx()
             if (style == SeekStyle.Bars) {
                 val gap = 3.dp.toPx(); val bw = 3.dp.toPx()
                 val n = (w / (bw + gap)).toInt().coerceAtLeast(1)
@@ -157,6 +152,13 @@ fun WaveSeekBar(
                 path.lineTo(px, cy + a * sin(px / wavelength * 2f * PI.toFloat() - phase))
             }
             drawPath(path, accent, style = Stroke(strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val th = thumb.dp.toPx()
+            drawRoundRect(
+                accent,
+                topLeft = Offset(x - 2.5.dp.toPx(), cy - th / 2f),
+                size = Size(5.dp.toPx(), th),
+                cornerRadius = CornerRadius(2.5.dp.toPx()),
+            )
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val big by animateFloatAsState(if (dragging) 1.3f else 1f, OrisMotion.settle(), label = "time pop")
