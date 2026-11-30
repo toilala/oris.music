@@ -8,6 +8,8 @@ adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 prefs('Dark', 0)
+# Hide the status bar for the whole run: page headers must keep their top clearance anyway.
+put('appearance', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"theme\">Dark</string><boolean name=\"hide_status\" value=\"true\" /></map>")
 adb('shell', 'am', 'force-stop', PKG)
 seed_library()
 launch_fixtures()

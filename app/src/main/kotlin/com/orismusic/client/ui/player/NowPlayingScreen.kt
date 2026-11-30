@@ -30,7 +30,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBars
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBars
@@ -233,7 +234,9 @@ fun NowPlayingScreen(
             player.addListener(listener)
             onDispose { player.removeListener(listener) }
         }
-        val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // The shown-height status bar inset: the bar can be hidden while the player is up, and
+        // pages laid out against the live inset would slide up into the camera strip.
+        val topInset = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val h = maxHeight
@@ -285,12 +288,12 @@ fun NowPlayingScreen(
                   glareProvider = ambient::glare,
               )
                 Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = maxOf(h * 0.06f, topInset + 8.dp))
+                    Modifier.align(Alignment.TopCenter).offset(y = topInset + 8.dp)
                         .width(w * 0.24f).height(4.dp).clip(CircleShape)
                         .background(PlayerTextButtonColor.copy(alpha = 0.4f)),
                 )
                 var failureDialog by remember { mutableStateOf(false) }
-                Box(Modifier.align(Alignment.TopStart).offset(y = maxOf(h * 0.06f, topInset + 8.dp) + 16.dp)) {
+                Box(Modifier.align(Alignment.TopStart).offset(y = topInset + 24.dp)) {
                     DiagnosticFailureBanner(
                         currentMediaId = mediaId,
                         onClick = { failureDialog = true },
@@ -304,7 +307,7 @@ fun NowPlayingScreen(
               }
             }
             if (pageShown) {
-                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).statusBarsPadding()
+                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).stableStatusBarsPadding()
                     .graphicsLayer { val pp = pageProgress.value; alpha = pp; translationY = (1f - pp) * 36.dp.toPx() }) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
@@ -334,6 +337,13 @@ fun NowPlayingScreen(
                         }
                     }
                 }
+                // The sheet's drag bar sits on the pages too, centred just under the status bar.
+                Box(
+                    Modifier.align(Alignment.TopCenter).offset(y = topInset + 8.dp)
+                        .width(w * 0.24f).height(4.dp).clip(CircleShape)
+                        .graphicsLayer { alpha = pageProgress.value }
+                        .background(PlayerTextButtonColor.copy(alpha = 0.4f)),
+                )
             }
 
             // Seek bar: slim, thick or wave, chosen in Player settings.
