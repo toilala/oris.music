@@ -45,7 +45,9 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.orismusic.client.ui.utils.stableNavigationBars
+import com.orismusic.client.ui.utils.stableNavigationBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import com.orismusic.client.ui.components.backdropSource
@@ -313,7 +315,7 @@ class MainActivity : ComponentActivity() {
                                 if (conn != null && dockMeta != null) {
                                     val navHidden = navCollapsed && com.orismusic.client.settings.NavSettings.hideOnScroll
                                     // The nav row carries the system bar inset; once it tucks away the mini player must keep it.
-                                    val systemBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars
+                                    val systemBottom = androidx.compose.foundation.layout.WindowInsets.stableNavigationBars
                                         .asPaddingValues().calculateBottomPadding()
                                     val keepInset by androidx.compose.animation.core.animateDpAsState(
                                         if (navHidden) systemBottom else 0.dp, OrisMotion.soft(), label = "dock inset",
@@ -396,7 +398,7 @@ class MainActivity : ComponentActivity() {
                                         connection = connection,
                                         onBack = { detail = detailBack; detailBack = null },
                                         onOpen = { next -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(next, connection) { detailBack = d; detail = it } } },
-                                        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                                        modifier = Modifier.fillMaxSize().stableStatusBarsPadding(),
                                     )
                                 },
                             ) {
@@ -424,7 +426,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenPlayer = { navigation = navigation.openPlayer() },
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .statusBarsPadding(),
+                                        .stableStatusBarsPadding(),
                                     connection = connection,
                                 )
                                 MainTab.Search -> SearchScreen(
@@ -432,7 +434,7 @@ class MainActivity : ComponentActivity() {
                                     onOpen = { t -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(t, connection) { detail = it; detailBack = null } } },
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .statusBarsPadding(),
+                                        .stableStatusBarsPadding(),
                                 )
                                 MainTab.Library -> com.orismusic.client.ui.screens.LibraryScreen(
                                     connection = connection,
@@ -440,7 +442,7 @@ class MainActivity : ComponentActivity() {
                                     onSettings = { settingsOpen = true },
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .statusBarsPadding(),
+                                        .stableStatusBarsPadding(),
                                 )
                             }
                             }
@@ -636,7 +638,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
         if (hidden) 1f else 0f, spring(1f, 260f), label = "dock hide",
     )
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().navigationBarsPadding()
+        Modifier.fillMaxWidth().stableNavigationBarsPadding()
             .padding(top = if (wide) 10.dp else 4.dp, bottom = com.orismusic.client.settings.NavSettings.lift.bottom.dp)
             .graphicsLayer { translationY = slide * (size.height + 80.dp.toPx()) },
         contentAlignment = androidx.compose.ui.Alignment.Center,

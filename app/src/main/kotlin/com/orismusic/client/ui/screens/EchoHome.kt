@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -81,7 +81,7 @@ object EchoDims {
 fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     Row(
-        modifier.fillMaxWidth().statusBarsPadding().height(EchoDims.AppBar).padding(start = 16.dp, end = 4.dp),
+        modifier.fillMaxWidth().stableStatusBarsPadding().height(EchoDims.AppBar).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(

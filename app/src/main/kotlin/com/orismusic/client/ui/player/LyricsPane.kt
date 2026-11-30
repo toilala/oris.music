@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -176,7 +177,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         Column(Modifier.fillMaxSize()
             .then(if (embedded) Modifier else Modifier
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(glow.copy(alpha = 0.8f * wash), androidx.compose.ui.graphics.Color.Transparent)))
-                .statusBarsPadding().navigationBarsPadding())) {
+                .stableStatusBarsPadding().navigationBarsPadding())) {
             if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onClose) { Text("Back to player") }
                 sourceMenu(sourceName)
@@ -819,7 +820,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     // --- layout ---
     Column(Modifier.fillMaxSize()) {
         // Compact header: drag handle, then collapse + mini artwork + the song's words.
-        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().stableStatusBarsPadding().padding(top = 10.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(PlayerTextButtonColor.copy(alpha = 0.35f)))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

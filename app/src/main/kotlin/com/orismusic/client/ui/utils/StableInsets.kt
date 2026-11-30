@@ -6,6 +6,7 @@ package com.orismusic.client.ui.utils
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -36,3 +37,14 @@ val WindowInsets.Companion.stableStatusBars: WindowInsets
 // statusBarsPadding that stays put while the status bar is hidden
 @Composable
 fun Modifier.stableStatusBarsPadding(): Modifier = windowInsetsPadding(WindowInsets.stableStatusBars)
+
+// the navigation bar's height as it is when shown: phones that hide the gesture bar report zero for the live one, and the mini player dropped to the screen edge
+@OptIn(ExperimentalLayoutApi::class)
+val WindowInsets.Companion.stableNavigationBars: WindowInsets
+    @Composable
+    @NonRestartableComposable
+    get() = WindowInsets.navigationBarsIgnoringVisibility
+
+// navigationBarsPadding that keeps the mini player and tab bar above the phone's navigation area even when it hides
+@Composable
+fun Modifier.stableNavigationBarsPadding(): Modifier = windowInsetsPadding(WindowInsets.stableNavigationBars)
