@@ -152,6 +152,9 @@ fun NowPlayingScreen(
 
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var trayOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var sleepDialog by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
     val pageOpen = lyricsOpen || queueOpen
     // Immersive pages slide the controls away; a page grows its header out of the player's
@@ -180,6 +183,7 @@ fun NowPlayingScreen(
     var offsetDialog by remember { mutableStateOf(false) }
     // "Finish current song": pause when the track changes or the queue ends.
     var stopAfterSongId by remember { mutableStateOf<String?>(null) }
+    val sleepTimerEnd by SleepTimer.endsAt.collectAsState()
     LaunchedEffect(stopAfterSongId, mediaId, playbackState) {
         val target = stopAfterSongId ?: return@LaunchedEffect
         val moved = mediaId.isNotBlank() && mediaId != target
@@ -366,10 +370,11 @@ fun NowPlayingScreen(
                         } else {
                             PressScaleActionButton(
                                 icon = com.orismusic.client.R.drawable.flagship_expand_less,
-                                label = "Collapse player",
+                                label = "Player menu",
                                 tint = Color.White.copy(alpha = 0.90f),
                                 containerColor = Color.White.copy(alpha = 0.15f),
-                                onClick = onCollapse,
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.onGloballyPositioned { chevronRect = it.boundsInRoot() },
                             )
                         }
                     }
@@ -420,10 +425,11 @@ fun NowPlayingScreen(
                     )
                     PressScaleActionButton(
                         icon = com.orismusic.client.R.drawable.flagship_expand_less,
-                        label = "Collapse player",
+                        label = "Player menu",
                         tint = Color.White.copy(alpha = 0.90f),
                         containerColor = Color.White.copy(alpha = 0.15f),
-                        onClick = onCollapse,
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.onGloballyPositioned { chevronRect = it.boundsInRoot() },
                     )
                 }
             }
@@ -587,6 +593,32 @@ fun NowPlayingScreen(
                     Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), title, px = 1200)
                 }
             }
+            // the chevron's expanding menu over the sheet (Mochy ExpandMenuOverlay)
+            ChevronMenuOverlay(
+                visible = { menuOpen },
+                onDismiss = { menuOpen = false },
+                slots = OrisMenuAction.entries,
+                isActive = { action ->
+                    when (action) {
+                        OrisMenuAction.SHUFFLE -> shuffle
+                        OrisMenuAction.REPEAT -> repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF
+                        OrisMenuAction.SLEEP_TIMER -> sleepTimerEnd != null || stopAfterSongId != null
+                        OrisMenuAction.OTHER_MENU -> false
+                    }
+                },
+                onAction = { action ->
+                    when (action) {
+                        OrisMenuAction.OTHER_MENU -> trayOpen = true
+                        OrisMenuAction.SLEEP_TIMER -> sleepDialog = true
+                        OrisMenuAction.SHUFFLE -> connection.toggleShuffle()
+                        OrisMenuAction.REPEAT -> connection.toggleRepeatMode()
+                    }
+                },
+                repeatMode = repeatMode,
+                getChevronRect = { chevronRect },
+                screenWidth = w,
+                screenHeight = h,
+            )
         }
     }
 
@@ -594,6 +626,30 @@ fun NowPlayingScreen(
         PlayerTray(connection, onLyrics = { trayOpen = false; lyricsOpen = true }, stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; lyricsOpen = false; queueOpen = true }, onDismiss = { trayOpen = false })
+    }
+    if (sleepDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { sleepDialog = false },
+            confirmButton = {},
+            title = { androidx.compose.material3.Text("Sleep timer") },
+            text = {
+                Column {
+                    if (sleepTimerEnd != null || stopAfterSongId != null) {
+                        androidx.compose.material3.TextButton(onClick = { SleepTimer.cancel(); stopAfterSongId = null; sleepDialog = false }) {
+                            androidx.compose.material3.Text("Turn off timer")
+                        }
+                    }
+                    androidx.compose.material3.TextButton(onClick = { SleepTimer.cancel(); stopAfterSongId = mediaId; sleepDialog = false }) {
+                        androidx.compose.material3.Text("Stop when this song ends")
+                    }
+                    listOf(15, 30, 45, 60).forEach { minutes ->
+                        androidx.compose.material3.TextButton(onClick = { stopAfterSongId = null; SleepTimer.start(minutes) { connection.pause() }; sleepDialog = false }) {
+                            androidx.compose.material3.Text("Stop after $minutes min")
+                        }
+                    }
+                }
+            },
+        )
     }
     if (offsetDialog) {
         androidx.compose.material3.AlertDialog(

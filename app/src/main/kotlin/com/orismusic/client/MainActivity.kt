@@ -32,7 +32,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -440,9 +445,7 @@ class MainActivity : ComponentActivity() {
                                     connection = connection,
                                     onQueue = { navigation = navigation.select(MainTab.Queue.ordinal) },
                                     onSettings = { settingsOpen = true },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .stableStatusBarsPadding(),
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
                             }
@@ -488,17 +491,55 @@ class MainActivity : ComponentActivity() {
                                     val hideArt = false
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
-                                    fun settleSheet(vDown: Float) {
+                                    val releaseSpeedPx = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
+                                    val closeTravelPx = with(androidx.compose.ui.platform.LocalDensity.current) { 36.dp.toPx() }
+                                    fun settleSheet(vDown: Float, travelled: Float) {
                                         dragScope.launch {
                                             val interruptedClose = grabbedMidClose
                                             grabbedMidClose = false
-                                            val reopen = vDown < -250f || (vDown < 250f && morph.value >= 0.5f)
+                                            // the release rule: fast enough either way wins; a slow let-go
+                                            // closes once the sheet travelled 36dp with the finger
+                                            val reopen = when {
+                                                vDown < -releaseSpeedPx -> true
+                                                vDown > releaseSpeedPx -> false
+                                                else -> travelled <= closeTravelPx
+                                            }
                                             android.util.Log.i("NAV_DRAG", "release morph=" + morph.value + " v=" + vDown + " reopen=" + reopen)
                                             if (reopen) {
                                                 morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-vDown / fullH).coerceIn(-8f, 8f))
                                             } else {
                                                 morphVelocity = (-vDown / fullH).coerceIn(-5f, 0f)
                                                 navigation = navigation.closePlayer()
+                                            }
+                                        }
+                                    }
+                                    // A list inside the player (lyrics, queue) pulled past its top hands
+                                    // the rest of the pull to the sheet, which springs closed.
+                                    val sheetOverscroll = remember {
+                                        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                                            var topReached = false
+                                            var pulled = 0f
+                                            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                                                if (available.y < 0) { topReached = false; pulled = 0f }
+                                                return androidx.compose.ui.geometry.Offset.Zero
+                                            }
+                                            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                                                if (!topReached) topReached = consumed.y == 0f && available.y > 0f
+                                                if (topReached && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput && available.y > 0f) pulled += available.y
+                                                return if (topReached && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput &&
+                                                    (available.y > 3f || (available.y > 0f && pulled > 24f))) {
+                                                    navigation = navigation.closePlayer()
+                                                    available
+                                                } else androidx.compose.ui.geometry.Offset.Zero
+                                            }
+                                            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity =
+                                                if (topReached && available.y > 100f) {
+                                                    navigation = navigation.closePlayer()
+                                                    available
+                                                } else androidx.compose.ui.unit.Velocity.Zero
+                                            override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                                                topReached = false; pulled = 0f
+                                                return androidx.compose.ui.unit.Velocity.Zero
                                             }
                                         }
                                     }
@@ -510,23 +551,62 @@ class MainActivity : ComponentActivity() {
                                                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (t < 1f) 16.dp else 0.dp, topEnd = if (t < 1f) 16.dp else 0.dp)
                                                 clip = true
                                             }
+                                            .nestedScroll(sheetOverscroll)
                                             .pointerInput(Unit) {
-                                                detectVerticalDragGestures(
+                                                // the whole drag so far: a fast screen splits a steady swipe into
+                                                // moves too small to pass a per-move bar, so the bar is summed
+                                                val commitPx = 8.dp.toPx()
+                                                val flickPx = 900.dp.toPx()
+                                                val flickTravelPx = 12.dp.toPx()
+                                                var dragSumY = 0f
+                                                var dragSumX = 0f
+                                                var acted = false
+                                                var holding = false
+                                                var startedOpen = false
+                                                detectSheetDrag(
+                                                    slopScale = { if (morph.value > 0.5f) 2f else 1f },
                                                     onDragStart = {
                                                         // Grabbing the sheet mid-close reasserts open
                                                         // intent, so gesture and navigation never fork.
                                                         tracker.resetTracking()
                                                         grabbedMidClose = !navigation.playerOpen
                                                         if (grabbedMidClose) navigation = navigation.openPlayer()
+                                                        dragSumY = 0f; dragSumX = 0f
+                                                        acted = false; holding = false
+                                                        startedOpen = morph.value > 0.5f
                                                     },
-                                                    onDragEnd = { settleSheet(tracker.calculateVelocity().y) },
-                                                    onDragCancel = { settleSheet(tracker.calculateVelocity().y) },
-                                                    onVerticalDrag = { change, amount ->
-                                                        change.consume()
+                                                    onDrag = { change, amount ->
                                                         tracker.addPosition(change.uptimeMillis, change.position)
-                                                        // Floor at 0.01 so the overlay cannot dispose itself out from under
-                                                        // an active gesture; the release path owns the final close.
-                                                        dragScope.launch { morph.snapTo((morph.value - amount / fullH).coerceIn(0.01f, 1f)) }
+                                                        dragSumY += amount.y; dragSumX += amount.x
+                                                        if (!holding && !acted &&
+                                                            kotlin.math.abs(dragSumY) > kotlin.math.abs(dragSumX) &&
+                                                            kotlin.math.abs(dragSumY) > commitPx) {
+                                                            acted = true; holding = true
+                                                        }
+                                                        if (holding) {
+                                                            // Floor at 0.01 so the overlay cannot dispose itself out from under
+                                                            // an active gesture; the release path owns the final close.
+                                                            dragScope.launch { morph.snapTo((morph.value - amount.y / fullH).coerceIn(0.01f, 1f)) }
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val v = tracker.calculateVelocity().y
+                                                        if (holding) {
+                                                            holding = false
+                                                            settleSheet(v, dragSumY)
+                                                        } else if (!acted && startedOpen &&
+                                                            kotlin.math.abs(dragSumY) > kotlin.math.abs(dragSumX) &&
+                                                            dragSumY > flickTravelPx && v > flickPx) {
+                                                            // a quick flick down that ended before the sheet was taken still closes it
+                                                            acted = true
+                                                            settleSheet(v, dragSumY)
+                                                        }
+                                                    },
+                                                    onDragCancel = {
+                                                        if (holding) {
+                                                            holding = false
+                                                            settleSheet(tracker.calculateVelocity().y, dragSumY)
+                                                        }
                                                     },
                                                 )
                                             },
@@ -684,4 +764,41 @@ private fun NavItem(
                 modifier = Modifier.padding(start = 8.dp))
         }
     }
+}
+
+// Ported from Mochy Music (GPL-3.0): ui/component/BottomSheet.kt detectSheetDrag.
+// like detectDragGestures, but it gives way: a drag a list or slider inside already took stays theirs, and it waits longer so a slanted scroll starts the list
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSheetDrag(
+    slopScale: () -> Float,
+    onDragStart: (androidx.compose.ui.geometry.Offset) -> Unit,
+    onDrag: (androidx.compose.ui.input.pointer.PointerInputChange, androidx.compose.ui.geometry.Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    val slop = viewConfiguration.touchSlop * slopScale()
+    var total = androidx.compose.ui.geometry.Offset.Zero
+    var started: androidx.compose.ui.input.pointer.PointerInputChange? = null
+    while (started == null) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+        if (!change.pressed || change.isConsumed) return@awaitEachGesture
+        total += change.positionChange()
+        if (total.getDistance() >= slop) {
+            change.consume()
+            started = change
+        } else {
+            // something inside may still claim this same move after us; then it's theirs
+            awaitPointerEvent(PointerEventPass.Final)
+            if (change.isConsumed) return@awaitEachGesture
+        }
+    }
+    val startedDrag = started ?: return@awaitEachGesture
+    val distance = total.getDistance()
+    onDragStart(startedDrag.position)
+    onDrag(startedDrag, if (distance > 0f) total * ((distance - slop) / distance) else androidx.compose.ui.geometry.Offset.Zero)
+    val finished = drag(startedDrag.id) {
+        onDrag(it, it.positionChange())
+        it.consume()
+    }
+    if (finished) onDragEnd() else onDragCancel()
 }
