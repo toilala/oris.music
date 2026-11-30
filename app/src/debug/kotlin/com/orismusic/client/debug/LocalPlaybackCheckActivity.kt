@@ -55,9 +55,9 @@ class LocalPlaybackCheckActivity : Activity() {
                 .setMediaId("runtime-fixture-" + (i + 2))
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(if (i % 3 == 0) "Oris test" else "Fixture Artist " + (i + 1)).setArtworkUri(art).build()).build())
         }
-        // Word-timed lines, one long instrumental gap after the third line, and two duet-tagged
+        // Word-timed lines, one long instrumental gap after the sixth line, and two duet-tagged
         // (v2) lines, so the static frames can show karaoke, the gap dots and the duet alignment.
-        val gaps = mapOf(2 to 18000L)
+        // The gap sits at 26.5s-34s so the second lyrics frame lands inside it.
         val agents = mapOf(1 to "v2", 3 to "v2")
         val text = listOf(
             "Paper lanterns on the water tonight", "Every little light is leaving", "I counted all the windows on the street",
@@ -69,7 +69,8 @@ class LocalPlaybackCheckActivity : Activity() {
         )
         com.orismusic.client.lyrics.LyricsRepository.fixtures["runtime-local-tone"] = com.orismusic.client.lyrics.LyricsDocument(
             "Fixture", text.mapIndexed { i, line ->
-                val start = if (i <= 2) i * 4000L + 1000L else gaps.entries.first().value + (i - 3) * 3500L
+                val starts = listOf(1000L, 5000L, 9000L, 18000L, 21500L, 25000L) + List(10) { 34000L + it * 3500L }
+                val start = starts[i]
                 val parts = line.split(" ")
                 com.orismusic.client.lyrics.LyricLine(start, line, parts.mapIndexed { wi, w -> com.orismusic.client.lyrics.LyricWord(start + wi * 220L, w) }, agent = agents[i])
             },

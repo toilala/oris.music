@@ -18,7 +18,7 @@ screen('static_player')
 adb('shell', 'input', 'tap', '540', '2200')
 time.sleep(2.5)
 screen('static_lyrics')
-# Land inside the fixture's instrumental gap (about 10.5s to 18s into the tone) for the dots row.
+# Land inside the fixture's instrumental gap (about 26.5s to 34s into the tone) for the dots row.
 time.sleep(4)
 screen('static_lyrics_gap')
 adb('shell', 'input', 'tap', '180', '215')
