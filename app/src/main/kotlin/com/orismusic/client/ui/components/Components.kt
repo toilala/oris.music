@@ -243,6 +243,7 @@ fun Artwork(
     onLoaded: (() -> Unit)? = null,
     fade: Boolean = true,
     share: Boolean = false,
+    deletterbox: Boolean = false,
     onResolved: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -287,16 +288,24 @@ fun Artwork(
         }
         return
     }
+    // A 4:3 YouTube still of 16:9 content has black bars baked in; a 4/3 zoom crops exactly the
+    // bars away. Only where asked (the player hero); a real 4:3 cover loses a top and bottom band.
+    var zoom by remember(url) { androidx.compose.runtime.mutableFloatStateOf(1f) }
     AsyncImage(
         model = request,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         onSuccess = {
             loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
+            if (deletterbox) {
+                val ih = it.result.image.height
+                val aspect = if (ih > 0) it.result.image.width.toFloat() / ih else 0f
+                if (aspect in 1.28f..1.42f) zoom = 4f / 3f
+            }
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
         onError = { failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
-        modifier = modifier.clip(shape).background(pulse),
+        modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse),
     )
 }
 
