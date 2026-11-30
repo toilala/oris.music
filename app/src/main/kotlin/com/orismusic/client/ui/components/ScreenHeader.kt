@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +42,7 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, leading: @Composa
 fun SettingsPageHeader(title: String, onBack: () -> Unit) {
     ScreenHeader(
         title,
-        Modifier.statusBarsPadding(),
+        Modifier.stableStatusBarsPadding(),
         leading = {
             androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.padding(end = 4.dp)) {
                 androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")

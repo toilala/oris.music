@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBars
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -75,7 +75,7 @@ fun HomeDeck(songs: List<SongItem>, connection: PlayerConnection?, scroll: () ->
             }
         }
     }
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val topInset = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxWidth().height(430.dp + topInset)) {
         Crossfade(
             targetState = pager.currentPage, animationSpec = OrisMotion.slow(), label = "deck-bg",
@@ -107,7 +107,7 @@ fun HomeDeck(songs: List<SongItem>, connection: PlayerConnection?, scroll: () ->
                 Brush.verticalGradient(0.5f to Color.Transparent, 0.74f to MaterialTheme.colorScheme.background.copy(alpha = 0.88f)),
             ),
         )
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().stableStatusBarsPadding().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HorizontalPager(
                 state = pager,
                 contentPadding = PaddingValues(horizontal = 78.dp),
@@ -147,7 +147,7 @@ fun HomeDeck(songs: List<SongItem>, connection: PlayerConnection?, scroll: () ->
                     .pressClickable({ startFrom(connection, scope, songs, cur) }, 0.94f).padding(start = 18.dp, end = 24.dp, top = 11.dp, bottom = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiary)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiary)
                 Spacer(Modifier.width(6.dp))
                 Text("Play", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiary)
             }

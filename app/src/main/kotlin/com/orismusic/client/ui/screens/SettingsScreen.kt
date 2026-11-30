@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.foundation.layout.*
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -62,7 +63,7 @@ fun SettingsScreen(
         topBar = {
             com.orismusic.client.ui.components.ScreenHeader(
                 "Settings",
-                Modifier.statusBarsPadding(),
+                Modifier.stableStatusBarsPadding(),
                 leading = {
                     androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.padding(end = 4.dp)) {
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
