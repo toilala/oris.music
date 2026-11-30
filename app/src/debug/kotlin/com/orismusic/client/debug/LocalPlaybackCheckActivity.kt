@@ -29,8 +29,9 @@ class LocalPlaybackCheckActivity : Activity() {
             bytes.put("data".toByteArray()).putInt(samples * 2)
             repeat(samples) { bytes.putShort((sin(it * 2.0 * Math.PI * 220 / rate) * 2000).toInt().toShort()) }
             val file = java.io.File(cacheDir, "runtime-tone.wav").apply { writeBytes(bytes.array()) }
+            val dark = intent.getBooleanExtra("darkcover", false)
             val cover = java.io.File(cacheDir, "runtime-cover.jpg")
-            assets.open("fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
+            assets.open(if (dark) "fixture-cover-dark.jpg" else "fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
             player.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     status.text = if (isPlaying) "Local audio playing" else "Local audio stopped"

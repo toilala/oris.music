@@ -30,3 +30,13 @@ time.sleep(1.5)
 adb('shell', 'input', 'tap', '540', '2250')
 time.sleep(2.5)
 screen('static_queue')
+
+# Player against a dark cover: the hero fade must read soft on dark art too.
+adb('shell', 'am', 'force-stop', PKG)
+adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true', '--ez', 'darkcover', 'true')
+wait_label('Local audio playing', seconds=30)
+adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+time.sleep(4)
+tap_mini_player('Runtime local tone')
+time.sleep(3.5)
+screen('static_player_dark')

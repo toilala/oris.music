@@ -48,6 +48,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -262,9 +266,14 @@ fun NowPlayingScreen(
                     )
                     CoverVeil(art, { 1f }, Modifier.fillMaxSize())
                 }
-                // The art ends into its own blurred mirror below: no fade mask, the mirror is the blend.
+                // The art's bottom edge dissolves into its own blurred mirror below (Mochy's
+                // coverMorphFade): no hard junction, frost blur or not.
                 Box(
-                    Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f),
+                    Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
+                        .coverBottomFade(
+                            { ((reveal() - 0.5f) / 0.45f).coerceIn(0f, 1f) },
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.13f else 0.2f,
+                        ),
                 ) {
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true)
                     Box(
@@ -812,4 +821,53 @@ private fun streamBadge(f: androidx.media3.common.Format): String? {
     val rate = f.sampleRate.takeIf { it > 0 }?.let { (it / 1000.0).toString().removeSuffix(".0") + " kHz" }
     val kbps = (f.averageBitrate.takeIf { it > 0 } ?: f.bitrate.takeIf { it > 0 })?.let { "${it / 1000} kbps" }
     return listOfNotNull(codec, rate ?: kbps).joinToString(" · ")
+}
+
+// Ported from Mochy Music (GPL-3.0): ui/player/MorphingCover.kt coverMorphFade (bottom) + CoverFadeMask.
+// Fades the sharp cover's bottom edge into its blurred mirror under it, so the junction never
+// reads as a line. The mask is one gradient drawn scaled into place; the layer is offscreen only
+// while some fade shows.
+private fun androidx.compose.ui.Modifier.coverBottomFade(
+    bottom: () -> Float,
+    bottomShare: Float,
+): androidx.compose.ui.Modifier = this
+    .graphicsLayer {
+        compositingStrategy = if (bottom() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }
+    .drawWithContent {
+        drawContent()
+        val b = bottom()
+        if (b <= 0f) return@drawWithContent
+        drawIntoCanvas { canvas ->
+            // turned so the gradient runs up from the bottom edge
+            CoverFadeMask.erase(canvas.nativeCanvas, b) { translate(0f, size.height); rotate(-90f); scale(size.height * bottomShare, size.width) }
+        }
+    }
+
+// A unit square whose gradient erases all of what's under it at x = 0 (the edge) and none at
+// x = 1 (inward), eased so the fade has no visible start or end.
+private object CoverFadeMask {
+    val paint = android.graphics.Paint().apply {
+        val steps = 16
+        val colors = IntArray(steps + 1) { i ->
+            val t = i / steps.toFloat()
+            val eased = t * t * t * (t * (t * 6f - 15f) + 10f)
+            android.graphics.Color.argb(((1f - eased) * 255f).roundToInt(), 0, 0, 0)
+        }
+        val positions = FloatArray(steps + 1) { it / steps.toFloat() }
+        shader = android.graphics.LinearGradient(
+            0f, 0f, 1f, 0f, colors, positions, android.graphics.Shader.TileMode.CLAMP,
+        )
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+    }
+
+    fun erase(canvas: android.graphics.Canvas, strength: Float, place: android.graphics.Canvas.() -> Unit) {
+        val alpha = (strength * 255f).roundToInt().coerceIn(0, 255)
+        if (alpha == 0) return
+        paint.alpha = alpha
+        val saved = canvas.save()
+        canvas.place()
+        canvas.drawRect(0f, 0f, 1f, 1f, paint)
+        canvas.restoreToCount(saved)
+    }
 }
