@@ -490,7 +490,7 @@ class MainActivity : ComponentActivity() {
                                         dragScope.launch {
                                             val interruptedClose = grabbedMidClose
                                             grabbedMidClose = false
-                                            val reopen = vDown < -900f || (vDown < 700f && morph.value >= (if (interruptedClose) 0.35f else 0.85f))
+                                            val reopen = vDown < -250f || (vDown < 250f && morph.value >= 0.5f)
                                             android.util.Log.i("NAV_DRAG", "release morph=" + morph.value + " v=" + vDown + " reopen=" + reopen)
                                             if (reopen) {
                                                 morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-vDown / fullH).coerceIn(-8f, 8f))
