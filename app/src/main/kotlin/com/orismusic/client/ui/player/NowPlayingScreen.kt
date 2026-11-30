@@ -416,7 +416,7 @@ fun NowPlayingScreen(
                 GhostSkipButton(
                     onClick = { connection.seekToPrevious() },
                     enabled = canSkipPrevious,
-                    icon = if (double) Icons.Rounded.FastRewind else com.orismusic.client.ui.theme.OrisIcons.SkipPrevious,
+                    icon = if (double) com.orismusic.client.ui.theme.OrisIcons.FastRewind else com.orismusic.client.ui.theme.OrisIcons.SkipPrevious,
                     contentDescription = "Previous",
                     direction = -1,
                 )
