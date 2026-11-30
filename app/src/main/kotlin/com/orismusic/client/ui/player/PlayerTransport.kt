@@ -92,11 +92,11 @@ internal fun NowPlayingTransport(
     fun tick() { if (PlayerSettings.haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
-        SkipKey(Icons.Rounded.SkipPrevious, "Previous", canPrevious, -1, 52) {
+        SkipKey(com.orismusic.client.ui.theme.OrisIcons.SkipPrevious, "Previous", canPrevious, -1, 52) {
             tick(); onPrevious()
         }
         PlayKeyButton(isPlaying, accent, 76) { tick(); onToggle() }
-        SkipKey(Icons.Rounded.SkipNext, "Next", canNext, 1, 52) {
+        SkipKey(com.orismusic.client.ui.theme.OrisIcons.SkipNext, "Next", canNext, 1, 52) {
             tick(); onNext()
         }
     }
@@ -139,7 +139,7 @@ private fun PlayKeyButton(isPlaying: Boolean, accent: Color, box: Int, onClick: 
     ) {
         Crossfade(isPlaying, animationSpec = if (reduced) snap() else OrisMotion.micro(), label = "play icon") { playing ->
             Icon(
-                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (playing) com.orismusic.client.ui.theme.OrisIcons.Pause else com.orismusic.client.ui.theme.OrisIcons.PlayArrow,
                 contentDescription = if (playing) "Pause" else "Play", tint = tint,
                 modifier = Modifier.size((box * 0.54f).dp),
             )

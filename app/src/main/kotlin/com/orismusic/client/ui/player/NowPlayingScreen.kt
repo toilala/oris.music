@@ -299,8 +299,8 @@ fun NowPlayingScreen(
                         Spacer(Modifier.width(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             TonalRoundButton(Icons.Rounded.Lyrics, "Close lyrics", true, size = 36.dp) { lyricsOpen = false }
-                            TonalRoundButton(Icons.Rounded.MoreVert, "Lyrics options", false, size = 36.dp) { offsetDialog = true }
-                            TonalRoundButton(Icons.Rounded.KeyboardArrowDown, "Collapse player", false, size = 36.dp, onClick = onCollapse)
+                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 36.dp) { offsetDialog = true }
+                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, size = 36.dp, onClick = onCollapse)
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -350,7 +350,7 @@ fun NowPlayingScreen(
                 Spacer(Modifier.width(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     TonalRoundButton(Icons.Rounded.Lyrics, "Lyrics", false) { lyricsOpen = true }
-                    TonalRoundButton(Icons.Rounded.KeyboardArrowDown, "Collapse player", false, onClick = onCollapse)
+                    TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, onClick = onCollapse)
                 }
             }
                 }
@@ -415,7 +415,7 @@ fun NowPlayingScreen(
                 GhostSkipButton(
                     onClick = { connection.seekToPrevious() },
                     enabled = canSkipPrevious,
-                    icon = if (double) Icons.Rounded.FastRewind else Icons.Rounded.SkipPrevious,
+                    icon = if (double) Icons.Rounded.FastRewind else com.orismusic.client.ui.theme.OrisIcons.SkipPrevious,
                     contentDescription = "Previous",
                     direction = -1,
                 )
@@ -430,13 +430,13 @@ fun NowPlayingScreen(
                             connection.player.playWhenReady = true
                         } else connection.togglePlayPause()
                     },
-                    icon = if (ended) Icons.Rounded.Replay else if (isPlaying) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
+                    icon = if (ended) com.orismusic.client.ui.theme.OrisIcons.Replay else if (isPlaying) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
                     contentDescription = if (ended) "Replay" else if (isPlaying) "Pause" else "Play",
                 )
                 GhostSkipButton(
                     onClick = { connection.seekToNext() },
                     enabled = canSkipNext,
-                    icon = if (double) Icons.Rounded.FastForward else Icons.Rounded.SkipNext,
+                    icon = if (double) com.orismusic.client.ui.theme.OrisIcons.FastForward else com.orismusic.client.ui.theme.OrisIcons.SkipNext,
                     contentDescription = "Next",
                     direction = 1,
                 )

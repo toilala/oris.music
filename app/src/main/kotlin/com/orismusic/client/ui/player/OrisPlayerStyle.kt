@@ -292,7 +292,7 @@ internal fun HeartBurstIcon(liked: Boolean, tint: Color, modifier: Modifier = Mo
             }
         }
         Icon(
-            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            if (liked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.value; scaleY = scale.value },
@@ -363,13 +363,13 @@ internal fun InvisibleSliderThumb() {
 }
 
 internal fun com.orismusic.client.settings.PlayGlyph.play(): ImageVector = when (this) {
-    com.orismusic.client.settings.PlayGlyph.Rounded -> androidx.compose.material.icons.Icons.Rounded.PlayArrow
+    com.orismusic.client.settings.PlayGlyph.Rounded -> com.orismusic.client.ui.theme.OrisIcons.PlayArrow
     com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.PlayArrow
-    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.PlayArrow
+    com.orismusic.client.settings.PlayGlyph.Outlined -> com.orismusic.client.ui.theme.OrisIcons.PlayArrow
 }
 
 internal fun com.orismusic.client.settings.PlayGlyph.pause(): ImageVector = when (this) {
-    com.orismusic.client.settings.PlayGlyph.Rounded -> androidx.compose.material.icons.Icons.Rounded.Pause
+    com.orismusic.client.settings.PlayGlyph.Rounded -> com.orismusic.client.ui.theme.OrisIcons.Pause
     com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.Pause
-    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.Pause
+    com.orismusic.client.settings.PlayGlyph.Outlined -> com.orismusic.client.ui.theme.OrisIcons.Pause
 }

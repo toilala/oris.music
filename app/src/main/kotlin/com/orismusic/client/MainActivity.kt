@@ -646,10 +646,10 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
 private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compose.ui.graphics.Color?, onSelect: (MainTab) -> Unit, embedded: Boolean = false, wide: Boolean = false) {
     val tabs = MainTab.entries.filter { it != MainTab.Queue }
     fun icon(tab: MainTab) = when (tab) {
-        MainTab.Home -> Icons.Rounded.Home
-        MainTab.Search -> Icons.Rounded.Search
+        MainTab.Home -> com.orismusic.client.ui.theme.OrisIcons.Home
+        MainTab.Search -> com.orismusic.client.ui.theme.OrisIcons.Search
         MainTab.Library -> Icons.Rounded.LibraryMusic
-        MainTab.Queue -> Icons.Rounded.QueueMusic
+        MainTab.Queue -> com.orismusic.client.ui.theme.OrisIcons.QueueMusic
     }
     if (embedded) {
         com.orismusic.client.ui.components.OrisDock(
