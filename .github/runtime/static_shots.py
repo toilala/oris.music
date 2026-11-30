@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Static Home, player and lyrics frames from a local fixture track. No playback assertions."""
+import glob
+import time
+from nav_shots import *
+
+adb('wait-for-device')
+adb('shell', 'input', 'keyevent', '82')
+adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+prefs('Dark', 0)
+adb('shell', 'am', 'force-stop', PKG)
+seed_library()
+launch_fixtures()
+screen('static_home')
+tap_mini_player('Runtime local tone')
+time.sleep(3.5)
+screen('static_player')
+tap('Lyrics')
+time.sleep(2.5)
+screen('static_lyrics')

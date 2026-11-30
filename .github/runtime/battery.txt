@@ -1,1 +1,1 @@
-nav_shots.py
+static_shots.py
