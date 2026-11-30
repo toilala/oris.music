@@ -41,7 +41,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.launch
 import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.ui.screens.LyricsProviderSettings
 import com.orismusic.client.lyrics.*
@@ -51,6 +54,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -129,13 +133,21 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
+    val lyricLines = document?.lines ?: emptyList()
+    val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
+    val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
+    val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
+    val posState = rememberUpdatedState(position + lyricOffset)
+    val positionProvider = remember { { posState.value } }
+    val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     // The sung line rests just under the top of the list: 5.5% of its height, at least 72dp.
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(active) {
         if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll) return@LaunchedEffect
-        if (active >= 0 && !list.isScrollInProgress) {
+        if (activeRow >= 0 && !list.isScrollInProgress) {
             autoScrollCount++
-            try { list.animateScrollToItem(active, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()) }
+            try { list.animateScrollToItem(activeRow, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()) }
             finally { autoScrollCount-- }
         }
     }
@@ -217,27 +229,35 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                         state=list,
                         contentPadding=PaddingValues(top = if (embedded) 8.dp else 24.dp, bottom = if (embedded) 48.dp else 320.dp),
                     ) {
-                        if (embedded && lyrics.timed && active < 0) {
-                            val firstAt = lyrics.lines.firstNotNullOfOrNull { it.timeMs }
-                            if (firstAt != null && firstAt >= 4_000L) item {
-                                InterludeDots(((position + lyricOffset).toFloat() / firstAt).coerceIn(0f, 1f))
-                            }
-                        }
-                        itemsIndexed(lyrics.lines) { index, line ->
-                            Box(Modifier.entrance(index)) {
-                            LyricRow(
-                                line = line, timed = lyrics.timed,
-                                lineState = when {
-                                    !lyrics.timed -> LineActive
-                                    index == active -> LineActive
-                                    index == active + 1 -> LineUpcoming
-                                    index < active -> LinePast
-                                    else -> LineDefault
-                                },
-                                blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
-                                position = position + lyricOffset, embedded = embedded,
-                                onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
-                            )
+                        itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
+                            when (row) {
+                                is LyricRowItem.Gap -> InterludeDotsRow(
+                                    startMs = row.startMs, endMs = row.endMs,
+                                    positionProvider = positionProvider,
+                                    visible = activeGap == row.afterIndex,
+                                    // The gap waits on the side of whoever sings next.
+                                    alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                )
+                                is LyricRowItem.Line -> {
+                                    val index = row.index
+                                    val line = lyrics.lines[index]
+                                    Box(Modifier.entrance(listIndex)) {
+                                    LyricRow(
+                                        line = line, timed = lyrics.timed,
+                                        lineState = when {
+                                            !lyrics.timed -> LineActive
+                                            index == active && activeGap == Int.MIN_VALUE -> LineActive
+                                            index <= active -> LinePast
+                                            index == active + 1 -> LineUpcoming
+                                            else -> LineDefault
+                                        },
+                                        blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                                        position = position + lyricOffset, embedded = embedded,
+                                        alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                        onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
+                                    )
+                                    }
+                                }
                             }
                         }
                     }
@@ -247,11 +267,219 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
 }
 
+// Interlude gap rows and duet alignment ported from Mochy Music (GPL-3.0) ui/player/LyricsScreen.kt
+// (buildLyricRows, activeInterludeOf, usesAgentAlignment, alignmentFor, rememberLyricsMirrored) and
+// ui/player/LyricsInterludeDots.kt. The AGSL bloom on the dots is simplified to a soft radial glow
+// per dot, the same FakeGlow the sung words use below API 33; the deck-card flight hooks are dropped.
+private const val MinInterludeGapMs = 4_000L
+private const val LineLeadInMs = 300L
+private val InterludeRowHeight = 56.dp
+private val DotSize = 12.dp
+private val DotGap = 7.dp
+private const val DotRestAlpha = 0.3f
+private const val GlowFadeMs = 900f
+private const val BobPeriodMs = 2_600f
+private val BobHeight = 1.8.dp
+private const val BobPhaseStep = 0.9f
+private const val PopStaggerMs = 70L
+private const val DotFadeFraction = 0.55f
+private const val FinaleFraction = 0.88f
+private const val InterludeCollapseMs = 950
+private val InterludeCollapseEasing = androidx.compose.animation.core.CubicBezierEasing(0.5f, 0.45f, 0f, 1f)
+
+const val LineAlignStart = 0
+const val LineAlignCenter = 1
+const val LineAlignEnd = 2
+
+/** One row of the lyrics list; instrumental gaps are rows in their own right, not a line's ornament. */
+private sealed interface LyricRowItem {
+    val key: Long
+    data class Line(val index: Int) : LyricRowItem { override val key get() = index.toLong() }
+    /** [afterIndex] is the line this gap follows, or -1 for the intro before the first line. */
+    data class Gap(val afterIndex: Int, val startMs: Long, val endMs: Long) : LyricRowItem {
+        override val key get() = -1_000_000L - afterIndex
+    }
+}
+
+/** A word-synced line ends with its last word; without word timings it ends where the next begins. */
+private fun lineEndMs(lines: List<LyricLine>, index: Int): Long {
+    val entry = lines.getOrNull(index) ?: return 0L
+    entry.words?.lastOrNull()?.let { return it.startMs }
+    return lines.getOrNull(index + 1)?.timeMs ?: entry.timeMs ?: 0L
+}
+
+private fun buildLyricRows(lines: List<LyricLine>): List<LyricRowItem> {
+    if (lines.isEmpty()) return emptyList()
+    val rows = ArrayList<LyricRowItem>(lines.size + 4)
+    val firstAt = lines.first().timeMs
+    if (firstAt != null && firstAt >= MinInterludeGapMs) rows.add(LyricRowItem.Gap(-1, 0L, firstAt))
+    for (index in lines.indices) {
+        rows.add(LyricRowItem.Line(index))
+        val nextAt = lines.getOrNull(index + 1)?.timeMs ?: continue
+        val gapStart = lineEndMs(lines, index)
+        if (nextAt - gapStart >= MinInterludeGapMs) rows.add(LyricRowItem.Gap(index, gapStart, nextAt))
+    }
+    return rows
+}
+
+/** The gap playing right now; it ends with the same 300ms lead-in the next line starts with. */
+private fun activeGapAfterIndex(rows: List<LyricRowItem>, positionMs: Long): Int =
+    rows.firstOrNull { it is LyricRowItem.Gap && positionMs >= it.startMs && positionMs + LineLeadInMs < it.endMs }
+        ?.let { (it as LyricRowItem.Gap).afterIndex } ?: Int.MIN_VALUE
+
+// Left and right only mean something when the song really has more than one voice; untagged lines
+// count as the lead, background ones don't count.
+private fun usesAgentAlignment(lines: List<LyricLine>): Boolean =
+    lines.filter { !it.isBackground }.map { it.agent ?: "v1" }.distinct().size > 1
+
+/** v1 leads on the left, v2 answers on the right, v1000 and background vocals sit centred. */
+private fun lyricAlignment(line: LyricLine?, useAgent: Boolean, mirrored: Boolean, forceCenter: Boolean): Int {
+    if (line == null) return LineAlignCenter
+    var side = when {
+        forceCenter -> LineAlignCenter
+        !useAgent -> LineAlignStart
+        line.isBackground -> LineAlignCenter
+        line.agent == "v2" -> LineAlignEnd
+        line.agent == "v1000" -> LineAlignCenter
+        else -> LineAlignStart
+    }
+    if (mirrored && side != LineAlignCenter) side = if (side == LineAlignStart) LineAlignEnd else LineAlignStart
+    return side
+}
+
+// The whole song goes one way, so a latin line in an arabic song doesn't jump to the other side.
+private fun lyricsReadRtl(lines: List<LyricLine>): Boolean {
+    var rtl = 0
+    var ltr = 0
+    for (line in lines) {
+        for (ch in line.text) {
+            when (Character.getDirectionality(ch)) {
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC,
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING, Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE -> rtl++
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT, Character.DIRECTIONALITY_LEFT_TO_RIGHT_EMBEDDING,
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT_OVERRIDE -> ltr++
+            }
+        }
+    }
+    return rtl > ltr
+}
+
+private fun interludeSmoothstep(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+/** The three dots that count down an instrumental gap, lit one by one like a sung word. */
 @Composable
-private fun InterludeDots(progress: Float) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        repeat(3) { i ->
-            Box(Modifier.size(9.dp).clip(CircleShape).background(PlayerTextButtonColor.copy(alpha = if (i / 3f <= progress) 0.95f else 0.35f)))
+private fun InterludeDotsRow(
+    startMs: Long,
+    endMs: Long,
+    positionProvider: () -> Long,
+    visible: Boolean,
+    alignment: Int,
+) {
+    val span = (endMs - startMs).coerceAtLeast(1L)
+    // Written in a frame callback and read in layers and draws, so the clock never recomposes the row.
+    val fills = remember { Array(3) { mutableFloatStateOf(0f) } }
+    val glows = remember { Array(3) { mutableFloatStateOf(0f) } }
+    val finale = remember { mutableFloatStateOf(0f) }
+    val clockMs = remember { mutableLongStateOf(0L) }
+    val height = remember { androidx.compose.animation.core.Animatable(if (visible) 1f else 0f) }
+    val pops = remember { Array(3) { androidx.compose.animation.core.Animatable(if (visible) 1f else 0f) } }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            launch {
+                height.animateTo(1f, spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessLow))
+            }
+            pops.forEachIndexed { index, pop ->
+                launch {
+                    delay(index * PopStaggerMs)
+                    // A touch of bounce, so the dots land instead of just appearing.
+                    pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
+                }
+            }
+        } else {
+            // Same length and curve as the recenter scroll, so the next line slides into the dots' place.
+            launch { height.animateTo(0f, tween(InterludeCollapseMs, easing = InterludeCollapseEasing)) }
+            pops.forEach { pop -> launch { pop.animateTo(0f, tween(InterludeCollapseMs / 2, easing = InterludeCollapseEasing)) } }
+        }
+    }
+
+    // Only ticks while the row is grown; a hidden gap row costs nothing per frame.
+    LaunchedEffect(startMs, endMs, visible) {
+        if (!visible) return@LaunchedEffect
+        var lastPos = Long.MIN_VALUE
+        while (true) {
+            var pos = 0L
+            withFrameMillis { frameMs ->
+                clockMs.longValue = frameMs
+                pos = positionProvider()
+                val progress = ((pos - startMs).toFloat() / span).coerceIn(0f, 1f)
+                finale.floatValue = interludeSmoothstep((progress - FinaleFraction) / (1f - FinaleFraction))
+                for (index in 0 until 3) {
+                    val sliceStart = index.toFloat() / 3
+                    val fill = interludeSmoothstep((progress - sliceStart) * 3 / DotFadeFraction)
+                    fills[index].floatValue = fill
+                    // The glow rides the fill up while the dot lights, then eases off once it's lit.
+                    val litAt = sliceStart + DotFadeFraction / 3
+                    glows[index].floatValue = if (progress < litAt) fill else kotlin.math.exp(-((progress - litAt) * span) / GlowFadeMs)
+                }
+            }
+            // Paused during an interlude: check back gently instead of spinning per-frame.
+            if (pos == lastPos) delay(180L)
+            lastPos = pos
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // The height is real layout, so the lines below truly move to make room and take it back.
+            .layout { measurable, constraints ->
+                val full = InterludeRowHeight.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
+                val shown = (full * height.value.coerceIn(0f, 1f)).roundToInt()
+                layout(placeable.width, shown) {
+                    placeable.place(0, (shown - full) / 2)
+                }
+            }
+            .height(InterludeRowHeight)
+            .padding(horizontal = 36.dp)
+            .graphicsLayer { alpha = height.value.coerceIn(0f, 1f) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = when (alignment) {
+            LineAlignStart -> Arrangement.Start
+            LineAlignEnd -> Arrangement.End
+            else -> Arrangement.Center
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            repeat(3) { index ->
+                Spacer(
+                    modifier = Modifier
+                        .size(DotSize)
+                        .graphicsLayer {
+                            // The dot keeps its size as it lights; only the pop-in on arrival scales it.
+                            val pop = pops[index].value
+                            scaleX = pop
+                            scaleY = pop
+                            alpha = (DotRestAlpha + (1f - DotRestAlpha) * fills[index].floatValue) * pop.coerceIn(0f, 1f)
+                            val phase = clockMs.longValue / BobPeriodMs * 2f * kotlin.math.PI.toFloat() - index * BobPhaseStep
+                            translationY = kotlin.math.sin(phase) * BobHeight.toPx()
+                        }
+                        // Read in draw so the per-frame fill never recomposes the row.
+                        .drawBehind {
+                            val fill = fills[index].floatValue
+                            val glow = glows[index].floatValue
+                            if (glow > 0.01f) {
+                                drawCircle(Color.White.copy(alpha = FakeGlowAlpha * glow), radius = size.maxDimension * 1.6f)
+                            }
+                            drawCircle(Color.White.copy(alpha = 0.75f + 0.25f * fill), size.minDimension / 2f)
+                        },
+                )
+                if (index < 2) Spacer(modifier = Modifier.size(DotGap))
+            }
         }
     }
 }
@@ -298,6 +526,7 @@ private fun LyricRow(
     blurStage: Int,
     position: Long,
     embedded: Boolean,
+    alignment: Int = LineAlignStart,
     onSeek: (Long) -> Unit,
 ) {
     val selected = lineState == LineActive
@@ -314,14 +543,28 @@ private fun LyricRow(
     val settings = com.orismusic.client.settings.PlayerSettings
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
-    val lineStyle = lyricReadingStyle(embedded)
+    val lineStyle = lyricReadingStyle(embedded).copy(
+        textAlign = when (alignment) {
+            LineAlignCenter -> TextAlign.Center
+            LineAlignEnd -> TextAlign.End
+            else -> TextAlign.Start
+        },
+    )
     val density = androidx.compose.ui.platform.LocalDensity.current
     val blurDp = if (!timed) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
     val lineModifier = Modifier
         .fillMaxWidth()
         .then(if (blurDp > 0.dp) Modifier.blur(blurDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
         .graphicsLayer {
-            transformOrigin = TransformOrigin(if (settings.lyricsCentered) 0.5f else 0f, 0.5f)
+            // The sung line grows from its own anchored edge, or a right-aligned line swings left.
+            transformOrigin = TransformOrigin(
+                when (alignment) {
+                    LineAlignCenter -> 0.5f
+                    LineAlignEnd -> 1f
+                    else -> 0f
+                },
+                0.5f,
+            )
             scaleX = scale; scaleY = scale
             translationY = drop * LyricsWaitingDrop.toPx()
         }
@@ -336,8 +579,8 @@ private fun LyricRow(
         // Source line insets: the anchored side lines up with the artwork (36dp); the far side
         // keeps 44dp so the sung line's 1.06 zoom does not grow past the edge.
         .padding(
-            start = if (embedded) 36.dp else 24.dp,
-            end = if (embedded) 44.dp else 24.dp,
+            start = if (!embedded) 24.dp else if (alignment == LineAlignStart) 36.dp else 44.dp,
+            end = if (!embedded) 24.dp else if (alignment == LineAlignEnd) 36.dp else 44.dp,
             top = if (embedded) 16.dp else (8 * 1.3f).dp,
             bottom = if (embedded) 16.dp else (8 * 1.3f).dp,
         )
@@ -555,9 +798,17 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
+    val lyricLines = document?.lines ?: emptyList()
+    val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
+    val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
+    val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
+    val posState = rememberUpdatedState(position + lyricOffset)
+    val positionProvider = remember { { posState.value } }
+    val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(active) {
-        if (active >= 0 && !list.isScrollInProgress) list.animateScrollToItem(active, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt())
+        if (activeRow >= 0 && !list.isScrollInProgress) list.animateScrollToItem(activeRow, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt())
     }
     val artUrl = metadata?.artworkUri?.toString()
     val tint by androidx.compose.animation.animateColorAsState(
@@ -613,21 +864,34 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        itemsIndexed(lyrics.lines) { index, line ->
-                            Box(Modifier.entrance(index)) {
-                            LyricRow(
-                                line = line, timed = lyrics.timed,
-                                lineState = when {
-                                    !lyrics.timed -> LineActive
-                                    index == active -> LineActive
-                                    index == active + 1 -> LineUpcoming
-                                    index < active -> LinePast
-                                    else -> LineDefault
-                                },
-                                blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
-                                position = position + lyricOffset, embedded = true,
-                                onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
-                            )
+                        itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
+                            when (row) {
+                                is LyricRowItem.Gap -> InterludeDotsRow(
+                                    startMs = row.startMs, endMs = row.endMs,
+                                    positionProvider = positionProvider,
+                                    visible = activeGap == row.afterIndex,
+                                    alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                )
+                                is LyricRowItem.Line -> {
+                                    val index = row.index
+                                    val line = lyrics.lines[index]
+                                    Box(Modifier.entrance(listIndex)) {
+                                    LyricRow(
+                                        line = line, timed = lyrics.timed,
+                                        lineState = when {
+                                            !lyrics.timed -> LineActive
+                                            index == active && activeGap == Int.MIN_VALUE -> LineActive
+                                            index <= active -> LinePast
+                                            index == active + 1 -> LineUpcoming
+                                            else -> LineDefault
+                                        },
+                                        blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                                        position = position + lyricOffset, embedded = true,
+                                        alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                        onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
+                                    )
+                                    }
+                                }
                             }
                         }
                     }

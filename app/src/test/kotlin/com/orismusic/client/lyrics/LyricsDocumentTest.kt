@@ -9,8 +9,10 @@ class LyricsDocumentTest {
         assertEquals(listOf(2125L,4000L,12500L), lines.map { it.timeMs })
         assertEquals(listOf("Hello","World","Hello"), lines.map { it.text })
     }
-    @Test fun lrcSpeakerAndBackgroundTagsAreRemoved() {
-        assertEquals(listOf(LyricLine(1000, "Hello world")), readLrc("[00:01.00]{agent:1}Hello {bg}world"))
+    @Test fun lrcSpeakerAndBackgroundTagsAreParsed() {
+        // The tags leave the text but stay on the line: they drive the duet left/right layout.
+        assertEquals(listOf(LyricLine(1000, "Hello world", agent = "1")), readLrc("[00:01.00]{agent:1}Hello {bg}world"))
+        assertEquals(listOf(LyricLine(2000, "Chorus", agent = "v2", isBackground = true)), readLrc("[00:02.00]{agent:v2}{bg}Chorus"))
     }
     @Test fun plainLyricsRemainUntimed() {
         assertEquals(listOf(LyricLine(null,"Hello"),LyricLine(null,"World")), readLrc("Hello\n\nWorld"))
