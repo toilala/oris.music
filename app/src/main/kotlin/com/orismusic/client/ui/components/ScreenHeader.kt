@@ -19,11 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** The title bar every top-level screen shares with Home: 52dp, title at 22dp, actions on the right. */
+/** The title bar every top-level screen shares with Home: 52dp, title at 16dp, actions on the right. */
 @Composable
 fun ScreenHeader(title: String, modifier: Modifier = Modifier, leading: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().height(52.dp).padding(start = 22.dp, end = 10.dp),
+        modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()

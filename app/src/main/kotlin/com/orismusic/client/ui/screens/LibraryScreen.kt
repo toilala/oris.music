@@ -64,6 +64,7 @@ import com.orismusic.client.ui.components.artworkTintBackdrop
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.entrance
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -216,7 +217,7 @@ fun LibraryScreen(
             dismissButton = { TextButton(onClick = { importing = false }) { Text("Cancel") } },
         )
     }
-    Column(modifier = modifier.artworkTintBackdrop(history.firstOrNull()?.thumbnail)) {
+    Column(modifier = modifier.artworkTintBackdrop(history.firstOrNull()?.thumbnail).stableStatusBarsPadding()) {
         com.orismusic.client.ui.components.ScreenHeader("Library") {
             IconButton(onClick = { showStats = !showStats }) {
                 Icon(

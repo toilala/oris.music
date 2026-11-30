@@ -94,9 +94,9 @@ object LyricsRepository {
                         "youly" -> return@withTimeoutOrNull ExtraLyricsSources.youly(title, artist, album, durationSeconds, ::get)
                         "pax" -> return@withTimeoutOrNull ExtraLyricsSources.pax(title, artist, album, durationSeconds, ::get)
                         "unison" -> return@withTimeoutOrNull ExtraLyricsSources.unison(id, title, artist, durationSeconds, ::get)
-                        "youtube_subtitles" -> YouTube.transcript(id).getOrThrow().let(::readLrc)
-                        "youtube_music" -> YouTube.next(WatchEndpoint(videoId=id)).getOrThrow().lyricsEndpoint
-                            ?.let { YouTube.lyrics(it).getOrThrow() }?.let(::readLrc).orEmpty()
+                        "youtube_subtitles" -> YouTube.transcript(id).getOrNull()?.let(::readLrc).orEmpty()
+                        "youtube_music" -> YouTube.next(WatchEndpoint(videoId=id)).getOrNull()?.lyricsEndpoint
+                            ?.let { YouTube.lyrics(it).getOrNull() }?.let(::readLrc).orEmpty()
                         else -> emptyList()
                     }
                     lines.takeIf { it.any { line -> line.text.isNotBlank() } }?.let { LyricsDocument(choice.name, it) }
@@ -104,8 +104,16 @@ object LyricsRepository {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 android.util.Log.w("OrisLyrics", "${choice.id}: ${error.javaClass.simpleName}: ${error.message}")
-                // Do not hammer a failing/blocked provider on every track. Manual source choice is an explicit retry.
-                if (error !is LyricsHttpFailure || error.status != 404) failedUntil[choice.id] = System.currentTimeMillis() + 5*60_000
+                // Do not hammer a sick provider on every track. A miss-shaped failure (a 4xx,
+                // a parse error, an absent endpoint) is content absence, not a fault: only rate
+                // limits, server errors and network faults cool a provider down.
+                val providerFault = when {
+                    error is LyricsHttpFailure -> error.status == 429 || error.status >= 500
+                    error is org.json.JSONException -> false
+                    error is java.io.IOException -> true
+                    else -> false
+                }
+                if (providerFault) failedUntil[choice.id] = System.currentTimeMillis() + 5*60_000
                 null
             }
             android.util.Log.d("OrisLyrics", "${choice.id}: lines=${result?.lines?.size ?: 0}")

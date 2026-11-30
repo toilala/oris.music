@@ -192,10 +192,17 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             }
             when {
                 loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(24.dp))
-                document == null -> Column(Modifier.padding(24.dp)) {
-                    Text(if (id.isBlank()) "Choose a song to see its lyrics." else "Lyrics unavailable from this source. Try Automatic or another source.")
-                    if (source == "better" || source == "kugou") Text("Better Lyrics may only serve songs already in its public cache. Source access and coverage can vary.", Modifier.padding(top=12.dp), style=MaterialTheme.typography.bodySmall)
-                    if (id.isNotBlank()) TextButton(onClick = { retry++ }) { Text("Try again") }
+                document == null -> Column(
+                    Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        if (id.isBlank()) "Choose a song to see its lyrics." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
+                        color = PlayerTextButtonColor.copy(alpha = 0.75f), textAlign = TextAlign.Center,
+                    )
+                    if (source == "better" || source == "kugou") Text("Better Lyrics may only serve songs already in its public cache. Source access and coverage can vary.", Modifier.padding(top=12.dp), style=MaterialTheme.typography.bodySmall, color = PlayerTextButtonColor.copy(alpha = 0.5f), textAlign = TextAlign.Center)
+                    if (id.isNotBlank()) TextButton(onClick = { retry++ }) { Text("Try again", color = PlayerTextButtonColor) }
                 }
                 else -> {
                     val lyrics = document!!
@@ -852,7 +859,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        if (id.isBlank()) "Choose a song to see its lyrics." else "Lyrics unavailable from this source. Try Automatic or another source.",
+                        if (id.isBlank()) "Choose a song to see its lyrics." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
                         color = PlayerTextButtonColor.copy(alpha = 0.75f), textAlign = TextAlign.Center,
                     )
                     if (id.isNotBlank()) TextButton(onClick = { retry++ }) { Text("Try again", color = accent) }

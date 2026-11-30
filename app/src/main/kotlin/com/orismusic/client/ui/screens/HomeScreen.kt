@@ -310,12 +310,15 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                            if (community.isNotEmpty()) item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
                         }
                     }
                     listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
                         feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second)
+                    }
+                    // community playlists close the page, under every other section
+                    if (feed is HomeFeedState.Ready && HomeSettings.youtube && community.isNotEmpty()) {
+                        item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
                     }
                 }
             }
