@@ -41,8 +41,8 @@ enum class HomeSection(val id: String, val title: String) {
 object HomeSettings {
     private var store: android.content.SharedPreferences? = null
 
-    var minimal by mutableStateOf(true)
-    var hero by mutableStateOf(true)
+    var minimal by mutableStateOf(false)
+    var hero by mutableStateOf(false)
     var logo by mutableStateOf(true)
     /** Whether the banner also shows on Minimal Home. Settings saved before this existed keep their old look. */
     var minimalBanner by mutableStateOf(true)
@@ -66,8 +66,8 @@ object HomeSettings {
         if (store != null) return
         val p = context.applicationContext.getSharedPreferences("home", Context.MODE_PRIVATE)
         store = p
-        minimal = p.getBoolean("minimal", true)
-        hero = p.getBoolean("hero", true)
+        minimal = p.getBoolean("minimal_echo", false)
+        hero = p.getBoolean("hero_echo", false)
         logo = p.getBoolean("logo", true)
         minimalBanner = if (p.contains("minimal_banner")) p.getBoolean("minimal_banner", true) else !p.contains("minimal")
         youtube = p.getBoolean("youtube", true)
@@ -109,8 +109,8 @@ object HomeSettings {
 
     fun save() {
         store?.edit()
-            ?.putBoolean("minimal", minimal)
-            ?.putBoolean("hero", hero)
+            ?.putBoolean("minimal_echo", minimal)
+            ?.putBoolean("hero_echo", hero)
             ?.putBoolean("logo", logo)
             ?.putBoolean("minimal_banner", minimalBanner)
             ?.putBoolean("youtube", youtube)
@@ -128,9 +128,9 @@ object HomeSettings {
     }
 
     fun reset() {
-        minimal = true
+        minimal = false
         logo = true
-        shelfStyle = ShelfStyle.Scatter; hero = true; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
+        shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
         coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; motion = HomeMotion.Lively; becauseCount = 3
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()
         store?.edit()?.remove("hero_style_chosen")?.apply()

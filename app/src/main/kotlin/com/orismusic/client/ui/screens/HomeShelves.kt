@@ -124,203 +124,101 @@ fun LazyListScope.listeningShelves(
 ) {
     val blocks = HashMap<HomeSection, LazyListScope.() -> Unit>()
     val uniqueShelves = shelves.distinctBy { it.artist.id }
-    val lively = HomeSettings.motion == com.orismusic.client.settings.HomeMotion.Lively
     blocks[HomeSection.Jump] = {
-    if (history.isNotEmpty()) item(key = "jump") {
-        Column(Modifier.entrance(1)) {
-            SectionHeader(title = "Continue listening")
-            val tiles = history.take(4)
-            if (HomeSettings.jumpStyle == JumpStyle.Strip) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(tiles, key = { "jb-${it.id}" }) { s ->
-                    Column(Modifier.width(HomeSettings.coverSize.dp(104)).pressClickable({ playHistory(connection, "Jump back in", tiles, s) }, 0.96f)) {
-                        Artwork(s.thumbnail, Modifier.size(HomeSettings.coverSize.dp(104)), HomeSettings.corners.shape(16), s.title)
-                        Text(s.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                    }
-                }
-            } else Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                tiles.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        pair.forEach { s ->
-                            // Artwork-led rows, no container: the covers carry this shelf.
-                            Row(
-                                Modifier.weight(1f).clip(HomeSettings.corners.shape(18))
-                                    .pressClickable({ playHistory(connection, "Jump back in", tiles, s) }, 0.97f)
-                                    .padding(horizontal = 6.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Artwork(s.thumbnail, Modifier.size(56.dp), HomeSettings.corners.shape(16), s.title)
-                                Column(Modifier.padding(start = 12.dp, end = 6.dp)) {
-                                    Text(s.title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis)
-                                    Text(s.artist, style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
+        if (history.isNotEmpty()) item(key = "jump") {
+            val tiles = history.take(8)
+            EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
         }
-    }
     }
     blocks[HomeSection.Recent] = {
-    val older = history.drop(4).take(12)
-    if (older.isNotEmpty()) item(key = "recent") {
-        Column {
-            SectionHeader(title = "Recently played")
-            if (HomeSettings.shelfStyle == ShelfStyle.Scatter) LazyRow(
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy((-22).dp),
-            ) {
-                itemsIndexed(older, key = { _, it -> "rs-${it.id}" }) { i, s ->
-                    val size = HomeSettings.coverSize.dp(150)
-                    Column((if (lively) Modifier.entrance(i) else Modifier).width(size).graphicsLayer {
-                        rotationZ = if (i % 2 == 0) -3.5f else 3f
-                        translationY = if (i % 2 == 0) 0f else 12.dp.toPx()
-                    }.pressClickable({ playHistory(connection, "Recently played", older, s) }, 0.95f)) {
-                        Artwork(s.thumbnail, Modifier.size(size), HomeSettings.corners.shape(24), s.title)
-                        Text(s.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+        val older = history.drop(8).take(12)
+        if (older.isNotEmpty()) item(key = "recent") {
+            Column {
+                EchoTitle(title = "Recently played")
+                LazyRow {
+                    items(older, key = { "rp-${it.id}" }) { s ->
+                        EchoGridItem(s.title, s.artist, s.thumbnail, onClick = { playHistory(connection, "Recently played", older, s) })
                     }
-                }
-            } else OrbitRow(items = older, key = { "rp-${it.id}" }) { s, _, orbit ->
-                Column(orbit.width(HomeSettings.coverSize.dp(150)).pressClickable({ playHistory(connection, "Recently played", older, s) })) {
-                    Artwork(s.thumbnail, Modifier.size(HomeSettings.coverSize.dp(150)), HomeSettings.corners.shape(24), s.title)
-                    Text(s.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                    Text(s.artist, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-    }
     }
     blocks[HomeSection.Most] = {
-    val top = taste.mostPlayed
-    // A ranking only means something once at least one song has been played more than once.
-    if (top.isNotEmpty() && top.first().second > 1) item(key = "most") {
-        Column {
-            SectionHeader(title = "Most played", subtitle = "Counted on this phone")
-            Column(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(OrisShapes.Panel)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .padding(vertical = 6.dp),
-            ) {
-                top.forEachIndexed { i, (s, n) ->
-                    Row(
-                        (if (lively) Modifier.entrance(i) else Modifier).fillMaxWidth().pressClickable({
-                            playHistory(connection, "Most played", top.map { it.first }, s)
-                        }, 0.98f).padding(horizontal = 14.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${i + 1}", style = MaterialTheme.typography.headlineSmall,
-                            color = if (i == 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(30.dp))
-                        Artwork(s.thumbnail, Modifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, s.title)
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(s.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(s.artist, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (n > 1) Text("$n plays", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        val top = taste.mostPlayed
+        if (top.isNotEmpty() && top.first().second > 1) item(key = "most") {
+            Column {
+                EchoTitle(title = "Most played", subtitle = "Counted on this phone")
+                top.forEach { (s, n) ->
+                    EchoListItem(
+                        title = s.title,
+                        subtitle = if (n > 1) "${s.artist} - $n plays" else s.artist,
+                        thumbnail = s.thumbnail,
+                        onClick = { playHistory(connection, "Most played", top.map { it.first }, s) },
+                    )
                 }
             }
         }
-    }
     }
     blocks[HomeSection.Because] = {
-    uniqueShelves.take(HomeSettings.becauseCount).filter { it.songs.isNotEmpty() }.forEach { shelf ->
-        item(key = "because-${shelf.artist.id}") {
-            Column {
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(shelf.artist.thumbnail, Modifier.size(46.dp), CircleShape, shelf.artist.title)
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text("Because you listen to", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(shelf.artist.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(shelf.songs.distinctBy { it.id }.take(12), key = { _, it -> "bc-${shelf.artist.id}-${it.id}" }) { i, s ->
-                        Column((if (lively) Modifier.entrance(i) else Modifier).width(HomeSettings.coverSize.dp(140)).pressClickable({
-                            val c = connection
-                            if (c != null) scope.launch { c.playQueue(MusicRadioQueue(shelf.artist.title, shelf.songs, s.id)) }
-                            com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                        })) {
-                            Artwork(s.thumbnail, Modifier.size(HomeSettings.coverSize.dp(140)), HomeSettings.corners.shape(16), s.title)
-                            Text(s.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-                                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                            Text(s.artists.joinToString { it.name }, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        uniqueShelves.take(HomeSettings.becauseCount).filter { it.songs.isNotEmpty() }.forEach { shelf ->
+            item(key = "because-${shelf.artist.id}") {
+                Column {
+                    EchoTitle(title = shelf.artist.title, subtitle = "Because you listen to")
+                    LazyRow {
+                        items(shelf.songs.distinctBy { it.id }.take(12), key = { "bc-${shelf.artist.id}-${it.id}" }) { s ->
+                            EchoGridItem(s.title, s.artists.joinToString { it.name }, s.thumbnail, onClick = {
+                                val c = connection
+                                if (c != null) scope.launch { c.playQueue(MusicRadioQueue(shelf.artist.title, shelf.songs, s.id)) }
+                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                            })
                         }
                     }
                 }
             }
         }
     }
-    }
     blocks[HomeSection.History] = {
-    val rows = history.drop(16).take(5)
-    if (rows.isNotEmpty()) item(key = "history") {
-        Column {
-            SectionHeader(title = "History")
-            rows.forEachIndexed { i, s ->
-                Row(
-                    (if (lively) Modifier.entrance(i) else Modifier).fillMaxWidth().pressClickable({ playHistory(connection, "History", rows, s) }, 0.98f)
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Artwork(s.thumbnail, Modifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, s.title)
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text(s.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(s.artist, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+        val rows = history.drop(20).take(5)
+        if (rows.isNotEmpty()) item(key = "history") {
+            Column {
+                EchoTitle(title = "History")
+                rows.forEach { s ->
+                    EchoListItem(s.title, s.artist, s.thumbnail, onClick = { playHistory(connection, "History", rows, s) })
                 }
             }
         }
-    }
     }
     blocks[HomeSection.FromArtists] = {
-    val releases = uniqueShelves.flatMap { it.albums }.distinctBy { it.browseId }.take(12)
-    if (releases.isNotEmpty()) item(key = "from-artists") {
-        Column {
-            SectionHeader(title = "New from your artists", subtitle = "Albums and singles from artists you play")
-            OrbitRow(items = releases, key = { "na-${it.browseId}" }) { a, _, orbit ->
-                Column(orbit.width(HomeSettings.coverSize.dp(150)).pressClickable({ a.toDetailTarget()?.let(onOpen) })) {
-                    val artShown = androidx.compose.runtime.remember(a.thumbnail) { androidx.compose.runtime.mutableStateOf(com.orismusic.client.ui.components.LoadedCovers.has(a.thumbnail)) }
-                    Artwork(a.thumbnail, Modifier.sharedCover(a.toDetailTarget()?.let { coverKey(it) }.takeIf { artShown.value }).size(HomeSettings.coverSize.dp(150)), HomeSettings.corners.shape(16), a.title, onLoaded = { artShown.value = true })
-                    Text(a.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                    Text(a.artists?.joinToString { it.name }.orEmpty(), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-    }
-    blocks[HomeSection.Artists] = {
-    if (uniqueShelves.isNotEmpty()) item(key = "artist-list") {
-        Column {
-            SectionHeader(title = "Your artists")
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(uniqueShelves, key = { "al-${it.artist.id}" }) { shelf ->
-                    Column(
-                        Modifier.width(96.dp).pressClickable({ onOpen(DetailTarget("artist", shelf.artist.id, shelf.artist.title, shelf.artist.thumbnail)) }),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Artwork(shelf.artist.thumbnail, Modifier.size(96.dp), CircleShape, shelf.artist.title)
-                        Text(shelf.artist.title, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        val releases = uniqueShelves.flatMap { it.albums }.distinctBy { it.browseId }.take(12)
+        if (releases.isNotEmpty()) item(key = "from-artists") {
+            Column {
+                EchoTitle(title = "New from your artists", subtitle = "Albums and singles from artists you play")
+                LazyRow {
+                    items(releases, key = { "na-${it.browseId}" }) { a ->
+                        EchoGridItem(
+                            a.title, a.artists?.joinToString { it.name }.orEmpty(), a.thumbnail,
+                            thumbModifier = Modifier.sharedCover(a.toDetailTarget()?.let { coverKey(it) }),
+                            onClick = { a.toDetailTarget()?.let(onOpen) },
+                        )
                     }
                 }
             }
         }
     }
+    blocks[HomeSection.Artists] = {
+        if (uniqueShelves.isNotEmpty()) item(key = "artist-list") {
+            Column {
+                EchoTitle(title = "Your artists")
+                LazyRow {
+                    items(uniqueShelves, key = { "al-${it.artist.id}" }) { shelf ->
+                        EchoGridItem(
+                            shelf.artist.title, null, shelf.artist.thumbnail, circle = true,
+                            onClick = { onOpen(DetailTarget("artist", shelf.artist.id, shelf.artist.title, shelf.artist.thumbnail)) },
+                        )
+                    }
+                }
+            }
+        }
     }
     HomeSettings.order.toList().forEach { sec -> if (HomeSettings.visible(sec) && (!HomeSettings.minimal || sec == HomeSection.Jump)) blocks[sec]?.invoke(this) }
 }

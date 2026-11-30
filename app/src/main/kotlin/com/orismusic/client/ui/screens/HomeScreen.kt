@@ -228,13 +228,26 @@ fun HomeScreen(
     }
     val heroSongs = (hero as? HeroPick.Ready)?.songs.orEmpty()
     entranceSeen.enter(feedSession())
+    var selectedChip by remember { androidx.compose.runtime.mutableStateOf<HomePage.Chip?>(null) }
+    val chipPage by produceState<HomePage?>(null, selectedChip, refreshTick) {
+        value = null
+        val chip = selectedChip ?: return@produceState
+        value = YouTube.home(params = chip.endpoint?.params).getOrNull()
+    }
+    androidx.activity.compose.BackHandler(selectedChip != null) { selectedChip = null }
+    val surprise: () -> Unit = {
+        val pool = (feedSongs + (history + liked).matchedForPlayback().map { it.asSongItem() }).distinctBy { it.id }
+        val pick = pool.randomOrNull()
+        val c = playerConnection
+        if (pick != null && c != null) {
+            scope.launch { c.playQueue(MusicRadioQueue("Surprise me", pool, pick.id)) }
+            com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+        }
+    }
     androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.components.LocalEntranceSeen provides entranceSeen) {
     Scaffold(modifier = modifier) { outerPadding ->
         Box(Modifier.fillMaxSize()
-                .artworkTintBackdrop(heroSongs.firstOrNull()?.thumbnail ?: history.firstOrNull()?.thumbnail)
                 .padding(PaddingValues(start = outerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = outerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), bottom = outerPadding.calculateBottomPadding()))) {
-            val auroraTint = com.orismusic.client.ui.components.rememberArtworkColor(history.firstOrNull()?.thumbnail)
-            if (heroSongs.isEmpty() && hero !is HeroPick.Pending) Aurora(Modifier.align(Alignment.TopCenter), scroll, auroraTint)
             androidx.compose.material3.pulltorefresh.PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { refreshing = true; feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
@@ -244,48 +257,36 @@ fun HomeScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
-                    verticalArrangement = Arrangement.spacedBy(HomeSettings.density.gap.dp),
                 ) {
-                    item(key = "top") {
-                        val deck = HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Deck
-                        val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                        Box(Modifier.animateContentSize(OrisMotion.standard()).then(if (heroSongs.isNotEmpty() && !deck) Modifier else Modifier.statusBarsPadding())) {
-                        when {
-                            heroSongs.isNotEmpty() -> Box {
-                                if (deck) HomeDeck(heroSongs, playerConnection, scroll)
-                                else {
-                                    val cards = remember(heroSongs, history, taste) { buildHeroCards(heroSongs, history, taste.mostPlayed, taste.artists) }
-                                    val pool = remember(heroSongs, history, liked) {
-                                        (heroSongs + (history + liked).matchedForPlayback().map { it.asSongItem() }).distinctBy { it.id }
-                                    }
-                                    HomeHero(cards.ifEmpty { heroSongs.map { HeroCard("Picked for you", it, "Picked for you", heroSongs) } }, pool, playerConnection, scroll)
-                                }
-                            }
-                            hero is HeroPick.Pending && !deck -> Box {
-                                Box(Modifier.fillMaxWidth().height(430.dp + topInset).shimmer())
-                            }
-                            else -> Spacer(Modifier.height(12.dp))
-                        }
-                        }
+                    item(key = "bar") { EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }) }
+                    item(key = "chips") {
+                        EchoChips(
+                            chips = (feed as? HomeFeedState.Ready)?.page?.chips.orEmpty()
+                                .filter { !it.title.contains("podcast", ignoreCase = true) }.map { it to it.title },
+                            current = selectedChip,
+                            onUpdate = { selectedChip = if (selectedChip == it) null else it },
+                            modifier = Modifier.animateItem(),
+                            leading = { EchoSurpriseButton(surprise) },
+                        )
                     }
-                    listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
+                    if (selectedChip != null) {
+                        val page = chipPage
+                        if (page == null) item(key = "chip-loading") { HomeSkeleton() }
+                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null)
+                        return@LazyColumn
+                    }
+                    if (heroSongs.isNotEmpty()) item(key = "hero") {
+                        EchoHeroCarousel(
+                            heroSongs, Modifier.animateItem(),
+                            onPlay = { song ->
+                                playerConnection?.let { c -> scope.launch { c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id)) } }
+                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                            },
+                            onMenu = {},
+                        )
+                    }
                     when (val state = feed) {
-                        HomeFeedState.Loading -> item(key = "loading") {
-                            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                                repeat(2) {
-                                    Column {
-                                        Box(
-                                            Modifier.padding(horizontal = 20.dp, vertical = 10.dp).width(150.dp).height(18.dp)
-                                                .clip(RoundedCornerShape(8.dp)).shimmer(),
-                                        )
-                                        Row(
-                                            Modifier.padding(horizontal = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) { repeat(3) { SkeletonCard() } }
-                                    }
-                                }
-                            }
-                        }
+                        HomeFeedState.Loading -> item(key = "loading") { HomeSkeleton() }
                         is HomeFeedState.Failed -> {
                             item(key = "failed") {
                                 com.orismusic.client.ui.components.AsyncError(
@@ -300,224 +301,41 @@ fun HomeScreen(
                         is HomeFeedState.Ready -> if (HomeSettings.youtube) {
                             quickPicks?.let { (picks, _) ->
                                 item(key = "quick-picks") {
-                                    Column(Modifier.entrance(2)) {
-                                        QuickPicksSection(
-                                            picks, playerConnection, scope,
-                                            onHide = { s -> filterStore.hide(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
-                                            onDislike = { s -> filterStore.dislike(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
-                                            onBlockArtist = { name -> filterStore.blockArtist(name) },
-                                        )
-                                    }
+                                    QuickPicksSection(
+                                        picks, playerConnection, scope,
+                                        onHide = { s -> filterStore.hide(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
+                                        onDislike = { s -> filterStore.dislike(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
+                                        onBlockArtist = { name -> filterStore.blockArtist(name) },
+                                        modifier = Modifier.animateItem(),
+                                    )
                                 }
                             }
-                            if (community.isNotEmpty()) item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen) }
-                            feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second)
+                            if (community.isNotEmpty()) item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
                         }
                     }
-                }
-            }
-            val density = androidx.compose.ui.platform.LocalDensity.current
-            val barAlpha by androidx.compose.runtime.remember {
-                androidx.compose.runtime.derivedStateOf {
-                    if (listState.firstVisibleItemIndex > 0) 1f
-                    else (listState.firstVisibleItemScrollOffset / with(density) { 56.dp.toPx() }).coerceIn(0f, 1f)
-                }
-            }
-            val overHero = heroSongs.isNotEmpty() && HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Banner && barAlpha < 0.5f
-            androidx.compose.runtime.DisposableEffect(overHero) {
-                HeroBars.over = overHero
-                onDispose { HeroBars.over = false }
-            }
-            if (HomeSettings.logo && heroSongs.isNotEmpty() && HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Banner && barAlpha < 1f) {
-                OrisLogo(
-                    Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 20.dp, top = 10.dp).size(30.dp)
-                        .graphicsLayer { alpha = 1f - barAlpha },
-                    tint = androidx.compose.ui.graphics.Color.White,
-                )
-            }
-            if (barAlpha > 0f) {
-                Box(
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth().graphicsLayer { alpha = barAlpha }
-                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background.copy(alpha = 0.85f), androidx.compose.ui.graphics.Color.Transparent),
-                        ))
-                        .statusBarsPadding().height(36.dp),
-                )
-            }
-
-        }
-    }
-    }
-}
-
-/** Slow drifting colour behind the header. It scrolls away at half speed. */
-@Composable
-private fun Aurora(modifier: Modifier, scroll: () -> Int, tint: androidx.compose.ui.graphics.Color? = null) {
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "aurora")
-    val a by t.animateFloat(
-        0f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(OrisMotion.Drift, easing = androidx.compose.animation.core.LinearEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse,
-        ), label = "a",
-    )
-    val b by t.animateFloat(
-        1f, 0f,
-        androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(OrisMotion.SlowDrift, easing = androidx.compose.animation.core.LinearEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse,
-        ), label = "b",
-    )
-    val warmTarget = if (tint != null)
-        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, tint, 0.45f)
-    else MaterialTheme.colorScheme.tertiary
-    val warm by androidx.compose.animation.animateColorAsState(
-        warmTarget, OrisMotion.entrance(), label = "aurora warm",
-    )
-    val cool = MaterialTheme.colorScheme.primary
-    androidx.compose.foundation.Canvas(
-        modifier.fillMaxWidth().height(460.dp).graphicsLayer {
-            translationY = -scroll() * 0.5f
-            alpha = (1f - scroll() / 700f).coerceIn(0f, 1f)
-        },
-    ) {
-        val w = size.width
-        val h = size.height
-        val c1 = androidx.compose.ui.geometry.Offset(w * (0.1f + 0.6f * a), h * (0.12f + 0.2f * b))
-        val c2 = androidx.compose.ui.geometry.Offset(w * (0.9f - 0.6f * a), h * (0.3f + 0.2f * a))
-        drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(warm.copy(alpha = 0.30f), androidx.compose.ui.graphics.Color.Transparent), center = c1, radius = w * 0.75f,
-            ), radius = w * 0.75f, center = c1,
-        )
-        drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf(cool.copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent), center = c2, radius = w * 0.7f,
-            ), radius = w * 0.7f, center = c2,
-        )
-    }
-}
-
-private val BannerEase = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-
-/** Full-bleed featured song: cover drifts against the swipe, the Play pill starts a radio from it. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun HomeHero(cards: List<HeroCard>, randomPool: List<SongItem>, connection: PlayerConnection?, scroll: () -> Int) {
-    val songs = cards
-    val bg = MaterialTheme.colorScheme.background
-    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { cards.size })
-    val scope = rememberCoroutineScope()
-    androidx.compose.runtime.LaunchedEffect(cards.size) {
-        while (true) {
-            kotlinx.coroutines.delay(7000)
-            if (!pager.isScrollInProgress && songs.size > 1) {
-                pager.animateScrollToPage((pager.currentPage + 1) % songs.size, animationSpec = androidx.compose.animation.core.tween(1300, easing = BannerEase))
-            }
-        }
-    }
-    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxWidth().height(430.dp + topInset)) {
-        androidx.compose.foundation.pager.HorizontalPager(
-            state = pager, modifier = Modifier.fillMaxSize(),
-            flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(
-                state = pager, snapAnimationSpec = androidx.compose.animation.core.tween(900, easing = BannerEase),
-            ),
-        ) { page ->
-            val card = songs[page]
-            val song = card.song
-            Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape)) {
-                Artwork(
-                    song.thumbnail,
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val off = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                        scaleX = 1.2f; scaleY = 1.2f
-                        translationX = off * size.width * 0.22f
-                        translationY = scroll() * 0.25f
-                    },
-                    androidx.compose.ui.graphics.RectangleShape, song.title, 1200,
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f),
-                            0.22f to androidx.compose.ui.graphics.Color.Transparent,
-                            0.34f to androidx.compose.ui.graphics.Color.Transparent,
-                            0.5f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f),
-                            0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.64f),
-                            0.9f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.64f),
-                            1f to bg,
-                        ),
-                    ),
-                )
-                Column(
-                    Modifier.align(Alignment.BottomStart).padding(start = 22.dp, end = 22.dp, bottom = 64.dp).graphicsLayer {
-                        val off = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                        translationX = off * size.width * 0.55f
-                        alpha = (1f - kotlin.math.abs(off) * 1.4f).coerceIn(0f, 1f)
-                    },
-                ) {
-                    val heroShadow = androidx.compose.ui.graphics.Shadow(
-                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                        androidx.compose.ui.geometry.Offset(0f, 2f), 10f,
-                    )
-                    Text(card.label, style = MaterialTheme.typography.labelLarge.copy(shadow = heroShadow),
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.86f))
-                    Text(song.title, style = MaterialTheme.typography.headlineMedium.copy(shadow = heroShadow),
-                        color = androidx.compose.ui.graphics.Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp))
-                    Text(song.artists.joinToString { it.name }, style = MaterialTheme.typography.bodyLarge.copy(shadow = heroShadow),
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(
-                        Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.tertiary)
-                            .pressClickable({
-                                scope.launch { connection?.playQueue(MusicRadioQueue(card.queueName, card.queue, song.id)) }
-                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                            }, 0.94f)
-                            .padding(start = 18.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.PlayArrow, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiary)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Play", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiary)
-                    }
-                    if (randomPool.size > 1) Row(
-                        Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50))
-                            .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f))
-                            .pressClickable({
-                                val mixed = randomPool.shuffled()
-                                scope.launch { connection?.playQueue(MusicRadioQueue("Random", mixed, mixed.first().id)) }
-                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                            }, 0.94f)
-                            .padding(start = 14.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Shuffle, contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Play something random", style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color.White)
+                    listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
+                    (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
+                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second)
                     }
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 76.dp)) {
-            repeat(songs.size) { i ->
-                val active = pager.currentPage == i
-                val w by androidx.compose.animation.core.animateDpAsState(
-                    if (active) 20.dp else 6.dp, OrisMotion.settle(), label = "dot",
-                )
-                Box(
-                    Modifier.padding(horizontal = 2.dp).height(6.dp).width(w).clip(RoundedCornerShape(3.dp))
-                        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = if (active) 0.95f else 0.35f)),
-                )
+    }
+    }
+}
+
+@Composable
+private fun HomeSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(2) {
+            Column {
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp).width(150.dp).height(22.dp).clip(RoundedCornerShape(8.dp)).shimmer())
+                Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) { repeat(3) { SkeletonCard(EchoDims.Grid) } }
             }
         }
     }
 }
 
-/** Small Oris mark: an orbit ring with a bright dot. */
 @Composable
 fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface) {
     val ink = tint
@@ -549,187 +367,56 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
     scope: kotlinx.coroutines.CoroutineScope,
     skipTitle: String? = null,
 ) {
-    if (newAlbums.isNotEmpty() && !HomeSettings.minimal) item(key = "hero") { HeroPager(newAlbums, onOpen) }
+    if (newAlbums.isNotEmpty() && !HomeSettings.minimal) item(key = "new-releases") {
+        Column(Modifier.animateItem()) {
+            EchoTitle(title = "New releases")
+            LazyRow {
+                items(newAlbums, key = { "nr-${it.browseId}" }) { album ->
+                    EchoGridItem(
+                        title = album.title,
+                        subtitle = album.artists?.joinToString { it.name }.orEmpty(),
+                        thumbnail = album.thumbnail,
+                        thumbModifier = Modifier.sharedCover(album.toDetailTarget()?.let { coverKey(it) }),
+                        onClick = { album.toDetailTarget()?.let(onOpen) },
+                    )
+                }
+            }
+        }
+    }
     itemsIndexed(
-        // The feed often has its own "New releases" row; the hero above already covers it.
-        // The shelf Quick picks shows as a list is not repeated as cards.
         items = page.sections.filter { it.items.isNotEmpty() && it.title != skipTitle && !(!HomeSettings.minimal && newAlbums.isNotEmpty() && it.title.trim().equals("New releases", ignoreCase = true)) }.take(if (HomeSettings.minimal) 1 else Int.MAX_VALUE),
         key = { i, it -> "$i-${it.title}" },
-    ) { sectionIndex, section ->
-        val lively = HomeSettings.motion == com.orismusic.client.settings.HomeMotion.Lively
-        Column(if (lively) Modifier.entrance(sectionIndex) else Modifier) {
-            SectionHeader(title = section.title)
+    ) { _, section ->
+        Column(Modifier.animateItem()) {
             val songs = MusicCandidates.select(section.items.filterIsInstance<SongItem>())
-            com.orismusic.client.ui.components.OrbitRow(
-                items = section.items.filter { it !is SongItem || it in songs },
-                key = { "${section.title}-${it.id}" },
-            ) { item, _, orbit ->
-                when (item) {
-                    is SongItem -> SongCard(
-                        modifier = orbit,
-                        song = item,
-                        onClick = {
-                            Timber.tag("OrisTap").w("SONG TAPPED ${item.title} conn=${playerConnection != null}")
-                            playerConnection?.let { connection ->
-                                scope.launch {
-                                    connection.playQueue(MusicRadioQueue(section.title, songs, item.id))
-                                }
-                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                            }
-                        },
-                    )
-                    else -> GenericCard(
-                        modifier = orbit,
-                        title = item.title,
-                        thumbnail = item.thumbnail,
-                        coverKey = item.toDetailTarget()?.let { coverKey(it) },
-                        onClick = item.toDetailTarget()?.let { target -> { onOpen(target) } },
-                    )
+            val play: (SongItem) -> Unit = { item ->
+                playerConnection?.let { connection ->
+                    scope.launch { connection.playQueue(MusicRadioQueue(section.title, songs, item.id)) }
+                    com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                 }
             }
-        }
-    }
-}
-
-/** Big swipeable new-release cards: the cover drifts against the card, neighbours tilt and shrink. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun HeroPager(albums: List<com.music.innertube.models.AlbumItem>, onOpen: (DetailTarget) -> Unit) {
-    val items = remember(albums) { albums.take(8) }
-    val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { items.size })
-    androidx.compose.runtime.LaunchedEffect(items.size) {
-        while (true) {
-            kotlinx.coroutines.delay(5000)
-            if (!pager.isScrollInProgress && items.size > 1) {
-                pager.animateScrollToPage((pager.currentPage + 1) % items.size)
-            }
-        }
-    }
-    Column {
-        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("New releases", style = MaterialTheme.typography.titleLarge)
-        }
-        androidx.compose.foundation.pager.HorizontalPager(
-            state = pager,
-            contentPadding = PaddingValues(horizontal = 44.dp),
-            pageSpacing = 14.dp,
-            modifier = Modifier.padding(top = 10.dp),
-        ) { page ->
-            val album = items[page]
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(320.dp)
-                    .graphicsLayer {
-                        val off = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                        val near = 1f - kotlin.math.abs(off).coerceIn(0f, 1f)
-                        val sc = 0.86f + 0.14f * near
-                        scaleX = sc; scaleY = sc
-                        alpha = 0.55f + 0.45f * near
-                        rotationY = off * -14f
-                        cameraDistance = 14f * density
+            EchoTitle(
+                title = section.title,
+                subtitle = section.label,
+                onPlayAll = songs.firstOrNull()?.let { first -> { play(first) } },
+            )
+            LazyRow {
+                items(section.items.filter { it !is SongItem || it in songs }, key = { "${section.title}-${it.id}" }) { item ->
+                    when (item) {
+                        is SongItem -> EchoGridItem(
+                            title = item.title, subtitle = item.artists.joinToString { it.name },
+                            thumbnail = item.thumbnail, onClick = { play(item) },
+                        )
+                        else -> EchoGridItem(
+                            title = item.title, subtitle = null, thumbnail = item.thumbnail,
+                            circle = item is com.music.innertube.models.ArtistItem,
+                            thumbModifier = Modifier.sharedCover(item.toDetailTarget()?.let { coverKey(it) }),
+                            onClick = { item.toDetailTarget()?.let(onOpen) },
+                        )
                     }
-                    .clip(HomeSettings.corners.shape(24))
-                    .pressClickable({ album.toDetailTarget()?.let(onOpen) }, 0.98f),
-            ) {
-                Artwork(
-                    album.thumbnail,
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val off = (pager.currentPage - page) + pager.currentPageOffsetFraction
-                        scaleX = 1.25f; scaleY = 1.25f
-                        translationX = off * size.width * 0.12f
-                    },
-                    RoundedCornerShape(0.dp), album.title, 900,
-                )
-                Box(
-                    Modifier.fillMaxSize().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0.45f to androidx.compose.ui.graphics.Color.Transparent,
-                            1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f),
-                        ),
-                    ),
-                )
-                Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-                    Text("NEW", style = MaterialTheme.typography.labelSmall,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f))
-                    Text(album.title, style = MaterialTheme.typography.headlineSmall,
-                        color = androidx.compose.ui.graphics.Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val who = album.artists?.joinToString { it.name }.orEmpty()
-                    if (who.isNotEmpty()) Text(who, style = MaterialTheme.typography.bodyMedium,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            repeat(items.size) { i ->
-                val active = pager.currentPage == i
-                val w by androidx.compose.animation.core.animateDpAsState(
-                    if (active) 22.dp else 6.dp,
-                    OrisMotion.settle(), label = "dot",
-                )
-                Box(
-                    Modifier.padding(horizontal = 3.dp).height(6.dp).width(w).clip(RoundedCornerShape(3.dp))
-                        .background(if (active) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHighest),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SongCard(
-    song: SongItem,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .width(150.dp)
-            .pressClickable(onClick),
-    ) {
-        Artwork(song.thumbnail, Modifier.size(150.dp), HomeSettings.corners.shape(16), song.title)
-        Text(
-            text = song.title,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        Text(
-            text = song.artists.joinToString { it.name },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun GenericCard(
-    modifier: Modifier = Modifier,
-    title: String,
-    thumbnail: String?,
-    coverKey: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    Column(
-        modifier = modifier.width(150.dp)
-            .then(if (onClick != null) Modifier.pressClickable(onClick) else Modifier),
-    ) {
-        val artShown = androidx.compose.runtime.remember(thumbnail) { androidx.compose.runtime.mutableStateOf(com.orismusic.client.ui.components.LoadedCovers.has(thumbnail)) }
-        Artwork(thumbnail, Modifier.sharedCover(if (artShown.value) coverKey else null).size(150.dp), HomeSettings.corners.shape(16), title, onLoaded = { artShown.value = true })
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
     }
 }
 
@@ -755,7 +442,7 @@ private fun SavedOfflineShelf(connection: PlayerConnection?) {
                     com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                 },
             ) {
-                Icon(Icons.Filled.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
+                Icon(com.orismusic.client.ui.theme.OrisIcons.Check, contentDescription = "Saved for offline", tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

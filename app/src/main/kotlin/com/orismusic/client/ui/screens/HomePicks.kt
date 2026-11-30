@@ -104,7 +104,7 @@ suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtis
 
 private fun mmss(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
 
-/** Quick picks: pages of artwork chips with a Play all pill, straight from the home feed. */
+/** Quick picks as Echo lays out its song lists: four 64dp rows per column, columns snapping across. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun QuickPicksSection(
@@ -114,6 +114,7 @@ fun QuickPicksSection(
     onHide: (SongItem) -> Unit = {},
     onDislike: (SongItem) -> Unit = {},
     onBlockArtist: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     fun playFrom(index: Int) {
         connection ?: return
@@ -122,83 +123,61 @@ fun QuickPicksSection(
         }
         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
     }
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiary))
-                Spacer(Modifier.width(9.dp))
-                Text("Quick picks", style = MaterialTheme.typography.titleLarge)
-            }
-            if (songs.isNotEmpty()) Row(
-                Modifier.clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.tertiary)
-                    .pressClickable({ playFrom(0) }, 0.94f)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiary, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Play all", style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onTertiary)
-            }
-        }
+    Column(modifier.fillMaxWidth()) {
+        EchoTitle(title = "Quick picks", onPlayAll = if (songs.isNotEmpty()) ({ playFrom(0) }) else null)
         if (songs.isEmpty()) {
             Text(
                 "Your filters hide these picks. Manage them in Home settings.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
             return@Column
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val pageCount = (songs.size + PICKS_PER_PAGE - 1) / PICKS_PER_PAGE
-            val pager = rememberPagerState(pageCount = { pageCount })
-            HorizontalPager(
-                state = pager,
-                pageSize = PageSize.Fixed(maxWidth - 40.dp),
-                contentPadding = PaddingValues(start = 20.dp),
-                pageSpacing = 10.dp,
-                modifier = Modifier.padding(top = 4.dp),
-            ) { page ->
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    songs.drop(page * PICKS_PER_PAGE).take(PICKS_PER_PAGE).chunked(2).forEachIndexed { row, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            pair.forEachIndexed { col, song ->
-                                QuickPickChip(
-                                    song = song,
-                                    modifier = Modifier.weight(1f).entrance(page * PICKS_PER_PAGE + row * 2 + col),
-                                    onClick = { playFrom(page * PICKS_PER_PAGE + row * 2 + col) },
-                                    onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
-                                    onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
-                                    onStartRadio = connection?.let { c ->
-                                        {
-                                            scope.launch { c.playQueue(MusicRadioQueue("Quick picks", songs, song.id)) }
-                                            com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                                        }
-                                    },
-                                    onHide = { onHide(song) },
-                                    onDislike = { onDislike(song) },
-                                    onBlockArtist = song.artists.firstOrNull()?.name?.let { name -> { onBlockArtist(name) } },
-                                )
+            val factor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
+            val itemWidth = maxWidth * factor
+            val rows = minOf(4, songs.size)
+            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+            val snap = remember(gridState) {
+                SnapLayoutInfoProvider(
+                    lazyGridState = gridState,
+                    positionInLayout = { layoutSize, itemSize -> (layoutSize * factor / 2f - itemSize / 2f) },
+                )
+            }
+            androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+                state = gridState,
+                rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(rows),
+                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(snap),
+                modifier = Modifier.fillMaxWidth().height(EchoDims.ListItem * rows),
+            ) {
+                items(count = songs.size, key = { songs[it].id }) { index ->
+                    val song = songs[index]
+                    QuickPickRow(
+                        song = song,
+                        modifier = Modifier.width(itemWidth),
+                        onClick = { playFrom(index) },
+                        onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
+                        onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
+                        onStartRadio = connection?.let { c ->
+                            {
+                                scope.launch { c.playQueue(MusicRadioQueue("Quick picks", songs, song.id)) }
+                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
+                        },
+                        onHide = { onHide(song) },
+                        onDislike = { onDislike(song) },
+                        onBlockArtist = song.artists.firstOrNull()?.name?.let { name -> { onBlockArtist(name) } },
+                    )
                 }
             }
         }
     }
 }
 
-/** One quick pick: an artwork chip. Tap plays it; a long press opens its menu. */
+/** One quick pick. Tap plays it; a long press or the more button opens its menu. */
 @Composable
-private fun QuickPickChip(
+private fun QuickPickRow(
     song: SongItem,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -209,47 +188,32 @@ private fun QuickPickChip(
     onDislike: (() -> Unit)?,
     onBlockArtist: (() -> Unit)?,
 ) {
-    Box(modifier) {
-        var menu by remember { mutableStateOf(false) }
-        Row(
-            Modifier.fillMaxWidth().clip(OrisShapes.Row)
-                .pressCombinedClickable(
-                    onClick,
-                    onLongClick = { menu = true },
-                    pressedScale = 0.97f,
-                )
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Artwork(song.thumbnail, Modifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, song.title, px = 160)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val sub = buildString {
-                    append(song.artists.joinToString { it.name })
-                    song.duration?.let { append(" \u00b7 ").append(mmss(it)) }
-                }
-                Text(sub, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (menu) {
-            com.orismusic.client.ui.components.SongActionsSheet(
-                title = song.title,
-                subtitle = song.artists.joinToString { it.name },
-                thumbnail = song.thumbnail,
-                actions = mutableListOf<com.orismusic.client.ui.components.SongAction>().apply {
-                    if (onPlayNext != null) add(com.orismusic.client.ui.components.SongAction("Play next") { onPlayNext(); menu = false })
-                    if (onAddToQueue != null) add(com.orismusic.client.ui.components.SongAction("Add to queue") { onAddToQueue(); menu = false })
-                    if (onStartRadio != null) add(com.orismusic.client.ui.components.SongAction("Start radio") { onStartRadio(); menu = false })
-                    if (onHide != null) add(com.orismusic.client.ui.components.SongAction("Hide song") { onHide(); menu = false })
-                    if (onDislike != null) add(com.orismusic.client.ui.components.SongAction("Dislike song") { onDislike(); menu = false })
-                    if (onBlockArtist != null) add(com.orismusic.client.ui.components.SongAction("Block ${song.artists.first().name}",
-                        tint = MaterialTheme.colorScheme.error) { onBlockArtist(); menu = false })
-                },
-                onDismiss = { menu = false },
-            )
-        }
+    var menu by remember { mutableStateOf(false) }
+    EchoListItem(
+        title = song.title,
+        subtitle = song.artists.joinToString { it.name },
+        thumbnail = song.thumbnail,
+        modifier = modifier,
+        onLongClick = { menu = true },
+        trailing = { EchoMoreButton { menu = true } },
+        onClick = onClick,
+    )
+    if (menu) {
+        com.orismusic.client.ui.components.SongActionsSheet(
+            title = song.title,
+            subtitle = song.artists.joinToString { it.name },
+            thumbnail = song.thumbnail,
+            actions = mutableListOf<com.orismusic.client.ui.components.SongAction>().apply {
+                if (onPlayNext != null) add(com.orismusic.client.ui.components.SongAction("Play next") { onPlayNext(); menu = false })
+                if (onAddToQueue != null) add(com.orismusic.client.ui.components.SongAction("Add to queue") { onAddToQueue(); menu = false })
+                if (onStartRadio != null) add(com.orismusic.client.ui.components.SongAction("Start radio") { onStartRadio(); menu = false })
+                if (onHide != null) add(com.orismusic.client.ui.components.SongAction("Hide song") { onHide(); menu = false })
+                if (onDislike != null) add(com.orismusic.client.ui.components.SongAction("Dislike song") { onDislike(); menu = false })
+                if (onBlockArtist != null) add(com.orismusic.client.ui.components.SongAction("Block ${song.artists.first().name}",
+                    tint = MaterialTheme.colorScheme.error) { onBlockArtist(); menu = false })
+            },
+            onDismiss = { menu = false },
+        )
     }
 }
 
@@ -272,32 +236,19 @@ suspend fun loadCommunityPlaylists(artists: List<String>): List<PlaylistItem> = 
 fun CommunityPlaylistsSection(
     playlists: List<PlaylistItem>,
     onOpen: (DetailTarget) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        SectionHeader(title = "Community playlists")
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(top = 4.dp),
-        ) {
-            itemsIndexed(playlists, key = { _, it -> it.id }) { index, playlist ->
-                Column(
-                    Modifier.entrance(index).width(OrisDimens.GridCard).clip(OrisShapes.Card)
-                        .pressClickable({ playlist.toDetailTarget()?.let(onOpen) }),
-                ) {
-                    val artShown = androidx.compose.runtime.remember(playlist.thumbnail) { androidx.compose.runtime.mutableStateOf(com.orismusic.client.ui.components.LoadedCovers.has(playlist.thumbnail)) }
-                    Artwork(playlist.thumbnail, Modifier.sharedCover(playlist.toDetailTarget()?.let { coverKey(it) }.takeIf { artShown.value }).size(OrisDimens.GridCard), OrisShapes.Card, playlist.title, onLoaded = { artShown.value = true })
-                    Text(
-                        playlist.title, style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    val byline = playlist.author?.name ?: playlist.songCountText.orEmpty()
-                    if (byline.isNotEmpty()) Text(
-                        byline, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
+    Column(modifier.fillMaxWidth()) {
+        EchoTitle(title = "Community playlists")
+        LazyRow {
+            items(playlists, key = { it.id }) { playlist ->
+                EchoGridItem(
+                    title = playlist.title,
+                    subtitle = playlist.author?.name ?: playlist.songCountText.orEmpty(),
+                    thumbnail = playlist.thumbnail,
+                    thumbModifier = Modifier.sharedCover(playlist.toDetailTarget()?.let { coverKey(it) }),
+                    onClick = { playlist.toDetailTarget()?.let(onOpen) },
+                )
             }
         }
     }

@@ -1,0 +1,353 @@
+package com.orismusic.client.ui.screens
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.music.innertube.models.SongItem
+import com.orismusic.client.ui.components.Artwork
+import kotlinx.coroutines.delay
+
+/*
+ * Home building blocks, laid out to the measurements of the Echo Music client
+ * (GPL-3.0, github.com/EchoMusicApp/Echo-Music): NavigationTitle, ChipsRow,
+ * HomeShortcutTile, GridItem and ListItem in its ui/component, the hero carousel
+ * in ui/screens/HomeScreen.kt and the constants in its Dimensions.kt.
+ */
+object EchoDims {
+    val Grid = 128.dp
+    val ListItem = 64.dp
+    val ListThumb = 48.dp
+    val Thumb = 6.dp
+    val AppBar = 64.dp
+    val Hero = 360.dp
+}
+
+@Composable
+fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    Row(
+        modifier.fillMaxWidth().statusBarsPadding().height(EchoDims.AppBar).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLogoLongPress()
+            }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OrisLogo(Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        IconButton(onClick = onSettings) { Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings") }
+    }
+}
+
+@Composable
+fun EchoTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onPlayAll: (() -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) Text(
+                subtitle, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onPlayAll != null) FilledIconButton(
+            onClick = onPlayAll,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            modifier = Modifier.size(36.dp),
+        ) { Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, contentDescription = "Play all", Modifier.size(20.dp)) }
+    }
+}
+
+@Composable
+fun <E> EchoChips(
+    chips: List<Pair<E, String>>,
+    current: E?,
+    onUpdate: (E) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(12.dp))
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(8.dp))
+        }
+        chips.forEach { (value, label) ->
+            val selected = current == value
+            FilterChip(
+                label = { Text(label) },
+                selected = selected,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                    selectedLabelColor = MaterialTheme.colorScheme.surface,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
+                ),
+                onClick = { onUpdate(value) },
+                leadingIcon = if (selected) {
+                    { Icon(com.orismusic.client.ui.theme.OrisIcons.Done, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+                } else null,
+                shape = RoundedCornerShape(12.dp),
+                border = null,
+                modifier = Modifier.animateContentSize(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+    }
+}
+
+@Composable
+fun EchoSurpriseButton(onClick: () -> Unit) {
+    Box(
+        Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)
+            .combinedClickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, contentDescription = "Surprise me", Modifier.size(18.dp)) }
+}
+
+@Composable
+fun EchoShortcutTile(title: String, thumbnail: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(56.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Artwork(thumbnail, Modifier.size(56.dp), RoundedCornerShape(8.dp), title, px = 226)
+        Text(
+            title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+        )
+    }
+}
+
+@Composable
+fun EchoShortcuts(items: List<Triple<String, String?, () -> Unit>>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (title, thumb, onClick) -> EchoShortcutTile(title, thumb, Modifier.weight(1f), onClick) }
+                repeat(2 - pair.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun EchoGridItem(
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    modifier: Modifier = Modifier,
+    circle: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    thumbModifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    Column(
+        modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
+        ).padding(12.dp).width(EchoDims.Grid),
+    ) {
+        Artwork(
+            thumbnail, thumbModifier.size(EchoDims.Grid),
+            if (circle) CircleShape else RoundedCornerShape(EchoDims.Thumb), title, px = 400,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
+        )
+        if (!subtitle.isNullOrEmpty()) Text(
+            subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A 64dp song row as Echo lays it out: 48dp cover, bold title, secondary line, optional trailing slot. */
+@Composable
+fun EchoListItem(
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+    onClick: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    Row(
+        Modifier.padding(vertical = 2.dp).padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .then(modifier)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
+            )
+            .height(EchoDims.ListItem),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(start = 12.dp, top = 6.dp, end = 6.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+            Artwork(thumbnail, Modifier.size(EchoDims.ListThumb), RoundedCornerShape(EchoDims.Thumb), title, px = 160)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            Text(
+                title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrEmpty()) Text(
+                subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        trailing()
+    }
+}
+
+@Composable
+fun EchoMoreButton(onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onClick() }) {
+        Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "More")
+    }
+}
+
+/** Echo's hero carousel: one centred card per song, 8dp apart, advancing every five seconds. */
+/** Pager adaptation of Echo's hero: same 360dp height, 16dp padding, 8dp spacing, 5s advance and bottom scrim. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun EchoHeroCarousel(
+    songs: List<SongItem>,
+    modifier: Modifier = Modifier,
+    onPlay: (SongItem) -> Unit,
+    onMenu: (SongItem) -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val current by rememberUpdatedState(songs)
+    val state = rememberPagerState { current.size }
+    val ids = songs.map { it.id }
+    LaunchedEffect(state, ids) {
+        if (state.currentPage >= current.size) state.scrollToPage(0)
+        while (true) {
+            delay(5000)
+            val size = current.size
+            if (size > 1 && !state.isScrollInProgress) state.animateScrollToPage((state.currentPage + 1) % size)
+        }
+    }
+    val shape = RoundedCornerShape(28.dp)
+    HorizontalPager(
+        state = state,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        pageSpacing = 8.dp,
+        modifier = modifier.fillMaxWidth().height(EchoDims.Hero),
+    ) { index ->
+        val song = songs.getOrNull(index) ?: return@HorizontalPager
+        Box(
+            Modifier.fillMaxSize()
+                .clip(shape)
+                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
+                .combinedClickable(
+                    onClick = { onPlay(song) },
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMenu(song) },
+                ),
+        ) {
+            Artwork(song.thumbnail, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), song.title)
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.7f))),
+                ),
+            )
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                Text(
+                    song.title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    song.artists.joinToString { it.name }, style = MaterialTheme.typography.titleMedium,
+                    color = Color.White.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
