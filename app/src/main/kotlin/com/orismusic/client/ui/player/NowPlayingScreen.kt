@@ -349,9 +349,25 @@ fun NowPlayingScreen(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TonalRoundButton(Icons.Rounded.Lyrics, "Lyrics", false) { lyricsOpen = true }
-                    TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, onClick = onCollapse)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                    val likedSongs by library.liked.collectAsState()
+                    val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                    val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                    PressScaleActionButton(
+                        icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
+                        label = if (isLiked) "Unlike" else "Like",
+                        tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
+                        containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
+                        onClick = { savedSong?.let { library.toggleLike(it) } },
+                    )
+                    PressScaleActionButton(
+                        icon = com.orismusic.client.R.drawable.flagship_expand_less,
+                        label = "Collapse player",
+                        tint = Color.White.copy(alpha = 0.90f),
+                        containerColor = Color.White.copy(alpha = 0.15f),
+                        onClick = onCollapse,
+                    )
                 }
             }
                 }
@@ -406,42 +422,22 @@ fun NowPlayingScreen(
             }
 
                 Spacer(Modifier.weight(3.4f))
-            // Transport: bare glyphs, spaced by the screen width.
-            Row(
-                Modifier.fillMaxWidth().height(88.dp).stage(reveal, 0.42f, 0.8f),
-                horizontalArrangement = Arrangement.spacedBy((w * 0.285f - 88.dp).coerceAtLeast(8.dp), Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val double = PlayerSettings.skipGlyph == SkipGlyph.Double
-                GhostSkipButton(
-                    onClick = { connection.seekToPrevious() },
-                    enabled = canSkipPrevious,
-                    icon = if (double) com.orismusic.client.ui.theme.OrisIcons.FastRewind else com.orismusic.client.ui.theme.OrisIcons.SkipPrevious,
-                    contentDescription = "Previous",
-                    direction = -1,
-                )
-                val ended = playbackState == Player.STATE_ENDED
-                OrbitPlayButton(
-                    style = PlayerSettings.playButton,
-                    orbit = PlayerSettings.playButton == PlayButtonStyle.Orbit,
-                    playing = isPlaying,
-                    onClick = {
-                        if (ended) {
-                            connection.player.seekTo(0, 0)
-                            connection.player.playWhenReady = true
-                        } else connection.togglePlayPause()
-                    },
-                    icon = if (ended) com.orismusic.client.ui.theme.OrisIcons.Replay else if (isPlaying) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
-                    contentDescription = if (ended) "Replay" else if (isPlaying) "Pause" else "Play",
-                )
-                GhostSkipButton(
-                    onClick = { connection.seekToNext() },
-                    enabled = canSkipNext,
-                    icon = if (double) com.orismusic.client.ui.theme.OrisIcons.FastForward else com.orismusic.client.ui.theme.OrisIcons.SkipNext,
-                    contentDescription = "Next",
-                    direction = 1,
-                )
-            }
+            FlagshipTransportRow(
+                player = player,
+                isPlaying = isPlaying,
+                ended = playbackState == Player.STATE_ENDED,
+                canPrevious = canSkipPrevious,
+                canNext = canSkipNext,
+                onPrevious = { connection.seekToPrevious() },
+                onPlayPause = {
+                    if (playbackState == Player.STATE_ENDED) {
+                        connection.player.seekTo(0, 0)
+                        connection.player.playWhenReady = true
+                    } else connection.togglePlayPause()
+                },
+                onNext = { connection.seekToNext() },
+                modifier = Modifier.height(88.dp).stage(reveal, 0.42f, 0.8f),
+            )
 
                 Spacer(Modifier.weight(2.6f))
             }
