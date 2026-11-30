@@ -185,39 +185,13 @@ fun NowPlayingScreen(
     LaunchedEffect(lyricsOpen) { onCoverVisible(!lyricsOpen) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCoverVisible(true) } }
 
-    val gradientColors = rememberPlayerGradientColors(art)
-    val backgroundStyle = PlayerSettings.backgroundStyle
-
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
     val playerBase = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxSize().background(playerBase)) {
-        when (backgroundStyle) {
-            PlayerBackgroundStyle.Gradient -> {
-                // Gradient background: three stops from the artwork, crossfading on song change.
-                Crossfade(targetState = gradientColors, animationSpec = OrisMotion.entrance(), label = "player gradient") { colors ->
-                    if (colors != null) {
-                        Box(
-                            Modifier.fillMaxSize().background(
-                                Brush.verticalGradient(listOf(colors[0], colors[1], colors[2]))
-                            )
-                        )
-                    }
-                }
-            }
-            PlayerBackgroundStyle.Blur -> {
-                Crossfade(targetState = art, animationSpec = OrisMotion.entrance(), label = "player blur") { url ->
-                    Artwork(
-                        url,
-                        Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }.blur(70.dp),
-                        androidx.compose.ui.graphics.RectangleShape,
-                        null,
-                        px = 300,
-                    )
-                }
-            }
-            PlayerBackgroundStyle.Solid -> {}
-        }
-        Box(Modifier.fillMaxSize().background(playerBase.copy(alpha = if (backgroundStyle == PlayerBackgroundStyle.Blur) 0.6f else 0.2f)))
+        val ambient = rememberAmbientColors()
+        FollowPicture(ambient, art)
+        val ambientClock = rememberAmbientClock(true)
+        AmbientBackdrop(ambient, Modifier.fillMaxSize(), ambientClock)
 
         val density = androidx.compose.ui.platform.LocalDensity.current
         var badge by remember(mediaId) { mutableStateOf<String?>(null) }
@@ -243,14 +217,17 @@ fun NowPlayingScreen(
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
             if (!lyricsOpen) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
-                Artwork(
-                    art,
-                    Modifier.align(Alignment.TopStart).offset(y = h * 0.35f).fillMaxWidth().height(h * 0.65f)
-                        .graphicsLayer { scaleX = 1.4f; scaleY = 1.4f }.blur(60.dp),
-                    androidx.compose.ui.graphics.RectangleShape,
-                    null,
-                    px = 300,
-                )
+                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.58f).fillMaxWidth().height(h * 0.42f)) {
+                    CoverReflection(
+                        url = art,
+                        coverHeight = { with(density) { (h * 0.58f).toPx() } },
+                        magnify = { 1f },
+                        alpha = { 1f },
+                        steady = true,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    CoverVeil(art, { 1f }, Modifier.fillMaxSize())
+                }
                 Box(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
                         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
@@ -278,6 +255,7 @@ fun NowPlayingScreen(
               com.orismusic.client.ui.glass.ControlsShade(
                   progressProvider = reveal,
                   maxHeight = h,
+                  glareProvider = ambient::glare,
               )
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = maxOf(h * 0.06f, topInset + 8.dp))
@@ -490,7 +468,7 @@ fun NowPlayingScreen(
                 onOpenLyrics = { lyricsOpen = true },
                 onOpenQueue = { queueOpen = true },
                 onLongPress = { trayOpen = true },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 26.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f),
             )
         }

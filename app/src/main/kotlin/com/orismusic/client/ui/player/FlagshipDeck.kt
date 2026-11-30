@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -190,14 +192,22 @@ private fun BoxScope.DeckCard(frontness: () -> Float, content: @Composable () ->
 @Composable
 private fun LyricCardRow(line: String?) {
     Row(Modifier.fillMaxSize().padding(horizontal = ContentStart).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = line?.takeIf { it.isNotBlank() } ?: "Lyrics",
-            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 15.sp),
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White.copy(alpha = if (line.isNullOrBlank()) 0.55f else 1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (line.isNullOrBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(3) { i ->
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i == 0) 0.95f else 0.35f)))
+                }
+            }
+        } else {
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 15.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

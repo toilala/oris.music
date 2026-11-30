@@ -33,14 +33,35 @@ class LocalPlaybackCheckActivity : Activity() {
             val bmp = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
             android.graphics.Canvas(bmp).apply {
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                paint.shader = android.graphics.LinearGradient(0f, 0f, 512f, 512f, 0xFFD94F70.toInt(), 0xFF2B6CB0.toInt(), android.graphics.Shader.TileMode.CLAMP)
-                drawRect(0f, 0f, 512f, 512f, paint)
+                drawColor(0xFF0B0D1F.toInt())
+                val rnd = java.util.Random(7)
+                val tints = intArrayOf(0x2B2FB8, 0x5B2A86, 0x1D4E89, 0x8E3B6E)
+                repeat(8) {
+                    val cx = rnd.nextFloat() * 512f
+                    val cy = rnd.nextFloat() * 512f
+                    val r = 90f + rnd.nextFloat() * 150f
+                    val c = tints[it % 4]
+                    paint.shader = android.graphics.RadialGradient(cx, cy, r, c or 0xB0000000.toInt(), c, android.graphics.Shader.TileMode.CLAMP)
+                    drawCircle(cx, cy, r, paint)
+                }
                 paint.shader = null
-                paint.color = 0xFFFFD166.toInt()
-                drawCircle(150f, 150f, 90f, paint)
-                paint.color = 0xFFFFFFFF.toInt()
-                drawRect(300f, 330f, 480f, 360f, paint)
-                drawRect(300f, 390f, 420f, 420f, paint)
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2f
+                repeat(40) {
+                    paint.color = 0xB9B6FF or ((60 + rnd.nextInt(160)) shl 24)
+                    var x = rnd.nextFloat() * 512f
+                    var y = rnd.nextFloat() * 512f
+                    repeat(5) {
+                        val nx = x + rnd.nextFloat() * 60f - 30f
+                        val ny = y + rnd.nextFloat() * 60f - 30f
+                        drawLine(x, y, nx, ny, paint)
+                        x = nx
+                        y = ny
+                    }
+                }
+                paint.style = android.graphics.Paint.Style.FILL
+                paint.color = 0xB0D8D8E8.toInt()
+                drawRect(60f, 210f, 452f, 262f, paint)
             }
             cover.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             player.addListener(object : Player.Listener {
