@@ -277,7 +277,7 @@ fun Artwork(
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.Rounded.MusicNote,
+                com.orismusic.client.ui.theme.OrisIcons.MusicNote,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f),
                 modifier = Modifier.fillMaxSize(0.42f),

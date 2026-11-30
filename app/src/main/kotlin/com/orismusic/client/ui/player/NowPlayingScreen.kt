@@ -282,12 +282,12 @@ fun NowPlayingScreen(
                         Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp).stage(reveal, 0.05f, 0.4f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(art, Modifier.size(48.dp), RoundedCornerShape(10.dp), title, px = 200)
+                        Artwork(art, Modifier.size(40.dp), RoundedCornerShape(6.dp), title, px = 200)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = PlayerTextButtonColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
@@ -297,10 +297,10 @@ fun NowPlayingScreen(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TonalRoundButton(Icons.Rounded.Lyrics, "Close lyrics", true, size = 36.dp) { lyricsOpen = false }
-                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 36.dp) { offsetDialog = true }
-                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, size = 36.dp, onClick = onCollapse)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TonalRoundButton(Icons.Rounded.Lyrics, "Close lyrics", true, size = 32.dp) { lyricsOpen = false }
+                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 32.dp) { offsetDialog = true }
+                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, size = 32.dp, onClick = onCollapse)
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {

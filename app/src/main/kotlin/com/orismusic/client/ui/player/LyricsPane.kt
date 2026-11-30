@@ -318,7 +318,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                 Modifier.size(44.dp).clip(CircleShape).background(PlayerTextButtonColor.copy(alpha = 0.10f)).clickable(onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.KeyboardArrowDown, "Back to player", Modifier.size(22.dp), tint = PlayerTextButtonColor.copy(alpha = 0.85f))
+                Icon(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Back to player", Modifier.size(22.dp), tint = PlayerTextButtonColor.copy(alpha = 0.85f))
             }
             Spacer(Modifier.width(12.dp))
             com.orismusic.client.ui.components.Artwork(artUrl, Modifier.size(44.dp), com.orismusic.client.ui.theme.OrisShapes.Thumb, null, px = 200)
@@ -353,7 +353,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                         modifier = Modifier.fillMaxSize(),
                         state = list,
                         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(lyrics.lines) { index, line ->
                             Box(Modifier.entrance(index)) {

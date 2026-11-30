@@ -117,10 +117,10 @@ internal fun PlayerTray(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile(Icons.Rounded.Shuffle, if (shuffle) "Shuffle on" else "Shuffle", shuffle, 88.dp, Modifier.weight(1.25f)) {
+                ActionTile(com.orismusic.client.ui.theme.OrisIcons.Shuffle, if (shuffle) "Shuffle on" else "Shuffle", shuffle, 88.dp, Modifier.weight(1.25f)) {
                     connection.toggleShuffle()
                 }
-                ActionTile(Icons.Rounded.Radio, "Radio", false, 88.dp, Modifier.weight(1f)) {
+                ActionTile(com.orismusic.client.ui.theme.OrisIcons.Radio, "Radio", false, 88.dp, Modifier.weight(1f)) {
                     connection.startRadioSeamlessly()
                     android.widget.Toast.makeText(context, "Radio started from this song", android.widget.Toast.LENGTH_SHORT).show()
                     onDismiss()
@@ -128,19 +128,19 @@ internal fun PlayerTray(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionTile(
-                    if (repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    if (repeat == Player.REPEAT_MODE_ONE) com.orismusic.client.ui.theme.OrisIcons.RepeatOne else com.orismusic.client.ui.theme.OrisIcons.Repeat,
                     when (repeat) { Player.REPEAT_MODE_ONE -> "Repeat one"; Player.REPEAT_MODE_ALL -> "Repeat all"; else -> "Repeat" },
                     repeat != Player.REPEAT_MODE_OFF, 68.dp, Modifier.weight(1f),
                 ) { connection.toggleRepeatMode() }
-                ActionTile(Icons.Rounded.QueueMusic, "Queue", false, 68.dp, Modifier.weight(1f)) { onDismiss(); onQueue() }
+                ActionTile(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Queue", false, 68.dp, Modifier.weight(1f)) { onDismiss(); onQueue() }
                 ActionTile(
                     when (offline) {
                         com.orismusic.client.playback.OfflineStatus.READY -> Icons.Rounded.DownloadDone
                         com.orismusic.client.playback.OfflineStatus.DOWNLOADING -> Icons.Rounded.Downloading
                         com.orismusic.client.playback.OfflineStatus.FAILED,
                         com.orismusic.client.playback.OfflineStatus.PARTIAL,
-                        com.orismusic.client.playback.OfflineStatus.UNKNOWN -> Icons.Rounded.Refresh
-                        null -> Icons.Rounded.Download
+                        com.orismusic.client.playback.OfflineStatus.UNKNOWN -> com.orismusic.client.ui.theme.OrisIcons.Refresh
+                        null -> com.orismusic.client.ui.theme.OrisIcons.Download
                     },
                     when (offline) {
                         com.orismusic.client.playback.OfflineStatus.READY -> "Remove from offline"
@@ -165,7 +165,7 @@ internal fun PlayerTray(
                 val liked by library.liked.collectAsState()
                 val isLiked = song != null && liked.any { it.id == song.id }
                 ActionTile(
-                    if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
                     if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f),
                 ) { song?.let { library.toggleLike(it) } }
                 ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
@@ -176,7 +176,7 @@ internal fun PlayerTray(
                 val store = PlaylistStore.get(context)
                 val playlists by store.playlists.collectAsState()
                 Box(Modifier.weight(1f)) {
-                    ActionTile(Icons.Rounded.PlaylistAdd, "Playlist", false, 56.dp, Modifier.fillMaxWidth()) { playlistMenu = true }
+                    ActionTile(com.orismusic.client.ui.theme.OrisIcons.PlaylistAdd, "Playlist", false, 56.dp, Modifier.fillMaxWidth()) { playlistMenu = true }
                     if (playlistMenu) {
                         com.orismusic.client.ui.components.SongActionsSheet(
                             title = song?.title ?: "Nothing playing",
@@ -207,7 +207,7 @@ internal fun PlayerTray(
                 var timerMenu by remember { mutableStateOf(false) }
                 val timerEnd by SleepTimer.endsAt.collectAsState()
                 if (com.orismusic.client.settings.AppearanceSettings.sleepTimerButton) Box(Modifier.weight(1f)) {
-                    ActionTile(Icons.Rounded.Timer, "Sleep", timerEnd != null || stopAfterSongActive, 56.dp, Modifier.fillMaxWidth()) { timerMenu = true }
+                    ActionTile(com.orismusic.client.ui.theme.OrisIcons.Timer, "Sleep", timerEnd != null || stopAfterSongActive, 56.dp, Modifier.fillMaxWidth()) { timerMenu = true }
                     DropdownMenu(timerMenu, { timerMenu = false }) {
                         if (timerEnd != null || stopAfterSongActive) DropdownMenuItem({ Text("Turn off timer") }, { SleepTimer.cancel(); onCancelStopAfterSong(); timerMenu = false })
                         DropdownMenuItem({ Text("Stop when this song ends") }, { onStopAfterSong(); timerMenu = false })
@@ -228,7 +228,7 @@ internal fun PlayerTray(
                 }
                 var diagnosticOpen by remember { mutableStateOf(false) }
                 val failureActive by com.orismusic.client.utils.PlaybackDiagnostic.activeFailure.collectAsState()
-                ActionTile(Icons.Rounded.Info, if (failureActive != null) "Issue found" else "Diagnostics", failureActive != null, 56.dp, Modifier.weight(1f)) { diagnosticOpen = true }
+                ActionTile(com.orismusic.client.ui.theme.OrisIcons.Info, if (failureActive != null) "Issue found" else "Diagnostics", failureActive != null, 56.dp, Modifier.weight(1f)) { diagnosticOpen = true }
                 if (diagnosticOpen) DiagnosticHistoryDialog { diagnosticOpen = false }
             }
         }
