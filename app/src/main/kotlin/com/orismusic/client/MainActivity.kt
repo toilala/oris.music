@@ -323,7 +323,7 @@ class MainActivity : ComponentActivity() {
                                             Box(
                                                 Modifier
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = (1f - morph.value * 3.2f).coerceIn(0f, 1f) },
+                                                    .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -359,7 +359,7 @@ class MainActivity : ComponentActivity() {
                                                 Box(
                                                     Modifier
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = (1f - morph.value * 3.2f).coerceIn(0f, 1f) },
+                                                        .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,
@@ -483,7 +483,7 @@ class MainActivity : ComponentActivity() {
                                     val flyTo = playerCover
                                     val flying = flyFrom != null && flyTo != null && flyPainter != null &&
                                         flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
-                                    val hideArt = flyPainter != null && flyFrom != null && flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
+                                    val hideArt = false
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
                                     fun settleSheet(vDown: Float) {
@@ -503,7 +503,11 @@ class MainActivity : ComponentActivity() {
                                     androidx.compose.foundation.layout.Box(
                                         Modifier
                                             .fillMaxSize()
-                                            .clip(com.orismusic.client.ui.player.RevealShape(t, from))
+                                            .graphicsLayer {
+                                                translationY = (1f - t) * fullH
+                                                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (t < 1f) 16.dp else 0.dp, topEnd = if (t < 1f) 16.dp else 0.dp)
+                                                clip = true
+                                            }
                                             .pointerInput(Unit) {
                                                 detectVerticalDragGestures(
                                                     onDragStart = {
@@ -525,12 +529,11 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((t - 0.01f) / 0.2f).coerceIn(0f, 1f) }.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
-                                                alpha = ((t - 0.12f) / 0.2f).coerceIn(0f, 1f)
-                                                translationY = startTop * (1f - t)
+                                                alpha = ((t - 0.15f) * 4f).coerceIn(0f, 1f)
                                             },
                                         ) {
                                         NowPlayingScreen(
@@ -550,42 +553,6 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             },
                                         )
-                                        }
-                                    }
-                                    if (flying && flyFrom != null && flyTo != null) {
-                                        val density = androidx.compose.ui.platform.LocalDensity.current
-                                        val style = com.orismusic.client.settings.ArtworkStyle.Classic
-                                        val fullCover = true
-                                        val inset = if (fullCover) 0f else with(density) { com.orismusic.client.ui.player.ArtworkLanding.insetDp(style).dp.toPx() }
-                                        val endRect = androidx.compose.ui.geometry.Rect(
-                                            flyTo.left + inset, flyTo.top + inset, flyTo.right - inset, flyTo.bottom - inset,
-                                        )
-                                        val side0 = minOf(flyFrom.width, flyFrom.height)
-                                        val side1 = minOf(endRect.width, endRect.height)
-                                        val w = side0 + ((if (fullCover) endRect.width else side1) - side0) * t
-                                        val h = side0 + ((if (fullCover) endRect.height else side1) - side0) * t
-                                        val cx = flyFrom.center.x + (endRect.center.x - flyFrom.center.x) * t
-                                        val cy = flyFrom.center.y + (endRect.center.y - flyFrom.center.y) * t
-                                        val l = cx - w / 2f - flyOrigin.x
-                                        val tp = cy - h / 2f - flyOrigin.y
-                                        val share = com.orismusic.client.ui.player.ArtworkLanding.corners(style)
-                                        val endShort = side1
-                                        fun corner(i: Int): androidx.compose.ui.unit.Dp {
-                                            val end = if (fullCover) 0f else if (share == null) with(density) { 6.dp.toPx() } else share[i] * endShort
-                                            return with(density) { (side0 / 2f + (end - side0 / 2f) * t).toDp() }
-                                        }
-                                        Box(
-                                            Modifier
-                                                .offset { IntOffset(l.toInt(), tp.toInt()) }
-                                                .size(with(density) { w.toDp() }, with(density) { h.toDp() })
-                                                .graphicsLayer { rotationZ = if (fullCover) 0f else com.orismusic.client.ui.player.ArtworkLanding.tilt(style) * t; alpha = (t / 0.05f).coerceIn(0f, 1f) },
-                                        ) {
-                                            androidx.compose.foundation.Image(
-                                                painter = flyPainter!!,
-                                                contentDescription = null,
-                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(corner(0), corner(1), corner(2), corner(3))),
-                                            )
                                         }
                                     }
                                 }
