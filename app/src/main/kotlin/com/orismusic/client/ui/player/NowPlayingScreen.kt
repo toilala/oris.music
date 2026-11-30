@@ -150,6 +150,7 @@ fun NowPlayingScreen(
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var trayOpen by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
+    val pageOpen = lyricsOpen || queueOpen
     var offsetDialog by remember { mutableStateOf(false) }
     // "Finish current song": pause when the track changes or the queue ends.
     var stopAfterSongId by remember { mutableStateOf<String?>(null) }
@@ -182,7 +183,7 @@ fun NowPlayingScreen(
         if (connection.currentMetadata.value == null && connection.player.mediaItemCount == 0) onCollapse()
     }
 
-    LaunchedEffect(lyricsOpen) { onCoverVisible(!lyricsOpen) }
+    LaunchedEffect(pageOpen) { onCoverVisible(!pageOpen) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCoverVisible(true) } }
 
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
@@ -215,10 +216,10 @@ fun NowPlayingScreen(
             val sideGap = 32.dp
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
-            if (!lyricsOpen) {
+            if (!pageOpen) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.58f).fillMaxWidth().height(h * 0.42f)) {
-                    CoverReflection(
+                    if (android.os.Build.VERSION.SDK_INT >= 31) CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
                         magnify = { 1f },
@@ -276,13 +277,14 @@ fun NowPlayingScreen(
                 if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
             } else {
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).statusBarsPadding()) {
-                    Spacer(Modifier.height(6.dp))
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp).stage(reveal, 0.05f, 0.4f),
+                        Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(art, Modifier.size(40.dp), RoundedCornerShape(6.dp), title, px = 200)
-                        Spacer(Modifier.width(12.dp))
+                        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).clickable { lyricsOpen = false; queueOpen = false }) {
+                            Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(10.dp), title, px = 200)
+                        }
+                        Spacer(Modifier.width(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 title,
@@ -295,15 +297,20 @@ fun NowPlayingScreen(
                                 color = PlayerTextButtonColor.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TonalRoundButton(Icons.Rounded.Lyrics, "Close lyrics", true, size = 32.dp) { lyricsOpen = false }
-                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 32.dp) { offsetDialog = true }
-                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown, "Collapse player", false, size = 32.dp, onClick = onCollapse)
-                        }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true)
+                        if (queueOpen) {
+                            androidx.activity.compose.BackHandler { queueOpen = false }
+                            com.orismusic.client.ui.screens.QueueScreen(
+                                connection = connection,
+                                modifier = Modifier.fillMaxSize(),
+                                onBack = { queueOpen = false },
+                                onOpenPlayer = { queueOpen = false },
+                                inSheet = true,
+                            )
+                        } else {
+                            LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true)
+                        }
                     }
                 }
             }
@@ -316,7 +323,32 @@ fun NowPlayingScreen(
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
             Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f)) {
-                if (lyricsOpen) Spacer(Modifier.height(64.dp)) else {
+                if (pageOpen) {
+                    val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                    val likedSongs by library.liked.collectAsState()
+                    val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                    val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap), horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                        PressScaleActionButton(
+                            icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
+                            label = if (isLiked) "Unlike" else "Like",
+                            tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
+                            containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
+                            onClick = { savedSong?.let { library.toggleLike(it) } },
+                        )
+                        if (lyricsOpen) {
+                            TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 34.dp) { offsetDialog = true }
+                        } else {
+                            PressScaleActionButton(
+                                icon = com.orismusic.client.R.drawable.flagship_expand_less,
+                                label = "Collapse player",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                containerColor = Color.White.copy(alpha = 0.15f),
+                                onClick = onCollapse,
+                            )
+                        }
+                    }
+                } else {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f),
                 verticalAlignment = Alignment.CenterVertically,
@@ -456,17 +488,25 @@ fun NowPlayingScreen(
                     )
                 }.getOrNull()
             }
+            val lyricAt = position + com.orismusic.client.settings.LyricTiming.offset(mediaId)
             val lyricLine = lyricDoc?.let { doc ->
-                val at = com.orismusic.client.lyrics.activeLyric(doc.lines, position + com.orismusic.client.settings.LyricTiming.offset(mediaId))
+                val at = com.orismusic.client.lyrics.activeLyric(doc.lines, lyricAt)
                 doc.lines.getOrNull(at)?.text
+            }
+            val firstAt = lyricDoc?.lines?.firstNotNullOfOrNull { it.timeMs }
+            val lyricDots: Float? = when {
+                lyricDoc == null -> 0f
+                firstAt != null && lyricAt < firstAt && firstAt >= 4_000L -> (lyricAt.toFloat() / firstAt).coerceIn(0f, 1f)
+                else -> null
             }
             FlagshipDeck(
                 lyricLine = lyricLine,
+                lyricDots = lyricDots,
                 nextTitle = nextItem?.title?.toString(),
                 nextArtist = nextItem?.artist?.toString(),
                 nextArtwork = nextItem?.artworkUri?.toString(),
-                onOpenLyrics = { lyricsOpen = true },
-                onOpenQueue = { queueOpen = true },
+                onOpenLyrics = { queueOpen = false; lyricsOpen = !lyricsOpen },
+                onOpenQueue = { lyricsOpen = false; queueOpen = !queueOpen },
                 onLongPress = { trayOpen = true },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f),
@@ -477,22 +517,7 @@ fun NowPlayingScreen(
     if (trayOpen) {
         PlayerTray(connection, onLyrics = { trayOpen = false; lyricsOpen = true }, stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
-            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; queueOpen = true }, onDismiss = { trayOpen = false })
-    }
-    if (queueOpen) {
-        androidx.compose.material3.ModalBottomSheet(
-            onDismissRequest = { queueOpen = false },
-            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            com.orismusic.client.ui.screens.QueueScreen(
-                connection = connection,
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.72f).navigationBarsPadding(),
-                onBack = { queueOpen = false },
-                onOpenPlayer = { queueOpen = false },
-                inSheet = true,
-            )
-        }
+            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; lyricsOpen = false; queueOpen = true }, onDismiss = { trayOpen = false })
     }
     if (offsetDialog) {
         androidx.compose.material3.AlertDialog(

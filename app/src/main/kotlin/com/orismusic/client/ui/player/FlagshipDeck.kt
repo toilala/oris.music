@@ -74,6 +74,7 @@ private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 @Composable
 internal fun FlagshipDeck(
     lyricLine: String?,
+    lyricDots: Float?,
     nextTitle: String?,
     nextArtist: String?,
     nextArtwork: String?,
@@ -133,7 +134,7 @@ internal fun FlagshipDeck(
         for (page in order) {
             androidx.compose.runtime.key(page) {
                 DeckCard(frontness = { if (page == 1) flip.value else 1f - flip.value }) {
-                    if (page == 0) LyricCardRow(lyricLine) else NextSongRow(nextTitle, nextArtist, nextArtwork)
+                    if (page == 0) LyricCardRow(lyricLine, lyricDots) else NextSongRow(nextTitle, nextArtist, nextArtwork)
                 }
             }
         }
@@ -190,12 +191,12 @@ private fun BoxScope.DeckCard(frontness: () -> Float, content: @Composable () ->
 }
 
 @Composable
-private fun LyricCardRow(line: String?) {
+private fun LyricCardRow(line: String?, dots: Float?) {
     Row(Modifier.fillMaxSize().padding(horizontal = ContentStart).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
-        if (line.isNullOrBlank()) {
+        if (dots != null || line.isNullOrBlank()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(3) { i ->
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i == 0) 0.95f else 0.35f)))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i.toFloat() / 3f <= (dots ?: 0f)) 0.95f else 0.35f)))
                 }
             }
         } else {

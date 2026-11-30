@@ -171,6 +171,12 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                         state=list,
                         contentPadding=PaddingValues(top = if (embedded) 8.dp else 24.dp, bottom = if (embedded) 48.dp else 320.dp),
                     ) {
+                        if (embedded && lyrics.timed && active < 0) {
+                            val firstAt = lyrics.lines.firstNotNullOfOrNull { it.timeMs }
+                            if (firstAt != null && firstAt >= 4_000L) item {
+                                InterludeDots(((position + lyricOffset).toFloat() / firstAt).coerceIn(0f, 1f))
+                            }
+                        }
                         itemsIndexed(lyrics.lines) { index, line ->
                             Box(Modifier.entrance(index)) {
                             LyricRow(
@@ -184,6 +190,15 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InterludeDots(progress: Float) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        repeat(3) { i ->
+            Box(Modifier.size(9.dp).clip(CircleShape).background(PlayerTextButtonColor.copy(alpha = if (i / 3f <= progress) 0.95f else 0.35f)))
         }
     }
 }
@@ -217,8 +232,10 @@ private fun LyricRow(
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
     val lineStyle = lyricReadingStyle()
+    val blurDp = if (!embedded || !timed || selected) 0.dp else if (distance == 1) 2.dp else 5.dp
     val lineModifier = Modifier
         .fillMaxWidth()
+        .then(if (blurDp > 0.dp) Modifier.blur(blurDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
         .graphicsLayer {
             transformOrigin = TransformOrigin(if (settings.lyricsCentered) 0.5f else 0f, 0.5f)
             scaleX = scale; scaleY = scale
@@ -231,7 +248,7 @@ private fun LyricRow(
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(line.text))
             },
         )
-        .padding(horizontal = 24.dp, vertical = (8 * 1.3f).dp)
+        .padding(horizontal = if (embedded) 36.dp else 24.dp, vertical = (8 * 1.3f).dp)
     val lineWords = line.words
     if (selected && timed && !lineWords.isNullOrEmpty()) {
         // Karaoke: the sung words sweep through the active line.
