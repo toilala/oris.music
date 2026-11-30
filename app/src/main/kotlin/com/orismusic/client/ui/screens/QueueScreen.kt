@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.orismusic.client.playback.PlayerConnection
 
@@ -97,8 +98,28 @@ fun QueueScreen(
     val count = try { version.let { player?.mediaItemCount ?: 0 } } catch (e: Exception) { 0 }
     Scaffold(
         modifier = modifier,
+        containerColor = if (inSheet) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            if (inSheet) {
+                // On the player page the header is plain text on the ambient, like the source
+                // queue: no filled app-bar band.
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 16.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Up next",
+                        fontSize = 17.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.TextButton(
+                        onClick = { saving = true },
+                        enabled = count > 0,
+                    ) { Text(if (saved) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
+                }
+            } else TopAppBar(
                 // No filled band: the header sits on the page background like every
                 // other screen, the list alone carries the surface colour.
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
@@ -148,7 +169,7 @@ fun QueueScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .artworkTintBackdrop(nowArt)
+                .then(if (inSheet) Modifier else Modifier.artworkTintBackdrop(nowArt))
                 .padding(innerPadding),
         ) {
             if (!queueTitle.isNullOrBlank()) {
@@ -199,8 +220,10 @@ fun QueueScreen(
                 }
                 @androidx.compose.runtime.Composable
                 fun Header(text: String) = Text(
-                    text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+                    text,
+                    style = if (inSheet) MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleSmall,
+                    color = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
                 )
                 @androidx.compose.runtime.Composable
                 fun QueueRow(index: Int, dim: Boolean) {
@@ -223,19 +246,29 @@ fun QueueScreen(
                             enableDismissFromEndToStart = !isNow,
                             backgroundContent = {
                                 if (dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
-                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                                    Box(Modifier.fillMaxSize().background(if (inSheet) androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.4f) else MaterialTheme.colorScheme.background).padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) {
                                         Text("Remove", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             },
                         ) {
-                            Box(Modifier.alpha(if (dim) 0.55f else 1f)) {
+                            Box(
+                                Modifier
+                                    .then(
+                                        if (inSheet) Modifier
+                                            .padding(horizontal = 10.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (isNow) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f) else androidx.compose.ui.graphics.Color.Transparent)
+                                        else Modifier,
+                                    )
+                                    .alpha(if (dim) 0.55f else 1f),
+                            ) {
                                 com.orismusic.client.ui.components.SongRow(
                                     title = item.mediaMetadata.title?.toString().orEmpty(),
                                     subtitle = item.mediaMetadata.artist?.toString().orEmpty(),
                                     thumbnail = item.mediaMetadata.artworkUri?.toString(),
                                     onClick = { connection.seekToIndex(index) },
-                                    highlight = isNow,
+                                    highlight = isNow && !inSheet,
                                 )
                             }
                         }

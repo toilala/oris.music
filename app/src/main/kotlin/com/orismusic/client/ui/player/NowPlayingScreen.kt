@@ -350,7 +350,14 @@ fun NowPlayingScreen(
                     val likedSongs by library.liked.collectAsState()
                     val savedSong = remember(metadata, index) { connection.currentSavedSong() }
                     val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
-                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer { alpha = pageProgress.value }, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer {
+                        // Source coupling: the page's buttons live in the controls group, so the
+                        // immersive scroll hides them with the seek bar and transport.
+                        val hidden = controlsHidden.value
+                        alpha = pageProgress.value * (1f - hidden)
+                        translationY = hidden * size.height * 0.55f
+                        letTouchesThroughWhenHidden()
+                    }, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                         PressScaleActionButton(
                             icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
                             label = if (isLiked) "Unlike" else "Like",
