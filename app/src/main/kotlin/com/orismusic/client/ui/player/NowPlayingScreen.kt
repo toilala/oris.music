@@ -154,30 +154,37 @@ fun NowPlayingScreen(
     val artistId = metadata?.extras?.getString("artist_id")
     val mediaId = player.currentMediaItem?.mediaId.orEmpty()
 
-    var lyricsOpen by rememberSaveable { mutableStateOf(false) }
+    val transition = com.orismusic.client.ui.player.rememberPlayerPageTransition()
+    val deckState = remember { com.orismusic.client.ui.player.PlayerDeckState() }
+    val cardMorph = remember { com.orismusic.client.ui.player.CardMorphState() }
+    val lyricsOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS
     var trayOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var sleepDialog by remember { mutableStateOf(false) }
-    var queueOpen by remember { mutableStateOf(false) }
-    val pageOpen = lyricsOpen || queueOpen
+    val queueOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE
+    // Pages stay composed while their progress is alive, so a close/spring can finish on screen.
+    val pageOpen = transition.page != com.orismusic.client.ui.player.PlayerPage.NONE ||
+        transition.lyricsProgress > 0.001f || transition.queueProgress > 0.001f
     val likeBurst = remember { com.orismusic.client.ui.player.LikeBurstState() }
     likeBurst.slotProvider = { if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
     // Immersive pages slide the controls away; a page grows its header out of the player's
     // title and cover. Mechanics ported from Mochy Music (GPL-3.0) BottomSheetPlayer.
     var lyricsImmersive by remember { mutableStateOf(false) }
     var queueImmersive by remember { mutableStateOf(false) }
+    transition.closeNeedsPreparing = { (lyricsImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) || (queueImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE) }
+    LaunchedEffect(transition.page) {
+        if (transition.page == com.orismusic.client.ui.player.PlayerPage.NONE) { lyricsImmersive = false; queueImmersive = false }
+    }
     val controlsHidden = animateFloatAsState(
         if ((lyricsImmersive && lyricsOpen) || (queueImmersive && queueOpen)) 1f else 0f,
         androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
         label = "controlsHide",
     )
-    val pageProgress = animateFloatAsState(
-        if (pageOpen) 1f else 0f,
-        if (pageOpen) androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 230f)
-        else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 280f),
-        label = "pageTransition",
-    )
+    val pageProgress = run {
+        val t = transition
+        object { val value: Float get() = t.headerProgress }
+    }
     var titleSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var artworkSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Composition gates flip once per open and once per close; the animation itself is read
@@ -321,6 +328,7 @@ fun NowPlayingScreen(
                 if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
               }
             }
+            com.orismusic.client.ui.player.ExpandingCardSurface(transition, cardMorph, Modifier.align(Alignment.TopStart))
             if (pageShown) {
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).stableStatusBarsPadding()
                     .graphicsLayer { val pp = pageProgress.value; alpha = pp; translationY = (1f - pp) * 36.dp.toPx() }) {
@@ -328,7 +336,7 @@ fun NowPlayingScreen(
                         Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).clickable { lyricsOpen = false; queueOpen = false }) {
+                        Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).clickable { transition.close() }) {
                             Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(10.dp), title, px = 200)
                         }
                         Spacer(Modifier.width(18.dp))
@@ -337,18 +345,20 @@ fun NowPlayingScreen(
                         Spacer(Modifier.weight(1f))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if (queueOpen) {
-                            androidx.activity.compose.BackHandler { queueOpen = false }
+                        androidx.activity.compose.BackHandler { transition.back() }
+                        if (transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE || transition.queueProgress > 0.001f) {
                             com.orismusic.client.ui.screens.QueueScreen(
                                 connection = connection,
-                                modifier = Modifier.fillMaxSize(),
-                                onBack = { queueOpen = false },
-                                onOpenPlayer = { queueOpen = false },
+                                modifier = Modifier.fillMaxSize().pageTransitionLayer(com.orismusic.client.ui.player.PlayerPage.QUEUE, transition, cardMorph) { transition.queueProgress },
+                                onBack = { transition.close() },
+                                onOpenPlayer = { transition.close() },
                                 inSheet = true,
                                 onImmersiveChange = { queueImmersive = it },
                             )
-                        } else {
-                            LyricsPane(connection, onClose = { lyricsOpen = false }, embedded = true, onImmersiveChange = { lyricsImmersive = it })
+                        }
+                        if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
+                            LyricsPane(connection, onClose = { transition.close() }, embedded = true, onImmersiveChange = { lyricsImmersive = it },
+                                modifier = Modifier.pageTransitionLayer(com.orismusic.client.ui.player.PlayerPage.LYRICS, transition, cardMorph, modulateAlpha = true) { transition.lyricsProgress })
                         }
                     }
                 }
@@ -565,9 +575,11 @@ fun NowPlayingScreen(
                 nextTitle = nextItem?.title?.toString(),
                 nextArtist = nextItem?.artist?.toString(),
                 nextArtwork = nextItem?.artworkUri?.toString(),
-                onOpenLyrics = { queueOpen = false; lyricsOpen = !lyricsOpen },
-                onOpenQueue = { lyricsOpen = false; queueOpen = !queueOpen },
+                onOpenLyrics = { transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
+                onOpenQueue = { transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
                 onLongPress = { trayOpen = true },
+                morph = cardMorph,
+                transition = transition,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
@@ -645,9 +657,9 @@ fun NowPlayingScreen(
     com.orismusic.client.ui.player.LikeBurstOverlay(likeBurst)
 
     if (trayOpen) {
-        PlayerTray(connection, onLyrics = { trayOpen = false; lyricsOpen = true }, stopAfterSongActive = stopAfterSongId != null,
+        PlayerTray(connection, onLyrics = { trayOpen = false; transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) }, stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
-            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; lyricsOpen = false; queueOpen = true }, onDismiss = { trayOpen = false })
+            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
     }
     if (sleepDialog) {
         androidx.compose.material3.AlertDialog(

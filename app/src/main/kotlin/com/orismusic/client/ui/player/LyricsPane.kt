@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -122,7 +122,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             if (delta > 6L) immersive = true else if (delta < -6L) immersive = false
         }
     }
-    BackHandler { onClose() }
+    if (!embedded) BackHandler { onClose() }
     LaunchedEffect(id, title, artist, album, durationSeconds, source, retry, options) {
         if (document != null) return@LaunchedEffect
         if (id.isBlank() || title.isBlank()) return@LaunchedEffect
@@ -174,7 +174,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                 }
         }
     Surface(Modifier.fillMaxSize(), color = if (embedded) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize()
+        Column(modifier.fillMaxSize()
             .then(if (embedded) Modifier else Modifier
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(glow.copy(alpha = 0.8f * wash), androidx.compose.ui.graphics.Color.Transparent)))
                 .stableStatusBarsPadding().navigationBarsPadding())) {
