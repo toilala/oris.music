@@ -14,6 +14,7 @@ enum class ArtworkStyle(val label: String) { Classic("Classic"), Soft("Soft squa
 enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit ring"), Disc("Plain disc"), Pebble("Soft pebble"), Bloom("Bloom"), Ripple("Quiet ripple") }
 enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Thick("Thick line"), Wave("Wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
+enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
 /** Which buttons sit in the flagship transport row. */
@@ -53,6 +54,9 @@ object PlayerSettings {
     var lyricsShareStyle by mutableStateOf("")
     var lyricsRomanize by mutableStateOf(false)
     var lyricsRomanizeAsMain by mutableStateOf(false)
+    var lyricsTinted by mutableStateOf(false)
+    var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
+    var lyricsStrictMatch by mutableStateOf(false)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -82,6 +86,9 @@ object PlayerSettings {
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
+        lyricsTinted = p.getBoolean("lyrics_tinted", false)
+        lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
+        lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
         LyricTiming.init(context)
     }
 
@@ -104,6 +111,9 @@ object PlayerSettings {
             ?.putString("lyrics_share_style", lyricsShareStyle)
             ?.putBoolean("lyrics_romanize", lyricsRomanize)
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
+            ?.putBoolean("lyrics_tinted", lyricsTinted)
+            ?.putString("lyrics_line_anim", lyricsLineAnim.name)
+            ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -116,6 +126,7 @@ object PlayerSettings {
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
+        lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         save()
     }
 }

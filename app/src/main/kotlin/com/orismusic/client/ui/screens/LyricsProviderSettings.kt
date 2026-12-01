@@ -48,6 +48,9 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Centre lyrics", "", PlayerSettings.lyricsCentered) { PlayerSettings.lyricsCentered = it; PlayerSettings.save() }
                 ToggleRow("Follow the song", "Scroll with the music.", PlayerSettings.lyricsAutoScroll) { PlayerSettings.lyricsAutoScroll = it; PlayerSettings.save() }
                 ToggleRow("Tap a line to seek", "Synced lyrics only.", PlayerSettings.lyricsTapSeek) { PlayerSettings.lyricsTapSeek = it; PlayerSettings.save() }
+                ToggleRow("Tinted lyrics", "The sung line takes its colour from the artwork.", PlayerSettings.lyricsTinted) { PlayerSettings.lyricsTinted = it; PlayerSettings.save() }
+                ChoiceRow("Line animation", LyricAnim.entries, PlayerSettings.lyricsLineAnim, { it.label }) { PlayerSettings.lyricsLineAnim = it; PlayerSettings.save() }
+                ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
                 ToggleRow("Romanized lyrics", "Show a Latin-script reading under lines in other scripts. Downloads a small dictionary once per language.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
                 ToggleRow("Romanized as main text", "Show the Latin reading in place of the original where it can.", PlayerSettings.lyricsRomanizeAsMain) { PlayerSettings.lyricsRomanizeAsMain = it; PlayerSettings.save() }
             }

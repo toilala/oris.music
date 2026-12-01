@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
+import com.orismusic.client.settings.LyricAnim
 import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.ui.screens.LyricsProviderSettings
 import com.orismusic.client.lyrics.*
@@ -865,13 +866,14 @@ private fun LyricRow(
             last = p
         }
     }
+    val rowAnim = com.orismusic.client.settings.PlayerSettings.lyricsLineAnim
     val alpha by animateFloatAsState(restingAlphaOf(lineState), OrisMotion.standard(), label = "line alpha")
-    val scale by animateFloatAsState(restingScaleOf(lineState), OrisMotion.standard(), label = "line scale")
+    val scale by animateFloatAsState(if (rowAnim == LyricAnim.Glow) restingScaleOf(lineState) else 1f, OrisMotion.standard(), label = "line scale")
     val wordless = line.words.isNullOrEmpty()
     // A line without word timing sits a little below its place while it waits and rises into
     // place as it becomes active; word-synced lines rise word by word instead.
     val drop by animateFloatAsState(
-        if (selected || !timed || !wordless) 0f else 1f,
+        if (selected || !timed || !wordless || rowAnim == LyricAnim.Calm) 0f else 1f,
         spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
         label = "line rise",
     )
@@ -886,7 +888,7 @@ private fun LyricRow(
         },
     )
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val blurDp = if (!timed) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
+    val blurDp = if (!timed || rowAnim != LyricAnim.Glow) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
     val lineModifier = Modifier
         .fillMaxWidth()
         .then(if (blurDp > 0.dp) Modifier.blur(blurDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
@@ -940,7 +942,7 @@ private fun LyricRow(
             } else null
         }
         val cache = remember { WaveEffectCache() }
-        val wordInk = PlayerTextButtonColor
+        val wordInk = if (settings.lyricsTinted && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1007,7 +1009,7 @@ private fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = PlayerTextButtonColor.copy(alpha = alpha),
+            color = (if (settings.lyricsTinted && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor).copy(alpha = alpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }

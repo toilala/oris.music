@@ -1,5 +1,6 @@
 package com.orismusic.client.lyrics
 
+import com.orismusic.client.settings.PlayerSettings
 import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
@@ -22,7 +23,7 @@ fun chooseLyricsCandidate(entries: List<LyricsCandidate>, title: String, artist:
     return entries.filter {
         trackWords(it.title) == wantedTitle && words(it.artist) == wantedArtist &&
             (it.synced.isNotBlank() || it.plain.isNotBlank()) &&
-            (duration <= 0 || abs(it.duration - duration) <= 10)
+            (duration <= 0 || abs(it.duration - duration) <= if (PlayerSettings.lyricsStrictMatch) 2 else 10)
     }.sortedWith(compareByDescending<LyricsCandidate> { it.synced.isNotBlank() }
         .thenByDescending { album.isNotBlank() && words(it.album) == words(album) }
         .thenBy { if (duration > 0) abs(it.duration-duration) else 0.0 }).firstOrNull()
