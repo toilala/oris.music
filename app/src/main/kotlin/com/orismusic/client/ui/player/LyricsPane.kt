@@ -173,7 +173,6 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
-    val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
     val posState = rememberUpdatedState(position + lyricOffset)
     // Frame-accurate, so the sung-word sweep and the gap dots glide at the display's rate
     // instead of stepping with the 500ms position poller.
@@ -201,18 +200,50 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     val stagger = remember(rows) { LyricsStagger(rows.size + 1) }
     LaunchedEffect(stagger) { stagger.run() }
-    LaunchedEffect(active) {
-        if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll) return@LaunchedEffect
-        if (activeRow >= 0 && !list.isScrollInProgress) {
+    // Follow playback: the sung line rests one row from the top. A user scroll pauses
+    // following; a few idle seconds hand the list back to the song.
+    var followPlayback by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(list) {
+        snapshotFlow { userScrolling }.collect { if (it) followPlayback = false }
+    }
+    LaunchedEffect(followPlayback, list) {
+        if (followPlayback) return@LaunchedEffect
+        snapshotFlow { userScrolling }.collectLatest { scrolling ->
+            if (!scrolling) {
+                delay(3_500L)
+                followPlayback = true
+            }
+        }
+    }
+    LaunchedEffect(followPlayback, lyricLines) {
+        if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll || !followPlayback) return@LaunchedEffect
+        snapshotFlow { document?.let { lyricAnchorRow(it.lines, position + lyricOffset) } ?: -1 }.collectLatest { target ->
+            if (target !in lyricLines.indices) return@collectLatest
+            val targetRow = rowOfLine.getOrNull(target) ?: return@collectLatest
+            val restingOffset = maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()
             autoScrollCount++
             try {
-                val resting = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()
-                val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeRow }
-                if (info == null) {
-                    list.animateScrollToItem(activeRow, scrollOffset = resting)
+                val layoutInfo = list.layoutInfo
+                val visible = layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetRow }
+                if (visible == null) {
+                    // Far jump: land near the target, then glide the last few rows, so a long
+                    // seek doesn't compose every row it passes.
+                    val firstVisible = list.firstVisibleItemIndex
+                    if (kotlin.math.abs(targetRow - firstVisible) > 8) {
+                        val staging = (targetRow + if (targetRow > firstVisible) -4 else 4)
+                            .coerceIn(0, (rows.size - 1).coerceAtLeast(0))
+                        list.scrollToItem(staging, 0)
+                    }
+                    list.animateScrollToItem(targetRow, scrollOffset = -restingOffset)
                 } else {
-                    val distance = (info.offset - resting).toFloat()
-                    stagger.anchorRow = activeRow
+                    val current = visible.offset - layoutInfo.viewportStartOffset
+                    // A gap row above the target collapses during this same scroll and lifts the
+                    // target by its height; scroll only the rest or the line overshoots.
+                    val collapsing = layoutInfo.visibleItemsInfo
+                        .filter { it.index < targetRow && rows.getOrNull(it.index) is LyricRowItem.Gap }
+                        .sumOf { it.size }
+                    val distance = (current - restingOffset - collapsing).toFloat()
+                    stagger.anchorRow = targetRow
                     list.scroll {
                         var previous = 0f
                         androidx.compose.animation.core.animate(
@@ -224,7 +255,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                             previous += consumed
                             if (consumed != 0f) {
                                 for (item in list.layoutInfo.visibleItemsInfo) {
-                                    if (item.index > activeRow) stagger.holdBack(item.index, consumed)
+                                    if (item.index > targetRow) stagger.holdBack(item.index, consumed)
                                 }
                             }
                         }
@@ -527,6 +558,17 @@ private fun lineEndMs(lines: List<LyricLine>, index: Int): Long {
     val entry = lines.getOrNull(index) ?: return 0L
     entry.words?.lastOrNull()?.let { return it.startMs }
     return lines.getOrNull(index + 1)?.timeMs ?: entry.timeMs ?: 0L
+}
+
+/** The row the list rests on: the sung line, or an earlier one whose words are still running into it. */
+private fun lyricAnchorRow(lines: List<LyricLine>, positionMs: Long): Int {
+    var i = activeLyric(lines, positionMs)
+    if (i <= 0 || i >= lines.size) return i
+    while (i > 0) {
+        if (lineEndMs(lines, i - 1) <= positionMs) return i
+        i--
+    }
+    return i
 }
 
 private fun buildLyricRows(lines: List<LyricLine>): List<LyricRowItem> {
