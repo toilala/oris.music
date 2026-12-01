@@ -345,11 +345,6 @@ fun NowPlayingScreen(
                   maxHeight = h,
                   glareProvider = ambient::glare,
               )
-                Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = topInset + 8.dp)
-                        .width(w * 0.24f).height(4.dp).clip(CircleShape)
-                        .background(PlayerTextButtonColor.copy(alpha = 0.4f)),
-                )
                 var failureDialog by remember { mutableStateOf(false) }
                 Box(Modifier.align(Alignment.TopStart).offset(y = topInset + 24.dp)) {
                     DiagnosticFailureBanner(

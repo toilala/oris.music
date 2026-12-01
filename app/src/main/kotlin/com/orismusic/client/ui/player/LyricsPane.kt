@@ -1087,11 +1087,8 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
 
     // --- layout ---
     Column(Modifier.fillMaxSize()) {
-        // Compact header: drag handle, then collapse + mini artwork + the song's words.
-        Box(Modifier.fillMaxWidth().stableStatusBarsPadding().padding(top = 10.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(PlayerTextButtonColor.copy(alpha = 0.35f)))
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Compact header: collapse + mini artwork + the song's words.
+        Row(Modifier.fillMaxWidth().stableStatusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(PlayerTextButtonColor.copy(alpha = 0.10f)).clickable(onClick = onClose),
                 contentAlignment = Alignment.Center,
