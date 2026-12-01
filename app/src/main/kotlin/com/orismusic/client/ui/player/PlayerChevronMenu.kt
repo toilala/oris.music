@@ -1,4 +1,3 @@
-// Ported from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0.
 //
 // The flagship player's chevron menu: a dim over the sheet with the round labelled buttons
 // stacked over the chevron, springing in one by one from the bottom. ExpandMenuOverlay,

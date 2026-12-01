@@ -216,7 +216,6 @@ fun QueueScreen(
                     val header = if (currentIndex > 0) 1 + currentIndex else 0
                     listState.scrollToItem((header - 1).coerceAtLeast(0))
                 }
-                // Immersive (Mochy QueueScreen): scrolling down slides the player's controls away,
                 // scrolling back up restores them. Read off the list's nested scroll, which
                 // programmatic scrolls don't go through.
                 var immersive by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }

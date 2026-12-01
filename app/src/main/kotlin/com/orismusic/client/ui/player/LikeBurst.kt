@@ -1,4 +1,3 @@
-// Ported from Mochy Music (GPL-3.0): ui/player/LikeBurst.kt (flight, burst, button bounce and
 // the "liked" label that follows the title into the page header).
 
 package com.orismusic.client.ui.player

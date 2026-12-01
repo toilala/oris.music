@@ -2,8 +2,6 @@ package com.orismusic.client.ui.player
 
 /*
  * Compact player bar. Its pill shape, progress-ring thumbnail, marquee text and wavy mini
- * play button follow the Echo Music app's new mini player (GPL-3.0,
- * https://github.com/EchoMusicApp/Echo-Music). All code here is Oris's own.
  */
 
 import com.orismusic.client.ui.components.glassBody

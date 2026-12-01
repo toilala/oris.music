@@ -6,10 +6,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/**
- * Material Symbols paths taken from the vector drawables of Echo (GPL-3.0,
- * github.com/EchoMusicApp/Echo-Music, res/drawable), built as vectors so they work anywhere an icon is needed.
- */
 object OrisIcons {
     private fun build(name: String, w: Float, h: Float, paths: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, w, h).apply(paths).build()

@@ -1,9 +1,6 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/scrobble/ScrobbleManager.kt
  * (ListenBrainz only: Last.fm, device-connect handoff and multi-account support dropped;
  * settings-driven; JSON-file pending store)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.scrobble
