@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.BoundsTransform
@@ -31,6 +33,11 @@ private val LocalCoverScope = compositionLocalOf<SharedTransitionScope?> { null 
 private val LocalCoverVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
 private val CloseEasing = CubicBezierEasing(0.4f, 0f, 0.1f, 1f)
+
+// recede/return adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0:
+// the source page sinks to 0.92/0.45 on the open spring and comes back on the 560ms close ease.
+private val RecedeSpring = spring<Float>(dampingRatio = 0.88f, stiffness = 150f, visibilityThreshold = 0.001f)
+private val ReturnEase = tween<Float>(560, easing = CloseEasing)
 
 // Growing out of the card is a soft spring; going back is a fixed-length ease, so a slow
 // first frame of the page underneath costs nothing you can see.
@@ -65,8 +72,8 @@ fun DetailStage(detail: DetailTarget?, detailPage: @Composable (DetailTarget) ->
         }
         AnimatedVisibility(
             visible = detail == null,
-            enter = fadeIn(OrisMotion.quick(delayMillis = 60)),
-            exit = fadeOut(OrisMotion.micro()),
+            enter = scaleIn(ReturnEase, initialScale = 0.92f) + fadeIn(ReturnEase, initialAlpha = 0.45f),
+            exit = scaleOut(RecedeSpring, targetScale = 0.92f) + fadeOut(RecedeSpring, targetAlpha = 0.45f),
         ) {
             CoverVisibility { home() }
         }
