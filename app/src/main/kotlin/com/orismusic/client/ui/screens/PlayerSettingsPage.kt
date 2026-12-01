@@ -50,6 +50,10 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Transport buttons", TransportButtons.entries, PlayerSettings.transportButtons, { it.label }) { PlayerSettings.transportButtons = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 ToggleRow("Moving artwork", "Play a short video loop over the cover when one exists. Uses more data.", PlayerSettings.canvas) { PlayerSettings.canvas = it; PlayerSettings.save() }
+                ToggleRow("Format badge", "Codec and quality next to the song title.", PlayerSettings.showFormatBadge) { PlayerSettings.showFormatBadge = it; PlayerSettings.save() }
+                ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
+                ToggleRow("Status bar over player", "Keep the clock visible while the player is open.", PlayerSettings.playerStatusBar) { PlayerSettings.playerStatusBar = it; PlayerSettings.save() }
+                ToggleRow("Navigation bar under player", "Keep the system navigation visible while the player is open.", PlayerSettings.playerNavBar) { PlayerSettings.playerNavBar = it; PlayerSettings.save() }
             }
             SettingsFold("Gestures and playback display") {
                 ChoiceRow("Artwork swipe sensitivity", SwipeSensitivity.entries, PlayerSettings.swipeSensitivity, { it.label }) { PlayerSettings.swipeSensitivity = it; PlayerSettings.save() }

@@ -57,6 +57,10 @@ object PlayerSettings {
     var lyricsTinted by mutableStateOf(false)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
     var lyricsStrictMatch by mutableStateOf(false)
+    var showFormatBadge by mutableStateOf(true)
+    var showFormatSampleRate by mutableStateOf(true)
+    var playerStatusBar by mutableStateOf(true)
+    var playerNavBar by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -89,6 +93,10 @@ object PlayerSettings {
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
+        showFormatBadge = p.getBoolean("show_format_badge", true)
+        showFormatSampleRate = p.getBoolean("show_format_rate", true)
+        playerStatusBar = p.getBoolean("player_status_bar", true)
+        playerNavBar = p.getBoolean("player_nav_bar", true)
         LyricTiming.init(context)
     }
 
@@ -114,6 +122,10 @@ object PlayerSettings {
             ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
+            ?.putBoolean("show_format_badge", showFormatBadge)
+            ?.putBoolean("show_format_rate", showFormatSampleRate)
+            ?.putBoolean("player_status_bar", playerStatusBar)
+            ?.putBoolean("player_nav_bar", playerNavBar)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -127,6 +139,7 @@ object PlayerSettings {
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
+        showFormatBadge = true; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         save()
     }
 }

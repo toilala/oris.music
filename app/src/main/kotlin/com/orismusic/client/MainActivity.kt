@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+                var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
                 val connection = connectionState.value
                 val hideBar = com.orismusic.client.settings.AppearanceSettings.hideStatusBar
                 // Clock and nav icons follow the app theme: dark glyphs on the paper theme.
@@ -231,11 +232,14 @@ class MainActivity : ComponentActivity() {
                     bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     bars.isAppearanceLightStatusBars = !appDark && !heroUnderBars
                     bars.isAppearanceLightNavigationBars = !appDark
-                    if (hideBar) bars.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                    val playerUp = navigation.playerOpen
+                    val hideStatus = hideBar || (playerUp && !com.orismusic.client.settings.PlayerSettings.playerStatusBar)
+                    if (hideStatus) bars.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
                     else bars.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                    if (playerUp && !com.orismusic.client.settings.PlayerSettings.playerNavBar) bars.hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+                    else bars.show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
                 }
                 val openScope = androidx.compose.runtime.rememberCoroutineScope()
-                var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
                 com.orismusic.client.ui.navigation.PlayerLaunch.request = { navigation = navigation.openPlayer() }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
                 var detail by rememberSaveable { mutableStateOf<com.orismusic.client.ui.screens.DetailTarget?>(null) }

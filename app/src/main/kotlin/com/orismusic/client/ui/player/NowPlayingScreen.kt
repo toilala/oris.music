@@ -269,11 +269,11 @@ fun NowPlayingScreen(
         AmbientBackdrop(ambient, Modifier.fillMaxSize(), ambientClock)
 
         val density = androidx.compose.ui.platform.LocalDensity.current
-        var badge by remember(mediaId) { mutableStateOf<String?>(null) }
+        var badge by remember(mediaId) { mutableStateOf<androidx.media3.common.Format?>(null) }
         androidx.compose.runtime.DisposableEffect(player, mediaId) {
             fun read() {
                 val group = player.currentTracks.groups.firstOrNull { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected && it.length > 0 }
-                badge = group?.getTrackFormat(0)?.let { streamBadge(it) }
+                badge = group?.getTrackFormat(0)
             }
             read()
             val listener = object : Player.Listener {
@@ -477,7 +477,7 @@ fun NowPlayingScreen(
                                 modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
                             )
                         }
-                        badge?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
+                        if (PlayerSettings.showFormatBadge) badge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) }?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
                     }
                     Spacer(Modifier.height(2.dp))
                     Crossfade(targetState = artist, label = "artist fade") { a ->
@@ -1057,7 +1057,7 @@ private fun StreamBadge(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Codec and sample rate (or bitrate) as the player reports them; null when the stream says nothing. */
-private fun streamBadge(f: androidx.media3.common.Format): String? {
+private fun streamBadge(f: androidx.media3.common.Format, withRate: Boolean): String? {
     val codec = when (f.sampleMimeType) {
         "audio/opus" -> "OPUS"
         "audio/mp4a-latm" -> "AAC"
@@ -1068,7 +1068,7 @@ private fun streamBadge(f: androidx.media3.common.Format): String? {
     } ?: return null
     val rate = f.sampleRate.takeIf { it > 0 }?.let { (it / 1000.0).toString().removeSuffix(".0") + " kHz" }
     val kbps = (f.averageBitrate.takeIf { it > 0 } ?: f.bitrate.takeIf { it > 0 })?.let { "${it / 1000} kbps" }
-    return listOfNotNull(codec, rate ?: kbps).joinToString(" · ")
+    return listOfNotNull(codec, if (withRate) rate ?: kbps else null).joinToString(" · ")
 }
 
 // Fades the sharp cover's bottom edge into its blurred mirror under it, so the junction never
