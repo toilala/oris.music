@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.orismusic.client.ui.theme.OrisShapes
+import com.orismusic.client.ui.theme.coverKey
+import com.orismusic.client.ui.theme.sharedCover
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -602,6 +604,7 @@ fun SearchScreen(
                                     )
                                     else -> SongRow(
                                         title = result.title,
+                                        thumbModifier = Modifier.sharedCover(result.toDetailTarget()?.let { coverKey(it) }),
                                         subtitle = when (result) {
                                             is AlbumItem -> "Album" + (result.artists?.firstOrNull()?.name?.let { " - $it" } ?: "")
                                             is ArtistItem -> "Artist"

@@ -364,6 +364,7 @@ fun SongRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
+    thumbModifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -377,7 +378,7 @@ fun SongRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(thumbnail, Modifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
+        Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
