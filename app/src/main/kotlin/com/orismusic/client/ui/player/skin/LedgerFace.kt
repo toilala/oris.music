@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -143,18 +144,28 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(14.dp))
             LedgerRule()
 
-            Spacer(Modifier.weight(0.55f))
+            Spacer(Modifier.weight(0.5f))
 
-            // The colophon: a small ornament so the page's middle is not a blank.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).height(1.dp).background(Rule))
-                Spacer(Modifier.width(14.dp))
-                LedgerLabel("Oris pressing")
-                Spacer(Modifier.width(14.dp))
-                Box(Modifier.weight(1f).height(1.dp).background(Rule))
+            // The middle of the page: what the programme plays next.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(1.dp).background(Rule))
+                    Spacer(Modifier.width(14.dp))
+                    LedgerLabel("Next on the programme")
+                    Spacer(Modifier.width(14.dp))
+                    Box(Modifier.weight(1f).height(1.dp).background(Rule))
+                }
+                Spacer(Modifier.height(14.dp))
+                Crossfade(state.nextTitle, label = "ledger next") { n ->
+                    Text(n ?: "The needle lifts", style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold, color = InkL,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("after this side", style = MaterialTheme.typography.bodySmall, color = InkL.copy(alpha = 0.5f))
             }
 
-            Spacer(Modifier.weight(0.45f))
+            Spacer(Modifier.weight(0.6f))
 
             // The playhead rule: drag across it to move the needle.
             var trackSize by remember { mutableStateOf(IntSize.Zero) }
