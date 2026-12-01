@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Downloading
@@ -171,6 +172,10 @@ internal fun PlayerTray(
                     if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f),
                 ) { song?.let { library.toggleLike(it) } }
                 ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
+                var outputOpen by remember { mutableStateOf(false) }
+                val chosenOutput by connection.service.preferredOutput.collectAsState()
+                ActionTile(Icons.Rounded.Speaker, "Output", chosenOutput != null, 56.dp, Modifier.weight(1f)) { outputOpen = true }
+                if (outputOpen) OutputDeviceSheet(connection) { outputOpen = false }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 var playlistMenu by remember { mutableStateOf(false) }

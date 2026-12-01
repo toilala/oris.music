@@ -274,8 +274,17 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         player.volume = if (muted) 0f else playerVolume.value
     }
 
+    /** The output the listener picked in the tray sheet; null follows the system route. */
+    val preferredOutput = MutableStateFlow<Int?>(null)
+
     fun setPreferredAudioDevice(deviceId: Int?) {
         preferredDeviceId = deviceId
+        preferredOutput.value = deviceId
+        val manager = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val device = deviceId?.let { id ->
+            manager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == id }
+        }
+        if (::player.isInitialized) runCatching { player.setPreferredAudioDevice(device) }
     }
 
     lateinit var sleepTimer: SleepTimer
