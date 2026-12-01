@@ -123,7 +123,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .width(deckW)
-                        .aspectRatio(0.78f)
+                        .aspectRatio(0.95f)
                         .graphicsLayer { rotationZ = 7f; translationX = 18.dp.toPx(); translationY = 10.dp.toPx() }
                         .shadow(10.dp, RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
@@ -142,7 +142,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .width(deckW)
-                        .aspectRatio(0.78f)
+                        .aspectRatio(0.95f)
                         .graphicsLayer { rotationZ = -5f; translationX = (-16).dp.toPx(); translationY = 6.dp.toPx() }
                         .shadow(12.dp, RoundedCornerShape(16.dp))
                         .clip(RoundedCornerShape(16.dp))
@@ -170,7 +170,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 )
                             },
                             RoundedCornerShape(10.dp),
-                            Modifier.fillMaxWidth().aspectRatio(1.6f),
+                            Modifier.fillMaxWidth().aspectRatio(1.5f),
                             px = 600,
                         )
                         Spacer(Modifier.height(10.dp))
@@ -184,7 +184,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .width(deckW)
-                        .aspectRatio(0.78f)
+                        .aspectRatio(0.95f)
                         .graphicsLayer {
                             translationX = fling.value
                             rotationZ = fling.value / 46f
@@ -223,7 +223,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         .padding(18.dp),
                 ) {
                     Column {
-                        FaceArtwork(state, RoundedCornerShape(10.dp), Modifier.fillMaxWidth().aspectRatio(1.6f), px = 1200)
+                        FaceArtwork(state, RoundedCornerShape(10.dp), Modifier.fillMaxWidth().aspectRatio(1.5f), px = 1200)
                         Spacer(Modifier.height(12.dp))
                         Crossfade(state.title, label = "card title") { t ->
                             Text(t, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = CardInk,
