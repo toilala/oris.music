@@ -485,7 +485,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             // always has a live record to update. Without this, Media3's deferred first
             // post can be dropped entirely on aggressive OEM builds, leaving playback
             // running with no notification and the service unprotected in background.
-            // Pattern adapted from Echo (GPL) MusicService.onCreate; reimplemented here.
             startForegroundCompat(buildPlaceholderNotification())
         } catch (e: Exception) {
             Timber.tag("OrisMediaService").e(e, "Failed to create foreground notification")
@@ -536,8 +535,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 )
                 .build()
 
-
-        // Bring the last queue back, paused where it left off (Echo/Mochy persistent queue idea).
         // Applied inline instead of through playQueue's coroutine: the restore must be complete
         // before onCreate returns, or playback that begins in that window (a controller bind, a
         // media button, a quick tap) can be replaced by the late apply. Raw player calls bypass
@@ -764,7 +761,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private var resourcesReleased = false
 
-    // Ported from Metrolist (GPL) MusicService: a media-button start must promote to
     // foreground immediately with the latest cached notification, then verify shortly
     // after so a spurious start cannot leave a dismissed or empty notification behind.
     private var foregroundStartCleanupJob: Job? = null
@@ -887,7 +883,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     /**
      * Posts the media notification on the full or the minimized channel, per the playback setting.
-     * The provider wrapper is ported from Metrolist (GPL): it caches the built notification,
      * marks it ongoing while playing, and lets the service reconcile foreground state.
      */
     private fun applyNotificationStyle() {
@@ -1099,7 +1094,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
     }
 
-    /** Snapshot the queue to disk so a cold start can restore it (Echo/Mochy persistent queue idea). */
     private fun persistQueue() {
         if (resourcesReleased || !::player.isInitialized || player.mediaItemCount == 0) return
         if (!com.orismusic.client.settings.PlaybackPreferences(this).persistentQueue) return

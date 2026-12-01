@@ -182,7 +182,6 @@ fun NowPlayingScreen(
     LaunchedEffect(transition.page) {
         if (transition.page != com.orismusic.client.ui.player.PlayerPage.LYRICS) lyricsFullscreen = false
     }
-    val pageHeightShare by animateFloatAsState(if (lyricsFullscreen) 1f else 0.55f, OrisMotion.standard(), label = "page height")
     var trayOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -196,6 +195,8 @@ fun NowPlayingScreen(
     // Immersive pages slide the controls away; a page grows its header out of the player's
     var lyricsImmersive by remember { mutableStateOf(false) }
     var queueImmersive by remember { mutableStateOf(false) }
+    // Lyrics take the height the controls free when they slide away; immersive counts as fullscreen.
+    val pageHeightShare by animateFloatAsState(if (lyricsFullscreen || (lyricsOpen && lyricsImmersive)) 1f else 0.55f, OrisMotion.standard(), label = "page height")
     transition.closeNeedsPreparing = { (lyricsImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) || (queueImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE) }
     LaunchedEffect(transition.page) {
         if (transition.page == com.orismusic.client.ui.player.PlayerPage.NONE) { lyricsImmersive = false; queueImmersive = false }
