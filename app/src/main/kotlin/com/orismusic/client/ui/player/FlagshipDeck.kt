@@ -92,10 +92,10 @@ internal fun FlagshipDeck(
     modifier: Modifier = Modifier,
     morph: CardMorphState? = null,
     transition: PlayerPageTransition? = null,
+    deck: PlayerDeckState,
 ) {
     val scope = rememberCoroutineScope()
-    val flip = remember { Animatable(0f) }
-    var front by remember { mutableIntStateOf(0) }
+    val flip = deck.flip
     val deckDensity = androidx.compose.ui.platform.LocalDensity.current
     val flipPx = with(deckDensity) { FlipDistance.toPx() }
     Box(
@@ -128,13 +128,13 @@ internal fun FlagshipDeck(
                             change.consume()
                             accum += -dy
                             val frac = (abs(accum) / flipPx).coerceIn(0f, 1f)
-                            scope.launch { flip.snapTo(if (front == 0) frac else 1f - frac) }
+                            scope.launch { flip.snapTo(if (deck.frontIndex == 0) frac else 1f - frac) }
                         }
                     }
                     if (claimed) {
-                        if (abs(accum) >= flipPx * 0.4f) front = 1 - front
+                        if (abs(accum) >= flipPx * 0.4f) deck.frontIndex = 1 - deck.frontIndex
                         scope.launch {
-                            flip.animateTo(front.toFloat(), spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
+                            flip.animateTo(deck.frontIndex.toFloat(), spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
                         }
                     }
                 }

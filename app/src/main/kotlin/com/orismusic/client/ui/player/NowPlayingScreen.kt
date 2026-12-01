@@ -96,6 +96,10 @@ import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,6 +160,11 @@ fun NowPlayingScreen(
 
     val transition = com.orismusic.client.ui.player.rememberPlayerPageTransition()
     val deckState = remember { com.orismusic.client.ui.player.PlayerDeckState() }
+    // Page swipe router (Mochy BottomSheetPlayer): up on the controls pulls the front card's page
+    // out of the deck; with a page open, up from below the seek bar opens the other page, down
+    // pushes the page back into the card or goes back. The seek bar's top marks the strip.
+    val swipeSeekTop = remember { floatArrayOf(Float.NaN) }
+    var swipeRoot by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val cardMorph = remember { com.orismusic.client.ui.player.CardMorphState() }
     val lyricsOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS
     var trayOpen by remember { mutableStateOf(false) }
@@ -354,10 +363,12 @@ fun NowPlayingScreen(
                                 onOpenPlayer = { transition.close() },
                                 inSheet = true,
                                 onImmersiveChange = { queueImmersive = it },
+                                pageProgress = { transition.queueProgress }, morph = cardMorph,
                             )
                         }
                         if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
                             LyricsPane(connection, onClose = { transition.close() }, embedded = true, onImmersiveChange = { lyricsImmersive = it },
+                                pageProgress = { transition.lyricsProgress }, morph = cardMorph,
                                 modifier = Modifier.pageTransitionLayer(com.orismusic.client.ui.player.PlayerPage.LYRICS, transition, cardMorph, modulateAlpha = true) { transition.lyricsProgress })
                         }
                     }
@@ -371,7 +382,7 @@ fun NowPlayingScreen(
             val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
-            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f)) {
+            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
                 Box(Modifier.fillMaxWidth()) {
                 if (pageShown) {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
@@ -465,7 +476,7 @@ fun NowPlayingScreen(
             }
                 }
                 }
-            Column(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+            Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
                 val hidden = controlsHidden.value
                 alpha = 1f - hidden
                 translationY = hidden * size.height * 0.55f
@@ -579,6 +590,7 @@ fun NowPlayingScreen(
                 onLongPress = { trayOpen = true },
                 morph = cardMorph,
                 transition = transition,
+                deck = deckState,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
@@ -601,6 +613,14 @@ fun NowPlayingScreen(
                     screenWidth = w,
                 )
             }
+            LikedLabel(
+                likeCount = likeBurst.likeCount,
+                sourceRectProvider = { titleSourceRect },
+                headerTitleX = 114.dp,
+                headerTitleY = topInset + 38.dp,
+                lyricsProgressProvider = { pageProgress.value },
+                sheetProgressProvider = { 1f },
+            )
             val morphFrom = artworkSourceRect
             if (morphCoverShown && morphFrom != null) {
                 val targetLeft = with(density) { 36.dp.toPx() }
@@ -785,6 +805,71 @@ private fun ArtworkCarousel(
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
+        }
+    }
+}
+
+private val PageSwipeCommit = 40.dp
+private val PageSwipeFling = 600.dp
+
+// The page swipe gesture state machine (Mochy BottomSheetPlayer's ExpandedSwipe). Lives on the
+// controls column; claims a drag only once it goes more vertical than horizontal, so taps, the
+// seek slider and the cover pager keep theirs. 1 pulls a page up out of the deck, 2 pushes the
+// open page back down into it, 3 opens the other page, 4 goes back.
+private fun Modifier.pageSwipeRouter(
+    transition: PlayerPageTransition,
+    deck: PlayerDeckState,
+    morph: CardMorphState,
+    controlsHidden: () -> Float,
+    seekTop: FloatArray,
+): Modifier = this.pointerInput(transition) {
+    val commitPx = PageSwipeCommit.toPx()
+    val flingPx = PageSwipeFling.toPx()
+    fun distance() = (morph.cardRect?.top ?: (size.height * 0.85f)).coerceAtLeast(1f)
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val start = down.position
+        var sum = androidx.compose.ui.geometry.Offset.Zero
+        var mode = 0
+        var travelled = 0f
+        var released = false
+        val tracker = VelocityTracker()
+        tracker.addPosition(down.uptimeMillis, down.position)
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            tracker.addPosition(change.uptimeMillis, change.position)
+            if (!change.pressed) { released = true; break }
+            val d = change.positionChange()
+            if (mode == 0) {
+                sum += d
+                if (abs(sum.y) <= abs(sum.x)) continue
+                val up = sum.y < 0f
+                mode = when {
+                    transition.page == PlayerPage.NONE ->
+                        if (up && controlsHidden() < 0.5f && transition.beginDrag(deck.focusedPage)) 1 else -1
+                    controlsHidden() < 0.5f && !seekTop[0].isNaN() && start.y >= seekTop[0] -> when {
+                        up -> 3
+                        transition.beginCloseDrag() -> 2
+                        else -> 4
+                    }
+                    else -> -1
+                }
+                if (mode < 0) break
+                // What was summed before this move; the move itself is applied below.
+                travelled = sum.y - d.y
+            }
+            change.consume()
+            if (mode == 1 || mode == 2) transition.dragBy(-d.y / distance()) else travelled += d.y
+        }
+        if (mode <= 0) return@awaitEachGesture
+        val velocityY = if (released) tracker.calculateVelocity().y else 0f
+        when (mode) {
+            1, 2 -> transition.release(-velocityY / distance())
+            3 -> if (released && (travelled < -commitPx || velocityY < -flingPx)) {
+                transition.open(if (transition.page == PlayerPage.LYRICS) PlayerPage.QUEUE else PlayerPage.LYRICS)
+            }
+            4 -> if (released && (travelled > commitPx || velocityY > flingPx)) transition.back()
         }
     }
 }
