@@ -115,7 +115,7 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                             Box(Modifier.fillMaxWidth().weight(1.1f), Alignment.Center) { cover() }
                             Spacer(Modifier.height(12.dp))
-                            Column(Modifier.fillMaxWidth()) { words() }
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { words() }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
@@ -145,7 +145,8 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
                     Spacer(Modifier.height(if (landscape) 34.dp else 20.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (landscape) 26.dp else 18.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (landscape) 26.dp else 18.dp, if (landscape) Alignment.Start else Alignment.CenterHorizontally)) {
                         Box(Modifier.size(48.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
                             Icon(Icons.Rounded.SkipPrevious, "Previous", tint = Foam.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
                         }
@@ -167,7 +168,8 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
                     Spacer(Modifier.height(if (landscape) 26.dp else 16.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(24.dp, if (landscape) Alignment.Start else Alignment.CenterHorizontally)) {
                         Box(Modifier.size(42.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
                             Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
                                 tint = if (state.liked) TideA else Foam.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
