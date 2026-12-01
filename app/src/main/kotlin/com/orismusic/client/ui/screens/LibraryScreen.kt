@@ -2,6 +2,12 @@ package com.orismusic.client.ui.screens
 
 import com.orismusic.client.ui.theme.OrisMotion
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.music.innertube.YouTube
+import com.music.innertube.models.SongItem
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -53,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,6 +122,15 @@ fun LibraryScreen(
     var importText by rememberSaveable { mutableStateOf("") }
     var importName by rememberSaveable { mutableStateOf("") }
     var importPreview by remember { mutableStateOf<ImportPreview?>(null) }
+    var importMatching by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val importScope = rememberCoroutineScope()
+    val importFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                appContext.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()?.let { importText = it; importPreview = null }
+        }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled = showStats) { showStats = false }
     // System Back walks out one level at a time: playlist detail -> the list it came from.
@@ -179,6 +195,7 @@ fun LibraryScreen(
                         minLines = 4,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    TextButton(onClick = { importFilePicker.launch(arrayOf("text/*", "text/csv", "application/octet-stream")) }) { Text("Choose a file instead") }
                     importPreview?.let { p ->
                         val playableCount = p.songs.count { it.videoId != null }
                         val metaCount = p.songs.size - playableCount
@@ -205,13 +222,34 @@ fun LibraryScreen(
                 } else {
                     TextButton(
                         onClick = {
-                            val id = playlistStore.create(importName.ifBlank { "Imported playlist" })
-                            p.songs.forEach { playlistStore.add(id, it.toSavedSong()) }
-                            importing = false; importText = ""; importName = ""; importPreview = null
-                            section = 2; openPlaylist = id
+                            importScope.launch {
+                                // Entries without a video id are matched to a playable song one
+                                // search at a time; misses stay as metadata-only listings.
+                                val resolved = p.songs.toMutableList()
+                                val unmatched = resolved.withIndex().filter { it.value.videoId == null }
+                                if (unmatched.isNotEmpty()) {
+                                    importMatching = 0 to unmatched.size
+                                    unmatched.forEachIndexed { order, indexed ->
+                                        val song = indexed.value
+                                        val query = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" ")
+                                        val hit = runCatching {
+                                            YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                                                ?.items?.filterIsInstance<SongItem>()?.firstOrNull()
+                                        }.getOrNull()
+                                        if (hit != null) resolved[indexed.index] = song.copy(videoId = hit.id)
+                                        importMatching = (order + 1) to unmatched.size
+                                        delay(200)
+                                    }
+                                }
+                                val id = playlistStore.create(importName.ifBlank { "Imported playlist" })
+                                resolved.forEach { playlistStore.add(id, it.toSavedSong()) }
+                                importMatching = null
+                                importing = false; importText = ""; importName = ""; importPreview = null
+                                section = 2; openPlaylist = id
+                            }
                         },
-                        enabled = p.songs.isNotEmpty(),
-                    ) { Text("Import") }
+                        enabled = p.songs.isNotEmpty() && importMatching == null,
+                    ) { Text(importMatching?.let { "Matching ${'$'}{it.first}/${'$'}{it.second}..." } ?: "Import") }
                 }
             },
             dismissButton = { TextButton(onClick = { importing = false }) { Text("Cancel") } },
