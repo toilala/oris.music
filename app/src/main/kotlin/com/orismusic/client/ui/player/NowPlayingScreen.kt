@@ -111,6 +111,7 @@ import androidx.media3.common.Player
 import com.orismusic.client.library.LibraryStore
 import com.orismusic.client.library.PlaylistStore
 import com.orismusic.client.library.currentSavedSong
+import com.orismusic.client.extensions.metadata
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.settings.PlayButtonStyle
 import com.orismusic.client.settings.PlayerBackgroundStyle
@@ -142,6 +143,15 @@ fun NowPlayingScreen(
     val context = LocalContext.current
     val metadata by connection.currentMetadata.collectAsState()
     val isPlaying by connection.isPlaying.collectAsState()
+    var canvasArtwork by remember { mutableStateOf<com.orismusic.client.canvas.CanvasArtwork?>(null) }
+    LaunchedEffect(metadata, PlayerSettings.canvas) {
+        canvasArtwork = null
+        if (!PlayerSettings.canvas) return@LaunchedEffect
+        val m = connection.player.currentMediaItem?.metadata ?: return@LaunchedEffect
+        canvasArtwork = com.orismusic.client.canvas.VideoCanvasProvider.getCanvasForVideo(
+            m.id, m.title, m.artists.joinToString { it.name }, m.duration.toLong(), m.musicVideoType,
+        )
+    }
     val playbackState by connection.playbackState.collectAsState()
     val repeatMode by connection.repeatMode.collectAsState()
     val shuffle by connection.shuffleModeEnabled.collectAsState()
@@ -307,6 +317,17 @@ fun NowPlayingScreen(
                             val root = artworkSourceRect?.let { androidx.compose.ui.geometry.Offset(it.left + local.x, it.top + local.y) } ?: local
                             likeBurst.likeFromDoubleTap(root, liked) { song?.let { lib.toggleLike(it) } }
                         })
+                    if (PlayerSettings.canvas && canvasArtwork != null) {
+                        com.orismusic.client.canvas.CanvasArtworkPlayer(
+                            primaryUrl = canvasArtwork?.animated,
+                            fallbackUrl = canvasArtwork?.videoUrl,
+                            isPlaying = isPlaying,
+                            connection = connection,
+                            clipStartMs = canvasArtwork?.clipStartMs,
+                            clipEndMs = canvasArtwork?.clipEndMs,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.2f to Color.Transparent),

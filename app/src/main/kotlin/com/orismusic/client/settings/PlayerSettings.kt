@@ -44,6 +44,7 @@ object PlayerSettings {
     var swipeSensitivity by mutableStateOf(SwipeSensitivity.Regular)
     var haptics by mutableStateOf(true)
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
+    var canvas by mutableStateOf(false)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -67,6 +68,7 @@ object PlayerSettings {
         swipeSensitivity = p.enum("swipe_sensitivity", SwipeSensitivity.Regular)
         haptics = p.getBoolean("haptics", true)
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
+        canvas = p.getBoolean("canvas", false)
         LyricTiming.init(context)
     }
 
@@ -83,6 +85,7 @@ object PlayerSettings {
             ?.putBoolean("lyrics_tap_seek", lyricsTapSeek)?.putBoolean("lyrics_auto_scroll", lyricsAutoScroll)
             ?.putString("swipe_sensitivity", swipeSensitivity.name)
             ?.putBoolean("haptics", haptics)
+            ?.putBoolean("canvas", canvas)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -93,7 +96,7 @@ object PlayerSettings {
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
-        haptics = true; tapOpen = TapOpen.Miniplayer
+        haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false
         save()
     }
 }
