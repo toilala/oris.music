@@ -188,9 +188,19 @@ fun MeridianFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
             }
 
-            Spacer(Modifier.weight(0.7f))
+            // The ring's measure: the times sit right under the orbit, at its exact width.
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(0.74f)) {
+                secondTick.longValue
+                Text(formatTime(scrub?.let { (it * state.duration).toLong() } ?: state.position()),
+                    style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
+                Spacer(Modifier.weight(1f))
+                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
+            }
 
-            // Words and times, set to the ring's width.
+            Spacer(Modifier.weight(0.5f))
+
+            // Words, set to the ring's width.
             Column(Modifier.fillMaxWidth(0.74f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Crossfade(state.title, label = "meridian title") { t ->
                     Text(t, style = MaterialTheme.typography.headlineSmall, color = Ink,
@@ -201,17 +211,9 @@ fun MeridianFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Text(a, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = 0.6f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    secondTick.longValue
-                    Text(formatTime(scrub?.let { (it * state.duration).toLong() } ?: state.position()),
-                        style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
-                    Spacer(Modifier.weight(1f))
-                    Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
-                }
             }
 
-            Spacer(Modifier.weight(0.8f))
+            Spacer(Modifier.weight(1f))
 
             // Transport: one filled disc, two quiet skips.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(34.dp)) {
