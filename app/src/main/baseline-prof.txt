@@ -1,0 +1,5 @@
+# The app's own code, compiled ahead of time when the app is installed or updated.
+# Without it every screen runs in the interpreter until the phone compiles it in the
+# background, which can take days on a sideloaded build.
+HSPLcom/orismusic/client/**->**(**)**
+Lcom/orismusic/client/**;
