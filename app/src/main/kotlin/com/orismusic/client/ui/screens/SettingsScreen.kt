@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.settings.PlaybackPreferences
+import kotlinx.coroutines.launch
 
 /** Applies saved playback settings to the live player. Safe to call any time. */
 fun PlaybackPreferences.applyTo(connection: PlayerConnection?) {
@@ -102,6 +103,41 @@ fun SettingsScreen(
             Text(if (imagesCleared) "Image cache cleared." else "Covers are cached so they load faster. Clearing is safe.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
+            val backupScope = rememberCoroutineScope()
+            var backupNote by remember { mutableStateOf<String?>(null) }
+            var backupBusy by remember { mutableStateOf(false) }
+            val backupWriter = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) backupScope.launch {
+                    backupBusy = true
+                    val ok = com.orismusic.client.library.Backup.write(context, uri)
+                    backupBusy = false
+                    backupNote = if (ok) "Backup saved." else "The backup could not be written."
+                }
+            }
+            val backupReader = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) backupScope.launch {
+                    backupBusy = true
+                    backupNote = runCatching { com.orismusic.client.library.Backup.restore(context, uri) + " Restart Oris to apply everything." }
+                        .getOrElse { it.message ?: "The backup could not be read." }
+                    backupBusy = false
+                }
+            }
+            OutlinedButton(
+                onClick = { backupWriter.launch("oris-backup.json") },
+                enabled = !backupBusy,
+            ) { Text("Back up library and settings") }
+            OutlinedButton(
+                onClick = { backupReader.launch(arrayOf("application/json", "text/*")) },
+                enabled = !backupBusy,
+            ) { Text("Restore from a backup") }
+            Text(
+                backupNote ?: "One JSON file: songs, playlists, settings and the queue. Downloads and your ListenBrainz token's privacy are yours to keep - the file is not encrypted.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             }
             SettingsFold("About Oris") {
             val versionName = remember(context) {
