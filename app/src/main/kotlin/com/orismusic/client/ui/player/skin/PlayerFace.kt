@@ -46,7 +46,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Ledger -> { s, m -> LedgerFace(s, m) }
         PlayerSkin.Stage -> { s, m -> StageFace(s, m) }
         PlayerSkin.CardTable -> { s, m -> CardTableFace(s, m) }
-        PlayerSkin.Tide -> null
+        PlayerSkin.Tide -> { s, m -> TideFace(s, m) }
         PlayerSkin.Label -> null
     }
 
