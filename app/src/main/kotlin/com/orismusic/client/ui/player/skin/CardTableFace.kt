@@ -184,7 +184,6 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .width(deckW)
-                        .aspectRatio(0.95f)
                         .graphicsLayer {
                             translationX = fling.value
                             rotationZ = fling.value / 46f
