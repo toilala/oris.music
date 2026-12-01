@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
         )
         com.orismusic.client.settings.AppearanceSettings.init(this)
 
+        // Like Echo and Mochy: ask for notification access on every start until granted, so the
         // player notification (and background survival) never depends on a dialog shown once.
         // Android itself limits how often the system dialog can appear. The first-run welcome
         // explains it and asks instead, so skip while that shows.
@@ -466,6 +467,7 @@ class MainActivity : ComponentActivity() {
 
                         if ((showPlayer || morph.value > 0.005f) && connection != null) {
                             connection?.let { conn ->
+                                com.orismusic.client.ui.utils.HighRefreshWhile({ morph.value > 0.005f && morph.value < 0.995f })
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { flyOrigin = it.positionInRoot() }) {
                                     val fullH = constraints.maxHeight.toFloat()
                                     val t = morph.value
@@ -505,7 +507,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                             android.util.Log.i("NAV_DRAG", "release morph=" + morph.value + " v=" + vDown + " reopen=" + reopen)
                                             if (reopen) {
-                                                morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-vDown / fullH).coerceIn(-8f, 8f))
+                                                com.orismusic.client.ui.utils.smoothFrames { morph.animateTo(1f, OrisMotion.playerOpen(), initialVelocity = (-vDown / fullH).coerceIn(-8f, 8f)) }
                                             } else {
                                                 morphVelocity = (-vDown / fullH).coerceIn(-5f, 0f)
                                                 navigation = navigation.closePlayer()
@@ -686,6 +688,7 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
     }
 }
 
+
 /**
  * The floating bar. At rest it is one pill with labels. When the page scrolls
  * down it splits: the current tab pops out as a circle and the other tabs
@@ -766,6 +769,7 @@ private fun NavItem(
     }
 }
 
+// Ported from Mochy Music (GPL-3.0): ui/component/BottomSheet.kt detectSheetDrag.
 // like detectDragGestures, but it gives way: a drag a list or slider inside already took stays theirs, and it waits longer so a slanted scroll starts the list
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSheetDrag(
     slopScale: () -> Float,
