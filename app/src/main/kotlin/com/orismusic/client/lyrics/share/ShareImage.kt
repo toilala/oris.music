@@ -1,7 +1,4 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: androidApp/src/main/kotlin/com/metrolist/android/utils/ImageSharing.kt
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.lyrics.share

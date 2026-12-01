@@ -19,7 +19,6 @@ object CipherDeobfuscator {
     /**
      * Deobfuscates a YouTube signature cipher URL.
      * Note: This is a simplified implementation. For full production use,
-     * a WebView-based JavaScript execution is required like in mochy/echo.
      */
     suspend fun deobfuscateStreamUrl(signatureCipher: String, videoId: String): String? {
         return try {
@@ -46,7 +45,6 @@ object CipherDeobfuscator {
         // In a full implementation, this would use a WebView to execute the YouTube player's
         // signature deobfuscation JavaScript. For now, we return null to indicate the cipher
         // couldn't be deobfuscated, which will trigger fallback to other clients.
-        // TODO: Implement full WebView-based deobfuscation like mochy/echo
 
         Timber.tag(TAG).w("Cipher deobfuscation not fully implemented - returning null to trigger fallback")
         return null

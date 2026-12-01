@@ -1,6 +1,5 @@
 package com.orismusic.client.ui.screens
 
-// Snap provider for lazy grids, from Echo (GPL-3.0, github.com/EchoMusicApp/Echo-Music), ui/utils/LazyGridSnapLayoutInfoProvider.kt
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider

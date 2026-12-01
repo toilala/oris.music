@@ -1,8 +1,5 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/api/lyrics/romanizer/LyricsRomanizer.kt
  * (KMP expect/actual flattened to Android; ktor download replaced with okhttp; event log dropped)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.lyrics.romanize

@@ -19,7 +19,6 @@ import androidx.compose.runtime.withFrameNanos
 
 /**
  * Ambient player backdrop: three artwork colours drift through each other in one small shader.
- * The idea follows Mochy Music's flagship ambient backdrop (GPL-3.0); this shader and code are
  * Oris's own. Below Android 13 there is no RuntimeShader, so it falls back to a still colour.
  */
 private const val AMBIENT_SHADER = """

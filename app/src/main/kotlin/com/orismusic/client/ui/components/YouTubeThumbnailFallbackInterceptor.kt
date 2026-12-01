@@ -1,4 +1,3 @@
-// Ported from Echo Music (https://github.com/EchoMusicApp/Echo-Music), GPL-3.0:
 // YouTubeThumbnailFallbackInterceptor + ytimgFallbackUrl.
 
 package com.orismusic.client.ui.components

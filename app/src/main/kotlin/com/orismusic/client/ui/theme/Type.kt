@@ -55,7 +55,6 @@ val InterFontFamily: FontFamily get() = LookFont.family ?: Inter
 
 val DisplaySerif: FontFamily get() = InterFontFamily
 
-/** The standard Material text scale with the system font by default, the same scale Echo and Metrolist use. */
 fun appTypography(font: FontFamily) = Typography(
     displayLarge = TextStyle(fontFamily = font, fontWeight = FontWeight.Normal, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
     displayMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.Normal, fontSize = 45.sp, lineHeight = 52.sp, letterSpacing = 0.sp),

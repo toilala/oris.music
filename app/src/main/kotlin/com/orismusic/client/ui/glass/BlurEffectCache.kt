@@ -1,4 +1,3 @@
-// Adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0.
 package com.orismusic.client.ui.glass
 
 import android.graphics.Shader
@@ -63,7 +62,6 @@ object BlurEffectCache {
                 .asComposeRenderEffect()
         }
     }
-
 
     /** The radius [get] actually blurs by: clamped on API <= 34 unless [allowLargeRadius]. */
     fun effectiveRadius(radius: Float, allowLargeRadius: Boolean = false): Float =

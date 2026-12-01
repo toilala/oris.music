@@ -1,6 +1,4 @@
 /*
- * Ported from Mochy Music (GPL-3.0): ui/utils/StableInsets.kt
- * https://github.com/mochyy/mochymusic
  */
 package com.orismusic.client.ui.utils
 

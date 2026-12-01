@@ -8,7 +8,6 @@ import java.io.File
 
 /**
  * Writes the current queue to a small JSON file so a cold start (or a killed process) can bring
- * it back, paused where it left off. Same idea as Echo and Mochy's persistent queue; storage
  * here is a plain file, no copied code.
  */
 object QueueSnapshotStore {

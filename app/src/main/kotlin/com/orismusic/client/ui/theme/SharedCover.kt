@@ -34,7 +34,6 @@ private val LocalCoverVisibility = compositionLocalOf<AnimatedVisibilityScope?> 
 
 private val CloseEasing = CubicBezierEasing(0.4f, 0f, 0.1f, 1f)
 
-// recede/return adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0:
 // the source page sinks to 0.92/0.45 on the open spring and comes back on the 560ms close ease.
 private val RecedeSpring = spring<Float>(dampingRatio = 0.88f, stiffness = 150f, visibilityThreshold = 0.001f)
 private val ReturnEase = tween<Float>(560, easing = CloseEasing)

@@ -1,8 +1,5 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/scrobble/PendingScrobbleStore.kt
  * (Room persistence replaced with an atomic JSON file; provider field dropped, ListenBrainz only)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.scrobble

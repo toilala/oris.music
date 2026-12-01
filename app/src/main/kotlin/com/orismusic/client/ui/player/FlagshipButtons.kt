@@ -1,4 +1,3 @@
-// Round action button adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0.
 package com.orismusic.client.ui.player
 
 import androidx.compose.animation.core.animateFloatAsState

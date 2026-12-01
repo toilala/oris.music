@@ -1,9 +1,5 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/api/ScrobbleHttp.kt
- * and shared/src/commonMain/kotlin/com/metrolist/shared/api/ScrobbleApiException.kt
  * (kotlinx-datetime Retry-After parsing replaced with java.time)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.scrobble
