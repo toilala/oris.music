@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,15 +84,24 @@ internal fun FlagshipDeck(
     onOpenQueue: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
+    morph: CardMorphState? = null,
+    transition: PlayerPageTransition? = null,
 ) {
     val scope = rememberCoroutineScope()
     val flip = remember { Animatable(0f) }
     var front by remember { mutableIntStateOf(0) }
-    val flipPx = with(androidx.compose.ui.platform.LocalDensity.current) { FlipDistance.toPx() }
+    val deckDensity = androidx.compose.ui.platform.LocalDensity.current
+    val flipPx = with(deckDensity) { FlipDistance.toPx() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(FlagshipDeckHeight)
+            .onGloballyPositioned { coords ->
+                if (morph != null) {
+                    val b = coords.boundsInRoot()
+                    morph.cardRect = with(deckDensity) { androidx.compose.ui.geometry.Rect(b.left, b.bottom - FlagshipCardHeight.toPx(), b.right, b.bottom + BottomBleed.toPx()) }
+                }
+            }
             .pointerInput(Unit) {
                 val slop = viewConfiguration.touchSlop
                 awaitEachGesture {
@@ -133,7 +144,14 @@ internal fun FlagshipDeck(
         val order = if (queueFront) listOf(0, 1) else listOf(1, 0)
         for (page in order) {
             androidx.compose.runtime.key(page) {
-                DeckCard(frontness = { if (page == 1) flip.value else 1f - flip.value }) {
+                val asPage = if (page == 0) PlayerPage.LYRICS else PlayerPage.QUEUE
+                val fade: () -> Float = {
+                    val t = transition
+                    if (t != null && t.linked == asPage && t.headerProgress < 0.98f) {
+                        1f - smoothstepF((t.headerProgress / 0.38f).coerceIn(0f, 1f))
+                    } else 1f
+                }
+                DeckCard(frontness = { if (page == 1) flip.value else 1f - flip.value }, flightFade = fade) {
                     if (page == 0) LyricCardRow(lyricLine, lyricDots) else NextSongRow(nextTitle, nextArtist, nextArtwork)
                 }
             }
@@ -142,7 +160,7 @@ internal fun FlagshipDeck(
 }
 
 @Composable
-private fun BoxScope.DeckCard(frontness: () -> Float, content: @Composable () -> Unit) {
+private fun BoxScope.DeckCard(frontness: () -> Float, flightFade: () -> Float = { 1f }, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,7 +202,10 @@ private fun BoxScope.DeckCard(frontness: () -> Float, content: @Composable () ->
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val f = frontness().coerceIn(0f, 1f)
-                alpha = f * f * (3f - 2f * f)
+                var a = f * f * (3f - 2f * f)
+                val fade = flightFade()
+                if (fade < 1f) a *= fade
+                alpha = a
             },
         ) { content() }
     }
