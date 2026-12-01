@@ -104,28 +104,35 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
             }
 
-            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (landscape) 36.dp else 24.dp)) {
-                // The cover, moored left (or on top when stacked).
-                Box(
-                    if (landscape) Modifier.weight(0.9f).fillMaxHeight() else Modifier.fillMaxWidth().weight(1.1f),
-                    Alignment.Center,
-                ) {
+            val panes: @Composable (@Composable () -> Unit, @Composable () -> Unit) -> Unit =
+                { cover, words ->
+                    if (landscape) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 36.dp)) {
+                            Box(Modifier.weight(0.9f).fillMaxHeight(), Alignment.Center) { cover() }
+                            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 34.dp), verticalArrangement = Arrangement.Center) { words() }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+                            Box(Modifier.fillMaxWidth().weight(1.1f), Alignment.Center) { cover() }
+                            Spacer(Modifier.height(12.dp))
+                            Column(Modifier.fillMaxWidth()) { words() }
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                }
+
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+            panes(
+                {
                     FaceArtwork(
                         state, RoundedCornerShape(14.dp),
-                        (if (landscape) Modifier.fillMaxHeight(0.86f) else Modifier.fillMaxWidth(0.62f))
+                        (if (landscape) Modifier.fillMaxHeight(0.86f) else Modifier.fillMaxWidth(0.58f))
                             .aspectRatio(1f)
                             .shadow(26.dp, RoundedCornerShape(14.dp)),
                         px = 1200,
                     )
-                }
-
-                if (!landscape) Spacer(Modifier.height(12.dp))
-
-                // Words and transport, set right (or below).
-                Column(
-                    if (landscape) Modifier.weight(1f).fillMaxHeight().padding(start = 34.dp) else Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                },
+                {
                     Crossfade(state.title, label = "tide title") { t ->
                         Text(t, style = MaterialTheme.typography.headlineMedium, color = Foam,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -172,6 +179,7 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+            )
             }
 
             // Times, moored above the water.

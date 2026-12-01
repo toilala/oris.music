@@ -143,7 +143,18 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(14.dp))
             LedgerRule()
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.weight(0.55f))
+
+            // The colophon: a small ornament so the page's middle is not a blank.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(1.dp).background(Rule))
+                Spacer(Modifier.width(14.dp))
+                LedgerLabel("Oris pressing")
+                Spacer(Modifier.width(14.dp))
+                Box(Modifier.weight(1f).height(1.dp).background(Rule))
+            }
+
+            Spacer(Modifier.weight(0.45f))
 
             // The playhead rule: drag across it to move the needle.
             var trackSize by remember { mutableStateOf(IntSize.Zero) }
@@ -188,7 +199,7 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     },
             )
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(26.dp))
 
             // The transport, in words.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
