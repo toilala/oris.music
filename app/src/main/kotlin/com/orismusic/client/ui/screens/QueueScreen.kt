@@ -299,7 +299,7 @@ fun QueueScreen(
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     if (currentIndex > 0) {
                         item(key = "h-prev") { Header("Previously played") }
-                        items(count = currentIndex, key = { "p$it" }) { Box(Modifier.entrance(it).graphicsLayer { applyPageRowEnter(pageProgress(), it) }) { QueueRow(it, dim = true) } }
+                        items(count = currentIndex, key = { "p$it" }) { Box(Modifier.animateItem().entrance(it).graphicsLayer { applyPageRowEnter(pageProgress(), it) }) { QueueRow(it, dim = true) } }
                     }
                     if (currentIndex in 0 until count) {
                         item(key = "h-now") { Header("Now playing") }
@@ -312,6 +312,7 @@ fun QueueScreen(
                             val growsFromCard = morph != null && it == 0
                             Box(
                                 Modifier
+                                    .animateItem()
                                     .entrance(it)
                                     .then(
                                         if (growsFromCard) {

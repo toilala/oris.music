@@ -320,7 +320,7 @@ fun LibraryScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     itemsIndexed(playlists, key = { _, p -> p.id }) { i, p ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
+                            modifier = Modifier.animateItem().fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
                                 .clip(com.orismusic.client.ui.theme.OrisShapes.Row)
                                 .pressClickable({ openPlaylist = p.id }, 0.98f)
                                 .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -389,7 +389,7 @@ fun LibraryScreen(
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                         val playableIndex = playable.indexOfFirst { it.id == song.id }
                         Row(
-                            modifier = Modifier.fillMaxWidth().entrance(index)
+                            modifier = Modifier.animateItem().fillMaxWidth().entrance(index)
                                 .clickable(enabled = playableIndex >= 0) { play(playable, playableIndex) }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -464,7 +464,7 @@ fun LibraryScreen(
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                 itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
-                    Box(Modifier.entrance(index)) {
+                    Box(Modifier.animateItem().entrance(index)) {
                     val playableIndex = playable.indexOfFirst { it.id == song.id }
                     SavedSongRow(
                         song = song,

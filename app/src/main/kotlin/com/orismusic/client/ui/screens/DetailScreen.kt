@@ -319,6 +319,7 @@ internal fun DetailPage(
                 is DetailState.Ready -> {
                     val content = state.content
                     itemsIndexed(content.songs, key = { index, song -> "song-$index-${song.id}" }) { index, song ->
+                        Box(Modifier.animateItem()) {
                         DetailRow(
                             title = song.title,
                             subtitle = song.artists.joinToString { it.name },
@@ -327,6 +328,7 @@ internal fun DetailPage(
                             offline = statusOf(song),
                             waiting = song.id in waiting,
                         )
+                        }
                     }
                     content.more.forEachIndexed { sectionIndex, (heading, items) ->
                         item(key = "heading-$sectionIndex") {
@@ -335,6 +337,7 @@ internal fun DetailPage(
                         }
                         itemsIndexed(items, key = { index, item -> "more-$sectionIndex-$index-${item.id}" }) { _, item ->
                             val next = item.toDetailTarget()
+                            Box(Modifier.animateItem()) {
                             DetailRow(
                                 title = item.title,
                                 subtitle = when (item) {
@@ -346,6 +349,7 @@ internal fun DetailPage(
                                 thumbnail = item.thumbnail,
                                 onClick = { next?.let(onOpen) },
                             )
+                            }
                         }
                     }
                 }
