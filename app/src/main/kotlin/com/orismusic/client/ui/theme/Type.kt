@@ -15,7 +15,35 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalTextApi::class)
-private val Inter = FontFamily.Default
+private val Inter = FontFamily(
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(400),
+            FontVariation.width(100f),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(500),
+            FontVariation.width(100f),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.width(100f),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
+)
 
 /** a look module's font, standing in for inter across the app while that look is on; null is inter */
 object LookFont {
