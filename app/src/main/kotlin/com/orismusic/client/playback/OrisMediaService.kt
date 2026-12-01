@@ -377,6 +377,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private val playerInitialized = MutableStateFlow(false)
     private var historyRecorder: PlaybackHistoryRecorder? = null
+    private var scrobbleManager: com.orismusic.client.scrobble.ScrobbleManager? = null
     val isPlayerReady: StateFlow<Boolean> = playerInitialized.asStateFlow()
 
     private val _playerFlow = MutableStateFlow<ExoPlayer?>(null)
@@ -500,6 +501,11 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         player = createExoPlayer()
         _playerFlow.value = player
         player.addListener(this)
+        com.orismusic.client.scrobble.ScrobbleSettings.init(this)
+        com.orismusic.client.scrobble.PendingScrobbleStore.init(java.io.File(filesDir, "pending_scrobbles.json"))
+        scrobbleManager = com.orismusic.client.scrobble.ScrobbleManager(scope).also {
+            com.orismusic.client.scrobble.ScrobbleReporter.manager = it
+        }
         // Persists shuffle/repeat however they change (tray, notification, other
         // controllers); restores them below together with the queue snapshot.
         shuffleRepeatMemory = ShuffleRepeatMemory(this, scope, player).also(player::addListener)
@@ -912,6 +918,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onPlaybackStateChanged(state: Int) {
         Timber.d("Playback state changed: $state")
         if (state == Player.STATE_READY) errorRetries = 0
+        if (state == Player.STATE_READY) pokeScrobbler()
         if (state == Player.STATE_READY || state == Player.STATE_ENDED) fillUpcomingMusic()
         // BUFFERING is followed by READY within a moment; refreshing on both builds the
         // notification twice for no visible change.
@@ -1013,7 +1020,28 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
     }
 
+    private fun pokeScrobbler(newPlayback: Boolean = false) {
+        val manager = scrobbleManager ?: return
+        val item = runCatching { player.currentMediaItem }.getOrNull()
+        manager.onPlayerStateChanged(player.isPlaying, scrobbleSongFor(item), newPlayback)
+    }
+
+    private fun scrobbleSongFor(item: MediaItem?): com.orismusic.client.scrobble.ScrobbleSong? {
+        val meta = item?.mediaMetadata ?: return null
+        val title = meta.title?.toString().orEmpty()
+        if (title.isBlank()) return null
+        val duration = runCatching { player.duration }.getOrDefault(androidx.media3.common.C.TIME_UNSET)
+        return com.orismusic.client.scrobble.ScrobbleSong(
+            id = item.mediaId,
+            title = title,
+            artist = meta.artist?.toString().orEmpty(),
+            album = meta.albumTitle?.toString(),
+            durationSeconds = duration.takeIf { it > 0 && it != androidx.media3.common.C.TIME_UNSET }?.let { it / 1000 },
+        )
+    }
+
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        pokeScrobbler(newPlayback = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         currentMediaMetadata.value = mediaItem?.mediaMetadata
         if (mediaItem?.mediaId != pinnedMediaId) pinnedMediaId = null
         // Warm the next song's stream while this one plays, so skip costs no wait.
@@ -1048,6 +1076,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        pokeScrobbler()
         refreshMediaNotification()
         if (isPlaying) {
             com.orismusic.client.utils.PlaybackDiagnostic.reportStarted(player.currentMediaItem?.mediaId)

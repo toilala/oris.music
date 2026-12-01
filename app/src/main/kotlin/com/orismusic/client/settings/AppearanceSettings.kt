@@ -81,6 +81,7 @@ object AppearanceSettings {
         MotionSettings.init(context)
         HomeSettings.init(context)
         PlayerSettings.init(context)
+        com.orismusic.client.scrobble.ScrobbleSettings.init(context)
     }
 
     fun save() {

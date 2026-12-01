@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -179,6 +182,58 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 com.orismusic.client.settings.AppearanceSettings.sleepTimerButton = it
                 com.orismusic.client.settings.AppearanceSettings.save()
                 if (!it) com.orismusic.client.playback.SleepTimer.cancel()
+            }
+            val scrobbleSettings = com.orismusic.client.scrobble.ScrobbleSettings
+            ToggleRow("Scrobble to ListenBrainz", "Send what you play to ListenBrainz.", scrobbleSettings.enabled) {
+                scrobbleSettings.enabled = it
+                scrobbleSettings.save()
+                com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+            }
+            var tokenInput by remember { mutableStateOf(scrobbleSettings.token) }
+            var tokenBusy by remember { mutableStateOf(false) }
+            var tokenError by remember { mutableStateOf<String?>(null) }
+            val tokenScope = rememberCoroutineScope()
+            Column {
+                Text("ListenBrainz token", style = MaterialTheme.typography.bodyLarge)
+                Text("From listenbrainz.org, your profile's settings page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = tokenInput,
+                    onValueChange = { tokenInput = it },
+                    singleLine = true,
+                    enabled = !tokenBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !tokenBusy && tokenInput.isNotBlank(),
+                        onClick = {
+                            tokenScope.launch {
+                                tokenBusy = true
+                                tokenError = null
+                                val root = com.orismusic.client.scrobble.ListenBrainz.normalizeApiRoot(scrobbleSettings.apiRoot)
+                                    ?: com.orismusic.client.scrobble.ListenBrainz.DEFAULT_API_ROOT
+                                val result = com.orismusic.client.scrobble.ListenBrainz.validateToken(tokenInput.trim(), root)
+                                tokenBusy = false
+                                result.onSuccess { user ->
+                                    scrobbleSettings.token = tokenInput.trim()
+                                    scrobbleSettings.username = user.username
+                                    scrobbleSettings.save()
+                                    com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+                                }.onFailure { tokenError = it.message ?: "Could not check the token" }
+                            }
+                        },
+                    ) { Text(if (tokenBusy) "Checking..." else "Save and check") }
+                    if (scrobbleSettings.username.isNotBlank()) {
+                        Text("Signed in as ${'$'}{scrobbleSettings.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                tokenError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            }
+            ToggleRow("Now playing", "Show the song you are playing on your ListenBrainz profile.", scrobbleSettings.useNowPlaying) {
+                scrobbleSettings.useNowPlaying = it
+                scrobbleSettings.save()
+                com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
             }
             Column {
                 Text("Playback speed", style = MaterialTheme.typography.bodyLarge)
