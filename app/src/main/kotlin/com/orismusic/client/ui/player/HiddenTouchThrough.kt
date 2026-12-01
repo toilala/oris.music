@@ -1,4 +1,3 @@
-// Ported from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0:
 // ui/player/HiddenTouchThrough.kt.
 
 package com.orismusic.client.ui.player
