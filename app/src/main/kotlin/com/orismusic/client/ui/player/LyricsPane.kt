@@ -270,6 +270,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val glow by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: MaterialTheme.colorScheme.surfaceContainerHigh,
         label = "lyrics glow")
+    val lyricAccent = lerp(glow, PlayerTextButtonColor, 0.55f)
     val look = com.orismusic.client.settings.AppearanceSettings
     val wash = if (look.adaptiveBackground && look.backgroundMode != com.orismusic.client.settings.BackgroundMode.Solid) look.intensity else 0f
         val sourceMenu: @Composable (String) -> Unit = { label ->
@@ -391,6 +392,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                     ) {
                                         InterludeDotsRow(
                                             startMs = row.startMs, endMs = row.endMs,
+                                            accent = lyricAccent,
                                             positionProvider = positionProvider,
                                             visible = activeGap == row.afterIndex,
                                             // The gap waits on the side of whoever sings next.
@@ -440,6 +442,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                     ) {
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
+                                        accent = lyricAccent,
                                         lineState = when {
                                             !lyrics.timed -> LineActive
                                             index == active && activeGap == Int.MIN_VALUE -> LineActive
@@ -644,6 +647,7 @@ private fun interludeSmoothstep(t: Float): Float {
 private fun InterludeDotsRow(
     startMs: Long,
     endMs: Long,
+    accent: Color,
     positionProvider: () -> Long,
     visible: Boolean,
     alignment: Int,
@@ -759,7 +763,7 @@ private fun InterludeDotsRow(
                             val fill = fills[index].floatValue
                             val glow = glows[index].floatValue
                             if (glow > 0.01f) {
-                                drawCircle(Color.White.copy(alpha = FakeGlowAlpha * glow), radius = size.maxDimension * 1.6f)
+                                drawCircle(accent.copy(alpha = FakeGlowAlpha * glow), radius = size.maxDimension * 1.6f)
                             }
                             drawCircle(Color.White.copy(alpha = 0.75f + 0.25f * fill), size.minDimension / 2f)
                         },
@@ -834,6 +838,7 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
 @Composable
 private fun LyricRow(
     line: LyricLine,
+    accent: Color,
     timed: Boolean,
     lineState: Int,
     blurStage: Int,
@@ -903,7 +908,7 @@ private fun LyricRow(
         .combinedClickable(
             onClick = {
                 if (selectionActive) onToggleSelection?.invoke()
-                else if (settings.lyricsTapSeek) line.timeMs?.let(onSeek)
+                else if (settings.lyricsTapSeek) line.timeMs?.let { if (settings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); onSeek(it) }
             },
             onLongClick = {
                 if (settings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
@@ -988,7 +993,7 @@ private fun LyricRow(
                         .then(if (isCurrent && shader == null) Modifier.drawBehind {
                             drawRect(
                                 androidx.compose.ui.graphics.Brush.radialGradient(
-                                    listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = FakeGlowAlpha), androidx.compose.ui.graphics.Color.Transparent),
+                                    listOf(accent.copy(alpha = FakeGlowAlpha), androidx.compose.ui.graphics.Color.Transparent),
                                     center = center,
                                     radius = size.maxDimension,
                                 ),
@@ -1216,6 +1221,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                             when (row) {
                                 is LyricRowItem.Gap -> InterludeDotsRow(
                                     startMs = row.startMs, endMs = row.endMs,
+                                    accent = accent,
                                     positionProvider = positionProvider,
                                     visible = activeGap == row.afterIndex,
                                     alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
@@ -1226,6 +1232,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                                     Box(Modifier.entrance(listIndex)) {
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
+                                        accent = accent,
                                         lineState = when {
                                             !lyrics.timed -> LineActive
                                             index == active && activeGap == Int.MIN_VALUE -> LineActive
