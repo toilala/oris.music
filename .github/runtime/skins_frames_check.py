@@ -2,7 +2,7 @@
 """One full-screen frame per player skin from the debug skin harness. No playback."""
 import glob
 import time
-from playback_check import adb, screen, PKG
+from playback_check import adb, emit_image, PKG, OUT
 
 ACT = PKG + '/com.orismusic.client.debug.PlayerSkinCheckActivity'
 
@@ -16,8 +16,15 @@ for skin in ['meridian', 'ledger', 'stage', 'cardtable', 'tide', 'label']:
     print('SKIN_START', skin, '|', ' '.join(out.split())[:140], flush=True)
     if 'Error' in out or 'does not exist' in out:
         raise AssertionError('am start failed for ' + skin)
-    time.sleep(4)
-    screen('skin_' + skin)
+    data = b''
+    for attempt in range(4):
+        time.sleep(5)
+        data = adb('exec-out', 'screencap', '-p')
+        if len(data) > 60000:
+            break
+        print('SKIN_RETRY', skin, attempt, len(data), flush=True)
+    open(f'{OUT}/skin_{skin}.png', 'wb').write(data)
+    emit_image('skin_' + skin, data)
 
 adb('shell', 'am', 'force-stop', PKG)
 print('SKIN_FRAMES_OK', flush=True)
