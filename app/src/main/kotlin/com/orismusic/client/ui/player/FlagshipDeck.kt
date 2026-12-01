@@ -30,6 +30,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,8 +78,9 @@ private fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 @Composable
 internal fun FlagshipDeck(
-    lyricLine: String?,
-    lyricDots: Float?,
+    lyricLines: List<com.orismusic.client.lyrics.LyricLine>,
+    lyricPositionProvider: () -> Long,
+    lyricPlayingProvider: () -> Boolean,
     nextTitle: String?,
     nextArtist: String?,
     nextArtwork: String?,
@@ -152,7 +156,12 @@ internal fun FlagshipDeck(
                     } else 1f
                 }
                 DeckCard(frontness = { if (page == 1) flip.value else 1f - flip.value }, flightFade = fade) {
-                    if (page == 0) LyricCardRow(lyricLine, lyricDots) else NextSongRow(nextTitle, nextArtist, nextArtwork)
+                    if (page == 0) {
+                        val slot by remember(lyricLines) {
+                            snapshotFlow { tickerSlot(lyricLines, lyricPositionProvider()) }.distinctUntilChanged()
+                        }.collectAsState(initial = tickerSlot(lyricLines, lyricPositionProvider()))
+                        MiniLyricsTicker(slot, lyricLines, lyricPositionProvider, lyricPlayingProvider, morph, Modifier.fillMaxSize().padding(horizontal = ContentStart))
+                    } else NextSongRow(nextTitle, nextArtist, nextArtwork)
                 }
             }
         }
@@ -208,28 +217,6 @@ private fun BoxScope.DeckCard(frontness: () -> Float, flightFade: () -> Float = 
                 alpha = a
             },
         ) { content() }
-    }
-}
-
-@Composable
-private fun LyricCardRow(line: String?, dots: Float?) {
-    Row(Modifier.fillMaxSize().padding(horizontal = ContentStart).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
-        if (dots != null || line.isNullOrBlank()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(3) { i ->
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i.toFloat() / 3f <= (dots ?: 0f)) 0.95f else 0.35f)))
-                }
-            }
-        } else {
-            Text(
-                text = line,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 15.sp),
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

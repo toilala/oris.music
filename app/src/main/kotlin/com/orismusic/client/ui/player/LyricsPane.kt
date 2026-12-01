@@ -144,11 +144,39 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     // The sung line rests just under the top of the list: 5.5% of its height, at least 72dp.
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
+    // Rows below the sung line trail an auto scroll, the further down the later (Mochy LyricsStagger).
+    val stagger = remember(rows) { LyricsStagger(rows.size + 1) }
+    LaunchedEffect(stagger) { stagger.run() }
     LaunchedEffect(active) {
         if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll) return@LaunchedEffect
         if (activeRow >= 0 && !list.isScrollInProgress) {
             autoScrollCount++
-            try { list.animateScrollToItem(activeRow, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()) }
+            try {
+                val resting = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()
+                val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeRow }
+                if (info == null) {
+                    list.animateScrollToItem(activeRow, scrollOffset = resting)
+                } else {
+                    val distance = (info.offset - resting).toFloat()
+                    stagger.anchorRow = activeRow
+                    list.scroll {
+                        var previous = 0f
+                        androidx.compose.animation.core.animate(
+                            initialValue = 0f,
+                            targetValue = distance,
+                            animationSpec = tween(InterludeCollapseMs, easing = InterludeCollapseEasing),
+                        ) { value, _ ->
+                            val consumed = scrollBy(value - previous)
+                            previous += consumed
+                            if (consumed != 0f) {
+                                for (item in list.layoutInfo.visibleItemsInfo) {
+                                    if (item.index > activeRow) stagger.holdBack(item.index, consumed)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             finally { autoScrollCount-- }
         }
     }
@@ -239,17 +267,19 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     ) {
                         itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
                             when (row) {
-                                is LyricRowItem.Gap -> InterludeDotsRow(
-                                    startMs = row.startMs, endMs = row.endMs,
-                                    positionProvider = positionProvider,
-                                    visible = activeGap == row.afterIndex,
-                                    // The gap waits on the side of whoever sings next.
-                                    alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
-                                )
+                                is LyricRowItem.Gap -> Box(Modifier.graphicsLayer { translationY = stagger.lagOf(listIndex) }) {
+                                    InterludeDotsRow(
+                                        startMs = row.startMs, endMs = row.endMs,
+                                        positionProvider = positionProvider,
+                                        visible = activeGap == row.afterIndex,
+                                        // The gap waits on the side of whoever sings next.
+                                        alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                    )
+                                }
                                 is LyricRowItem.Line -> {
                                     val index = row.index
                                     val line = lyrics.lines[index]
-                                    Box(Modifier.entrance(listIndex)) {
+                                    Box(Modifier.entrance(listIndex).graphicsLayer { translationY = stagger.lagOf(listIndex) }) {
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
                                         lineState = when {
@@ -293,7 +323,7 @@ private const val PopStaggerMs = 70L
 private const val DotFadeFraction = 0.55f
 private const val FinaleFraction = 0.88f
 private const val InterludeCollapseMs = 950
-private val InterludeCollapseEasing = androidx.compose.animation.core.CubicBezierEasing(0.5f, 0.45f, 0f, 1f)
+private val InterludeCollapseEasing = androidx.compose.animation.core.CubicBezierEasing(0.42f, 0f, 0.16f, 1f)
 
 const val LineAlignStart = 0
 const val LineAlignCenter = 1

@@ -558,20 +558,14 @@ fun NowPlayingScreen(
                     )
                 }.getOrNull()
             }
-            val lyricAt = position + com.orismusic.client.settings.LyricTiming.offset(mediaId)
-            val lyricLine = lyricDoc?.let { doc ->
-                val at = com.orismusic.client.lyrics.activeLyric(doc.lines, lyricAt)
-                doc.lines.getOrNull(at)?.text
-            }
-            val firstAt = lyricDoc?.lines?.firstNotNullOfOrNull { it.timeMs }
-            val lyricDots: Float? = when {
-                lyricDoc == null -> 0f
-                firstAt != null && lyricAt < firstAt && firstAt >= 4_000L -> (lyricAt.toFloat() / firstAt).coerceIn(0f, 1f)
-                else -> null
-            }
+            val lyricPositionState = androidx.compose.runtime.rememberUpdatedState(position + com.orismusic.client.settings.LyricTiming.offset(mediaId))
+            val lyricPositionProvider = remember { { lyricPositionState.value } }
+            val lyricPlayingState = androidx.compose.runtime.rememberUpdatedState(isPlaying)
+            val lyricPlayingProvider = remember { { lyricPlayingState.value } }
             FlagshipDeck(
-                lyricLine = lyricLine,
-                lyricDots = lyricDots,
+                lyricLines = lyricDoc?.lines ?: emptyList(),
+                lyricPositionProvider = lyricPositionProvider,
+                lyricPlayingProvider = lyricPlayingProvider,
                 nextTitle = nextItem?.title?.toString(),
                 nextArtist = nextItem?.artist?.toString(),
                 nextArtwork = nextItem?.artworkUri?.toString(),
