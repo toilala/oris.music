@@ -289,7 +289,9 @@ fun NowPlayingScreen(
             if (coverShown) {
               Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - pageProgress.value }) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
-                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.58f).fillMaxWidth().height(h * 0.42f)) {
+                // The mirror starts above the cover's bottom edge, so the dissolving edge lands
+                // on the mirror itself and never on the bare background (the old hard seam).
+                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
                     CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
@@ -297,8 +299,8 @@ fun NowPlayingScreen(
                         alpha = { 1f },
                         steady = true,
                         modifier = Modifier.fillMaxSize(),
+                        topPad = { with(density) { (h * 0.13f).toPx() } },
                     )
-                    CoverVeil(art, { 1f }, Modifier.fillMaxSize())
                 }
                 // The art's bottom edge dissolves into its own blurred mirror below (Mochy's
                 // coverMorphFade): no hard junction, frost blur or not.
@@ -309,6 +311,7 @@ fun NowPlayingScreen(
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.13f else 0.2f,
                         ),
                 ) {
+
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
                         onDoubleTapArt = { local ->
                             val song = connection.currentSavedSong()
@@ -334,6 +337,9 @@ fun NowPlayingScreen(
                         ),
                     )
                 }
+                // One veil over the whole player, so the tint under the dissolving edge and the
+                // tint over the mirror are the same wash with no step between them.
+                CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
               }
               com.orismusic.client.ui.glass.CoverFrost(
                   glassState = glassState,

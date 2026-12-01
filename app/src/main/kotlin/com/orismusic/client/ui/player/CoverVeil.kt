@@ -13,7 +13,7 @@ private const val VeilFrom = 0.3f
 private const val VeilStrength = 0.7f
 
 @Composable
-internal fun CoverVeil(url: String?, alpha: () -> Float, modifier: Modifier = Modifier) {
+internal fun CoverVeil(url: String?, alpha: () -> Float, modifier: Modifier = Modifier, from: Float = VeilFrom) {
     val own = rememberAmbientColors()
     FollowPicture(own, url)
     Spacer(
@@ -23,7 +23,7 @@ internal fun CoverVeil(url: String?, alpha: () -> Float, modifier: Modifier = Mo
                 val seam = own.seam()
                 val veil = Brush.verticalGradient(
                     0f to seam.copy(alpha = 0f),
-                    VeilFrom to seam.copy(alpha = 0f),
+                    from to seam.copy(alpha = 0f),
                     1f to seam.copy(alpha = VeilStrength),
                 )
                 onDrawBehind {
