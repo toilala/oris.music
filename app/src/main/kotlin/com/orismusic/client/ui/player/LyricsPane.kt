@@ -60,6 +60,8 @@ import com.orismusic.client.playback.PlayerConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
@@ -98,12 +100,11 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val sourceName = LyricsSources.find(source)?.name ?: "Automatic"
     var retry by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
-    var document by remember(id, title, artist, album, durationSeconds, source, options) {
+    var document by remember(id, source, options) {
         mutableStateOf(LyricsRepository.cached(id, title, artist, album, durationSeconds, source, options))
     }
     var expanded by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
-    // Immersive mode (Mochy LyricsScreen): after 3.5s without user scrolling, or on a downward
     // scroll, the player's controls slide away; an upward scroll brings them back. Programmatic
     // auto-scrolls are reference-counted out of the check.
     var immersive by remember { mutableStateOf(false) }
@@ -136,12 +137,33 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     var shareDialogText by remember(id) { mutableStateOf<String?>(null) }
     if (!embedded) BackHandler { onClose() }
     BackHandler(enabled = shareSelection.isActive) { shareSelection.clear() }
-    LaunchedEffect(id, title, artist, album, durationSeconds, source, retry, options) {
+    // One load per track, made with that track's settled metadata: firing straight at the
+    // media-id change raced the metadata and duration updates, and a lookup made with the
+    // previous song's fields or no duration could come back empty and stick on "no lyrics".
+    LaunchedEffect(id, source, retry, options) {
         if (document != null) return@LaunchedEffect
-        if (id.isBlank() || title.isBlank()) return@LaunchedEffect
+        val settled = withTimeoutOrNull(2_500) {
+            snapshotFlow {
+                Triple(
+                    metadata?.title?.toString().orEmpty(),
+                    metadata?.artist?.toString().orEmpty(),
+                    (duration.coerceAtLeast(0) / 1000).toInt(),
+                )
+            }.first { (t, _, d) -> t.isNotBlank() && d > 0 }
+        }
+        val settledTitle = settled?.first ?: title
+        if (id.isBlank() || settledTitle.isBlank()) return@LaunchedEffect
         loading = true
         try {
-            document = LyricsRepository.load(id, title, artist, album, durationSeconds, source, options)
+            document = LyricsRepository.load(
+                id,
+                settledTitle,
+                settled?.second ?: artist,
+                metadata?.albumTitle?.toString().orEmpty(),
+                settled?.third ?: durationSeconds,
+                source,
+                options,
+            )
         } catch (cancelled: CancellationException) { throw cancelled }
         finally { loading = false }
     }
@@ -175,7 +197,6 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     // The sung line rests just under the top of the list: 5.5% of its height, at least 72dp.
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
-    // Rows below the sung line trail an auto scroll, the further down the later (Mochy LyricsStagger).
     val stagger = remember(rows) { LyricsStagger(rows.size + 1) }
     LaunchedEffect(stagger) { stagger.run() }
     LaunchedEffect(active) {
@@ -428,7 +449,6 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
 }
 
-// Interlude gap rows and duet alignment ported from Mochy Music (GPL-3.0) ui/player/LyricsScreen.kt
 // (buildLyricRows, activeInterludeOf, usesAgentAlignment, alignmentFor, rememberLyricsMirrored) and
 // ui/player/LyricsInterludeDots.kt. The AGSL bloom on the dots is simplified to a soft radial glow
 // per dot, the same FakeGlow the sung words use below API 33; the deck-card flight hooks are dropped.
@@ -699,9 +719,7 @@ private fun InterludeDotsRow(
     }
 }
 
-// Lyric line look ported from Mochy Music (GPL-3.0) ui/player/LyricsGlowLine.kt: resting
 // alpha/scale per line state, distance blur stages, the waiting-drop rise, word-by-word
-// karaoke rise, and the AGSL bloom trailing the sung word (API 33+; Mochy's FakeGlow below).
 private const val LineActive = 0
 private const val LineUpcoming = 1
 private const val LinePast = 2
@@ -844,7 +862,6 @@ private fun LyricRow(
     Column(modifier = lineModifier) {
     if (selected && timed && !lineWords.isNullOrEmpty()) {
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
-        // (API 33+) or, below it, Mochy's FakeGlow soft light behind the held word.
         val rowBounds = remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
         val headBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         val shader = remember {
@@ -936,7 +953,6 @@ private fun LyricRow(
 }
 
 // RenderEffects are immutable snapshots of the shader's uniforms, so a moving head re-creates
-// the effect; the cache reuses it while the quantised head and layer size hold (Mochy).
 private class WaveEffectCache {
     private var lastHead = Int.MIN_VALUE
     private var lastTop = Int.MIN_VALUE
@@ -961,7 +977,6 @@ private class WaveEffectCache {
 // compiled once for every line: each line sets all its uniforms right before it builds its effect
 private var sharedBloomShader: Any? = null
 
-/** Style 1 shader: bloom only, trailing the sung head. Verbatim from Mochy's LyricsGlowLine.kt. */
 private const val BloomAgsl = """
 uniform shader content;
 uniform float2 layerSize;
