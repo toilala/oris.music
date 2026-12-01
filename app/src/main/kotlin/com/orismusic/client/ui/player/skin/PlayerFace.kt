@@ -33,8 +33,9 @@ class PlayerFaceState(
     val onOpenLyrics: () -> Unit,
     val onOpenTray: () -> Unit,
     val onOpenChooser: () -> Unit,
-    // Only the chooser's previews set this: a generated cover so previews need no network.
+    // Only the chooser's previews set these: generated covers so previews need no network.
     val previewArt: ImageBitmap? = null,
+    val previewArtNext: ImageBitmap? = null,
 )
 
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
@@ -44,7 +45,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Meridian -> { s, m -> MeridianFace(s, m) }
         PlayerSkin.Ledger -> { s, m -> LedgerFace(s, m) }
         PlayerSkin.Stage -> { s, m -> StageFace(s, m) }
-        PlayerSkin.CardTable -> null
+        PlayerSkin.CardTable -> { s, m -> CardTableFace(s, m) }
         PlayerSkin.Tide -> null
         PlayerSkin.Label -> null
     }

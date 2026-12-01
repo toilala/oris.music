@@ -167,6 +167,7 @@ private fun previewFaceState(page: Int): PlayerFaceState = remember(page) {
         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},
         onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {}, onOpenTray = {}, onOpenChooser = {},
         previewArt = PreviewCovers.all()[page % PreviewCovers.all().size],
+        previewArtNext = PreviewCovers.all()[(page + 1) % PreviewCovers.all().size],
     )
 }
 
