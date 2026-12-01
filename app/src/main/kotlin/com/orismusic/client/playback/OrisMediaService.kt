@@ -60,7 +60,6 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.orismusic.client.MainActivity
 import com.orismusic.client.R
 import com.orismusic.client.constants.AudioNormalizationKey
-import com.orismusic.client.constants.AudioOffload
 import com.orismusic.client.constants.HideExplicitKey
 import com.orismusic.client.constants.HideVideoSongsKey
 import com.orismusic.client.constants.InfiniteQueueKey
@@ -700,6 +699,15 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 // A muxed fallback stream carries a video track this app never shows.
                 trackSelectionParameters = trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .setAudioOffloadPreferences(
+                        androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                            .setAudioOffloadMode(
+                                if (com.orismusic.client.settings.PlaybackPreferences(this@OrisMediaService).audioOffload)
+                                    androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+                                else androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED,
+                            )
+                            .build(),
+                    )
                     .build()
             }
     }
@@ -980,7 +988,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 player.playWhenReady = keepPlaying
             } else {
                 if (player.currentMediaItem?.mediaId != id) return@launch
-                when (retriesExhausted(pinned, player.hasNextMediaItem(), skipWalkGuard)) {
+                val exhausted = retriesExhausted(pinned, player.hasNextMediaItem(), skipWalkGuard)
+                // "Skip failed songs" off turns a walk to the next song into a stop in place.
+                val outcome = if (exhausted == RetriesExhausted.SkipToNext &&
+                    !com.orismusic.client.settings.PlaybackPreferences(applicationContext).skipFailedSongs
+                ) RetriesExhausted.StopInPlace else exhausted
+                when (outcome) {
                     RetriesExhausted.SkipToNext -> {
                         errorRetries = 0
                         player.seekToNextMediaItem()

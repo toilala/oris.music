@@ -14,6 +14,16 @@ class PlaybackPreferences(context: Context) {
         get() = store.getBoolean("skip_silence", false)
         set(value) { store.edit().putBoolean("skip_silence", value).apply() }
 
+    /** When off, a song that fails for good pauses in place instead of walking to the next. */
+    var skipFailedSongs: Boolean
+        get() = store.getBoolean("skip_failed_songs", true)
+        set(value) { store.edit().putBoolean("skip_failed_songs", value).apply() }
+
+    /** Chip-side playback: less battery, fewer features. Read when the player is built. */
+    var audioOffload: Boolean
+        get() = store.getBoolean("audio_offload", false)
+        set(value) { store.edit().putBoolean("audio_offload", value).apply() }
+
     /** Whether the playback notification is fully shown (true) or minimized (false). */
     var playbackNotification: Boolean
         get() = store.getBoolean("playback_notification", true)

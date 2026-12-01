@@ -49,6 +49,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     val preferences = remember(context) { PlaybackPreferences(context) }
     var keepPlaying by remember { mutableStateOf(preferences.keepPlayingAfterTaskRemoval) }
     var skipSilence by remember { mutableStateOf(preferences.skipSilence) }
+    var skipFailed by remember { mutableStateOf(preferences.skipFailedSongs) }
+    var offload by remember { mutableStateOf(preferences.audioOffload) }
     var playbackNotification by remember { mutableStateOf(preferences.playbackNotification) }
     var stopOnlyWhenPaused by remember { mutableStateOf(preferences.stopOnlyWhenPaused) }
     var persistentQueue by remember { mutableStateOf(preferences.persistentQueue) }
@@ -165,6 +167,14 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 preferences.skipSilence = it
                 skipSilence = it
                 preferences.applyTo(connection)
+            }
+            ToggleRow("Skip failed songs", "Walk to the next song when one fails for good. Off pauses on the failed song instead.", skipFailed) {
+                preferences.skipFailedSongs = it
+                skipFailed = it
+            }
+            ToggleRow("Audio offload", "Let the chip play audio to save battery. Applies the next time the app starts.", offload) {
+                preferences.audioOffload = it
+                offload = it
             }
             ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, com.orismusic.client.settings.PlayerSettings.transportFade, { it.label }) { com.orismusic.client.settings.PlayerSettings.transportFade = it; com.orismusic.client.settings.PlayerSettings.save() }
             val btScope = rememberCoroutineScope()
