@@ -14,6 +14,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import com.orismusic.client.playback.OrisMediaService.MusicBinder
 import com.orismusic.client.playback.queues.Queue
+import com.orismusic.client.settings.PlayerSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -306,6 +307,69 @@ class PlayerConnection(
         }
     }
 
+    private fun fadeIn() {
+        fadeJob?.cancel()
+        val ms = PlayerSettings.transportFade.ms
+        if (ms <= 0L) { player.volume = 1f; player.playWhenReady = true; return }
+        fadeJob = scope.launch {
+            // A ramp in, so a track never starts with a hard cut.
+            player.volume = 0f
+            player.playWhenReady = true
+            val steps = (ms / 24L).coerceAtLeast(1)
+            var i = 0L
+            while (i < steps) {
+                delay(24)
+                i++
+                player.volume = (i.toFloat() / steps).coerceAtMost(1f)
+            }
+            player.volume = 1f
+        }
+    }
+
+    private fun fadeOutThen(block: () -> Unit) {
+        fadeJob?.cancel()
+        val ms = PlayerSettings.transportFade.ms
+        if (ms <= 0L) { block(); player.volume = 1f; return }
+        fadeJob = scope.launch {
+            // A ramp out before the pause lands, so it never snaps silent.
+            val steps = (ms / 24L).coerceAtLeast(1)
+            var i = 0L
+            while (i < steps) {
+                delay(24)
+                i++
+                player.volume = (1f - i.toFloat() / steps).coerceAtLeast(0f)
+            }
+            block()
+            player.volume = 1f
+        }
+    }
+
+    private fun fadeSkip(change: () -> Unit) {
+        fadeJob?.cancel()
+        val ms = PlayerSettings.transportFade.ms
+        if (ms <= 0L) { change(); player.volume = 1f; return }
+        fadeJob = scope.launch {
+            // Ease the old song down, swap, ease the new one up: a skip that never cuts.
+            val steps = (ms / 48L).coerceAtLeast(1)
+            var i = 0L
+            while (i < steps) {
+                delay(24)
+                i++
+                player.volume = (1f - i.toFloat() / steps).coerceAtLeast(0f)
+            }
+            change()
+            player.volume = 0f
+            player.playWhenReady = true
+            var j = 0L
+            while (j < steps) {
+                delay(24)
+                j++
+                player.volume = (j.toFloat() / steps).coerceAtMost(1f)
+            }
+            player.volume = 1f
+        }
+    }
+
     fun togglePlayPause() {
         try {
             val castHandler = service.castConnectionHandler
@@ -339,19 +403,7 @@ class PlayerConnection(
                 if (player.playbackState == Player.STATE_IDLE || player.playerError != null) {
                     player.prepare()
                 }
-                fadeJob?.cancel()
-                fadeJob = scope.launch {
-                    // A short ramp in, so a track never starts with a hard cut.
-                    player.volume = 0.25f
-                    player.playWhenReady = true
-                    var v = 0.25f
-                    while (v < 1f) {
-                        delay(24)
-                        v += 0.05f
-                        player.volume = v.coerceAtMost(1f)
-                    }
-                    player.volume = 1f
-                }
+                fadeIn()
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in play")
@@ -364,18 +416,7 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.pause()
             } else {
-                fadeJob?.cancel()
-                fadeJob = scope.launch {
-                    // A short ramp out before the pause lands, so it never snaps silent.
-                    var v = player.volume
-                    while (v > 0.02f) {
-                        v -= 0.06f
-                        player.volume = v.coerceAtLeast(0f)
-                        delay(24)
-                    }
-                    player.playWhenReady = false
-                    player.volume = 1f
-                }
+                fadeOutThen { player.playWhenReady = false }
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in pause")
@@ -439,11 +480,13 @@ class PlayerConnection(
                 castHandler.skipToNext()
                 return
             }
-            player.seekToNext()
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                player.prepare()
+            fadeSkip {
+                player.seekToNext()
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+                player.playWhenReady = true
             }
-            player.playWhenReady = true
             onSkipNext?.invoke()
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in seekToNext")
@@ -462,23 +505,26 @@ class PlayerConnection(
             }
 
             if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) {
-                player.seekTo(0)
-                if (
-                    player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED
-                ) {
-                    player.prepare()
+                fadeSkip {
+                    player.seekTo(0)
+                    if (
+                        player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED
+                    ) {
+                        player.prepare()
+                    }
+                    player.playWhenReady = true
                 }
-                player.playWhenReady = true
                 onRestartSong?.invoke()
             } else {
-
-                player.seekToPreviousMediaItem()
-                if (
-                    player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED
-                ) {
-                    player.prepare()
+                fadeSkip {
+                    player.seekToPreviousMediaItem()
+                    if (
+                        player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED
+                    ) {
+                        player.prepare()
+                    }
+                    player.playWhenReady = true
                 }
-                player.playWhenReady = true
                 onSkipPrevious?.invoke()
             }
         } catch (e: Exception) {

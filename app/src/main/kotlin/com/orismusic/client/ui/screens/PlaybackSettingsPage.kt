@@ -166,6 +166,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 skipSilence = it
                 preferences.applyTo(connection)
             }
+            ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, com.orismusic.client.settings.PlayerSettings.transportFade, { it.label }) { com.orismusic.client.settings.PlayerSettings.transportFade = it; com.orismusic.client.settings.PlayerSettings.save() }
             val btScope = rememberCoroutineScope()
             val resumeBt by remember(context) {
                 context.dataStore.data.map { it[com.orismusic.client.constants.ResumeOnBluetoothConnectKey] ?: false }

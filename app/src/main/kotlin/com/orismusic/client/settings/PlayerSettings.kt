@@ -15,6 +15,7 @@ enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit
 enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Thick("Thick line"), Wave("Wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
+enum class FadeLength(val label: String, val ms: Long) { Off("Off", 0), Short("Short", 400), Medium("Medium", 1200), Long("Long", 2500) }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
 /** Which buttons sit in the flagship transport row. */
@@ -61,6 +62,7 @@ object PlayerSettings {
     var showFormatSampleRate by mutableStateOf(true)
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
+    var transportFade by mutableStateOf(FadeLength.Short)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -97,6 +99,7 @@ object PlayerSettings {
         showFormatSampleRate = p.getBoolean("show_format_rate", true)
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
+        transportFade = p.enum("transport_fade", FadeLength.Short)
         LyricTiming.init(context)
     }
 
@@ -126,6 +129,7 @@ object PlayerSettings {
             ?.putBoolean("show_format_rate", showFormatSampleRate)
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
+            ?.putString("transport_fade", transportFade.name)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -140,6 +144,7 @@ object PlayerSettings {
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = true; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
+        transportFade = FadeLength.Short
         save()
     }
 }
