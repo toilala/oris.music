@@ -215,20 +215,32 @@ object LoadedCovers {
 private val ytimgQuality = Regex("(default|mqdefault|hqdefault|sddefault|maxresdefault|hq720)\\.jpg")
 private val bareGoogleHost = Regex("https://lh\\d+\\.googleusercontent\\.com/.*")
 
+// Requested sizes round UP into a few buckets, so nothing fetches smaller than it draws and
+// neighbouring sizes share one cache entry (bucket approach as in other GPL-3.0 clients).
+private fun coverBucket(px: Int): Int = when {
+    px <= 256 -> 256
+    px <= 544 -> 544
+    px <= 1200 -> 1200
+    else -> 2400
+}
+
 fun upscaleCover(url: String?, px: Int): String? {
     if (url.isNullOrBlank()) return url
     if (url.contains("i.ytimg.com")) {
-        return url.replace(ytimgQuality, if (px >= 1200) "maxresdefault.jpg" else "hqdefault.jpg")
+        // Anything drawn above 320px asks for the full frame; the fallback ladder in
+        // YouTubeThumbnailFallbackInterceptor steps down when a video has no top-resolution still.
+        return url.replace(ytimgQuality, if (px > 320) "maxresdefault.jpg" else "hqdefault.jpg")
     }
+    val size = coverBucket(px)
     if (url.contains("googleusercontent.com") && url.contains("=w")) {
-        return "${url.split("=w")[0]}=w$px-h$px-p-l90-rj"
+        return "${url.split("=w")[0]}=w$size-h$size-p-l90-rj"
     }
     if (url.contains("ggpht.com")) {
         // Only the size after "=" is swapped; picture ids can themselves contain "-s".
-        return "${url.substringBefore("=")}=s$px"
+        return "${url.substringBefore("=")}=s$size"
     }
     if (bareGoogleHost.matchEntire(url) != null) {
-        return "${url.split("=")[0]}=w$px-h$px-p-l90-rj"
+        return "${url.split("=")[0]}=w$size-h$size-p-l90-rj"
     }
     return url
 }
