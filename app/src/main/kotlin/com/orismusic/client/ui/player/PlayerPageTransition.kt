@@ -377,8 +377,8 @@ class CardMorphState {
 /** Card lyric size over page lyric size (the active line is drawn 6% up). */
 internal const val CardToPageLyricScale = 17f / (32f * 1.06f)
 
-/** Card artwork over queue row artwork. */
-internal const val CardToPageArtScale = 28f / 44f
+/** Card artwork over queue row artwork (28dp card art, 48dp list thumb). */
+internal const val CardToPageArtScale = 28f / 48f
 
 /**
  * A rounded rect clip at an arbitrary place inside the layer. One instance is kept and moved each

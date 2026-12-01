@@ -68,6 +68,8 @@ private const val BackCardScale = 0.94f
 private val FlipDistance = 70.dp
 private val ArtworkSize = 28.dp
 private val ContentStart = 16.dp
+private val QueueContentStart = 14.dp
+private const val FlightFadeEnd = 0.38f
 private const val FrontFill = 0.025f
 private const val FrontBorder = 0.08f
 private const val BackFill = 0.012f
@@ -149,13 +151,12 @@ internal fun FlagshipDeck(
         for (page in order) {
             androidx.compose.runtime.key(page) {
                 val asPage = if (page == 0) PlayerPage.LYRICS else PlayerPage.QUEUE
-                val fade: () -> Float = {
-                    val t = transition
-                    if (t != null && t.linked == asPage && t.headerProgress < 0.98f) {
-                        1f - smoothstepF((t.headerProgress / 0.38f).coerceIn(0f, 1f))
-                    } else 1f
-                }
-                DeckCard(frontness = { if (page == 1) flip.value else 1f - flip.value }, flightFade = fade) {
+                DeckCard(
+                    page = asPage,
+                    frontness = { if (page == 1) flip.value else 1f - flip.value },
+                    morph = morph,
+                    transition = transition,
+                ) {
                     if (page == 0) {
                         val slot by remember(lyricLines) {
                             snapshotFlow { tickerSlot(lyricLines, lyricPositionProvider()) }.distinctUntilChanged()
@@ -169,7 +170,14 @@ internal fun FlagshipDeck(
 }
 
 @Composable
-private fun BoxScope.DeckCard(frontness: () -> Float, flightFade: () -> Float = { 1f }, content: @Composable () -> Unit) {
+private fun BoxScope.DeckCard(
+    page: PlayerPage,
+    frontness: () -> Float,
+    morph: CardMorphState?,
+    transition: PlayerPageTransition?,
+    content: @Composable () -> Unit,
+) {
+    val cardDensity = androidx.compose.ui.platform.LocalDensity.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,13 +217,75 @@ private fun BoxScope.DeckCard(frontness: () -> Float, flightFade: () -> Float = 
             },
     ) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                val f = frontness().coerceIn(0f, 1f)
-                var a = f * f * (3f - 2f * f)
-                val fade = flightFade()
-                if (fade < 1f) a *= fade
-                alpha = a
-            },
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    // Measured only at rest in front: mid-flip the card is scaled, mid-flight the
+                    // numbers would chase themselves.
+                    val t = transition
+                    if (morph == null || t == null) return@onGloballyPositioned
+                    if (t.linked == page && t.headerProgress > 0.0005f) return@onGloballyPositioned
+                    if (frontness() < 0.999f) return@onGloballyPositioned
+                    val r = coords.boundsInRoot()
+                    with(cardDensity) {
+                        val rowCenter = r.top + FlagshipCardHeight.toPx() / 2f
+                        if (page == PlayerPage.LYRICS) {
+                            morph.cardLyricAnchor = Offset(r.left + ContentStart.toPx(), rowCenter)
+                        } else {
+                            morph.cardArtAnchor = Offset(r.left + QueueContentStart.toPx(), rowCenter - ArtworkSize.toPx() / 2f)
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    val f = frontness().coerceIn(0f, 1f)
+                    val t = transition
+                    val e = if (t != null && t.linked == page) t.headerProgress else 0f
+                    if (e <= 0.0005f) {
+                        alpha = f * f * (3f - 2f * f)
+                        return@graphicsLayer
+                    }
+                    alpha = 1f - smoothstepF(e / FlightFadeEnd)
+                    val source: Offset
+                    val target: Offset
+                    val grow: Float
+                    if (page == PlayerPage.LYRICS) {
+                        val a = morph?.cardLyricAnchor ?: Offset.Unspecified
+                        source = if (a != Offset.Unspecified) Offset(a.x - (morph?.cardLyricScroll ?: 0f), a.y) else a
+                        target = morph?.pageLyricAnchor ?: Offset.Unspecified
+                        grow = 1f / CardToPageLyricScale
+                    } else {
+                        source = morph?.cardArtAnchor ?: Offset.Unspecified
+                        target = morph?.pageArtAnchor ?: Offset.Unspecified
+                        grow = 1f / CardToPageArtScale
+                    }
+                    if (source == Offset.Unspecified || target == Offset.Unspecified) {
+                        // Nothing on the page to become: lift off and fade.
+                        translationY = -e * 40.dp.toPx()
+                        return@graphicsLayer
+                    }
+                    // Pivot on the anchor itself, so scaling grows the content out of that point
+                    // and the translation carries the point along the path.
+                    val start = if (page == PlayerPage.LYRICS) {
+                        ContentStart.toPx() - (morph?.cardLyricScroll ?: 0f)
+                    } else {
+                        QueueContentStart.toPx()
+                    }
+                    val rowCenter = FlagshipCardHeight.toPx() / 2f
+                    val pivotY = if (page == PlayerPage.LYRICS) {
+                        rowCenter
+                    } else {
+                        rowCenter - ArtworkSize.toPx() / 2f
+                    }
+                    transformOrigin = TransformOrigin(
+                        (start / size.width).coerceIn(-4f, 4f),
+                        pivotY / size.height,
+                    )
+                    val s = mix(1f, grow, e)
+                    scaleX = s
+                    scaleY = s
+                    translationX = (target.x - source.x) * e
+                    translationY = (target.y - source.y) * e
+                },
         ) { content() }
     }
 }
