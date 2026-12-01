@@ -8,6 +8,6 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="windowSplashScreenBackground">#0B0B0B</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-        <item name="splashScreenIconSize">@dimen/splashscreen_icon_size</item>
+        <item name="splashScreenIconSize">@dimen/splashscreen_icon_size_no_background</item>
     </style>
 </resources>
