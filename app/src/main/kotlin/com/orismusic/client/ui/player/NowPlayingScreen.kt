@@ -536,6 +536,11 @@ fun NowPlayingScreen(
                     } else connection.togglePlayPause()
                 },
                 onNext = { connection.seekToNext() },
+                layout = com.orismusic.client.settings.PlayerSettings.transportButtons,
+                queueOpen = queueOpen,
+                onQueue = { transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
+                repeatMode = repeatMode,
+                onRepeat = { connection.toggleRepeatMode() },
                 modifier = Modifier.height(88.dp).stage(reveal, 0.42f, 0.8f),
             )
 

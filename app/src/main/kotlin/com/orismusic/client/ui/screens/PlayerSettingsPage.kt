@@ -35,6 +35,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Button size", TransportSize.entries, PlayerSettings.transportSize, { it.label }) { PlayerSettings.transportSize = it; PlayerSettings.save() }
                 ChoiceRow("Play glyph", PlayGlyph.entries, PlayerSettings.playGlyph, { it.label }) { PlayerSettings.playGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Skip buttons", SkipGlyph.entries, PlayerSettings.skipGlyph, { it.label }) { PlayerSettings.skipGlyph = it; PlayerSettings.save() }
+                ChoiceRow("Transport buttons", TransportButtons.entries, PlayerSettings.transportButtons, { it.label }) { PlayerSettings.transportButtons = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
             }
             SettingsFold("Gestures and playback display") {

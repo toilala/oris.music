@@ -16,6 +16,9 @@ enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Thick("Thick li
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
+/** Which buttons sit in the flagship transport row. */
+enum class TransportButtons(val label: String) { Three("Three buttons"), TenSeconds("Skip 10 seconds"), QueueRepeat("Queue and repeat") }
+
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
 
@@ -29,6 +32,7 @@ object PlayerSettings {
     var skipGlyph by mutableStateOf(SkipGlyph.Double)
     var playGlyph by mutableStateOf(PlayGlyph.Rounded)
     var transportSize by mutableStateOf(TransportSize.Regular)
+    var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
@@ -51,6 +55,7 @@ object PlayerSettings {
         skipGlyph = p.enum("skip_glyph", SkipGlyph.Double)
         playGlyph = p.enum("play_glyph", PlayGlyph.Rounded)
         transportSize = p.enum("transport_size", TransportSize.Regular)
+        transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
         playButton = PlayButtonStyle.Bare
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
@@ -70,6 +75,7 @@ object PlayerSettings {
             ?.putString("skip_glyph", skipGlyph.name)
             ?.putString("play_glyph", playGlyph.name)
             ?.putString("transport_size", transportSize.name)
+            ?.putString("transport_buttons", transportButtons.name)
             ?.putString("background_style", backgroundStyle.name)
                         ?.putString("seek_bar", seekBar.name)
             ?.putBoolean("remaining", remaining)
@@ -83,6 +89,7 @@ object PlayerSettings {
 
     fun reset() {
         skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
+        transportButtons = TransportButtons.Three
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
