@@ -57,7 +57,10 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import com.orismusic.client.ui.glass.agslRenderEffect
 import com.orismusic.client.ui.glass.createAgslShader
@@ -66,7 +69,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -141,6 +144,24 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
     val posState = rememberUpdatedState(position + lyricOffset)
     val positionProvider = remember { { posState.value } }
+    // What the card is showing: the page's copy of it (a line, or the dots of a gap) is what the card grows into.
+    val cardSlot = tickerSlot(lyricLines, position + lyricOffset)
+    val cardLine = if (cardSlot.kind == TickerSlot.LINE) cardSlot.index else -1
+    val cardGap = if (cardSlot.kind == TickerSlot.GAP) cardSlot.index else Int.MIN_VALUE
+    val rowOfLine = remember(rows) {
+        val map = IntArray(lyricLines.size) { -1 }
+        rows.forEachIndexed { i, row -> if (row is LyricRowItem.Line && row.index >= 0 && row.index < map.size) map[row.index] = i }
+        map
+    }
+    val cardLineRow = rowOfLine.getOrNull(cardLine) ?: -1
+    if (morph != null) {
+        LaunchedEffect(morph, rows) {
+            // A line or a gap row claims the anchor itself as it's placed; clearing it then raced that claim and lost the flight.
+            snapshotFlow { tickerSlot(lyricLines, posState.value).kind }.collect { kind ->
+                if (kind != TickerSlot.LINE && kind != TickerSlot.GAP) morph.pageLyricAnchor = Offset.Unspecified
+            }
+        }
+    }
     val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     // The sung line rests just under the top of the list: 5.5% of its height, at least 72dp.
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
@@ -267,19 +288,85 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     ) {
                         itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
                             when (row) {
-                                is LyricRowItem.Gap -> Box(Modifier.graphicsLayer { translationY = stagger.lagOf(listIndex); applyPageRowEnter(pageProgress(), listIndex) }) {
-                                    InterludeDotsRow(
-                                        startMs = row.startMs, endMs = row.endMs,
-                                        positionProvider = positionProvider,
-                                        visible = activeGap == row.afterIndex,
-                                        // The gap waits on the side of whoever sings next.
-                                        alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
-                                    )
+                                is LyricRowItem.Gap -> {
+                                    // The card's dots grow into these when it's showing this gap.
+                                    val gapGrowsFromCard = morph != null && cardGap == row.afterIndex
+                                    val dotsStart = remember { floatArrayOf(Float.NaN, Float.NaN) }
+                                    Box(
+                                        Modifier
+                                            .then(
+                                                if (gapGrowsFromCard) {
+                                                    Modifier.onGloballyPositioned { coords ->
+                                                        if (dotsStart[0].isNaN()) return@onGloballyPositioned
+                                                        // Before the row's own layer, so the flight doesn't move the point it flies to.
+                                                        val origin = coords.positionInRoot()
+                                                        morph!!.pageLyricAnchor = Offset(origin.x + dotsStart[0], origin.y + dotsStart[1])
+                                                    }
+                                                } else Modifier,
+                                            )
+                                            .graphicsLayer {
+                                                translationY = stagger.lagOf(listIndex)
+                                                val e = pageProgress()
+                                                // The card draws its dots at the same size as its line, so the line's scale fits them.
+                                                val flew = gapGrowsFromCard && !dotsStart[0].isNaN() && applyCardFlight(
+                                                    e = e,
+                                                    cardAnchor = morph!!.cardLyricAnchor,
+                                                    pageAnchor = morph.pageLyricAnchor,
+                                                    localAnchor = Offset(dotsStart[0], dotsStart[1]),
+                                                    cardToPage = CardToPageLyricScale,
+                                                )
+                                                if (!flew) applyPageRowEnter(e, listIndex - cardLineRow.coerceAtLeast(0))
+                                            },
+                                    ) {
+                                        InterludeDotsRow(
+                                            startMs = row.startMs, endMs = row.endMs,
+                                            positionProvider = positionProvider,
+                                            visible = activeGap == row.afterIndex,
+                                            // The gap waits on the side of whoever sings next.
+                                            alignment = lyricAlignment(lyrics.lines.getOrNull(row.afterIndex + 1), useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
+                                            onDotsStart = if (gapGrowsFromCard) {
+                                                { at -> dotsStart[0] = at.x; dotsStart[1] = at.y }
+                                            } else null,
+                                        )
+                                    }
                                 }
                                 is LyricRowItem.Line -> {
                                     val index = row.index
                                     val line = lyrics.lines[index]
-                                    Box(Modifier.entrance(listIndex).graphicsLayer { translationY = stagger.lagOf(listIndex); applyPageRowEnter(pageProgress(), listIndex) }) {
+                                    val lineGrowsFromCard = morph != null && index == cardLine
+                                    val rowDensity = androidx.compose.ui.platform.LocalDensity.current
+                                    Box(
+                                        Modifier
+                                            .entrance(listIndex)
+                                            .then(
+                                                if (lineGrowsFromCard) {
+                                                    Modifier.onGloballyPositioned { coords ->
+                                                        // Before the row's own layer, so the flight below doesn't move the point it flies to.
+                                                        val origin = coords.positionInRoot()
+                                                        with(rowDensity) {
+                                                            morph!!.pageLyricAnchor = Offset(
+                                                                origin.x + FlightLineAnchorX.toPx(),
+                                                                origin.y + FlightLineAnchorY.toPx(),
+                                                            )
+                                                        }
+                                                    }
+                                                } else Modifier,
+                                            )
+                                            .graphicsLayer {
+                                                translationY = stagger.lagOf(listIndex)
+                                                val e = pageProgress()
+                                                val flew = lineGrowsFromCard && applyCardFlight(
+                                                    e = e,
+                                                    cardAnchor = morph!!.cardLyricAnchor.let {
+                                                        if (it == Offset.Unspecified) it else Offset(it.x - morph.cardLyricScroll, it.y)
+                                                    },
+                                                    pageAnchor = morph.pageLyricAnchor,
+                                                    localAnchor = Offset(FlightLineAnchorX.toPx(), FlightLineAnchorY.toPx()),
+                                                    cardToPage = CardToPageLyricScale,
+                                                )
+                                                if (!flew) applyPageRowEnter(e, listIndex - cardLineRow.coerceAtLeast(0))
+                                            },
+                                    ) {
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
                                         lineState = when {
@@ -310,6 +397,11 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
 // ui/player/LyricsInterludeDots.kt. The AGSL bloom on the dots is simplified to a soft radial glow
 // per dot, the same FakeGlow the sung words use below API 33; the deck-card flight hooks are dropped.
 private const val MinInterludeGapMs = 4_000L
+
+// Where the card's copy of a line lands on the page's: the anchored edge lines up with the
+// artwork, mid first line. (Center- and end-aligned lines measure their true start; not ported.)
+private val FlightLineAnchorX = 36.dp
+private val FlightLineAnchorY = 16.dp + 20.dp
 private const val LineLeadInMs = 300L
 private val InterludeRowHeight = 56.dp
 private val DotSize = 12.dp
@@ -415,7 +507,10 @@ private fun InterludeDotsRow(
     positionProvider: () -> Long,
     visible: Boolean,
     alignment: Int,
+    onDotsStart: ((Offset) -> Unit)? = null,
 ) {
+    // The row's own frame, so the first dot can say where it sits inside it.
+    val rowCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val span = (endMs - startMs).coerceAtLeast(1L)
     // Written in a frame callback and read in layers and draws, so the clock never recomposes the row.
     val fills = remember { Array(3) { mutableFloatStateOf(0f) } }
@@ -472,6 +567,7 @@ private fun InterludeDotsRow(
 
     Row(
         modifier = Modifier
+            .then(if (onDotsStart != null) Modifier.onPlaced { rowCoords[0] = it } else Modifier)
             .fillMaxWidth()
             // The height is real layout, so the lines below truly move to make room and take it back.
             .layout { measurable, constraints ->
@@ -497,6 +593,18 @@ private fun InterludeDotsRow(
                 Spacer(
                     modifier = Modifier
                         .size(DotSize)
+                        .then(
+                            if (index == 0 && onDotsStart != null) {
+                                // Before the dot's own bob, so the point the card flies to holds still.
+                                Modifier.onPlaced { dot ->
+                                    val row = rowCoords[0]
+                                    if (row != null && row.isAttached) {
+                                        val at = row.localPositionOf(dot, Offset.Zero)
+                                        onDotsStart(Offset(at.x, at.y + dot.size.height / 2f))
+                                    }
+                                }
+                            } else Modifier,
+                        )
                         .graphicsLayer {
                             // The dot keeps its size as it lights; only the pop-in on arrival scales it.
                             val pop = pops[index].value

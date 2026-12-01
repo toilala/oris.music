@@ -1,7 +1,14 @@
 package com.orismusic.client.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
 import com.orismusic.client.library.toSavedSong
+import com.orismusic.client.ui.player.applyPageRowEnter
+import com.orismusic.client.ui.player.applyCardFlight
+import com.orismusic.client.ui.player.CardMorphState
+import com.orismusic.client.ui.player.CardToPageArtScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
@@ -31,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.orismusic.client.playback.PlayerConnection
+
+// Queue row artwork anchor: SongRow's thumbnail sits 8dp below the row's top.
+private val QueueArtAnchorY = 8.dp
 
 /**
  * Up-next queue: every loaded queue item, current one highlighted, tap any
@@ -57,6 +68,8 @@ fun QueueScreen(
     onOpenPlayer: () -> Unit = {},
     inSheet: Boolean = false,
     onImmersiveChange: (Boolean) -> Unit = {},
+    pageProgress: () -> Float = { 1f },
+    morph: CardMorphState? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var saving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -164,6 +177,16 @@ fun QueueScreen(
         val queueTitle = connection.queueTitle.collectAsState().value
         val currentIndex = connection.currentWindowIndex.collectAsState().value
         val view = androidx.compose.ui.platform.LocalView.current
+        // The song the card shows as "Next song": its row is what the card grows into.
+        val queueDensity = androidx.compose.ui.platform.LocalDensity.current
+        val hasNext = currentIndex + 1 < count
+        // SongRow's thumbnail: 20dp in from the row's edge (plus the sheet's inset), 8dp down.
+        val queueArtX = (if (inSheet) 30 else 20).dp
+        if (morph != null) {
+            LaunchedEffect(hasNext) {
+                if (!hasNext) morph.pageArtAnchor = androidx.compose.ui.geometry.Offset.Unspecified
+            }
+        }
 
         val nowArt = try { version.let { player.getMediaItemAt(currentIndex).mediaMetadata.artworkUri?.toString() } } catch (e: Exception) { null }
         Column(
@@ -277,15 +300,47 @@ fun QueueScreen(
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     if (currentIndex > 0) {
                         item(key = "h-prev") { Header("Previously played") }
-                        items(count = currentIndex, key = { "p$it" }) { Box(Modifier.entrance(it)) { QueueRow(it, dim = true) } }
+                        items(count = currentIndex, key = { "p$it" }) { Box(Modifier.entrance(it).graphicsLayer { applyPageRowEnter(pageProgress(), it) }) { QueueRow(it, dim = true) } }
                     }
                     if (currentIndex in 0 until count) {
                         item(key = "h-now") { Header("Now playing") }
-                        item(key = "now") { QueueRow(currentIndex, dim = false) }
+                        item(key = "now") { Box(Modifier.graphicsLayer { applyPageRowEnter(pageProgress(), currentIndex) }) { QueueRow(currentIndex, dim = false) } }
                     }
                     if (currentIndex + 1 < count) {
                         item(key = "h-next") { Header("Next in queue") }
-                        items(count = count - currentIndex - 1, key = { "n$it" }) { Box(Modifier.entrance(it)) { QueueRow(currentIndex + 1 + it, dim = false) } }
+                        items(count = count - currentIndex - 1, key = { "n$it" }) {
+                            val songIndex = currentIndex + 1 + it
+                            val growsFromCard = morph != null && it == 0
+                            Box(
+                                Modifier
+                                    .entrance(it)
+                                    .then(
+                                        if (growsFromCard) {
+                                            Modifier.onGloballyPositioned { coords ->
+                                                // Before the row's own layer, so its flight doesn't move the point it flies to.
+                                                val origin = coords.positionInRoot()
+                                                with(queueDensity) {
+                                                    morph!!.pageArtAnchor = androidx.compose.ui.geometry.Offset(
+                                                        origin.x + queueArtX.toPx(),
+                                                        origin.y + QueueArtAnchorY.toPx(),
+                                                    )
+                                                }
+                                            }
+                                        } else Modifier,
+                                    )
+                                    .graphicsLayer {
+                                        val e = pageProgress()
+                                        val flew = growsFromCard && applyCardFlight(
+                                            e = e,
+                                            cardAnchor = morph!!.cardArtAnchor,
+                                            pageAnchor = morph.pageArtAnchor,
+                                            localAnchor = androidx.compose.ui.geometry.Offset(queueArtX.toPx(), QueueArtAnchorY.toPx()),
+                                            cardToPage = CardToPageArtScale,
+                                        )
+                                        if (!flew) applyPageRowEnter(e, songIndex)
+                                    },
+                            ) { QueueRow(songIndex, dim = false) }
+                        }
                     }
                 }
             }
