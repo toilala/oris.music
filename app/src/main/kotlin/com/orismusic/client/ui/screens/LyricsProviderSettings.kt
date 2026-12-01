@@ -48,6 +48,8 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Centre lyrics", "", PlayerSettings.lyricsCentered) { PlayerSettings.lyricsCentered = it; PlayerSettings.save() }
                 ToggleRow("Follow the song", "Scroll with the music.", PlayerSettings.lyricsAutoScroll) { PlayerSettings.lyricsAutoScroll = it; PlayerSettings.save() }
                 ToggleRow("Tap a line to seek", "Synced lyrics only.", PlayerSettings.lyricsTapSeek) { PlayerSettings.lyricsTapSeek = it; PlayerSettings.save() }
+                ToggleRow("Romanized lyrics", "Show a Latin-script reading under lines in other scripts. Downloads a small dictionary once per language.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
+                ToggleRow("Romanized as main text", "Show the Latin reading in place of the original where it can.", PlayerSettings.lyricsRomanizeAsMain) { PlayerSettings.lyricsRomanizeAsMain = it; PlayerSettings.save() }
             }
             SettingsFold("Sources and priority") {
                 Text("Enabled sources are tried in order. Synced lyrics are preferred.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

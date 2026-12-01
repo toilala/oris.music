@@ -46,6 +46,8 @@ object PlayerSettings {
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
     var canvas by mutableStateOf(false)
     var lyricsShareStyle by mutableStateOf("")
+    var lyricsRomanize by mutableStateOf(false)
+    var lyricsRomanizeAsMain by mutableStateOf(false)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -71,6 +73,8 @@ object PlayerSettings {
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
         canvas = p.getBoolean("canvas", false)
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
+        lyricsRomanize = p.getBoolean("lyrics_romanize", false)
+        lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
         LyricTiming.init(context)
     }
 
@@ -89,6 +93,8 @@ object PlayerSettings {
             ?.putBoolean("haptics", haptics)
             ?.putBoolean("canvas", canvas)
             ?.putString("lyrics_share_style", lyricsShareStyle)
+            ?.putBoolean("lyrics_romanize", lyricsRomanize)
+            ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -100,6 +106,7 @@ object PlayerSettings {
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
+        lyricsRomanize = false; lyricsRomanizeAsMain = false
         save()
     }
 }

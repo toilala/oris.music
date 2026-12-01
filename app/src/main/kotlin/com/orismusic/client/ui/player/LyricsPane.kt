@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.ui.screens.LyricsProviderSettings
 import com.orismusic.client.lyrics.*
+import com.orismusic.client.lyrics.romanize.LyricsRomanizer
 import com.orismusic.client.playback.PlayerConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -146,7 +147,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
-    val lyricLines = document?.lines ?: emptyList()
+    val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -731,6 +732,35 @@ private fun restingScaleOf(state: Int): Float = when (state) {
     else -> 0.95f
 }
 
+/** Languages the romanizer may handle; matches the dictionaries it can fetch offline. */
+private val RomanizeLanguages = setOf(
+    "Japanese", "Korean", "Chinese", "Arabic", "Hindi", "Punjabi", "Thai",
+    "Russian", "Ukrainian", "Serbian", "Bulgarian", "Belarusian", "Kyrgyz", "Macedonian",
+)
+
+/**
+ * Romanized view of the document's lines, or null when romanization is off or unavailable.
+ * Timing fields pass through untouched, so sync, selection and sharing keep working on the
+ * same line objects with only [LyricLine.romanizedText] filled.
+ */
+@Composable
+private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? {
+    val settings = com.orismusic.client.settings.PlayerSettings
+    if (!settings.lyricsRomanize) return null
+    val context = LocalContext.current
+    val lines by produceState<List<LyricLine>?>(initialValue = null, document) {
+        val doc = document
+        if (doc == null) { value = null; return@produceState }
+        val full = doc.lines.joinToString("\n") { it.text }
+        if (full.isBlank() || !LyricsRomanizer.prepare(context, full, RomanizeLanguages)) { value = null; return@produceState }
+        value = doc.lines.map { line ->
+            val roman = LyricsRomanizer.romanize(context, full, line.text, RomanizeLanguages, false)
+            if (roman.isNullOrBlank() || roman == line.text) line else line.copy(romanizedText = roman)
+        }
+    }
+    return lines
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LyricRow(
@@ -807,6 +837,11 @@ private fun LyricRow(
             bottom = if (embedded) 16.dp else (8 * 1.3f).dp,
         )
     val lineWords = line.words
+    // Latin-script reading: a dimmer line under the original, or the main text for plain lines
+    // when "romanized as main" is on. Word-synced lines always keep their words so sync survives.
+    val roman = line.romanizedText?.takeIf { it.isNotBlank() && it != line.text }
+    val romanMain = settings.lyricsRomanizeAsMain && roman != null && lineWords.isNullOrEmpty()
+    Column(modifier = lineModifier) {
     if (selected && timed && !lineWords.isNullOrEmpty()) {
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
         // (API 33+) or, below it, Mochy's FakeGlow soft light behind the held word.
@@ -821,7 +856,7 @@ private fun LyricRow(
         val wordInk = PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { position >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
-            modifier = lineModifier
+            modifier = Modifier
                 .onGloballyPositioned { rowBounds.value = it.boundsInRoot() }
                 .then(if (shader != null) Modifier.graphicsLayer {
                     val head = headBounds.value
@@ -883,11 +918,20 @@ private fun LyricRow(
         }
     } else {
         Text(
-            line.text.ifBlank { "♪" },
+            roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
             color = PlayerTextButtonColor.copy(alpha = alpha),
-            modifier = lineModifier,
+            modifier = Modifier.fillMaxWidth(),
         )
+    }
+    if (roman != null && !romanMain) {
+        Text(
+            roman,
+            style = lineStyle.copy(fontSize = lineStyle.fontSize * 0.55f, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+            color = PlayerTextButtonColor.copy(alpha = alpha * 0.6f),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     }
 }
 
@@ -1023,7 +1067,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
-    val lyricLines = document?.lines ?: emptyList()
+    val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)

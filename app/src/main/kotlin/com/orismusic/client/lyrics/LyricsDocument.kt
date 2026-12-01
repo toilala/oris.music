@@ -8,6 +8,8 @@ data class LyricLine(
     // {agent:v1}/{agent:v2} voice tags and {bg} background-vocal marks, when the source carries them
     val agent: String? = null,
     val isBackground: Boolean = false,
+    // Latin-script reading of the line, filled in the pane when romanized lyrics are on
+    val romanizedText: String? = null,
 )
 data class LyricCredit(val label: String, val url: String)
 data class LyricsDocument(val source: String, val lines: List<LyricLine>, val credits: List<LyricCredit> = emptyList()) {
