@@ -1,11 +1,11 @@
-// Ported from Mochy Music (GPL-3.0): ui/player/LikeBurst.kt (flight, burst and button bounce).
-// The "liked" label that follows the title into the page header is not ported yet: it needs the
-// page-transition header morph.
+// Ported from Mochy Music (GPL-3.0): ui/player/LikeBurst.kt (flight, burst, button bounce and
+// the "liked" label that follows the title into the page header).
 
 package com.orismusic.client.ui.player
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -42,10 +44,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.orismusic.client.R
 import kotlinx.coroutines.CoroutineScope
@@ -417,4 +424,76 @@ private fun quad(a: Offset, control: Offset, b: Offset, t: Float): Offset {
         u * u * a.x + 2f * u * t * control.x + t * t * b.x,
         u * u * a.y + 2f * u * t * control.y + t * t * b.y,
     )
+}
+
+/** the note's own text style, small and quiet above the title */
+private val NoteTextStyle = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium)
+
+/** quieter than the artist line (white at 0.7) */
+private val NoteColor = Color.White.copy(alpha = 0.45f)
+
+/** a faint dark halo behind the note, so it still reads over a bright cover */
+private fun noteShadow(density: Density): Shadow = with(density) {
+    Shadow(color = Color.Black.copy(alpha = 0.42f), offset = Offset(0f, 0.5.dp.toPx()), blurRadius = 4.dp.toPx())
+}
+
+/**
+ * "Added to Liked Songs", tiny and grey above the song title, for a moment after a like.
+ * Follows the title from the player up into the page header the same way the title itself
+ * morphs there, so it's drawn by the player rather than by either page.
+ */
+@Composable
+fun LikedLabel(
+    likeCount: Int,
+    /** The title's bounds on the player page, in root coordinates. */
+    sourceRectProvider: () -> Rect?,
+    /** Where the title sits in the lyrics/queue header, in root coordinates. */
+    headerTitleX: Dp,
+    headerTitleY: Dp,
+    lyricsProgressProvider: () -> Float,
+    sheetProgressProvider: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    var likeVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(likeCount) {
+        if (likeCount > 0) {
+            likeVisible = true
+            delay(LabelHoldMs)
+            likeVisible = false
+        }
+    }
+    val shown by animateFloatAsState(
+        targetValue = if (likeVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = if (likeVisible) 320 else 460),
+        label = "likedLabel",
+    )
+    if (shown <= 0.001f) return
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            val source = sourceRectProvider()
+            if (source == null) {
+                alpha = 0f
+                return@graphicsLayer
+            }
+            val lp = lyricsProgressProvider()
+            val x = lerp(source.left, headerTitleX.toPx(), lp)
+            val top = lerp(source.top, headerTitleY.toPx(), lp)
+            translationX = x
+            // Sits just above the title, dropping in a few dp as it appears.
+            translationY = top - size.height - 2.dp.toPx() - (1f - shown) * 4.dp.toPx()
+            alpha = ((sheetProgressProvider() - 0.9f) / 0.1f).coerceIn(0f, 1f)
+        },
+    ) {
+        val density = LocalDensity.current
+        val style = remember(density) { NoteTextStyle.copy(shadow = noteShadow(density)) }
+        Text(
+            text = "Added to Liked Songs",
+            style = style,
+            color = NoteColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.graphicsLayer { alpha = shown },
+        )
+    }
 }

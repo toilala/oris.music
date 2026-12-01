@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -267,7 +267,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     ) {
                         itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
                             when (row) {
-                                is LyricRowItem.Gap -> Box(Modifier.graphicsLayer { translationY = stagger.lagOf(listIndex) }) {
+                                is LyricRowItem.Gap -> Box(Modifier.graphicsLayer { translationY = stagger.lagOf(listIndex); applyPageRowEnter(pageProgress(), listIndex) }) {
                                     InterludeDotsRow(
                                         startMs = row.startMs, endMs = row.endMs,
                                         positionProvider = positionProvider,
@@ -279,7 +279,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                 is LyricRowItem.Line -> {
                                     val index = row.index
                                     val line = lyrics.lines[index]
-                                    Box(Modifier.entrance(listIndex).graphicsLayer { translationY = stagger.lagOf(listIndex) }) {
+                                    Box(Modifier.entrance(listIndex).graphicsLayer { translationY = stagger.lagOf(listIndex); applyPageRowEnter(pageProgress(), listIndex) }) {
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
                                         lineState = when {
