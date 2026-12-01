@@ -1,4 +1,3 @@
-// Ported from Mochy Music (GPL-3.0): ui/player/MiniLyricsTicker.kt - the deck card's lyric line:
 // a new line rolls up as the last one leaves, a line too long for the card slides left as it is
 // sung, and an instrumental gap reads as the three dots. Scoped port: the card-sized karaoke sweep
 // is not ported (it needs the letter-motion stack), so a word-synced line renders as plain text and

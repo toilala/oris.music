@@ -161,8 +161,7 @@ fun SettingsScreen(
             }
             if (showCredits) {
                 Text(
-                    "Oris builds on open source work: the innertube client and parts of the queue and theme code come from Mochy Music, " +
-                        "stream extraction from Metrolist / InnerTubeX. Lyrics come from LRCLIB, Better Lyrics, Unison, YouLyPlus, PaxSenix " +
+                    "Oris builds on open source work. Lyrics come from LRCLIB, Better Lyrics, Unison, YouLyPlus, PaxSenix " +
                         "and YouTube where available; lyrics belong to their owners. Full notices are in the repository (LICENSE and README).",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

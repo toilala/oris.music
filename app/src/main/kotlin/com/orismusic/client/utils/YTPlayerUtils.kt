@@ -2,11 +2,8 @@
  * Oris Music stream resolution.
  *
  * Oris direct-client implementation informed by the anonymous playback
- * approach in Mochy Music / oris-music-foundation. No source blocks copied.
- * Existing API and extractor dependencies remain GPL-3.0; see BORROWED.md.
  * Resolves a YouTube Music
  * video id to a playable audio stream through the app's InnerTubeXResolver
- * (InnerTubeX library, GPL-3.0, Metrolist Group) and exposes the request
  * headers each resolved stream requires.
  */
 package com.orismusic.client.utils

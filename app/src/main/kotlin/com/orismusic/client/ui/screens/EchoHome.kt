@@ -63,8 +63,6 @@ import com.orismusic.client.ui.components.Artwork
 import kotlinx.coroutines.delay
 
 /*
- * Home building blocks, laid out to the measurements of the Echo Music client
- * (GPL-3.0, github.com/EchoMusicApp/Echo-Music): NavigationTitle, ChipsRow,
  * HomeShortcutTile, GridItem and ListItem in its ui/component, the hero carousel
  * in ui/screens/HomeScreen.kt and the constants in its Dimensions.kt.
  */
