@@ -175,7 +175,9 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
     val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
     val posState = rememberUpdatedState(position + lyricOffset)
-    val positionProvider = remember { { posState.value } }
+    // Frame-accurate, so the sung-word sweep and the gap dots glide at the display's rate
+    // instead of stepping with the 500ms position poller.
+    val positionProvider = remember(id) { PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() } }
     // What the card is showing: the page's copy of it (a line, or the dots of a gap) is what the card grows into.
     val cardSlot = tickerSlot(lyricLines, position + lyricOffset)
     val cardLine = if (cardSlot.kind == TickerSlot.LINE) cardSlot.index else -1
@@ -408,7 +410,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                             else -> LineDefault
                                         },
                                         blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
-                                        position = position + lyricOffset, embedded = embedded,
+                                        positionProvider = positionProvider, embedded = embedded,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                                         selectionActive = shareSelection.isActive,
@@ -786,7 +788,7 @@ private fun LyricRow(
     timed: Boolean,
     lineState: Int,
     blurStage: Int,
-    position: Long,
+    positionProvider: () -> Long,
     embedded: Boolean,
     alignment: Int = LineAlignStart,
     onSeek: (Long) -> Unit,
@@ -795,6 +797,20 @@ private fun LyricRow(
     onToggleSelection: (() -> Unit)? = null,
 ) {
     val selected = lineState == LineActive
+    // The karaoke head reads a frame-ticked copy of the clock; only the sung row ticks.
+    val clockPos = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(positionProvider, timed, selected) {
+        if (!timed || !selected) return@LaunchedEffect
+        var last = Long.MIN_VALUE
+        while (true) {
+            var p = 0L
+            withFrameNanos { p = positionProvider() }
+            clockPos.longValue = p
+            // Paused: check back gently instead of spinning per-frame.
+            if (p == last) delay(180L)
+            last = p
+        }
+    }
     val alpha by animateFloatAsState(restingAlphaOf(lineState), OrisMotion.standard(), label = "line alpha")
     val scale by animateFloatAsState(restingScaleOf(lineState), OrisMotion.standard(), label = "line scale")
     val wordless = line.words.isNullOrEmpty()
@@ -871,7 +887,7 @@ private fun LyricRow(
         }
         val cache = remember { WaveEffectCache() }
         val wordInk = PlayerTextButtonColor
-        val currentWord = lineWords.indexOfLast { position >= it.startMs }
+        val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
                 .onGloballyPositioned { rowBounds.value = it.boundsInRoot() }
@@ -906,7 +922,7 @@ private fun LyricRow(
                 } else Modifier),
         ) {
             lineWords.forEachIndexed { wi, w ->
-                val sung = position >= w.startMs
+                val sung = clockPos.longValue >= w.startMs
                 val isCurrent = wi == currentWord
                 val rise by animateFloatAsState(
                     if (sung) 0f else 1f,
@@ -1088,7 +1104,9 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
     val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
     val posState = rememberUpdatedState(position + lyricOffset)
-    val positionProvider = remember { { posState.value } }
+    // Frame-accurate, so the sung-word sweep and the gap dots glide at the display's rate
+    // instead of stepping with the 500ms position poller.
+    val positionProvider = remember(id) { PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() } }
     val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(active) {
@@ -1167,7 +1185,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                                             else -> LineDefault
                                         },
                                         blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
-                                        position = position + lyricOffset, embedded = true,
+                                        positionProvider = positionProvider, embedded = true,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                                         selectionActive = shareSelection.isActive,
