@@ -161,6 +161,8 @@ fun NowPlayingScreen(
     var sleepDialog by remember { mutableStateOf(false) }
     var queueOpen by remember { mutableStateOf(false) }
     val pageOpen = lyricsOpen || queueOpen
+    val likeBurst = remember { com.orismusic.client.ui.player.LikeBurstState() }
+    likeBurst.slotProvider = { if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
     // Immersive pages slide the controls away; a page grows its header out of the player's
     // title and cover. Mechanics ported from Mochy Music (GPL-3.0) BottomSheetPlayer.
     var lyricsImmersive by remember { mutableStateOf(false) }
@@ -275,7 +277,14 @@ fun NowPlayingScreen(
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.13f else 0.2f,
                         ),
                 ) {
-                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true)
+                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
+                        onDoubleTapArt = { local ->
+                            val song = connection.currentSavedSong()
+                            val lib = com.orismusic.client.library.LibraryStore.get(context)
+                            val liked = song != null && lib.liked.value.any { it.id == song.id }
+                            val root = artworkSourceRect?.let { androidx.compose.ui.geometry.Offset(it.left + local.x, it.top + local.y) } ?: local
+                            likeBurst.likeFromDoubleTap(root, liked) { song?.let { lib.toggleLike(it) } }
+                        })
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.2f to Color.Transparent),
@@ -372,7 +381,8 @@ fun NowPlayingScreen(
                             label = if (isLiked) "Unlike" else "Like",
                             tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
                             containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
-                            onClick = { savedSong?.let { library.toggleLike(it) } },
+                            onClick = { savedSong?.let { song -> likeBurst.likeFromButton(if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else com.orismusic.client.ui.player.LikeSlot.QUEUE, isLiked) { library.toggleLike(song) } } },
+                            modifier = Modifier.likeButtonTarget(likeBurst, if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else com.orismusic.client.ui.player.LikeSlot.QUEUE),
                         )
                         if (lyricsOpen) {
                             TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 34.dp) { offsetDialog = true }
@@ -430,7 +440,8 @@ fun NowPlayingScreen(
                         label = if (isLiked) "Unlike" else "Like",
                         tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
                         containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
-                        onClick = { savedSong?.let { library.toggleLike(it) } },
+                        onClick = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
+                        modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
                     )
                     PressScaleActionButton(
                         icon = com.orismusic.client.R.drawable.flagship_expand_less,
@@ -631,6 +642,8 @@ fun NowPlayingScreen(
         }
     }
 
+    com.orismusic.client.ui.player.LikeBurstOverlay(likeBurst)
+
     if (trayOpen) {
         PlayerTray(connection, onLyrics = { trayOpen = false; lyricsOpen = true }, stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
@@ -692,6 +705,7 @@ private fun ArtworkCarousel(
     reveal: () -> Float,
     onResolved: (String?) -> Unit,
     full: Boolean = false,
+    onDoubleTapArt: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
 ) {
     val player = connection.player
     val index by connection.currentMediaItemIndex.collectAsState()
@@ -737,14 +751,18 @@ private fun ArtworkCarousel(
                     scaleX = s; scaleY = s
                     alpha = if (full) t else lerp(0.3f, 1f, t)
                 }
-                .pointerInput(Unit) {
+                .pointerInput(onDoubleTapArt != null) {
                     detectTapGestures(
                         onDoubleTap = { offset ->
-                            val pos = connection.player.currentPosition
-                            when {
-                                offset.x < size.width / 3f -> connection.seekTo((pos - 10_000).coerceAtLeast(0))
-                                offset.x > size.width * 2f / 3f -> connection.seekTo(pos + 10_000)
-                                else -> connection.togglePlayPause()
+                            if (onDoubleTapArt != null) {
+                                onDoubleTapArt(offset)
+                            } else {
+                                val pos = connection.player.currentPosition
+                                when {
+                                    offset.x < size.width / 3f -> connection.seekTo((pos - 10_000).coerceAtLeast(0))
+                                    offset.x > size.width * 2f / 3f -> connection.seekTo(pos + 10_000)
+                                    else -> connection.togglePlayPause()
+                                }
                             }
                         },
                     )
