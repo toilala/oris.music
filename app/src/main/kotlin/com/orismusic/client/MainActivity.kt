@@ -409,9 +409,12 @@ class MainActivity : ComponentActivity() {
                             androidx.compose.animation.AnimatedContent(
                                 targetState = selectedTab,
                                 transitionSpec = {
-                                    (fadeIn(OrisMotion.quick(delayMillis = 60)) +
+                                    // Tabs own a direction: deeper into the bar slides in from the right, back out from the left.
+                                    val dir = if (targetState > initialState) 1 else -1
+                                    (androidx.compose.animation.slideInHorizontally(OrisMotion.smooth()) { dir * it / 3 } +
+                                        fadeIn(OrisMotion.quick(delayMillis = 60)) +
                                         androidx.compose.animation.scaleIn(OrisMotion.quick(delayMillis = 60), initialScale = 0.97f))
-                                        .togetherWith(fadeOut(OrisMotion.micro()))
+                                        .togetherWith(androidx.compose.animation.slideOutHorizontally(OrisMotion.smooth()) { -dir * it / 3 } + fadeOut(OrisMotion.micro()))
                                 },
                                 label = "tabs",
                             ) { tabIndex ->

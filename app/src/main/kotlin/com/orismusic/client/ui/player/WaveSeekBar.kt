@@ -2,7 +2,9 @@ package com.orismusic.client.ui.player
 
 /** Wave seek bar flavours. The player uses Wave; the rest are kept for the settings preview. */
 
+import com.orismusic.client.ui.components.rememberReducedMotion
 import com.orismusic.client.ui.theme.OrisMotion
+import com.orismusic.client.ui.utils.dragStretch
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -67,6 +69,10 @@ fun WaveSeekBar(
     var progress by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var dragFrac by remember { mutableFloatStateOf(0f) }
+    val stretch = remember { mutableFloatStateOf(0f) }
+    val draggedState = androidx.compose.runtime.rememberUpdatedState(dragging)
+    val stretchSettle = remember { arrayOf<kotlinx.coroutines.Job?>(null) }
+    val stretchScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(isPlaying, durationMs, dragging) {
         if (dragging) return@LaunchedEffect
@@ -97,6 +103,7 @@ fun WaveSeekBar(
     Column(modifier.fillMaxWidth()) {
         Canvas(
             Modifier.fillMaxWidth().height(44.dp)
+                .then(if (rememberReducedMotion()) Modifier else Modifier.dragStretch(stretch, draggedState, stretchSettle, stretchScope))
                 .pointerInput(durationMs) {
                     detectTapGestures { o ->
                         if (durationMs > 0) {
