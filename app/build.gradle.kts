@@ -188,6 +188,8 @@ dependencies {
     implementation(project(":innertube"))
     // InnerTubeX for stream extraction with PoToken/cipher support
     implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
+    // Offline lyric romanization dictionaries
+    implementation("com.github.nyxiereal.glyphmind:glyphmind-jvm:0.1.0")
 
     // Ktor for network requests
     implementation("io.ktor:ktor-client-core:3.5.2")
