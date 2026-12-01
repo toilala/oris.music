@@ -7,6 +7,7 @@
  */
 package com.orismusic.client.ui.screens
 
+import com.orismusic.client.ui.launch.launchRise
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.theme.coverKey
 import com.orismusic.client.ui.theme.sharedCover
@@ -158,6 +159,7 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
+    com.orismusic.client.ui.launch.ReportLaunchHomeComposed()
     var showDiagnostic by remember { androidx.compose.runtime.mutableStateOf(false) }
     if (showDiagnostic) DiagnosticHistoryDialog { showDiagnostic = false }
     var refreshTick by remember { androidx.compose.runtime.mutableIntStateOf(feedGeneration) }
@@ -258,14 +260,14 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
                 ) {
-                    item(key = "bar") { EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }) }
+                    item(key = "bar") { EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, modifier = Modifier.launchRise(0)) }
                     item(key = "chips") {
                         EchoChips(
                             chips = (feed as? HomeFeedState.Ready)?.page?.chips.orEmpty()
                                 .filter { !it.title.contains("podcast", ignoreCase = true) }.map { it to it.title },
                             current = selectedChip,
                             onUpdate = { selectedChip = if (selectedChip == it) null else it },
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().launchRise(1),
                             leading = { EchoSurpriseButton(surprise) },
                         )
                     }

@@ -143,6 +143,7 @@ dependencies {
 
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.12.3")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
 
     implementation("androidx.compose.runtime:runtime")

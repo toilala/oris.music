@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.orismusic.client.ui.launch.launchMarkTarget
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -88,7 +89,7 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
             }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OrisLogo(Modifier.size(28.dp))
+            OrisLogo(Modifier.size(28.dp).launchMarkTarget())
             Spacer(Modifier.width(10.dp))
             Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }

@@ -51,6 +51,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.orismusic.client.ui.utils.stableNavigationBars
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.orismusic.client.ui.utils.handOffToLaunchIntro
 import com.orismusic.client.ui.utils.stableNavigationBarsPadding
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -166,8 +168,14 @@ class MainActivity : ComponentActivity() {
         return intent?.getBooleanExtra("oris_show_welcome", false) == true || !runningOnEmulator()
     }
 
+    /** A fresh launch from the launcher plays the launch intro (ui/launch/LaunchIntro.kt). */
+    private var introPlays = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen().handOffToLaunchIntro { introPlays }
         super.onCreate(savedInstanceState)
+        introPlays = savedInstanceState == null && intent?.action == android.content.Intent.ACTION_MAIN
+        if (introPlays) com.orismusic.client.ui.launch.LaunchGate.begin() else com.orismusic.client.ui.launch.LaunchGate.skip()
         com.orismusic.client.ui.navigation.PlayerLaunch.activityRecreated = savedInstanceState != null
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -293,7 +301,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         val backdrop = com.orismusic.client.ui.components.rememberBackdrop()
+                        val launchIntro = com.orismusic.client.ui.launch.rememberLaunchIntroState(introPlays)
+                        androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.launch.LocalLaunchIntro provides launchIntro) {
                         androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.components.LocalBackdrop provides backdrop) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize().nestedScroll(navScroll),
                             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -644,6 +655,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+                        com.orismusic.client.ui.launch.LaunchIntroOverlay(state = launchIntro, essentialsReady = connection != null)
+                        }
                         }
                     }
                 }
