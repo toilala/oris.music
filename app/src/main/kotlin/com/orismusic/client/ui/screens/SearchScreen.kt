@@ -125,7 +125,6 @@ object SearchRequest {
 /**
  * Online YouTube Music search. A pill field with live suggestions, filter chips, a
  * top-result card, song rows with a playing marker, and entrance motion. The look
- * follows Metrolist/OuterTune conventions (filters, grouped summary) in genuine Oris code.
  */
 /** The two search modes: the on-device library, or the online catalog. */
 private enum class SearchMode(val label: String) { Library("Library"), Online("Online") }
