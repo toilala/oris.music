@@ -167,6 +167,12 @@ fun NowPlayingScreen(
     var swipeRoot by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val cardMorph = remember { com.orismusic.client.ui.player.CardMorphState() }
     val lyricsOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS
+    // Echo-style fullscreen lyrics: the page takes the whole player, the controls and deck hide.
+    var lyricsFullscreen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(transition.page) {
+        if (transition.page != com.orismusic.client.ui.player.PlayerPage.LYRICS) lyricsFullscreen = false
+    }
+    val pageHeightShare by animateFloatAsState(if (lyricsFullscreen) 1f else 0.55f, OrisMotion.standard(), label = "page height")
     var trayOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -339,7 +345,7 @@ fun NowPlayingScreen(
             }
             com.orismusic.client.ui.player.ExpandingCardSurface(transition, cardMorph, Modifier.align(Alignment.TopStart))
             if (pageShown) {
-                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.55f).stableStatusBarsPadding()
+                Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * pageHeightShare).stableStatusBarsPadding()
                     .graphicsLayer { val pp = pageProgress.value; alpha = pp; translationY = (1f - pp) * 36.dp.toPx() }) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
@@ -352,6 +358,15 @@ fun NowPlayingScreen(
                         // The header's title and artist are the morphing copy flown up from the
                         // player's title, composed below (Mochy MorphingSongInfo).
                         Spacer(Modifier.weight(1f))
+                        if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
+                            PressScaleActionButton(
+                                icon = if (lyricsFullscreen) com.orismusic.client.R.drawable.fullscreen_exit else com.orismusic.client.R.drawable.fullscreen,
+                                label = if (lyricsFullscreen) "Exit fullscreen" else "Fullscreen lyrics",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                containerColor = Color.White.copy(alpha = 0.15f),
+                                onClick = { lyricsFullscreen = !lyricsFullscreen },
+                            )
+                        }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         androidx.activity.compose.BackHandler { transition.back() }
@@ -392,7 +407,7 @@ fun NowPlayingScreen(
                     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer {
                         // Source coupling: the page's buttons live in the controls group, so the
                         // immersive scroll hides them with the seek bar and transport.
-                        val hidden = controlsHidden.value
+                        val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
                         alpha = pageProgress.value * (1f - hidden)
                         translationY = hidden * size.height * 0.55f
                         letTouchesThroughWhenHidden()
@@ -477,7 +492,7 @@ fun NowPlayingScreen(
                 }
                 }
             Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
-                val hidden = controlsHidden.value
+                val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
                 alpha = 1f - hidden
                 translationY = hidden * size.height * 0.55f
                 letTouchesThroughWhenHidden()
@@ -594,7 +609,7 @@ fun NowPlayingScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
-                        val hidden = controlsHidden.value
+                        val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
                         alpha = 1f - hidden
                         translationY = hidden * size.height * 0.75f
                         letTouchesThroughWhenHidden()
