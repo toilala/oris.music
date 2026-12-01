@@ -1,1 +1,1 @@
-skins_frames_check.py
+static_shots.py
