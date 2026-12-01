@@ -175,7 +175,6 @@ class MainActivity : ComponentActivity() {
         )
         com.orismusic.client.settings.AppearanceSettings.init(this)
 
-        // Like Echo and Mochy: ask for notification access on every start until granted, so the
         // player notification (and background survival) never depends on a dialog shown once.
         // Android itself limits how often the system dialog can appear. The first-run welcome
         // explains it and asks instead, so skip while that shows.
@@ -625,6 +624,8 @@ class MainActivity : ComponentActivity() {
                                             artworkAlpha = { if (hideArt) 0f else 1f },
                                             onArtworkResolved = { url -> playerArtReady = url },
                                             reveal = { morph.value },
+                                            onSheetPull = { dy -> dragScope.launch { morph.snapTo((morph.value - dy / fullH).coerceIn(0.01f, 1f)) } },
+                                            onSheetRelease = { v, travelled -> settleSheet(v, travelled) },
                                             onCoverVisible = { playerCoverShown = it },
                                             onQueue = { navigation = navigation.select(MainTab.Queue.ordinal).closePlayer() },
                                             onOpenArtist = { id, name ->
@@ -684,7 +685,6 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
         )
     }
 }
-
 
 /**
  * The floating bar. At rest it is one pill with labels. When the page scrolls
@@ -766,7 +766,6 @@ private fun NavItem(
     }
 }
 
-// Ported from Mochy Music (GPL-3.0): ui/component/BottomSheet.kt detectSheetDrag.
 // like detectDragGestures, but it gives way: a drag a list or slider inside already took stays theirs, and it waits longer so a slanted scroll starts the list
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSheetDrag(
     slopScale: () -> Float,

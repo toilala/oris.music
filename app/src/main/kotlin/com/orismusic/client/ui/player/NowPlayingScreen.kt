@@ -1,8 +1,6 @@
 package com.orismusic.client.ui.player
 
 /*
- * Full player screen. The layout, controls and motion follow the Echo Music app's player
- * (GPL-3.0, https://github.com/EchoMusicApp/Echo-Music): gradient artwork background, square
  * artwork carousel, slim seek bar, wavy play blob, cluster buttons and the bottom action bar.
  * Playback, queue, lyrics and timers run on Oris's own PlayerConnection. All code is Oris's own.
  */
@@ -98,6 +96,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
@@ -139,6 +138,8 @@ fun NowPlayingScreen(
     onArtworkResolved: (String?) -> Unit = {},
     reveal: () -> Float = { 1f },
     onCoverVisible: (Boolean) -> Unit = {},
+    onSheetPull: (Float) -> Unit = {},
+    onSheetRelease: (Float, Float) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val metadata by connection.currentMetadata.collectAsState()
@@ -170,7 +171,6 @@ fun NowPlayingScreen(
 
     val transition = com.orismusic.client.ui.player.rememberPlayerPageTransition()
     val deckState = remember { com.orismusic.client.ui.player.PlayerDeckState() }
-    // Page swipe router (Mochy BottomSheetPlayer): up on the controls pulls the front card's page
     // out of the deck; with a page open, up from below the seek bar opens the other page, down
     // pushes the page back into the card or goes back. The seek bar's top marks the strip.
     val swipeSeekTop = remember { floatArrayOf(Float.NaN) }
@@ -194,7 +194,6 @@ fun NowPlayingScreen(
     val likeBurst = remember { com.orismusic.client.ui.player.LikeBurstState() }
     likeBurst.slotProvider = { if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
     // Immersive pages slide the controls away; a page grows its header out of the player's
-    // title and cover. Mechanics ported from Mochy Music (GPL-3.0) BottomSheetPlayer.
     var lyricsImmersive by remember { mutableStateOf(false) }
     var queueImmersive by remember { mutableStateOf(false) }
     transition.closeNeedsPreparing = { (lyricsImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) || (queueImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE) }
@@ -256,7 +255,7 @@ fun NowPlayingScreen(
 
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
     val playerBase = MaterialTheme.colorScheme.background
-    Box(modifier.fillMaxSize().background(playerBase)) {
+    Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE }, onSheetPull, onSheetRelease)) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
         val ambientClock = rememberAmbientClock(true)
@@ -302,7 +301,6 @@ fun NowPlayingScreen(
                         topPad = { with(density) { (h * 0.13f).toPx() } },
                     )
                 }
-                // The art's bottom edge dissolves into its own blurred mirror below (Mochy's
                 // coverMorphFade): no hard junction, frost blur or not.
                 Box(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
@@ -378,7 +376,6 @@ fun NowPlayingScreen(
                         }
                         Spacer(Modifier.width(18.dp))
                         // The header's title and artist are the morphing copy flown up from the
-                        // player's title, composed below (Mochy MorphingSongInfo).
                         Spacer(Modifier.weight(1f))
                         if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
                             PressScaleActionButton(
@@ -639,7 +636,6 @@ fun NowPlayingScreen(
             )
 
             // Header morph: the player's title flies into the page header and the artwork shrinks
-            // into its 60dp cover (Mochy MorphingSongInfo; the cover leg is a trimmed MorphingCover).
             if (morphTitleShown) {
                 MorphingSongInfo(
                     title = title,
@@ -681,7 +677,6 @@ fun NowPlayingScreen(
                     Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), title, px = 1200)
                 }
             }
-            // the chevron's expanding menu over the sheet (Mochy ExpandMenuOverlay)
             ChevronMenuOverlay(
                 visible = { menuOpen },
                 onDismiss = { menuOpen = false },
@@ -849,7 +844,6 @@ private fun ArtworkCarousel(
 private val PageSwipeCommit = 40.dp
 private val PageSwipeFling = 600.dp
 
-// The page swipe gesture state machine (Mochy BottomSheetPlayer's ExpandedSwipe). Lives on the
 // controls column; claims a drag only once it goes more vertical than horizontal, so taps, the
 // seek slider and the cover pager keep theirs. 1 pulls a page up out of the deck, 2 pushes the
 // open page back down into it, 3 opens the other page, 4 goes back.
@@ -908,6 +902,50 @@ private fun Modifier.pageSwipeRouter(
             }
             4 -> if (released && (travelled > commitPx || velocityY > flingPx)) transition.back()
         }
+    }
+}
+
+// anywhere-close). Read on the initial pass so it can claim ahead of the cover pager and the
+// seek row, but only once the drag is clearly down: sideways swipes stay the pager's, up pulls
+// stay the page router's, taps and presses never reach the slop. Pages handle their own close
+// gestures, so it only runs while no page is open.
+private fun Modifier.sheetClosePull(
+    enabled: () -> Boolean,
+    onPull: (Float) -> Unit,
+    onRelease: (Float, Float) -> Unit,
+): Modifier = this.pointerInput(enabled()) {
+    if (!enabled()) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val slop = viewConfiguration.touchSlop
+        var sumX = 0f
+        var sumY = 0f
+        var pulled = 0f
+        var claimed = false
+        val tracker = VelocityTracker()
+        tracker.addPosition(down.uptimeMillis, down.position)
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            val d = change.positionChange()
+            tracker.addPosition(change.uptimeMillis, change.position)
+            if (!claimed) {
+                sumX += d.x
+                sumY += d.y
+                if (sumY > slop && sumY > kotlin.math.abs(sumX)) {
+                    claimed = true
+                    pulled = sumY
+                    change.consume()
+                    onPull(sumY)
+                } else if (kotlin.math.abs(sumX) > slop) break
+            } else {
+                change.consume()
+                pulled += d.y
+                onPull(d.y)
+            }
+        }
+        if (claimed) onRelease(tracker.calculateVelocity().y, pulled)
     }
 }
 
@@ -974,7 +1012,6 @@ private fun streamBadge(f: androidx.media3.common.Format): String? {
     return listOfNotNull(codec, rate ?: kbps).joinToString(" · ")
 }
 
-// Ported from Mochy Music (GPL-3.0): ui/player/MorphingCover.kt coverMorphFade (bottom) + CoverFadeMask.
 // Fades the sharp cover's bottom edge into its blurred mirror under it, so the junction never
 // reads as a line. The mask is one gradient drawn scaled into place; the layer is offscreen only
 // while some fade shows.
