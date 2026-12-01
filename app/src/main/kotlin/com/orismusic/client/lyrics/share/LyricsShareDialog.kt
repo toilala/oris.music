@@ -1,7 +1,4 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/ui/components/lyrics/LyricsShareDialog.kt
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.lyrics.share

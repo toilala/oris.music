@@ -216,7 +216,6 @@ private val ytimgQuality = Regex("(default|mqdefault|hqdefault|sddefault|maxresd
 private val bareGoogleHost = Regex("https://lh\\d+\\.googleusercontent\\.com/.*")
 
 // Requested sizes round UP into a few buckets, so nothing fetches smaller than it draws and
-// neighbouring sizes share one cache entry (bucket approach as in other GPL-3.0 clients).
 private fun coverBucket(px: Int): Int = when {
     px <= 256 -> 256
     px <= 544 -> 544
@@ -320,7 +319,6 @@ fun Artwork(
         modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse),
     )
 }
-
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {

@@ -1,8 +1,6 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
  * Origin: shared/.../ui/components/lyrics/LyricsSelectionState.kt, LyricsImage.kt,
  * LyricsImageRenderer.kt and shared/.../ui/theme/CommonTheme.kt (toHsv, getGradientColors)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.lyrics.share

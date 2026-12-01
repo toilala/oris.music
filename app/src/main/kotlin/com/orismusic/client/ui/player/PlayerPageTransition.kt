@@ -1,6 +1,4 @@
-// Ported from Mochy Music (GPL-3.0): ui/player/PlayerPageTransition.kt - the lyrics/queue pages
 // growing out of the player's bottom card, fling-carried springs and the card-flight anchors.
-// PlayerCardLook/FlagshipCardLook/PlayerCardHeight come from Mochy's PlayerBottomCardStack.kt.
 
 package com.orismusic.client.ui.player
 
@@ -437,7 +435,6 @@ internal fun expandingCardRect(card: Rect, screenWidth: Float, screenHeight: Flo
 /** Side margin of the card on the player - where a page grows from when the card isn't shown. */
 private val CardSideMargin = 26.dp
 
-// Mochy PlayerBottomCardStack.kt: how the deck is drawn; the page growing out of the card starts
 // from exactly the front card's look.
 internal class PlayerCardLook(
     val corner: androidx.compose.ui.unit.Dp,
