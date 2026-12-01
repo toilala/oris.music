@@ -170,7 +170,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 )
                             },
                             RoundedCornerShape(10.dp),
-                            Modifier.fillMaxWidth().aspectRatio(1.5f),
+                            Modifier.fillMaxWidth().aspectRatio(1.42f),
                             px = 600,
                         )
                         Spacer(Modifier.height(10.dp))
@@ -223,8 +223,8 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         .padding(18.dp),
                 ) {
                     Column {
-                        FaceArtwork(state, RoundedCornerShape(10.dp), Modifier.fillMaxWidth().aspectRatio(1.5f), px = 1200)
-                        Spacer(Modifier.height(12.dp))
+                        FaceArtwork(state, RoundedCornerShape(10.dp), Modifier.fillMaxWidth().aspectRatio(1.42f), px = 1200)
+                        Spacer(Modifier.height(10.dp))
                         Crossfade(state.title, label = "card title") { t ->
                             Text(t, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = CardInk,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -234,7 +234,7 @@ fun CardTableFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             Text(a, style = MaterialTheme.typography.bodyMedium, color = CardInk.copy(alpha = 0.6f),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(8.dp))
 
                         // The card's printed meter.
                         secondTick.longValue
