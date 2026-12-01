@@ -2,6 +2,12 @@ package com.orismusic.client.ui.player
 
 import com.orismusic.client.ui.components.entrance
 import com.orismusic.client.ui.theme.OrisMotion
+import com.orismusic.client.lyrics.share.LYRICS_SHARE_LINE_LIMIT
+import com.orismusic.client.lyrics.share.LyricsSelectionState
+import com.orismusic.client.lyrics.share.LyricsShareDialog
+import com.orismusic.client.lyrics.share.selectedLyricsText
+import com.orismusic.client.lyrics.share.shareImage
+import com.orismusic.client.lyrics.share.shareText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -125,7 +131,10 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             if (delta > 6L) immersive = true else if (delta < -6L) immersive = false
         }
     }
+    val shareSelection = remember(id) { LyricsSelectionState() }
+    var shareDialogText by remember(id) { mutableStateOf<String?>(null) }
     if (!embedded) BackHandler { onClose() }
+    BackHandler(enabled = shareSelection.isActive) { shareSelection.clear() }
     LaunchedEffect(id, title, artist, album, durationSeconds, source, retry, options) {
         if (document != null) return@LaunchedEffect
         if (id.isBlank() || title.isBlank()) return@LaunchedEffect
@@ -380,6 +389,9 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                         position = position + lyricOffset, embedded = embedded,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
+                                        selectionActive = shareSelection.isActive,
+                                        rowSelected = index in shareSelection.selectedIndices,
+                                        onToggleSelection = { shareSelection.toggle(index) },
                                     )
                                     }
                                 }
@@ -387,6 +399,29 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                         }
                     }
                 }
+            }
+            if (shareSelection.isActive) {
+                val doc = document
+                if (doc != null) {
+                    LyricsSelectionBar(
+                        shareSelection,
+                        lines = doc.lines,
+                        onShare = { shareDialogText = selectedLyricsText(doc.lines, shareSelection.selectedIndices) },
+                    )
+                }
+            }
+            shareDialogText?.let { dialogText ->
+                LyricsShareDialog(
+                    text = dialogText,
+                    songId = id,
+                    title = title,
+                    artist = artist,
+                    artworkUrl = metadata?.artworkUri?.toString(),
+                    exportLabel = "Share",
+                    onExport = { image -> shareImage(context, image, "Share lyrics") },
+                    onShareText = { shareText(context, it, "Share lyrics") },
+                    onDismiss = { shareDialogText = null },
+                )
             }
         }
     }
@@ -420,6 +455,39 @@ private val InterludeCollapseEasing = androidx.compose.animation.core.CubicBezie
 const val LineAlignStart = 0
 const val LineAlignCenter = 1
 const val LineAlignEnd = 2
+
+@Composable
+private fun LyricsSelectionBar(
+    selection: LyricsSelectionState,
+    lines: List<com.orismusic.client.lyrics.LyricLine>,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(12.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            if (selection.limitReached) {
+                Text("Up to $LYRICS_SHARE_LINE_LIMIT lines", color = MaterialTheme.colorScheme.error)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${selection.selectedIndices.size} of $LYRICS_SHARE_LINE_LIMIT selected",
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(selectedLyricsText(lines, selection.selectedIndices)))
+                }) { Text("Copy") }
+                TextButton(onClick = selection::clear) { Text("Cancel") }
+                TextButton(onClick = onShare) { Text("Share") }
+            }
+        }
+    }
+}
 
 /** One row of the lyrics list; instrumental gaps are rows in their own right, not a line's ornament. */
 private sealed interface LyricRowItem {
@@ -674,6 +742,9 @@ private fun LyricRow(
     embedded: Boolean,
     alignment: Int = LineAlignStart,
     onSeek: (Long) -> Unit,
+    selectionActive: Boolean = false,
+    rowSelected: Boolean = false,
+    onToggleSelection: (() -> Unit)? = null,
 ) {
     val selected = lineState == LineActive
     val alpha by animateFloatAsState(restingAlphaOf(lineState), OrisMotion.standard(), label = "line alpha")
@@ -715,11 +786,16 @@ private fun LyricRow(
             translationY = drop * LyricsWaitingDrop.toPx()
         }
         .clip(RoundedCornerShape(16.dp))
+        .background(if (rowSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
         .combinedClickable(
-            onClick = { if (settings.lyricsTapSeek) line.timeMs?.let(onSeek) },
+            onClick = {
+                if (selectionActive) onToggleSelection?.invoke()
+                else if (settings.lyricsTapSeek) line.timeMs?.let(onSeek)
+            },
             onLongClick = {
                 if (settings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                clipboard.setText(androidx.compose.ui.text.AnnotatedString(line.text))
+                if (onToggleSelection != null) onToggleSelection()
+                else clipboard.setText(androidx.compose.ui.text.AnnotatedString(line.text))
             },
         )
         // Source line insets: the anchored side lines up with the artwork (36dp); the far side
@@ -932,7 +1008,10 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
         mutableStateOf(LyricsRepository.cached(id, title, artist, album, durationSeconds, source, options))
     }
     val list = rememberLazyListState()
+    val shareSelection = remember(id) { LyricsSelectionState() }
+    var shareDialogText by remember(id) { mutableStateOf<String?>(null) }
     BackHandler { onClose() }
+    BackHandler(enabled = shareSelection.isActive) { shareSelection.clear() }
     LaunchedEffect(id, title, artist, album, durationSeconds, retry, options) {
         if (document != null) return@LaunchedEffect
         if (id.isBlank() || title.isBlank()) return@LaunchedEffect
@@ -1035,6 +1114,9 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                                         position = position + lyricOffset, embedded = true,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
+                                        selectionActive = shareSelection.isActive,
+                                        rowSelected = index in shareSelection.selectedIndices,
+                                        onToggleSelection = { shareSelection.toggle(index) },
                                     )
                                     }
                                 }
@@ -1046,6 +1128,14 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                         .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.55f), Color.Transparent))))
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp)
                         .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = 0.55f)))))
+                    if (shareSelection.isActive) {
+                        LyricsSelectionBar(
+                            shareSelection,
+                            lines = lyrics.lines,
+                            onShare = { shareDialogText = selectedLyricsText(lyrics.lines, shareSelection.selectedIndices) },
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 52.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1071,6 +1161,19 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                     onNext = { connection.seekToNext() },
                 )
             }
+        }
+        shareDialogText?.let { dialogText ->
+            LyricsShareDialog(
+                text = dialogText,
+                songId = id,
+                title = title,
+                artist = artist,
+                artworkUrl = metadata?.artworkUri?.toString(),
+                exportLabel = "Share",
+                onExport = { image -> shareImage(context, image, "Share lyrics") },
+                onShareText = { shareText(context, it, "Share lyrics") },
+                onDismiss = { shareDialogText = null },
+            )
         }
     }
 }
