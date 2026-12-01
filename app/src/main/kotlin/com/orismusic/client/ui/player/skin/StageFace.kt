@@ -222,7 +222,7 @@ fun StageFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Spacer(Modifier.weight(1f))
                 Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = StageInk.copy(alpha = 0.4f))
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(18.dp))
         }
 
         // The footlights: the seek line runs the full width of the stage edge.
