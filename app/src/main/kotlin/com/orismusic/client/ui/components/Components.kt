@@ -16,14 +16,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +66,7 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** True when the user asked the OS for no animations (animator duration scale 0). */
 @Composable
@@ -87,17 +86,39 @@ fun rememberReducedMotion(): Boolean {
     }
 }
 
-/** Springy press feedback: the element shrinks slightly while a finger is down. */
+/** Squish-and-bounce press scale driven by an interaction source. A quick tap inside a list reports its press and release together, so the release plays the squish first when it never showed. */
+@Composable
+fun pressSquishScale(source: androidx.compose.foundation.interaction.InteractionSource, pressedScale: Float = 0.96f): androidx.compose.runtime.State<Float> {
+    val scale = remember { androidx.compose.animation.core.Animatable(1f) }
+    val reduced = rememberReducedMotion()
+    androidx.compose.runtime.LaunchedEffect(source, pressedScale, reduced) {
+        var pressed = 0
+        source.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                    pressed++
+                    if (!reduced) launch { scale.animateTo(pressedScale, OrisMotion.pressSquish()) }
+                }
+                is androidx.compose.foundation.interaction.PressInteraction.Release, is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
+                    pressed = (pressed - 1).coerceAtLeast(0)
+                    if (pressed == 0) launch {
+                        if (reduced) { scale.snapTo(1f); return@launch }
+                        if (scale.value > pressedScale + 0.03f) scale.animateTo(pressedScale, androidx.compose.animation.core.tween(70))
+                        scale.animateTo(1f, OrisMotion.pressRelease())
+                    }
+                }
+            }
+        }
+    }
+    return scale.asState()
+}
+
+/** Springy press feedback: the element squishes under the finger and bounces back. */
 fun Modifier.pressClickable(onClick: () -> Unit, pressedScale: Float = 0.96f): Modifier = composed {
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = if (rememberReducedMotion()) snap() else OrisMotion.press(),
-        label = "press",
-    )
+    val scale = pressSquishScale(source, pressedScale)
     this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
         .clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 
@@ -109,14 +130,9 @@ fun Modifier.pressCombinedClickable(
     pressedScale: Float = 0.96f,
 ): Modifier = composed {
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = if (rememberReducedMotion()) snap() else OrisMotion.press(),
-        label = "press",
-    )
+    val scale = pressSquishScale(source, pressedScale)
     this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
         .combinedClickable(interactionSource = source, indication = null, onClick = onClick, onLongClick = onLongClick)
 }
 

@@ -60,6 +60,12 @@ object OrisMotion {
     /** Finger-down feedback. */
     fun <T> press(): SpringSpec<T> = spring(0.5f, stiff(500f))
 
+    /** Finger-down squish: fast, no overshoot on the way in. */
+    fun <T> pressSquish(): SpringSpec<T> = spring(1f, stiff(1600f))
+
+    /** Let-go bounce: springs back with a little overshoot. */
+    fun <T> pressRelease(): SpringSpec<T> = spring(0.38f, stiff(520f))
+
     /** The player sheet rising from the mini player. */
     fun <T> playerOpen(): SpringSpec<T> =
         spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.78f else 1f, stiff(400f))

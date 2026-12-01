@@ -255,7 +255,7 @@ fun QueueScreen(
                         val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
                             confirmValueChange = { v ->
                                 if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart && !isNow) {
-                                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                    if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                                     try { player.removeMediaItem(index) } catch (e: Exception) { }
                                     version++
                                     true
