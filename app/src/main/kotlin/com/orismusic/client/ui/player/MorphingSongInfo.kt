@@ -1,4 +1,3 @@
-// Ported from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0:
 // ui/player/MorphingSongInfo.kt. Adapted to Oris data (title/artist strings instead of
 // TrackInfo) and to the Oris header, whose title row has no trailing chip, so the
 // queue-chip end room from the original is dropped.

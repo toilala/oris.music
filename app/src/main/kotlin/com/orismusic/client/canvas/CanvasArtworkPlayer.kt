@@ -1,6 +1,4 @@
 /*
- * Ported from Echo Music (GPL-3.0): ui/player/CanvasArtworkPlayer.kt
- * Copyright (C) 2024-2026 Echo Music contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

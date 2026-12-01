@@ -1,4 +1,3 @@
-// Ported from Mochy Music (https://github.com/realidkroo/Mochy-Music), GPL-3.0.
 
 //
 // The edge-to-edge cover mirrored under itself, heavily blurred and fading out downward, so the

@@ -1,6 +1,4 @@
 /*
- * Ported from Metrolist's PromotedMediaNotificationProvider (GPL-3.0),
- * https://github.com/MetrolistGroup/Metrolist - adapted for Oris.
  * Caches the built media notification, marks it ongoing while playing,
  * and exposes an update listener so the service can reconcile foreground state.
  */

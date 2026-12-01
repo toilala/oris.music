@@ -1,8 +1,5 @@
 /*
- * Ported from the Metrolist project (GPL-3.0).
- * Origin: shared/src/commonMain/kotlin/com/metrolist/shared/api/listenbrainz/ListenBrainz.kt
  * (settings-bound API root replaced with a parameter; shared client constructor added)
- * Licensed under GPL-3.0 | See git history for contributors
  */
 
 package com.orismusic.client.scrobble

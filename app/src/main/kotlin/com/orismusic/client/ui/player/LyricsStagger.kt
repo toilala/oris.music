@@ -1,4 +1,3 @@
-// Ported from Mochy Music (GPL-3.0): ui/player/LyricsStagger.kt - rows below the sung line trail
 // an auto scroll, the further down the later, then catch up on their own.
 
 package com.orismusic.client.ui.player
