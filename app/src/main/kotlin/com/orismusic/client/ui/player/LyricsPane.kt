@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
@@ -328,29 +329,35 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                             }
                         }
                     }
+                    // The list's own height sets the padding: the sung line rests one row from
+                    // the top, and the last line can still reach that resting place.
+                    var lyricsListHeightPx by remember { mutableIntStateOf(0) }
                     LazyColumn(
                         modifier = (if (embedded) Modifier.weight(1f) else Modifier)
+                            .onSizeChanged { lyricsListHeightPx = it.height }
                             .then(if (embedded) Modifier
                                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                                 .drawWithContent {
                                     drawContent()
-                                    // One gradient: clear at both ends, solid through the middle. Two separate
-                                    // full-size fades would multiply each other and erase the whole list.
-                                    val fade = (64.dp.toPx() / size.height).coerceAtMost(0.5f)
+                                    // One gradient: a short fade up top, a long one over the lower
+                                    // third. Two full-size fades would multiply and erase the list.
                                     drawRect(
                                         androidx.compose.ui.graphics.Brush.verticalGradient(
                                             0f to androidx.compose.ui.graphics.Color.Transparent,
-                                            fade to androidx.compose.ui.graphics.Color.Black,
-                                            (1f - fade) to androidx.compose.ui.graphics.Color.Black,
+                                            0.10f to androidx.compose.ui.graphics.Color.Black,
+                                            0.62f to androidx.compose.ui.graphics.Color.Black,
                                             1f to androidx.compose.ui.graphics.Color.Transparent,
                                         ),
                                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                                     )
                                 } else Modifier),
                         state=list,
-                        contentPadding=PaddingValues(top = if (embedded) 8.dp else 24.dp, bottom = if (embedded) 48.dp else 320.dp),
+                        contentPadding=with(androidx.compose.ui.platform.LocalDensity.current) {
+                            val h = lyricsListHeightPx.toDp()
+                            PaddingValues(top = maxOf(h * 0.055f, 72.dp), bottom = h * 0.55f)
+                        },
                     ) {
-                        itemsIndexed(rows, key = { _, row -> row.key }) { listIndex, row ->
+                        itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> if (row is LyricRowItem.Gap) "gap" else "line" }) { listIndex, row ->
                             when (row) {
                                 is LyricRowItem.Gap -> {
                                     // The card's dots grow into these when it's showing this gap.
