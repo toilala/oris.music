@@ -1,0 +1,61 @@
+package com.orismusic.client.ui.player.skin
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import com.orismusic.client.settings.PlayerSkin
+
+/**
+ * Everything a player face needs, nothing it shouldn't touch. A face is the whole look of the
+ * open player: artwork, words, seek, transport. Pages (lyrics, queue) and the tray sit above it
+ * and stay shared, so a face never rebuilds them.
+ */
+@Stable
+class PlayerFaceState(
+    val title: String,
+    val artist: String,
+    val artUrl: String?,
+    val duration: Long,
+    val playing: Boolean,
+    val liked: Boolean,
+    val nextTitle: String?,
+    val nextArtUrl: String?,
+    // Read in draw or animation loops; keeps a moving seek bar off the recompose path.
+    val position: () -> Long,
+    val onPlayPause: () -> Unit,
+    val onNext: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onSeekTo: (Long) -> Unit,
+    val onToggleLike: () -> Unit,
+    val onCollapse: () -> Unit,
+    val onOpenQueue: () -> Unit,
+    val onOpenLyrics: () -> Unit,
+    val onOpenTray: () -> Unit,
+    val onOpenChooser: () -> Unit,
+    // Only the chooser's previews set this: a generated cover so previews need no network.
+    val previewArt: ImageBitmap? = null,
+)
+
+/** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
+fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
+    when (skin) {
+        PlayerSkin.Oris -> null
+        PlayerSkin.Meridian -> { s, m -> MeridianFace(s, m) }
+        PlayerSkin.Ledger -> null
+        PlayerSkin.Stage -> null
+        PlayerSkin.CardTable -> null
+        PlayerSkin.Tide -> null
+        PlayerSkin.Label -> null
+    }
+
+/** A short line about the look, shown under its name in the chooser. */
+fun skinTagline(skin: PlayerSkin): String = when (skin) {
+    PlayerSkin.Oris -> "The Oris face you know"
+    PlayerSkin.Meridian -> "Cover in orbit, progress as a ring"
+    PlayerSkin.Ledger -> "Set in type, no artwork"
+    PlayerSkin.Stage -> "The cover performs on black"
+    PlayerSkin.CardTable -> "The queue is a deck of cards"
+    PlayerSkin.Tide -> "Made for landscape"
+    PlayerSkin.Label -> "The whole face is the record label"
+}

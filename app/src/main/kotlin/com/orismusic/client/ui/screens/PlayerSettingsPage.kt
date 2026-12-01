@@ -20,17 +20,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.*
 import com.orismusic.client.ui.player.*
+import com.orismusic.client.ui.components.pressClickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
+    var showChooser by remember { mutableStateOf(false) }
+    var editingSkin by remember { mutableStateOf<PlayerSkin?>(null) }
+    Box(Modifier.fillMaxSize()) {
     Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Player", onBack) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerLookPreview()
             Text("Preview · tap play or try the seek bar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsGroup("Look") {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressClickable({ showChooser = true }, 0.98f).padding(horizontal = 4.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Player style", style = MaterialTheme.typography.bodyLarge)
+                        Text(PlayerSettings.skin.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
+                }
                 ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                 ChoiceRow("Button size", TransportSize.entries, PlayerSettings.transportSize, { it.label }) { PlayerSettings.transportSize = it; PlayerSettings.save() }
                 ChoiceRow("Play glyph", PlayGlyph.entries, PlayerSettings.playGlyph, { it.label }) { PlayerSettings.playGlyph = it; PlayerSettings.save() }
@@ -48,6 +60,14 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
             TextButton(onClick = { PlayerSettings.reset() }) { Text("Reset player") }
             Spacer(Modifier.height(24.dp))
         }
+    }
+    if (showChooser) {
+        com.orismusic.client.ui.player.skin.SkinChooser(
+            onDismiss = { showChooser = false },
+            onEdit = { editingSkin = it },
+        )
+    }
+    editingSkin?.let { com.orismusic.client.ui.player.skin.SkinOptionsSheet(it, { editingSkin = null }) }
     }
 }
 

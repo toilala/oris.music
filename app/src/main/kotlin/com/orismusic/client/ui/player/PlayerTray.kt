@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -74,6 +75,7 @@ internal fun PlayerTray(
     connection: PlayerConnection,
     onQueue: () -> Unit,
     onLyrics: () -> Unit = {},
+    onStyle: () -> Unit = {},
     onDismiss: () -> Unit,
     stopAfterSongActive: Boolean = false,
     onStopAfterSong: () -> Unit = {},
@@ -216,6 +218,7 @@ internal fun PlayerTray(
                         }
                     }
                 }
+                ActionTile(Icons.Rounded.Tune, "Style", false, 56.dp, Modifier.weight(1f)) { onStyle() }
                 ActionTile(Icons.Rounded.Share, "Share", false, 56.dp, Modifier.weight(1f)) {
                     val id = player.currentMediaItem?.mediaId.orEmpty()
                     if (id.isNotBlank()) runCatching {

@@ -183,6 +183,11 @@ fun NowPlayingScreen(
         if (transition.page != com.orismusic.client.ui.player.PlayerPage.LYRICS) lyricsFullscreen = false
     }
     var trayOpen by remember { mutableStateOf(false) }
+    var chooserOpen by remember { mutableStateOf(false) }
+    var lyricsOverlay by remember { mutableStateOf(false) }
+    var queueOverlay by remember { mutableStateOf(false) }
+    var editingSkin by remember { mutableStateOf<com.orismusic.client.settings.PlayerSkin?>(null) }
+    val activeFace = com.orismusic.client.ui.player.skin.faceOrNull(com.orismusic.client.settings.PlayerSettings.skin)
     var menuOpen by remember { mutableStateOf(false) }
     var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var sleepDialog by remember { mutableStateOf(false) }
@@ -257,6 +262,7 @@ fun NowPlayingScreen(
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
     val playerBase = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE }, onSheetPull, onSheetRelease)) {
+        if (activeFace == null) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
         val ambientClock = rememberAmbientClock(true)
@@ -704,14 +710,66 @@ fun NowPlayingScreen(
                 screenHeight = h,
             )
         }
+        } else {
+            // A skin owns the whole face; pages stay shared through plain full-screen overlays.
+            val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+            val likedSongs by library.liked.collectAsState()
+            val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+            val nextMeta = remember(index, mediaId) {
+                player.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }
+                    ?.let { player.getMediaItemAt(it).mediaMetadata }
+            }
+            val faceState = com.orismusic.client.ui.player.skin.PlayerFaceState(
+                title = title, artist = artist, artUrl = art,
+                duration = duration.coerceAtLeast(0L), playing = isPlaying,
+                liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
+                nextTitle = nextMeta?.title?.toString(), nextArtUrl = nextMeta?.artworkUri?.toString(),
+                position = { position },
+                onPlayPause = { connection.togglePlayPause() },
+                onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
+                onSeekTo = { ms -> connection.seekTo(ms) },
+                onToggleLike = { savedSong?.let { library.toggleLike(it) } },
+                onCollapse = onCollapse,
+                onOpenQueue = { queueOverlay = true },
+                onOpenLyrics = { lyricsOverlay = true },
+                onOpenTray = { trayOpen = true },
+                onOpenChooser = { chooserOpen = true },
+            )
+            activeFace(faceState, Modifier.fillMaxSize())
+        }
     }
 
     com.orismusic.client.ui.player.LikeBurstOverlay(likeBurst)
 
     if (trayOpen) {
-        PlayerTray(connection, onLyrics = { trayOpen = false; transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) }, stopAfterSongActive = stopAfterSongId != null,
+        PlayerTray(connection,
+            onLyrics = { trayOpen = false; if (activeFace != null) lyricsOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
+            onStyle = { trayOpen = false; chooserOpen = true },
+            stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
-            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
+            onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
+    }
+    if (lyricsOverlay) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF101014))) {
+            com.orismusic.client.ui.player.LyricsPane(connection, onClose = { lyricsOverlay = false })
+        }
+    }
+    if (queueOverlay) {
+        com.orismusic.client.ui.screens.QueueScreen(
+            connection = connection,
+            onBack = { queueOverlay = false },
+            onOpenPlayer = { queueOverlay = false },
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        )
+    }
+    if (chooserOpen) {
+        com.orismusic.client.ui.player.skin.SkinChooser(
+            onDismiss = { chooserOpen = false },
+            onEdit = { editingSkin = it },
+        )
+    }
+    editingSkin?.let { skin ->
+        com.orismusic.client.ui.player.skin.SkinOptionsSheet(skin = skin, onDismiss = { editingSkin = null })
     }
     if (sleepDialog) {
         androidx.compose.material3.AlertDialog(

@@ -19,6 +19,9 @@ enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"),
 /** Which buttons sit in the flagship transport row. */
 enum class TransportButtons(val label: String) { Three("Three buttons"), TenSeconds("Skip 10 seconds"), QueueRepeat("Queue and repeat") }
 
+/** Which face the open player wears. */
+enum class PlayerSkin(val label: String) { Oris("Oris"), Meridian("Meridian"), Ledger("Ledger"), Stage("Stage"), CardTable("Card table"), Tide("Tide"), Label("Label") }
+
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
 
@@ -34,6 +37,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
+    var skin by mutableStateOf(PlayerSkin.Oris)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
     var remaining by mutableStateOf(false)
@@ -43,6 +47,7 @@ object PlayerSettings {
     var lyricsAutoScroll by mutableStateOf(true)
     var swipeSensitivity by mutableStateOf(SwipeSensitivity.Regular)
     var haptics by mutableStateOf(true)
+    var meridianDot by mutableStateOf(true)
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
     var canvas by mutableStateOf(false)
     var lyricsShareStyle by mutableStateOf("")
@@ -61,6 +66,7 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
+        skin = p.enum("skin", PlayerSkin.Oris)
         playButton = PlayButtonStyle.Bare
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
         remaining = p.getBoolean("remaining", false)
@@ -70,6 +76,7 @@ object PlayerSettings {
         lyricsAutoScroll = p.getBoolean("lyrics_auto_scroll", true)
         swipeSensitivity = p.enum("swipe_sensitivity", SwipeSensitivity.Regular)
         haptics = p.getBoolean("haptics", true)
+        meridianDot = p.getBoolean("meridian_dot", true)
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
         canvas = p.getBoolean("canvas", false)
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
@@ -85,12 +92,14 @@ object PlayerSettings {
             ?.putString("transport_size", transportSize.name)
             ?.putString("transport_buttons", transportButtons.name)
             ?.putString("background_style", backgroundStyle.name)
+            ?.putString("skin", skin.name)
                         ?.putString("seek_bar", seekBar.name)
             ?.putBoolean("remaining", remaining)
             ?.putString("lyric_size", lyricSize.name)?.putBoolean("lyrics_centered", lyricsCentered)
             ?.putBoolean("lyrics_tap_seek", lyricsTapSeek)?.putBoolean("lyrics_auto_scroll", lyricsAutoScroll)
             ?.putString("swipe_sensitivity", swipeSensitivity.name)
             ?.putBoolean("haptics", haptics)
+            ?.putBoolean("meridian_dot", meridianDot)
             ?.putBoolean("canvas", canvas)
             ?.putString("lyrics_share_style", lyricsShareStyle)
             ?.putBoolean("lyrics_romanize", lyricsRomanize)

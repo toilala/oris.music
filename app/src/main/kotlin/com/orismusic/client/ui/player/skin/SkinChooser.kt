@@ -1,0 +1,175 @@
+package com.orismusic.client.ui.player.skin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import com.orismusic.client.settings.PlayerSettings
+import com.orismusic.client.settings.PlayerSkin
+import com.orismusic.client.ui.components.pressClickable
+import kotlin.math.absoluteValue
+
+private val Scrim = Color(0xF20B0B0D)
+private val Ink = Color(0xFFF2EFE9)
+private val Warm = Color(0xFFE8B4A0)
+
+/** The skins the chooser shows: the ones with a face, in menu order. */
+private fun availableSkins(): List<PlayerSkin> =
+    PlayerSkin.entries.filter { it == PlayerSkin.Oris || faceOrNull(it) != null }
+
+/**
+ * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens
+ * that face's own options. Modelled on the pick-a-look mechanics he knows: preview, Set, Edit.
+ */
+@Composable
+fun SkinChooser(
+    onDismiss: () -> Unit,
+    onEdit: (PlayerSkin) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val skins = remember { availableSkins() }
+    val pager = rememberPagerState(
+        initialPage = skins.indexOf(PlayerSettings.skin).coerceAtLeast(0),
+        pageCount = { skins.size },
+    )
+
+    Box(modifier.fillMaxSize().background(Scrim)) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).pressClickable(onDismiss, 0.9f), Alignment.Center) {
+                    Icon(Icons.Rounded.Close, "Close", tint = Ink.copy(alpha = 0.8f), modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Player style", style = MaterialTheme.typography.titleMedium, color = Ink)
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.size(44.dp))
+            }
+
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                pageSpacing = 18.dp,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 44.dp),
+            ) { page ->
+                val skin = skins[page]
+                val pageOffset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val k = lerp(0.86f, 1f, 1f - pageOffset.coerceIn(0f, 1f))
+                            scaleX = k; scaleY = k
+                            alpha = lerp(0.45f, 1f, 1f - pageOffset.coerceIn(0f, 1f))
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(30.dp)),
+                    ) {
+                        if (skin == PlayerSkin.Oris) com.orismusic.client.ui.screens.PlayerLookPreview()
+                        else faceOrNull(skin)?.invoke(previewFaceState(page), Modifier.fillMaxSize())
+                        // Previews are look, not touch: the pager owns the gestures.
+                        Box(Modifier.fillMaxSize().skinPreviewShield())
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Text(skin.label, style = MaterialTheme.typography.titleLarge, color = Ink, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(2.dp))
+                    Text(skinTagline(skin), style = MaterialTheme.typography.bodySmall,
+                        color = Ink.copy(alpha = 0.55f), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(14.dp))
+                }
+            }
+
+            val focused = skins[pager.currentPage]
+            val inUse = PlayerSettings.skin == focused
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 26.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ChooserButton("Edit", filled = false, enabled = true, modifier = Modifier.weight(1f)) {
+                    onEdit(focused)
+                }
+                ChooserButton(if (inUse) "In use" else "Set", filled = true, enabled = !inUse, modifier = Modifier.weight(1f)) {
+                    PlayerSettings.skin = focused
+                    PlayerSettings.save()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChooserButton(
+    label: String,
+    filled: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .height(50.dp)
+            .clip(RoundedCornerShape(25.dp))
+            .background(if (filled) Warm else Ink.copy(alpha = 0.10f))
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .pressClickable({ if (enabled) onClick() }, 0.96f),
+        Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge,
+            color = if (filled) Color(0xFF0B0B0D) else Ink)
+    }
+}
+
+/** The chooser's own face state: a fixed song, a painted cover, nobody touching anything. */
+@Composable
+private fun previewFaceState(page: Int): PlayerFaceState = remember(page) {
+    PlayerFaceState(
+        title = "Slow Orbit",
+        artist = "Fields of June",
+        artUrl = null,
+        duration = 214_000L,
+        playing = true,
+        liked = page % 2 == 0,
+        nextTitle = "Window Seat",
+        nextArtUrl = null,
+        position = { 68_000L },
+        onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},
+        onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {}, onOpenTray = {}, onOpenChooser = {},
+        previewArt = PreviewCovers.all()[page % PreviewCovers.all().size],
+    )
+}
+
+/** Taps die here (the preview's buttons are look, not touch); drags pass through to the pager. */
+private fun Modifier.skinPreviewShield(): Modifier =
+    this.pointerInput(Unit) { detectTapGestures { } }
