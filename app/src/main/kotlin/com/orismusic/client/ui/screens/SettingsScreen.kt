@@ -77,8 +77,26 @@ fun SettingsScreen(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            var settingsQuery by remember { mutableStateOf("") }
+            OutlinedTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                placeholder = { Text("Search settings") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (settingsQuery.isNotBlank()) {
+                val matches = settingsIndex.filter { it.title.contains(settingsQuery, true) || it.folder.title.contains(settingsQuery, true) }
+                if (matches.isEmpty()) {
+                    Text("Nothing matches.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                matches.forEach { entry ->
+                    SettingsLink(entry.title, entry.folder.title, entry.folder.icon) { openPage = entry.folder }
+                }
+            } else {
             SettingsFolder.entries.filter { it != SettingsFolder.None }.forEach { folder ->
                 SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
+            }
             }
             Spacer(Modifier.height(4.dp))
             val context = LocalContext.current
@@ -179,6 +197,75 @@ fun SettingsScreen(
         }
     }
 }
+
+private data class SettingEntry(val folder: SettingsFolder, val title: String)
+
+// Every row in the folders above, so the settings home search can find it.
+private val settingsIndex = listOf(
+    SettingEntry(SettingsFolder.Appearance, "App theme"),
+    SettingEntry(SettingsFolder.Appearance, "Pure black"),
+    SettingEntry(SettingsFolder.Appearance, "Adaptive player background"),
+    SettingEntry(SettingsFolder.Appearance, "Hide status bar"),
+    SettingEntry(SettingsFolder.Navigation, "Selection effect"),
+    SettingEntry(SettingsFolder.Navigation, "Bar style"),
+    SettingEntry(SettingsFolder.Navigation, "Accent"),
+    SettingEntry(SettingsFolder.Navigation, "Width"),
+    SettingEntry(SettingsFolder.Navigation, "Icon size"),
+    SettingEntry(SettingsFolder.Navigation, "Tap feedback"),
+    SettingEntry(SettingsFolder.Navigation, "Distance from the bottom"),
+    SettingEntry(SettingsFolder.Navigation, "Hide while scrolling"),
+    SettingEntry(SettingsFolder.Motion, "Animation speed"),
+    SettingEntry(SettingsFolder.Motion, "Player feel"),
+    SettingEntry(SettingsFolder.Motion, "Mini player swipes"),
+    SettingEntry(SettingsFolder.Player, "Background"),
+    SettingEntry(SettingsFolder.Player, "Button size"),
+    SettingEntry(SettingsFolder.Player, "Play glyph"),
+    SettingEntry(SettingsFolder.Player, "Skip buttons"),
+    SettingEntry(SettingsFolder.Player, "Transport buttons"),
+    SettingEntry(SettingsFolder.Player, "Seek bar"),
+    SettingEntry(SettingsFolder.Player, "Moving artwork"),
+    SettingEntry(SettingsFolder.Player, "Format badge"),
+    SettingEntry(SettingsFolder.Player, "Sample rate in badge"),
+    SettingEntry(SettingsFolder.Player, "Status bar over player"),
+    SettingEntry(SettingsFolder.Player, "Navigation bar under player"),
+    SettingEntry(SettingsFolder.Player, "Artwork swipe sensitivity"),
+    SettingEntry(SettingsFolder.Player, "Tapping a song"),
+    SettingEntry(SettingsFolder.Player, "Time left"),
+    SettingEntry(SettingsFolder.Player, "Vibration"),
+    SettingEntry(SettingsFolder.Home, "Minimal Home"),
+    SettingEntry(SettingsFolder.Home, "Top banner"),
+    SettingEntry(SettingsFolder.Home, "Banner style"),
+    SettingEntry(SettingsFolder.Home, "Oris logo"),
+    SettingEntry(SettingsFolder.Home, "Cover size"),
+    SettingEntry(SettingsFolder.Home, "Cover corners"),
+    SettingEntry(SettingsFolder.Home, "Spacing"),
+    SettingEntry(SettingsFolder.Home, "Motion"),
+    SettingEntry(SettingsFolder.Home, "Jump back in layout"),
+    SettingEntry(SettingsFolder.Home, "Recently played style"),
+    SettingEntry(SettingsFolder.Home, "Artist shelves"),
+    SettingEntry(SettingsFolder.Home, "YouTube Music shelves"),
+    SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
+    SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
+    SettingEntry(SettingsFolder.Playback, "Unrestricted battery use"),
+    SettingEntry(SettingsFolder.Playback, "Playback notification"),
+    SettingEntry(SettingsFolder.Playback, "Skip silence"),
+    SettingEntry(SettingsFolder.Playback, "Transport fades"),
+    SettingEntry(SettingsFolder.Playback, "Skip failed songs"),
+    SettingEntry(SettingsFolder.Playback, "Audio offload"),
+    SettingEntry(SettingsFolder.Playback, "Resume on Bluetooth"),
+    SettingEntry(SettingsFolder.Playback, "Sleep timer"),
+    SettingEntry(SettingsFolder.Playback, "Playback speed"),
+    SettingEntry(SettingsFolder.Playback, "Scrobble to ListenBrainz"),
+    SettingEntry(SettingsFolder.Lyrics, "Centre lyrics"),
+    SettingEntry(SettingsFolder.Lyrics, "Follow the song"),
+    SettingEntry(SettingsFolder.Lyrics, "Tap a line to seek"),
+    SettingEntry(SettingsFolder.Lyrics, "Tinted lyrics"),
+    SettingEntry(SettingsFolder.Lyrics, "Line animation"),
+    SettingEntry(SettingsFolder.Lyrics, "Strict timestamp matching"),
+    SettingEntry(SettingsFolder.Lyrics, "Romanized lyrics"),
+    SettingEntry(SettingsFolder.Lyrics, "Romanized as main text"),
+    SettingEntry(SettingsFolder.Lyrics, "Text size"),
+)
 
 private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     None("", ""),
