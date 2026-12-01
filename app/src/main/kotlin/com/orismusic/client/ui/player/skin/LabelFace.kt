@@ -161,26 +161,28 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 )
                             }
                             // The paper label.
-                            drawCircle(LabelPaper, r * 0.33f)
-                            drawCircle(LabelRed, r * 0.33f, style = Stroke(2.dp.toPx()))
-                            drawCircle(Shelf, r * 0.045f)
+                            drawCircle(LabelPaper, r * 0.44f)
+                            drawCircle(LabelRed, r * 0.44f, style = Stroke(2.dp.toPx()))
+                            drawCircle(Shelf, r * 0.05f)
                         },
                 )
 
                 // The label's print, spinning with the record. One block, centered on the label.
                 Column(
-                    Modifier.size(discDp * 0.33f).graphicsLayer {
+                    Modifier.size(discDp * 0.44f).graphicsLayer {
                         tick.longValue
                         rotationZ = ((state.position() * 0.2f) % 360f)
                     },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    // Printed like a real label: words above the hole, words below it, nothing through it.
                     Text("ORIS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                         color = LabelRed, letterSpacing = 2.5.sp, maxLines = 1)
                     Spacer(Modifier.height(2.dp))
                     Text(state.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
                         color = LabelInk, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(discDp * 0.13f))
                     Text(state.artist, style = MaterialTheme.typography.labelSmall, color = LabelInk.copy(alpha = 0.65f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(2.dp))
