@@ -13,10 +13,16 @@ head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
 put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
 adb('shell', 'am', 'force-stop', PKG)
 seed_library()
-launch_fixtures()
-tap_mini_player('Runtime local tone')
-time.sleep(9)
-screen('vinyl_lyrics')
+try:
+    launch_fixtures()
+    tap_mini_player('Runtime local tone')
+    time.sleep(9)
+    screen('vinyl_lyrics')
+except Exception as err:
+    print('VINYL_STEP_FAILED', err, flush=True)
+    for line in adb('logcat', '-d', '-t', '4000').decode(errors='replace').splitlines():
+        if any(k in line for k in ('FATAL', 'Process: toilala', 'toilala.oris', 'AndroidRuntime: Caused', 'Exception')):
+            print('VINYL_LOG', line[:240], flush=True)
 adb('shell', 'am', 'force-stop', PKG)
 for mode in ['Gradient', 'Blur', 'Solid']:
     put('player_look', head + f'<string name="background_style">{mode}</string></map>')
