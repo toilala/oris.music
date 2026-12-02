@@ -18,6 +18,12 @@ try:
     tap_mini_player('Runtime local tone')
     time.sleep(9)
     screen('vinyl_lyrics')
+    import re
+    m = re.search(rb'(\d+)x(\d+)', adb('shell', 'wm', 'size'))
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.45)), str(w // 2), str(int(h * 0.75)), '120')
+    time.sleep(2.5)
+    screen('after_swipe_down')
 except Exception as err:
     print('VINYL_STEP_FAILED', err, flush=True)
     for line in adb('logcat', '-d', '-t', '4000').decode(errors='replace').splitlines():
