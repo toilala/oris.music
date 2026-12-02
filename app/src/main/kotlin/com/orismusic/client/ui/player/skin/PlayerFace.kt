@@ -45,7 +45,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Meridian -> { s, m -> MeridianFace(s, m) }
         PlayerSkin.Ledger -> { s, m -> LedgerFace(s, m) }
         PlayerSkin.Stage -> { s, m -> StageFace(s, m) }
-        PlayerSkin.CardTable -> { s, m -> CardTableFace(s, m) }
+        PlayerSkin.Cd -> { s, m -> CdFace(s, m) }
         PlayerSkin.Tide -> { s, m -> TideFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
     }
@@ -56,7 +56,7 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Meridian -> "Cover in orbit, progress as a ring"
     PlayerSkin.Ledger -> "Set in type, no artwork"
     PlayerSkin.Stage -> "The cover performs on black"
-    PlayerSkin.CardTable -> "The queue is a deck of cards"
+    PlayerSkin.Cd -> "A deck with its tray open"
     PlayerSkin.Tide -> "Made for landscape"
     PlayerSkin.Label -> "The whole face is the record label"
 }
