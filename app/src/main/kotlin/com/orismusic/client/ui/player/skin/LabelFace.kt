@@ -244,6 +244,8 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     // The paper ring the cover sits in, so the label reads even while art loads.
                     drawCircle(LabelPaper, r * 0.435f)
                     drawCircle(LabelRed, r * 0.435f, center, style = Stroke(1.5.dp.toPx()))
+                    // A pale rim at the label's own edge, so a dark cover still reads as a circle.
+                    drawCircle(LabelPaper, r * 0.505f, center, style = Stroke(2.5.dp.toPx()))
                 },
         ) {
             FaceArtwork(state, CircleShape, Modifier.size(discDp * LabelShare).align(Alignment.Center), px = 900)
