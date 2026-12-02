@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -314,7 +315,8 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 .pointerInput(state.duration) {
                     val grabPx = 30.dp.toPx()
-                    val commitPx = 88.dp.toPx()
+                    val commitPx = 40.dp.toPx()
+                    val flingPx = 600.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         arcTouch.longValue++
@@ -368,13 +370,19 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             return@awaitEachGesture
                         }
                         if (!vertical) return@awaitEachGesture
+                        val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                        tracker.addPointerInputChange(slop)
                         drag(slop.id) { change ->
                             change.consume()
+                            tracker.addPointerInputChange(change)
                             pull.floatValue += change.position.y - change.previousPosition.y
                         }
                         val settled = pull.floatValue
+                        val velocity = tracker.calculateVelocity().y
                         pull.floatValue = 0f
-                        if (settled > commitPx) state.onCollapse() else if (settled < -commitPx) state.onOpenLyrics()
+                        val quick = abs(velocity) > flingPx && abs(settled) > 8.dp.toPx() && (settled > 0f) == (velocity > 0f)
+                        if (settled > commitPx || (settled > 0f && quick)) state.onCollapse()
+                        else if (settled < -commitPx || (settled < 0f && quick)) state.onOpenLyrics()
                     }
                 },
         )

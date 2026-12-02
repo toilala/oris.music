@@ -104,6 +104,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1148,16 +1149,21 @@ private fun Modifier.sheetClosePull(
     }
 }
 
-// A page folds back into the player when its own content can't scroll any further: the
-// leftover of a down drag becomes a pull, past the commit it closes, and an up drag that
-// overshoots the list's end hops to the other page. Scroll stays the list's until then.
+// A page folds back into the player with one swipe, however short or quick. The whole drag is
+// watched from the first touch: movement the page's content took doesn't count, and neither does
+// a list's own scroll or fling. What is left over (a page with nothing to scroll, or a list pulled
+// past its end) closes the page once it travels past a short distance, or sooner when it is flicked.
+// Up does the same for the page that follows, where there is one.
 private fun Modifier.pagePullClose(onDown: () -> Unit, onUp: (() -> Unit)? = null): Modifier = this.composed {
-    val pull = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val shown = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val spare = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val connection = remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-                if ((available.y > 0f && pull.floatValue >= 0f) || (available.y < 0f && pull.floatValue <= 0f)) {
-                    pull.floatValue += available.y
+                if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
+                if ((available.y > 0f && spare.floatValue >= 0f) || (available.y < 0f && spare.floatValue <= 0f)) {
+                    spare.floatValue += available.y
+                    shown.floatValue = maxOf(shown.floatValue, spare.floatValue)
                     return available.copy(x = 0f)
                 }
                 return androidx.compose.ui.geometry.Offset.Zero
@@ -1165,40 +1171,42 @@ private fun Modifier.pagePullClose(onDown: () -> Unit, onUp: (() -> Unit)? = nul
         }
     }
     this.nestedScroll(connection)
-        .graphicsLayer { translationY = pull.floatValue.coerceAtLeast(0f) * 0.4f }
+        .graphicsLayer { translationY = shown.floatValue.coerceAtLeast(0f) * 0.4f }
         .pointerInput(onDown, onUp) {
-            val commitPx = 96.dp.toPx()
+            val commitPx = 40.dp.toPx()
+            val flingPx = 600.dp.toPx()
+            val minPx = 8.dp.toPx()
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.changes.none { it.pressed }) break
-                }
-                val settled = pull.floatValue
-                pull.floatValue = 0f
-                if (settled > commitPx) onDown() else if (onUp != null && settled < -commitPx) onUp()
-            }
-        }
-        // A page with nothing to scroll never produces nested scroll, so the pull above stays
-        // at zero. Count the vertical movement nobody else took and close or hop from that.
-        .pointerInput(onDown, onUp) {
-            val commitPx = 96.dp.toPx()
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                tracker.addPointerInputChange(down)
+                spare.floatValue = 0f
+                shown.floatValue = 0f
+                var sumX = 0f
+                var sumY = 0f
                 var loose = 0f
-                var sideways = 0f
                 while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    if (!change.isConsumed) {
-                        loose += change.positionChange().y
-                        sideways += abs(change.positionChange().x)
+                    val first = awaitPointerEvent(PointerEventPass.Initial)
+                    val seen = first.changes.firstOrNull { it.id == down.id } ?: break
+                    tracker.addPointerInputChange(seen)
+                    if (!seen.pressed) break
+                    sumX += seen.positionChange().x
+                    sumY += seen.positionChange().y
+                    val last = awaitPointerEvent(PointerEventPass.Final)
+                    val mine = last.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!mine.isConsumed) {
+                        loose += mine.positionChange().y
+                        shown.floatValue = maxOf(shown.floatValue, if (abs(sumY) > abs(sumX)) loose else 0f)
                     }
                 }
-                if (sideways < abs(loose)) {
-                    if (loose > commitPx) onDown() else if (onUp != null && loose < -commitPx) onUp()
-                }
+                val velocity = tracker.calculateVelocity().y
+                val pulled = if (abs(loose) >= abs(spare.floatValue)) loose else spare.floatValue
+                shown.floatValue = 0f
+                spare.floatValue = 0f
+                if (abs(sumY) <= abs(sumX)) return@awaitEachGesture
+                val quick = abs(velocity) > flingPx && abs(pulled) > minPx && (pulled > 0f) == (velocity > 0f)
+                if (pulled > 0f && (pulled > commitPx || quick)) onDown()
+                else if (pulled < 0f && onUp != null && (pulled < -commitPx || quick)) onUp()
             }
         }
 }
