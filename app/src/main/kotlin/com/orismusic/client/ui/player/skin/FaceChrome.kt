@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.player.ClusterButton
 import com.orismusic.client.ui.player.FlagshipTransportRow
+import com.orismusic.client.ui.player.GhostSkipButton
+import com.orismusic.client.ui.player.OrbitPlayButton
 import com.orismusic.client.ui.player.InvisibleSliderThumb
 import com.orismusic.client.ui.player.PlayerChipShape
 import com.orismusic.client.ui.player.PlayerTextButtonColor
@@ -76,7 +78,19 @@ internal fun SkinSeekRow(state: PlayerFaceState, modifier: Modifier = Modifier) 
 @Composable
 internal fun SkinTransportRow(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val player = state.player
-    if (player != null) {
+    if (player == null) {
+        Row(
+            modifier.height(88.dp),
+            horizontalArrangement = Arrangement.spacedBy(34.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GhostSkipButton(state.onPrevious, state.canPrevious, OrisIcons.SkipPrevious, "Previous", -1)
+            OrbitPlayButton(state.playing, state.onPlayPause,
+                icon = if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
+                contentDescription = if (state.playing) "Pause" else "Play")
+            GhostSkipButton(state.onNext, state.canNext, OrisIcons.SkipNext, "Next", 1)
+        }
+    } else {
         FlagshipTransportRow(
             player = player,
             isPlaying = state.playing,
