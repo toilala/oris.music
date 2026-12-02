@@ -173,55 +173,18 @@ fun StageFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(0.9f))
 
-            // Transport: a lit button and two shadows.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(52.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "Previous", tint = StageInk.copy(alpha = 0.75f), modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.size(30.dp))
-                Box(
-                    Modifier
-                        .size(72.dp)
-                        .pressClickable(state.onPlayPause, 0.92f)
-                        .clip(CircleShape)
-                        .background(StageLight),
-                    Alignment.Center,
-                ) {
-                    Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.playing) "Pause" else "Play", tint = StageBlack, modifier = Modifier.size(32.dp))
-                }
-                Spacer(Modifier.size(30.dp))
-                Box(Modifier.size(52.dp).pressClickable(state.onNext, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "Next", tint = StageInk.copy(alpha = 0.75f), modifier = Modifier.size(30.dp))
-                }
-            }
+            // The transport and the rest, in the house style.
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) StageLight else StageInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = StageInk.copy(alpha = 0.5f),
-                    modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(10.dp))
-                Spacer(Modifier.size(26.dp))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = StageInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-            }
+            SkinExtrasRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Times above the footlights.
+            // The seek, moored above the footlights.
             secondTick.longValue
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatTime(scrub?.let { (it * state.duration).toLong() } ?: state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = StageInk.copy(alpha = 0.4f))
-                Spacer(Modifier.weight(1f))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = StageInk.copy(alpha = 0.4f))
-            }
+            SkinSeekRow(state, Modifier.fillMaxWidth())
             Spacer(Modifier.height(18.dp))
         }
 

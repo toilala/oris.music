@@ -167,78 +167,22 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(0.6f))
 
-            // The playhead rule: drag across it to move the needle.
-            var trackSize by remember { mutableStateOf(IntSize.Zero) }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(34.dp)
-                    .pointerInput(state.duration) {
-                        detectTapGestures { p ->
-                            if (state.duration > 0) {
-                                if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                state.onSeekTo(((p.x / trackSize.width.toFloat()).coerceIn(0f, 1f) * state.duration).toLong())
-                            }
-                        }
-                    }
-                    .pointerInput(state.duration) {
-                        detectDragGestures(
-                            onDragStart = { p -> if (state.duration > 0) scrub = (p.x / trackSize.width.toFloat()).coerceIn(0f, 1f) },
-                            onDrag = { change, _ -> if (scrub != null) { change.consume(); scrub = (change.position.x / trackSize.width.toFloat()).coerceIn(0f, 1f) } },
-                            onDragEnd = {
-                                scrub?.let { f ->
-                                    if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    state.onSeekTo((f * state.duration).toLong())
-                                }
-                                scrub = null
-                            },
-                            onDragCancel = { scrub = null },
-                        )
-                    }
-                    .onSizeChanged { trackSize = it }
-                    .drawBehind {
-                        val progress = scrub
-                            ?: if (state.duration > 0) (state.position().toFloat() / state.duration).coerceIn(0f, 1f) else 0f
-                        val y = size.height / 2f
-                        drawLine(Rule, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                        if (progress > 0f) {
-                            drawLine(InkL, Offset(0f, y), Offset(size.width * progress, y), strokeWidth = 2.25.dp.toPx())
-                            // The needle: a small square standing on the rule.
-                            val m = 4.5.dp.toPx()
-                            drawRect(InkL, topLeft = Offset(size.width * progress - m, y - m), size = androidx.compose.ui.geometry.Size(m * 2, m * 2))
-                        }
-                    },
-            )
+            // The seek, in the house style.
+            secondTick.longValue
+            SkinSeekRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // The transport, in words.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                LedgerWord("Prev", Modifier.weight(1f)) { state.onPrevious() }
-                Box(Modifier.width(1.dp).height(22.dp).background(Rule))
-                Crossfade(state.playing, label = "ledger play", modifier = Modifier.weight(1f)) { playing ->
-                    LedgerWord(if (playing) "Pause" else "Play", Modifier.fillMaxWidth()) { state.onPlayPause() }
-                }
-                Box(Modifier.width(1.dp).height(22.dp).background(Rule))
-                LedgerWord("Next", Modifier.weight(1f)) { state.onNext() }
-            }
+            // The transport, in the house style.
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(8.dp))
             LedgerRule()
             Spacer(Modifier.height(4.dp))
 
-            // The quiet row, small.
-            Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) InkL else InkL.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                LedgerWord("Lyrics") { state.onOpenLyrics() }
-                Spacer(Modifier.width(24.dp))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = InkL.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
+            // The quiet row, in the house style.
+            Box(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
+                SkinExtrasRow(state, Modifier.fillMaxWidth())
             }
         }
 

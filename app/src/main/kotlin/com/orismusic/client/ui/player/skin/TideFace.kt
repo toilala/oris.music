@@ -145,52 +145,18 @@ fun TideFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
                     Spacer(Modifier.height(if (landscape) 34.dp else 20.dp))
 
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (landscape) 26.dp else 18.dp, if (landscape) Alignment.Start else Alignment.CenterHorizontally)) {
-                        Box(Modifier.size(48.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
-                            Icon(Icons.Rounded.SkipPrevious, "Previous", tint = Foam.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                        }
-                        Box(
-                            Modifier
-                                .size(if (landscape) 68.dp else 62.dp)
-                                .pressClickable(state.onPlayPause, 0.9f)
-                                .clip(CircleShape)
-                                .background(TideA),
-                            Alignment.Center,
-                        ) {
-                            Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (state.playing) "Pause" else "Play", tint = Abyss, modifier = Modifier.size(30.dp))
-                        }
-                        Box(Modifier.size(48.dp).pressClickable(state.onNext, 0.88f), Alignment.Center) {
-                            Icon(Icons.Rounded.SkipNext, "Next", tint = Foam.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                        }
-                    }
+                    secondTick.longValue
+                    SkinSeekRow(state, Modifier.fillMaxWidth())
 
-                    Spacer(Modifier.height(if (landscape) 26.dp else 16.dp))
+                    Spacer(Modifier.height(if (landscape) 16.dp else 8.dp))
 
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp, if (landscape) Alignment.Start else Alignment.CenterHorizontally)) {
-                        Box(Modifier.size(42.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                            Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                                tint = if (state.liked) TideA else Foam.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                        }
-                        Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = Foam.copy(alpha = 0.5f),
-                            modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(8.dp))
-                        Box(Modifier.size(42.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                            Icon(Icons.Rounded.QueueMusic, "Queue", tint = Foam.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                        }
-                    }
+                    SkinTransportRow(state, Modifier.fillMaxWidth())
+
+                    Spacer(Modifier.height(if (landscape) 14.dp else 6.dp))
+
+                    SkinExtrasRow(state, Modifier.fillMaxWidth())
                 }
             )
-            }
-
-            // Times, moored above the water.
-            secondTick.longValue
-            Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp)) {
-                Text(formatTime(scrub?.let { (it * state.duration).toLong() } ?: state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = Foam.copy(alpha = 0.45f))
-                Spacer(Modifier.weight(1f))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = Foam.copy(alpha = 0.45f))
             }
 
             // The tide: a slow wave, filling to the song's progress. Drag along it to seek.

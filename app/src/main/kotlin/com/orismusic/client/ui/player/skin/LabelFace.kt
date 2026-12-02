@@ -302,54 +302,17 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(0.5f))
 
-            // The times, off the record.
+            // The seek, the transport and the rest, in the house style.
             secondTick.longValue
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatTime(if (scrubMs.longValue >= 0L) scrubMs.longValue else state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = LabelPaper.copy(alpha = 0.45f))
-                Spacer(Modifier.weight(1f))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = LabelPaper.copy(alpha = 0.45f))
-            }
+            SkinSeekRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(50.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "Previous", tint = LabelPaper.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(
-                    Modifier
-                        .size(66.dp)
-                        .pressClickable(state.onPlayPause, 0.9f)
-                        .clip(CircleShape)
-                        .background(LabelRed),
-                    Alignment.Center,
-                ) {
-                    Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.playing) "Pause" else "Play", tint = LabelPaper, modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(Modifier.size(50.dp).pressClickable(state.onNext, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "Next", tint = LabelPaper.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
-            }
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) LabelRed else LabelPaper.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.size(28.dp))
-                Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = LabelPaper.copy(alpha = 0.5f),
-                    modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(10.dp))
-                Spacer(Modifier.size(28.dp))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = LabelPaper.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-            }
+            SkinExtrasRow(state, Modifier.fillMaxWidth())
         }
     }
 }
