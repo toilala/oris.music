@@ -84,9 +84,9 @@ private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
 
 // The disc hangs off the top left of the face: centre off-frame, most of the record visible.
-private const val DiscSpan = 1.20f
-private const val DiscCenterX = 0.35f
-private const val DiscCenterY = 0.29f
+private const val DiscSpan = 0.90f
+private const val DiscCenterX = 0.50f
+private const val DiscCenterY = 0.36f
 private const val LabelShare = 0.50f
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
 // like a real deck's: down from the corner onto the rim.
@@ -94,7 +94,7 @@ private const val ArmPivotX = 0.92f
 private const val ArmPivotY = 0.10f
 private const val ArmReach = 0.68f
 // 33 1/3 rpm in degrees per second.
-private const val SpinDegreesPerSecond = 200f
+private const val SpinDegreesPerSecond = 110f
 
 private fun armAngleFor(positionMs: Long, durationMs: Long, startDeg: Float, endDeg: Float): Float =
     if (durationMs <= 0L) startDeg
@@ -106,8 +106,8 @@ private fun armMsFor(angleDeg: Float, durationMs: Long, startDeg: Float, endDeg:
 /**
  * Label: the turntable face. A giant record rides off the top left corner, cover art as its
  * label, spinning at 33 1/3 and easing to a stop when the music does. The tonearm follows the
- * song, lifts on pause and swings on seeks; drag it to scrub. The red ring on the visible rim
- * is the seekbar and fades away after a moment untouched. The transport is the house chip
+ * song, lifts on pause and swings on seeks; drag it to scrub. The red ring on the rim
+ * is the seekbar and stays in view. The transport is the house chip
  * stack on the right, title and format badge bottom left. Tap the record to play or pause,
  * swipe up for lyrics, swipe down to close.
  */
@@ -151,7 +151,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         arcAwake = false
     }
     val arcAlpha by androidx.compose.animation.core.animateFloatAsState(
-        if (arcAwake || armDragging.value || scrubMs.longValue >= 0L) 1f else 0f, tween(450), label = "arc fade",
+        1f, tween(450), label = "arc fade",
     )
 
     // A vertical pull on the face itself: down closes the player, up opens the lyrics.
@@ -274,9 +274,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     // the record crosses the top edge round to its bottom.
                     val inset = 5.dp.toPx()
                     val rArc = discR - inset
-                    var enterDeg = Math.toDegrees(asin((0f - discC.y) / rArc).toDouble()).toFloat()
+                    val wholeRing = discC.y >= rArc
+                    var enterDeg = if (wholeRing) -90f else Math.toDegrees(asin((0f - discC.y) / rArc).toDouble()).toFloat()
                     if (!enterDeg.isFinite()) enterDeg = -90f
-                    val sweepAll = 90f - enterDeg
+                    val sweepAll = if (wholeRing) 360f else 90f - enterDeg
                     val progress = if (scrubMs.longValue >= 0L && state.duration > 0) {
                         scrubMs.longValue.toFloat() / state.duration
                     } else if (state.duration > 0) {
