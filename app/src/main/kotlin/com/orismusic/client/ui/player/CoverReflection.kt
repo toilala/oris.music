@@ -61,6 +61,9 @@ internal fun CoverReflection(
     // the box can start above the cover's bottom so the dissolving edge lands on the mirror;
     // the mesh itself still begins where the cover ends
     topPad: () -> Float = { 0f },
+    // the mirror fades in over this many px below the cover's bottom edge, so the cover's own
+    // dissolve lands on the bare backdrop alone and no band boundary shows where the mirror starts
+    fadeIn: () -> Float = { 0f },
 ) {
     if (url == null) return
     val context = LocalContext.current
@@ -82,7 +85,7 @@ internal fun CoverReflection(
             val bitmap = picture ?: return@drawBehind
             val a = alpha().coerceIn(0f, 1f)
             if (a <= 0.004f) return@drawBehind
-            mesh.draw(this, bitmap, coverHeight(), magnify(), a, steady, topPad())
+            mesh.draw(this, bitmap, coverHeight(), magnify(), a, steady, topPad(), fadeIn())
         },
     )
 }
@@ -125,7 +128,7 @@ private class ReflectionMesh {
     private val colors = IntArray((MeshRows + 1) * 2)
     private val paint = android.graphics.Paint().apply { isFilterBitmap = true }
 
-    fun draw(scope: DrawScope, bitmap: Bitmap, coverHeight: Float, magnify: Float, alpha: Float, steady: Boolean, topPad: Float = 0f): Unit = with(scope) {
+    fun draw(scope: DrawScope, bitmap: Bitmap, coverHeight: Float, magnify: Float, alpha: Float, steady: Boolean, topPad: Float = 0f, fadeIn: Float = 0f): Unit = with(scope) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f || coverHeight <= 0f) return
@@ -142,7 +145,8 @@ private class ReflectionMesh {
             val v = bh * row / MeshRows
             // flipped: the cover's bottom row sits at the top, and rows further up the picture go further down
             val y = topPad + (srcBottom - v) * scale
-            val fade = if (steady) alpha else fadeAt(y / h) * alpha
+            val ramp = if (fadeIn > 0f) ((y - topPad) / fadeIn).coerceIn(0f, 1f) else 1f
+            val fade = (if (steady) 1f else fadeAt(y / h)) * ramp * alpha
             val colour = android.graphics.Color.argb((fade * 255f).roundToInt().coerceIn(0, 255), 255, 255, 255)
             for (col in 0..1) {
                 val u = bw * col

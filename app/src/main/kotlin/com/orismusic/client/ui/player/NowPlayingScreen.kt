@@ -317,6 +317,7 @@ fun NowPlayingScreen(
                         steady = true,
                         modifier = Modifier.fillMaxSize(),
                         topPad = { with(density) { (h * 0.13f).toPx() } },
+                        fadeIn = { with(density) { (h * 0.16f).toPx() } },
                     )
                 }
                 // coverMorphFade): no hard junction, frost blur or not.
