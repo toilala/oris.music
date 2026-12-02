@@ -209,6 +209,10 @@ fun NowPlayingScreen(
     var queueImmersive by remember { mutableStateOf(false) }
     // Lyrics take the height the controls free when they slide away; immersive counts as fullscreen.
     val pageHeightShare by animateFloatAsState(if (lyricsOpen && lyricsImmersive) 1f else 0.55f, OrisMotion.standard(), label = "page height")
+    // The cover breathes with playback: a touch bigger while playing, a little grey when stopped.
+    // The mirror under it rides the same zoom so the two stay matched pixel for pixel.
+    val coverZoom by animateFloatAsState(if (isPlaying) 1.05f else 1f, OrisMotion.standard(), label = "coverZoom")
+    val coverSaturation by animateFloatAsState(if (isPlaying) 1f else 0.8f, OrisMotion.standard(), label = "coverSaturation")
     transition.closeNeedsPreparing = { (lyricsImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) || (queueImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE) }
     LaunchedEffect(transition.page) {
         if (transition.page == com.orismusic.client.ui.player.PlayerPage.NONE) { lyricsImmersive = false; queueImmersive = false }
@@ -312,7 +316,7 @@ fun NowPlayingScreen(
                     CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
-                        magnify = { 1f },
+                        magnify = { coverZoom },
                         alpha = { 1f },
                         steady = true,
                         modifier = Modifier.fillMaxSize(),
@@ -331,6 +335,7 @@ fun NowPlayingScreen(
                 ) {
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
+                        zoom = { coverZoom }, saturation = { coverSaturation },
                         onDoubleTapArt = { local ->
                             val song = connection.currentSavedSong()
                             val lib = com.orismusic.client.library.LibraryStore.get(context)
@@ -916,6 +921,8 @@ private fun ArtworkCarousel(
     reveal: () -> Float,
     onResolved: (String?) -> Unit,
     full: Boolean = false,
+    zoom: () -> Float = { 1f },
+    saturation: () -> Float = { 1f },
     onDoubleTapArt: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
 ) {
     val player = connection.player
@@ -958,9 +965,17 @@ private fun ArtworkCarousel(
                 .fillMaxSize()
                 .graphicsLayer {
                     val t = 1f - pageOffset
-                    val s = if (full) 1f else lerp(0.85f, 1f, t)
+                    val s = if (full) zoom() else lerp(0.85f, 1f, t)
                     scaleX = s; scaleY = s
                     alpha = if (full) t else lerp(0.3f, 1f, t)
+                    // A colour filter forces this layer offscreen every frame; only keep one while
+                    // the cover is (or is turning) grey, the playing matrix is the identity anyway.
+                    val sat = saturation()
+                    colorFilter = if (full && sat < 0.999f) {
+                        androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(sat) }
+                        )
+                    } else null
                 }
                 .pointerInput(onDoubleTapArt != null) {
                     detectTapGestures(
@@ -980,7 +995,13 @@ private fun ArtworkCarousel(
                 },
         ) {
             if (full) Artwork(
-                item?.mediaMetadata?.artworkUri?.toString(), Modifier.fillMaxSize().graphicsLayer { alpha = alphaOf() },
+                item?.mediaMetadata?.artworkUri?.toString(),
+                Modifier.fillMaxSize().graphicsLayer {
+                    alpha = alphaOf()
+                    // one shared row of pictures drifting slower than the pages: every page shifts
+                    // its picture by the same amount, so the row stays continuous on a swipe
+                    translationX = (pagerState.currentPage + pagerState.currentPageOffsetFraction) * size.width * 0.3f
+                },
                 androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (page == pagerState.currentPage) onResolved else null,
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
