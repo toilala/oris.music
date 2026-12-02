@@ -16,6 +16,8 @@ data class SavedSong(
     val title: String,
     val artist: String,
     val thumbnail: String?,
+    /** Length in seconds when known; 0 until the app has seen it. */
+    val durationSec: Int = 0,
 )
 
 const val HISTORY_LIMIT = 100
@@ -55,11 +57,16 @@ fun MediaItem.toSavedSong(): SavedSong? {
         title = title,
         artist = meta.artist?.toString().orEmpty(),
         thumbnail = meta.artworkUri?.toString() ?: meta.extras?.getString("artwork_uri"),
+        durationSec = meta.extras?.getInt("duration_sec", 0) ?: 0,
     )
 }
 
-fun PlayerConnection.currentSavedSong(): SavedSong? =
-    runCatching { player.currentMediaItem }.getOrNull()?.toSavedSong()
+fun PlayerConnection.currentSavedSong(): SavedSong? {
+    val song = runCatching { player.currentMediaItem }.getOrNull()?.toSavedSong() ?: return null
+    if (song.durationSec > 0) return song
+    val ms = runCatching { player.duration }.getOrDefault(-1L)
+    return if (ms > 0L && ms != androidx.media3.common.C.TIME_UNSET) song.copy(durationSec = (ms / 1000L).toInt()) else song
+}
 
 /** Liked songs and play history, saved on the phone. */
 class LibraryStore private constructor(context: Context) {
@@ -107,6 +114,7 @@ class LibraryStore private constructor(context: Context) {
                 title = o.getString("title"),
                 artist = o.optString("artist"),
                 thumbnail = if (o.has("thumb")) o.getString("thumb") else null,
+                durationSec = o.optInt("dur", 0),
             )
         }
     }.getOrDefault(emptyList())
@@ -115,7 +123,7 @@ class LibraryStore private constructor(context: Context) {
         val array = JSONArray()
         songs.forEach {
             array.put(JSONObject().put("id", it.id).put("title", it.title).put("artist", it.artist)
-                .apply { it.thumbnail?.let { t -> put("thumb", t) } })
+                .apply { it.thumbnail?.let { t -> put("thumb", t) }; if (it.durationSec > 0) put("dur", it.durationSec) })
         }
         prefs.edit().putString(key, array.toString()).apply()
     }

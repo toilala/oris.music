@@ -519,6 +519,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (historyRecorder == null) {
             historyRecorder = PlaybackHistoryRecorder { song ->
                 com.orismusic.client.library.LibraryStore.get(this).recordPlay(song)
+                com.orismusic.client.library.PlaylistStore.get(this).learnDuration(song.id, song.durationSec)
             }.also(player::addListener)
         }
         EqualizerController.watch(this, player, player)

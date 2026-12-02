@@ -92,15 +92,22 @@ class PlaybackHistoryRecorder(
         )
     }
 
+    /** The song as the player now knows it, with its length once that is known. */
+    private fun withLength(snap: Snapshot, durationMs: Long): Snapshot {
+        val song = snap.song ?: return snap
+        if (song.durationSec > 0 || durationMs <= 0L || durationMs == androidx.media3.common.C.TIME_UNSET) return snap
+        return snap.copy(song = song.copy(durationSec = (durationMs / 1000L).toInt()))
+    }
+
     private fun snapshotOf(player: Player): Snapshot = runCatching {
-        snapshot(
+        withLength(snapshot(
             timeline = player.currentTimeline,
             index = player.currentMediaItemIndex,
             isPlaying = player.isPlaying,
             playbackState = player.playbackState,
             hasError = player.playerError != null,
             item = player.currentMediaItem,
-        )
+        ), player.duration)
     }.getOrElse {
         Snapshot(isPlaying = false, playbackState = Player.STATE_IDLE, hasError = true,
             itemUid = null, song = null)

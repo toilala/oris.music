@@ -44,6 +44,16 @@ class PlaylistStore private constructor(context: Context) {
     fun remove(playlistId: String, songId: String) = update(flow.value.withoutSong(playlistId, songId))
     fun delete(playlistId: String) = update(flow.value.without(playlistId))
 
+    /** A song's length turned up (it played, or arrived with one): fill it in wherever it is listed without one. */
+    fun learnDuration(songId: String, seconds: Int) {
+        if (seconds <= 0) return
+        val next = flow.value.map { p ->
+            if (p.songs.none { it.id == songId && it.durationSec == 0 }) p
+            else p.copy(songs = p.songs.map { if (it.id == songId && it.durationSec == 0) it.copy(durationSec = seconds) else it })
+        }
+        if (next != flow.value) update(next)
+    }
+
     private fun update(next: List<UserPlaylist>) {
         flow.value = next
         val array = JSONArray()
@@ -51,7 +61,7 @@ class PlaylistStore private constructor(context: Context) {
             val songs = JSONArray()
             p.songs.forEach { s ->
                 songs.put(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist)
-                    .apply { s.thumbnail?.let { t -> put("thumb", t) } })
+                    .apply { s.thumbnail?.let { t -> put("thumb", t) }; if (s.durationSec > 0) put("dur", s.durationSec) })
             }
             array.put(JSONObject().put("id", p.id).put("name", p.name).put("songs", songs))
         }
@@ -73,6 +83,7 @@ class PlaylistStore private constructor(context: Context) {
                         title = s.getString("title"),
                         artist = s.optString("artist"),
                         thumbnail = if (s.has("thumb")) s.getString("thumb") else null,
+                        durationSec = s.optInt("dur", 0),
                     )
                 },
             )
