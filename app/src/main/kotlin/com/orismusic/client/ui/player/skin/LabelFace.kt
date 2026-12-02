@@ -83,7 +83,7 @@ private val ArmMetalDark = Color(0xFF3A3A40)
 
 // The disc hangs off the top left of the face: centre off-frame, most of the record visible.
 private const val DiscSpan = 1.20f
-private const val DiscCenterX = 0.30f
+private const val DiscCenterX = 0.35f
 private const val DiscCenterY = 0.29f
 private const val LabelShare = 0.50f
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
