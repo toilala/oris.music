@@ -84,15 +84,17 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val lift = remember { Animatable(0f) }
 
     Box(modifier.fillMaxSize().background(SleeveNight)) {
-        // The artwork, washed across the whole face.
+        // The wash loads tiny and zooms past the cover's label area, so no cover detail
+        // reads through on any API level; the blur only deepens it where blur exists.
         FaceArtwork(
             state, RoundedCornerShape(0.dp),
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { scaleX = 1.6f; scaleY = 1.6f }
                 .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
-            px = 600,
+            px = 48,
         )
-        Box(Modifier.fillMaxSize().background(SleeveNight.copy(alpha = 0.72f)))
+        Box(Modifier.fillMaxSize().background(SleeveNight.copy(alpha = 0.80f)))
 
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
 

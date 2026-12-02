@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -103,15 +104,17 @@ fun VerseFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val active = if (timed) activeLyric(lines, state.position()) else -1
 
     Box(modifier.fillMaxSize().background(VerseNight)) {
-        // The cover, sunk to a wash.
+        // The wash loads tiny and zooms past the cover's label area, so no cover detail
+        // reads through on any API level; the blur only deepens it where blur exists.
         FaceArtwork(
             state, RoundedCornerShape(0.dp),
             Modifier
                 .fillMaxSize()
-                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(60.dp) else Modifier),
-            px = 600,
+                .graphicsLayer { scaleX = 1.6f; scaleY = 1.6f }
+                .then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(70.dp) else Modifier),
+            px = 48,
         )
-        Box(Modifier.fillMaxSize().background(VerseNight.copy(alpha = 0.82f)))
+        Box(Modifier.fillMaxSize().background(VerseNight.copy(alpha = 0.88f)))
 
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
 
