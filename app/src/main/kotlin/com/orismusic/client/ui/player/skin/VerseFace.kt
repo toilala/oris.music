@@ -3,9 +3,6 @@ package com.orismusic.client.ui.player.skin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,12 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -168,62 +162,15 @@ fun VerseFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
 
             verseTick.longValue
-            val railDrag = remember { mutableStateOf(-1f) }
-            val durationMs = state.duration.coerceAtLeast(1L)
-            // The rail carries a tick for every sung line, so the song's shape reads at a glance.
-            val lineTicks = if (timed) lines.mapNotNull { it.timeMs?.let { t -> (t.toFloat() / durationMs).coerceIn(0f, 1f) } } else emptyList()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTime(if (railDrag.value >= 0f) (railDrag.value * durationMs).toLong() else state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = VerseInk.copy(alpha = 0.45f))
-                Spacer(Modifier.size(12.dp))
-                VerseRail(
-                    fraction = {
-                        if (railDrag.value >= 0f) railDrag.value
-                        else (state.position().toFloat() / durationMs).coerceIn(0f, 1f)
-                    },
-                    ticks = lineTicks,
-                    onDragTo = { frac, done ->
-                        railDrag.value = frac
-                        if (done) {
-                            state.onSeekTo((frac * durationMs).toLong())
-                            railDrag.value = -1f
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.size(12.dp))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = VerseInk.copy(alpha = 0.45f))
-            }
+            SkinSeekRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Text("prev", style = MaterialTheme.typography.labelLarge, color = VerseInk.copy(alpha = 0.6f), letterSpacing = 4.sp,
-                    modifier = Modifier.pressClickable(state.onPrevious, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-                Spacer(Modifier.size(22.dp))
-                Text(if (state.playing) "pause" else "play", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                    color = VerseAmber, letterSpacing = 5.sp,
-                    modifier = Modifier.pressClickable(state.onPlayPause, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-                Spacer(Modifier.size(22.dp))
-                Text("next", style = MaterialTheme.typography.labelLarge, color = VerseInk.copy(alpha = 0.6f), letterSpacing = 4.sp,
-                    modifier = Modifier.pressClickable(state.onNext, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-            }
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(16.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) VerseAmber else VerseInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.size(28.dp))
-                Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = VerseInk.copy(alpha = 0.5f),
-                    modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(10.dp))
-                Spacer(Modifier.size(28.dp))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = VerseInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-            }
+            SkinExtrasRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(14.dp))
         }
@@ -282,33 +229,3 @@ private fun VerseLine(
     }
 }
 
-
-@Composable
-private fun VerseRail(fraction: () -> Float, ticks: List<Float>, onDragTo: (Float, Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .height(26.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    onDragTo((down.position.x / size.width).coerceIn(0f, 1f), false)
-                    drag(down.id) { change ->
-                        change.consume()
-                        onDragTo((change.position.x / size.width).coerceIn(0f, 1f), false)
-                    }
-                    onDragTo(fraction(), true)
-                }
-            }
-            .drawBehind {
-                val cy = size.height / 2f
-                drawLine(VerseInk.copy(alpha = 0.18f), Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
-                ticks.forEach { t ->
-                    val x = t.coerceIn(0f, 1f) * size.width
-                    drawLine(VerseInk.copy(alpha = 0.30f), Offset(x, cy - 3.dp.toPx()), Offset(x, cy + 3.dp.toPx()), strokeWidth = 1.dp.toPx())
-                }
-                val fx = fraction().coerceIn(0f, 1f) * size.width
-                drawLine(VerseAmber.copy(alpha = 0.8f), Offset(0f, cy), Offset(fx, cy), strokeWidth = 1.5.dp.toPx())
-                drawCircle(VerseAmber, radius = 2.5.dp.toPx(), center = Offset(fx, cy))
-            },
-    )
-}

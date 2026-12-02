@@ -33,6 +33,15 @@ class PlayerFaceState(
     val onOpenLyrics: () -> Unit,
     val onOpenTray: () -> Unit,
     val onOpenChooser: () -> Unit,
+    // The live player and its transport facts, so skins can show the same transport as the
+    // default player. Absent in the chooser's previews, which draw no transport.
+    val player: androidx.media3.common.Player? = null,
+    val canPrevious: Boolean = true,
+    val canNext: Boolean = true,
+    val repeatMode: Int = androidx.media3.common.Player.REPEAT_MODE_OFF,
+    val onRepeat: () -> Unit = {},
+    val queueOpen: Boolean = false,
+    val ended: Boolean = false,
     // Only the chooser's previews set these: generated covers so previews need no network.
     val previewArt: ImageBitmap? = null,
     val previewArtNext: ImageBitmap? = null,

@@ -760,6 +760,10 @@ fun NowPlayingScreen(
                 onOpenLyrics = { lyricsOverlay = true },
                 onOpenTray = { trayOpen = true },
                 onOpenChooser = { chooserOpen = true },
+                player = player,
+                canPrevious = canSkipPrevious, canNext = canSkipNext,
+                repeatMode = repeatMode, onRepeat = { connection.toggleRepeatMode() },
+                queueOpen = queueOpen, ended = playbackState == Player.STATE_ENDED,
             )
             activeFace(faceState, Modifier.fillMaxSize())
         }

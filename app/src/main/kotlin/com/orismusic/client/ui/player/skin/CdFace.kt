@@ -1,11 +1,9 @@
 package com.orismusic.client.ui.player.skin
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -282,107 +280,20 @@ fun CdFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
 
             secondTick.longValue
-            val railDrag = remember { mutableStateOf(-1f) }
-            val durationMs = state.duration.coerceAtLeast(1L)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTime(if (railDrag.value >= 0f) (railDrag.value * durationMs).toLong()
-                    else if (scrubMs.longValue >= 0L) scrubMs.longValue else state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = PanelInk.copy(alpha = 0.45f), letterSpacing = 1.sp)
-                Spacer(Modifier.size(12.dp))
-                // The laser's rail: the deck's seek, a dot of red riding a dark track.
-                LaserRail(
-                    fraction = {
-                        if (railDrag.value >= 0f) railDrag.value
-                        else (state.position().toFloat() / durationMs).coerceIn(0f, 1f)
-                    },
-                    onDragTo = { frac, done ->
-                        railDrag.value = frac
-                        if (done) {
-                            if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            state.onSeekTo((frac * durationMs).toLong())
-                            railDrag.value = -1f
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.size(12.dp))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium,
-                    color = PanelInk.copy(alpha = 0.45f), letterSpacing = 1.sp)
-            }
+            SkinSeekRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                DeckKey("PREV", state.onPrevious, Modifier.weight(1f))
-                Spacer(Modifier.size(10.dp))
-                DeckKey(if (state.playing) "PAUSE" else "PLAY", state.onPlayPause, Modifier.weight(1.3f), accent = state.playing)
-                Spacer(Modifier.size(10.dp))
-                DeckKey("NEXT", state.onNext, Modifier.weight(1f))
-                Spacer(Modifier.size(10.dp))
-                DeckKey("EJECT", state.onOpenQueue, Modifier.weight(1f))
-            }
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(6.dp))
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Text("SAVE", style = MaterialTheme.typography.labelSmall,
-                    color = if (state.liked) LaserRed else PanelInk.copy(alpha = 0.45f), letterSpacing = 3.sp,
-                    modifier = Modifier.pressClickable(state.onToggleLike, 0.92f).padding(horizontal = 14.dp, vertical = 8.dp))
-                Spacer(Modifier.size(18.dp))
-                Text("WORDS", style = MaterialTheme.typography.labelSmall, color = PanelInk.copy(alpha = 0.45f), letterSpacing = 3.sp,
-                    modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-
+            SkinExtrasRow(state, Modifier.fillMaxWidth())
             Spacer(Modifier.height(14.dp))
         }
     }
 }
 
-
-@Composable
-private fun DeckKey(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Boolean = false) {
-    Box(
-        modifier
-            .pressClickable(onClick, 0.9f)
-            .clip(RoundedCornerShape(5.dp))
-            .background(if (accent) LaserRed.copy(alpha = 0.18f) else PanelInk.copy(alpha = 0.07f))
-            .border(1.dp, if (accent) LaserRed.copy(alpha = 0.45f) else TrayEdge, RoundedCornerShape(5.dp))
-            .padding(vertical = 11.dp),
-        Alignment.Center,
-    ) {
-        Crossfade(targetState = label, label = "key") { text ->
-            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                color = if (accent) LaserRed else PanelInk.copy(alpha = 0.8f), letterSpacing = 2.sp)
-        }
-    }
-}
-
-@Composable
-private fun LaserRail(fraction: () -> Float, onDragTo: (Float, Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .height(28.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    onDragTo((down.position.x / size.width).coerceIn(0f, 1f), false)
-                    drag(down.id) { change ->
-                        change.consume()
-                        onDragTo((change.position.x / size.width).coerceIn(0f, 1f), false)
-                    }
-                    onDragTo(fraction(), true)
-                }
-            }
-            .drawBehind {
-                val cy = size.height / 2f
-                drawLine(TrayEdge, Offset(0f, cy), Offset(size.width, cy), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                val fx = fraction().coerceIn(0f, 1f) * size.width
-                drawLine(LaserRed.copy(alpha = 0.55f), Offset(0f, cy), Offset(fx, cy), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-                drawCircle(LaserRed.copy(alpha = 0.30f), radius = 7.dp.toPx(), center = Offset(fx, cy))
-                drawCircle(LaserRed, radius = 3.dp.toPx(), center = Offset(fx, cy))
-            },
-    )
-}
 
 private fun degreesOf(point: Offset, cx: Float, cy: Float): Float =
     Math.toDegrees(atan2(point.y - cy, point.x - cx).toDouble()).toFloat()

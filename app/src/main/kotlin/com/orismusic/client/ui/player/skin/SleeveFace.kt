@@ -37,8 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -211,90 +209,18 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(12.dp))
 
             secondTick.longValue
-            val railDrag = remember { mutableStateOf(-1f) }
-            val durationMs = state.duration.coerceAtLeast(1L)
-            // The groove: a hairline etch with a square nick riding it, like a lathe mark.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTime(if (railDrag.value >= 0f) (railDrag.value * durationMs).toLong() else state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.45f))
-                Spacer(Modifier.size(12.dp))
-                GrooveRail(
-                    fraction = {
-                        if (railDrag.value >= 0f) railDrag.value
-                        else (state.position().toFloat() / durationMs).coerceIn(0f, 1f)
-                    },
-                    onDragTo = { frac, done ->
-                        railDrag.value = frac
-                        if (done) {
-                            state.onSeekTo((frac * durationMs).toLong())
-                            railDrag.value = -1f
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.size(12.dp))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.45f))
-            }
+            SkinSeekRow(state, Modifier.fillMaxWidth())
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Text("PREV", style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.55f), letterSpacing = 4.sp,
-                    modifier = Modifier.pressClickable(state.onPrevious, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-                Spacer(Modifier.size(20.dp))
-                Text(if (state.playing) "PAUSE" else "PLAY", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                    color = SleeveInk, letterSpacing = 5.sp,
-                    modifier = Modifier.pressClickable(state.onPlayPause, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-                Spacer(Modifier.size(20.dp))
-                Text("NEXT", style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.55f), letterSpacing = 4.sp,
-                    modifier = Modifier.pressClickable(state.onNext, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
-            }
+            SkinTransportRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(16.dp))
 
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) Color(0xFFE5484D) else SleeveInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.size(28.dp))
-                Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = SleeveInk.copy(alpha = 0.5f),
-                    modifier = Modifier.pressClickable(state.onOpenLyrics, 0.92f).padding(10.dp))
-                Spacer(Modifier.size(28.dp))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = SleeveInk.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
-                }
-            }
+            SkinExtrasRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(14.dp))
         }
     }
 }
 
-
-@Composable
-private fun GrooveRail(fraction: () -> Float, onDragTo: (Float, Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .height(26.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    onDragTo((down.position.x / size.width).coerceIn(0f, 1f), false)
-                    drag(down.id) { change ->
-                        change.consume()
-                        onDragTo((change.position.x / size.width).coerceIn(0f, 1f), false)
-                    }
-                    onDragTo(fraction(), true)
-                }
-            }
-            .drawBehind {
-                val cy = size.height / 2f
-                drawLine(SleeveInk.copy(alpha = 0.22f), Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
-                val fx = fraction().coerceIn(0f, 1f) * size.width
-                val nick = 2.5.dp.toPx()
-                drawLine(SleeveInk.copy(alpha = 0.5f), Offset(0f, cy), Offset(fx, cy), strokeWidth = 1.dp.toPx())
-                drawRect(SleeveInk, topLeft = Offset(fx - nick, cy - nick), size = androidx.compose.ui.geometry.Size(nick * 2f, nick * 2f))
-            },
-    )
-}
