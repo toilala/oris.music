@@ -61,6 +61,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ToggleRow("Time left", "Show remaining time.", PlayerSettings.remaining) { PlayerSettings.remaining = it; PlayerSettings.save() }
                 ToggleRow("Vibration", "A short tick on controls.", PlayerSettings.haptics) { PlayerSettings.haptics = it; PlayerSettings.save() }
             }
+            SettingsFold("Vinyl record") { VinylOptionRows() }
             TextButton(onClick = { PlayerSettings.reset() }) { Text("Reset player") }
             Spacer(Modifier.height(24.dp))
         }

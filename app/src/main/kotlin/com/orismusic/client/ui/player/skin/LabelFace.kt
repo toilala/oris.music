@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.orismusic.client.settings.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -85,17 +86,11 @@ private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
 
 // The disc hangs off the top left of the face: centre off-frame, most of the record visible.
-private const val DiscSpan = 0.90f
-private const val DiscCenterX = 0.50f
-private const val DiscCenterY = 0.36f
-private const val LabelShare = 0.50f
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
 // like a real deck's: down from the corner onto the rim.
 private const val ArmPivotX = 0.92f
 private const val ArmPivotY = 0.10f
-private const val ArmReach = 0.68f
 // 33 1/3 rpm in degrees per second.
-private const val SpinDegreesPerSecond = 110f
 
 private fun armAngleFor(positionMs: Long, durationMs: Long, startDeg: Float, endDeg: Float): Float =
     if (durationMs <= 0L) startDeg
@@ -119,10 +114,11 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
     // The platter: a free-running spin that winds up and coasts down, never snaps.
     val spinDeg = remember { mutableFloatStateOf(0f) }
-    val spinSpeed = remember { Animatable(if (state.playing) SpinDegreesPerSecond else 0f) }
-    LaunchedEffect(state.playing) {
+    val spinTarget = if (VinylSettings.spins) VinylSettings.speed.dps else 0f
+    val spinSpeed = remember { Animatable(if (state.playing) spinTarget else 0f) }
+    LaunchedEffect(state.playing, spinTarget) {
         spinSpeed.animateTo(
-            if (state.playing) SpinDegreesPerSecond else 0f,
+            if (state.playing) spinTarget else 0f,
             tween(if (state.playing) 1500 else 2400),
         )
     }
@@ -166,10 +162,15 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
-        val discR = wPx * DiscSpan / 2f
-        val discC = Offset(wPx * DiscCenterX, hPx * DiscCenterY)
-        val pivot = Offset(wPx * ArmPivotX, hPx * ArmPivotY)
-        val reach = wPx * ArmReach
+        val span = VinylSettings.size.k
+        val cx = VinylSettings.shift.x
+        val cy = VinylSettings.height.y
+        val armRight = VinylSettings.armSide == VinylSide.Right
+        val armOn = VinylSettings.arm
+        val discR = wPx * span / 2f
+        val discC = Offset(wPx * cx, hPx * cy)
+        val pivot = Offset(wPx * (if (armRight) ArmPivotX else 1f - ArmPivotX), hPx * ArmPivotY)
+        val reach = wPx * VinylSettings.armLength.k
 
         // The arm's swing from rim to label, worked out from the deck's geometry so the
         // needle tracks the record on any screen.
@@ -177,7 +178,8 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val phiDeg = Math.toDegrees(atan2((discC.y - pivot.y).toDouble(), (discC.x - pivot.x).toDouble())).toFloat()
         fun armTheta(radius: Float): Float {
             val cosA = ((pivotToCenter * pivotToCenter + reach * reach - radius * radius) / (2f * pivotToCenter * reach)).coerceIn(-1f, 1f)
-            return phiDeg - Math.toDegrees(acos(cosA).toDouble()).toFloat()
+            val swing = Math.toDegrees(acos(cosA).toDouble()).toFloat()
+            return if (armRight) phiDeg - swing else phiDeg + swing
         }
         val armStart = armTheta(discR * 0.985f)
         val armEnd = armTheta(discR * 0.52f)
@@ -220,21 +222,21 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             trace.animateTo(0f, tween(450))
         }
 
-        val discDp = maxWidth * DiscSpan
+        val discDp = maxWidth * span
 
         // The record itself: vinyl, grooves and the cover as its label, all turning together.
         Box(
             Modifier
                 .size(discDp)
                 .align(Alignment.TopStart)
-                .offset(x = maxWidth * DiscCenterX - discDp / 2, y = maxHeight * DiscCenterY - discDp / 2)
+                .offset(x = maxWidth * cx - discDp / 2, y = maxHeight * cy - discDp / 2)
                 .graphicsLayer { rotationZ = spinDeg.floatValue }
                 .drawBehind {
                     val r = size.minDimension / 2f
                     drawCircle(Vinyl, r)
                     var gr = r * 0.985f
                     while (gr > r * 0.47f) {
-                        drawCircle(Color.White.copy(alpha = 0.17f), gr, center, style = Stroke(1f))
+                        drawCircle(Color.White.copy(alpha = VinylSettings.grooves.alpha), gr, center, style = Stroke(1f))
                         gr -= 4.dp.toPx()
                     }
                     // The quiet bands between tracks.
@@ -251,7 +253,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     drawCircle(LabelPaper, r * 0.505f, center, style = Stroke(2.5.dp.toPx()))
                 },
         ) {
-            FaceArtwork(state, CircleShape, Modifier.size(discDp * LabelShare).align(Alignment.Center), px = 900)
+            FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)
             Box(Modifier.size(discDp * 0.035f).align(Alignment.Center).clip(CircleShape).background(Color(0xFF0A0A0C)))
         }
 
@@ -264,7 +266,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     drawCircle(Color.Black.copy(alpha = 0.45f), discR * 0.985f, Offset(discC.x + 5.dp.toPx(), discC.y + 7.dp.toPx()), style = Stroke(16.dp.toPx()))
                     drawCircle(
                         Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = 0.26f), Color.Transparent, Color.White.copy(alpha = 0.12f)),
+                            listOf(Color.White.copy(alpha = 0.26f * VinylSettings.sheen.k), Color.Transparent, Color.White.copy(alpha = 0.12f * VinylSettings.sheen.k)),
                             start = Offset(discC.x - discR, discC.y - discR),
                             end = Offset(discC.x + discR, discC.y + discR),
                         ),
@@ -284,19 +286,20 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     } else if (state.duration > 0) {
                         (state.position().toFloat() / state.duration).coerceIn(0f, 1f)
                     } else 0f
-                    if (arcAlpha > 0.01f) {
+                    val ringPx = VinylSettings.ringWidth.dp.dp.toPx()
+                    if (arcAlpha > 0.01f && VinylSettings.ring) {
                         drawArc(
                             LabelRed.copy(alpha = 0.22f * arcAlpha), enterDeg, sweepAll, false,
                             topLeft = Offset(discC.x - rArc, discC.y - rArc),
                             size = Size(rArc * 2, rArc * 2),
-                            style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
+                            style = Stroke(ringPx, cap = StrokeCap.Round),
                         )
                         if (progress > 0.002f) {
                             drawArc(
                                 LabelRed.copy(alpha = arcAlpha), enterDeg, progress * sweepAll, false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
+                                style = Stroke(ringPx, cap = StrokeCap.Round),
                             )
                         }
                         // The stylus trace on a fresh side: a brighter pass over the same rim.
@@ -306,12 +309,12 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 progress * sweepAll * trace.value.coerceAtLeast(0.15f), false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                                style = Stroke(ringPx + 1.5.dp.toPx(), cap = StrokeCap.Round),
                             )
                         }
                     }
 
-                    drawArm(pivot, armAngle.value, reach, armLift.value)
+                    if (armOn) drawArm(pivot, armAngle.value, reach, armLift.value)
                 }
                 .pointerInput(state.duration) {
                     val grabPx = 30.dp.toPx()
@@ -320,7 +323,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         arcTouch.longValue++
-                        val onArm = distanceToArm(down.position, pivot, armAngle.value, reach) < grabPx
+                        val onArm = armOn && distanceToArm(down.position, pivot, armAngle.value, reach) < grabPx
                         if (onArm && state.duration > 0) {
                             down.consume()
                             armDragging.value = true
@@ -332,7 +335,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             scrubMs.longValue = armMsFor(armAngle.value, state.duration, armStart, armEnd)
                             drag(down.id) { change ->
                                 change.consume()
-                                val next = (degreesOf(change.position, pivot) + grabbed).coerceIn(armStart, armEnd)
+                                val next = (degreesOf(change.position, pivot) + grabbed).coerceIn(minOf(armStart, armEnd), maxOf(armStart, armEnd))
                                 scope.launch { armAngle.snapTo(next) }
                                 val ms = armMsFor(next, state.duration, armStart, armEnd)
                                 scrubMs.longValue = ms
@@ -400,7 +403,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The transport: the house chips in a stack on the right, clear of the record.
         Column(
-            Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).offset(y = maxHeight * 0.10f),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.10f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -414,14 +417,18 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
         }
 
+        val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
+        val textStart = if (controlsLeft) 84.dp else 24.dp
+        val textEnd = if (controlsLeft) 24.dp else 84.dp
+        val lyricsLift = when (VinylSettings.lyricsPos) { VinylLyricsPos.Low -> (-22).dp; VinylLyricsPos.Regular -> 0.dp; VinylLyricsPos.High -> maxHeight * 0.08f }
         // The synced lines, in the clear space between the record and the title.
-        FaceLyrics(
+        if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 84.dp, bottom = 118.dp).fillMaxWidth().height(maxHeight * 0.2f),
+            Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 118.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.2f),
         )
 
         // Title, artist and the format badge, bottom left.
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 84.dp, bottom = 30.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 30.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     state.title,
