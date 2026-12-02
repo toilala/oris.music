@@ -121,6 +121,18 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val scrubMs = remember { mutableLongStateOf(-1L) }
     val armDragging = remember { androidx.compose.runtime.mutableStateOf(false) }
 
+    // The rim arc is the seekbar: any touch brings it back, then it rests out of sight.
+    val arcTouch = remember { mutableLongStateOf(0L) }
+    var arcAwake by remember { androidx.compose.runtime.mutableStateOf(true) }
+    LaunchedEffect(arcTouch.longValue) {
+        arcAwake = true
+        kotlinx.coroutines.delay(2600)
+        arcAwake = false
+    }
+    val arcAlpha by androidx.compose.animation.core.animateFloatAsState(
+        if (arcAwake || armDragging.value || scrubMs.longValue >= 0L) 1f else 0f, tween(450), label = "arc fade",
+    )
+
     LaunchedEffect(state.playing, state.duration) {
         var swing: kotlinx.coroutines.Job? = null
         while (true) {
@@ -150,7 +162,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         trace.animateTo(0f, tween(450))
     }
 
-    Box(modifier.fillMaxSize().background(Shelf)) {
+    Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
 
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,9 +211,9 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 } else if (state.duration > 0) {
                                     (state.position().toFloat() / state.duration).coerceIn(0f, 1f)
                                 } else 0f
-                                if (progress > 0.002f) {
+                                if (progress > 0.002f && arcAlpha > 0.01f) {
                                     drawArc(
-                                        LabelRed, -90f, progress * 360f, false,
+                                        LabelRed.copy(alpha = arcAlpha), -90f, progress * 360f, false,
                                         topLeft = Offset(center.x - r + 4.dp.toPx(), center.y - r + 4.dp.toPx()),
                                         size = androidx.compose.ui.geometry.Size((r - 4.dp.toPx()) * 2, (r - 4.dp.toPx()) * 2),
                                         style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
@@ -259,6 +271,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                     val w = size.width.toFloat()
                                     val pivot = Offset(w * ArmPivotX, w * ArmPivotY)
                                     val down = awaitFirstDown(requireUnconsumed = false)
+                                    arcTouch.longValue++
                                     val onArm = distanceToArm(down.position, pivot, armAngle.value, w * ArmReach) < grabPx
                                     if (!onArm) {
                                         // The record itself: a tap stops the turntable.
@@ -302,12 +315,8 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(0.5f))
 
-            // The seek, the transport and the rest, in the house style.
+            // The transport and the rest, in the house style. The rim arc is the seek.
             secondTick.longValue
-            SkinSeekRow(state, Modifier.fillMaxWidth())
-
-            Spacer(Modifier.height(12.dp))
-
             SkinTransportRow(state, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(8.dp))

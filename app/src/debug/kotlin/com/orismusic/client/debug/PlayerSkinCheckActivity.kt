@@ -17,7 +17,7 @@ class PlayerSkinCheckActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val skinName = intent.getStringExtra("skin") ?: "meridian"
-        val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Meridian
+        val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Label
         setContent {
             OrisTheme {
                 val covers = remember { PreviewCovers.all() }

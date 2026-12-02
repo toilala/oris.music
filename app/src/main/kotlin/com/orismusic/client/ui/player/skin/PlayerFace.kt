@@ -51,25 +51,11 @@ class PlayerFaceState(
 fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
     when (skin) {
         PlayerSkin.Oris -> null
-        PlayerSkin.Meridian -> { s, m -> MeridianFace(s, m) }
-        PlayerSkin.Ledger -> { s, m -> LedgerFace(s, m) }
-        PlayerSkin.Stage -> { s, m -> StageFace(s, m) }
-        PlayerSkin.Cd -> { s, m -> CdFace(s, m) }
-        PlayerSkin.Tide -> { s, m -> TideFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
-        PlayerSkin.Verse -> { s, m -> VerseFace(s, m) }
-        PlayerSkin.Sleeve -> { s, m -> SleeveFace(s, m) }
     }
 
 /** A short line about the look, shown under its name in the chooser. */
 fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Oris -> "The Oris face you know"
-    PlayerSkin.Meridian -> "Cover in orbit, progress as a ring"
-    PlayerSkin.Ledger -> "Set in type, no artwork"
-    PlayerSkin.Stage -> "The cover performs on black"
-    PlayerSkin.Cd -> "A deck with its tray open"
-    PlayerSkin.Tide -> "Made for landscape"
     PlayerSkin.Label -> "The whole face is the record label"
-    PlayerSkin.Verse -> "The words are the player"
-    PlayerSkin.Sleeve -> "The cover is the record sleeve"
 }

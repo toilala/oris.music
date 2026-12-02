@@ -55,9 +55,6 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 }
-                PlayerSkin.Meridian -> {
-                    ToggleRow("Satellite dot", "The small rider on the progress ring.", PlayerSettings.meridianDot) { PlayerSettings.meridianDot = it; PlayerSettings.save() }
-                }
                 else -> Text("This face has no options of its own yet.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

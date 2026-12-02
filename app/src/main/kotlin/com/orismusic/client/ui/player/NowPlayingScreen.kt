@@ -600,6 +600,7 @@ fun NowPlayingScreen(
             }
 
                 Spacer(Modifier.weight(3.4f))
+            Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
             FlagshipTransportRow(
                 player = player,
                 isPlaying = isPlaying,
@@ -621,6 +622,7 @@ fun NowPlayingScreen(
                 onRepeat = { connection.toggleRepeatMode() },
                 modifier = Modifier.height(88.dp).stage(reveal, 0.42f, 0.8f),
             )
+            }
 
                 Spacer(Modifier.weight(2.6f))
             }
