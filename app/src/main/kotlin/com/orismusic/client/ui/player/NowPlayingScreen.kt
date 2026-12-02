@@ -871,12 +871,19 @@ fun NowPlayingScreen(
         }
     }
     if (queueOverlay) {
-        com.orismusic.client.ui.screens.QueueScreen(
-            connection = connection,
-            onBack = { queueOverlay = false },
-            onOpenPlayer = { queueOverlay = false },
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { queueOverlay = false }),
-        )
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Same backdrop as the face, so the queue keeps its colours.
+            CoverBlurBackdrop(art, Modifier.fillMaxSize())
+            CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
+            com.orismusic.client.ui.screens.QueueScreen(
+                connection = connection,
+                onBack = { queueOverlay = false },
+                onOpenPlayer = { queueOverlay = false },
+                inSheet = true,
+                modifier = Modifier.fillMaxSize().stableStatusBarsPadding().pagePullClose(onDown = { queueOverlay = false }),
+            )
+            androidx.activity.compose.BackHandler { queueOverlay = false }
+        }
     }
     if (chooserOpen) {
         com.orismusic.client.ui.player.skin.SkinChooser(
