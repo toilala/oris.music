@@ -1,6 +1,11 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,18 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,9 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.orismusic.client.lyrics.LyricLine
 import com.orismusic.client.lyrics.LyricsDocument
 import com.orismusic.client.lyrics.LyricsRepository
@@ -164,34 +168,45 @@ fun VerseFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
 
             verseTick.longValue
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatTime(state.position()), style = MaterialTheme.typography.labelMedium, color = VerseInk.copy(alpha = 0.45f))
-                Spacer(Modifier.weight(1f))
+            val railDrag = remember { mutableStateOf(-1f) }
+            val durationMs = state.duration.coerceAtLeast(1L)
+            // The rail carries a tick for every sung line, so the song's shape reads at a glance.
+            val lineTicks = if (timed) lines.mapNotNull { it.timeMs?.let { t -> (t.toFloat() / durationMs).coerceIn(0f, 1f) } } else emptyList()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatTime(if (railDrag.value >= 0f) (railDrag.value * durationMs).toLong() else state.position()),
+                    style = MaterialTheme.typography.labelMedium, color = VerseInk.copy(alpha = 0.45f))
+                Spacer(Modifier.size(12.dp))
+                VerseRail(
+                    fraction = {
+                        if (railDrag.value >= 0f) railDrag.value
+                        else (state.position().toFloat() / durationMs).coerceIn(0f, 1f)
+                    },
+                    ticks = lineTicks,
+                    onDragTo = { frac, done ->
+                        railDrag.value = frac
+                        if (done) {
+                            state.onSeekTo((frac * durationMs).toLong())
+                            railDrag.value = -1f
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.size(12.dp))
                 Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = VerseInk.copy(alpha = 0.45f))
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(50.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "Previous", tint = VerseInk.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(
-                    Modifier
-                        .size(66.dp)
-                        .pressClickable(state.onPlayPause, 0.9f)
-                        .clip(CircleShape)
-                        .background(VerseAmber),
-                    Alignment.Center,
-                ) {
-                    Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.playing) "Pause" else "Play", tint = VerseNight, modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(Modifier.size(50.dp).pressClickable(state.onNext, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "Next", tint = VerseInk.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
+                Text("prev", style = MaterialTheme.typography.labelLarge, color = VerseInk.copy(alpha = 0.6f), letterSpacing = 4.sp,
+                    modifier = Modifier.pressClickable(state.onPrevious, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
+                Spacer(Modifier.size(22.dp))
+                Text(if (state.playing) "pause" else "play", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    color = VerseAmber, letterSpacing = 5.sp,
+                    modifier = Modifier.pressClickable(state.onPlayPause, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
+                Spacer(Modifier.size(22.dp))
+                Text("next", style = MaterialTheme.typography.labelLarge, color = VerseInk.copy(alpha = 0.6f), letterSpacing = 4.sp,
+                    modifier = Modifier.pressClickable(state.onNext, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
             }
 
             Spacer(Modifier.height(16.dp))
@@ -223,7 +238,13 @@ private fun VerseLine(
     position: () -> Long,
     onSeek: (() -> Unit)?,
 ) {
-    val tap = if (onSeek != null) Modifier.pressClickable(onSeek, 0.96f) else Modifier
+    // A newly sung line rises into place as it takes the light.
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(isActive) {
+        if (isActive) { rise.snapTo(10f); rise.animateTo(0f, tween(240)) }
+    }
+    val tap = (if (onSeek != null) Modifier.pressClickable(onSeek, 0.96f) else Modifier)
+        .graphicsLayer { translationY = rise.value.dp.toPx() }
     if (isActive) {
         // Word timings fill the line as they are sung; without them the whole line stands lit.
         val words = line.words
@@ -259,4 +280,35 @@ private fun VerseLine(
             modifier = tap,
         )
     }
+}
+
+
+@Composable
+private fun VerseRail(fraction: () -> Float, ticks: List<Float>, onDragTo: (Float, Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(26.dp)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    onDragTo((down.position.x / size.width).coerceIn(0f, 1f), false)
+                    drag(down.id) { change ->
+                        change.consume()
+                        onDragTo((change.position.x / size.width).coerceIn(0f, 1f), false)
+                    }
+                    onDragTo(fraction(), true)
+                }
+            }
+            .drawBehind {
+                val cy = size.height / 2f
+                drawLine(VerseInk.copy(alpha = 0.18f), Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
+                ticks.forEach { t ->
+                    val x = t.coerceIn(0f, 1f) * size.width
+                    drawLine(VerseInk.copy(alpha = 0.30f), Offset(x, cy - 3.dp.toPx()), Offset(x, cy + 3.dp.toPx()), strokeWidth = 1.dp.toPx())
+                }
+                val fx = fraction().coerceIn(0f, 1f) * size.width
+                drawLine(VerseAmber.copy(alpha = 0.8f), Offset(0f, cy), Offset(fx, cy), strokeWidth = 1.5.dp.toPx())
+                drawCircle(VerseAmber, radius = 2.5.dp.toPx(), center = Offset(fx, cy))
+            },
+    )
 }

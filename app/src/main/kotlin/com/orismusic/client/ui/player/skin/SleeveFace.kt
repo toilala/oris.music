@@ -17,30 +17,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -49,6 +47,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.rememberReducedMotion
@@ -212,34 +211,43 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(12.dp))
 
             secondTick.longValue
-            Row(Modifier.fillMaxWidth()) {
-                Text(formatTime(state.position()), style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.45f))
-                Spacer(Modifier.weight(1f))
+            val railDrag = remember { mutableStateOf(-1f) }
+            val durationMs = state.duration.coerceAtLeast(1L)
+            // The groove: a hairline etch with a square nick riding it, like a lathe mark.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatTime(if (railDrag.value >= 0f) (railDrag.value * durationMs).toLong() else state.position()),
+                    style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.45f))
+                Spacer(Modifier.size(12.dp))
+                GrooveRail(
+                    fraction = {
+                        if (railDrag.value >= 0f) railDrag.value
+                        else (state.position().toFloat() / durationMs).coerceIn(0f, 1f)
+                    },
+                    onDragTo = { frac, done ->
+                        railDrag.value = frac
+                        if (done) {
+                            state.onSeekTo((frac * durationMs).toLong())
+                            railDrag.value = -1f
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.size(12.dp))
                 Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.45f))
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Box(Modifier.size(50.dp).pressClickable(state.onPrevious, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "Previous", tint = SleeveInk.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(
-                    Modifier
-                        .size(66.dp)
-                        .pressClickable(state.onPlayPause, 0.9f)
-                        .clip(CircleShape)
-                        .background(SleeveInk),
-                    Alignment.Center,
-                ) {
-                    Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.playing) "Pause" else "Play", tint = SleeveNight, modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.size(26.dp))
-                Box(Modifier.size(50.dp).pressClickable(state.onNext, 0.88f), Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "Next", tint = SleeveInk.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
-                }
+                Text("PREV", style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.55f), letterSpacing = 4.sp,
+                    modifier = Modifier.pressClickable(state.onPrevious, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
+                Spacer(Modifier.size(20.dp))
+                Text(if (state.playing) "PAUSE" else "PLAY", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    color = SleeveInk, letterSpacing = 5.sp,
+                    modifier = Modifier.pressClickable(state.onPlayPause, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
+                Spacer(Modifier.size(20.dp))
+                Text("NEXT", style = MaterialTheme.typography.labelMedium, color = SleeveInk.copy(alpha = 0.55f), letterSpacing = 4.sp,
+                    modifier = Modifier.pressClickable(state.onNext, 0.9f).padding(horizontal = 16.dp, vertical = 10.dp))
             }
 
             Spacer(Modifier.height(16.dp))
@@ -261,4 +269,32 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(14.dp))
         }
     }
+}
+
+
+@Composable
+private fun GrooveRail(fraction: () -> Float, onDragTo: (Float, Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(26.dp)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    onDragTo((down.position.x / size.width).coerceIn(0f, 1f), false)
+                    drag(down.id) { change ->
+                        change.consume()
+                        onDragTo((change.position.x / size.width).coerceIn(0f, 1f), false)
+                    }
+                    onDragTo(fraction(), true)
+                }
+            }
+            .drawBehind {
+                val cy = size.height / 2f
+                drawLine(SleeveInk.copy(alpha = 0.22f), Offset(0f, cy), Offset(size.width, cy), strokeWidth = 1.dp.toPx())
+                val fx = fraction().coerceIn(0f, 1f) * size.width
+                val nick = 2.5.dp.toPx()
+                drawLine(SleeveInk.copy(alpha = 0.5f), Offset(0f, cy), Offset(fx, cy), strokeWidth = 1.dp.toPx())
+                drawRect(SleeveInk, topLeft = Offset(fx - nick, cy - nick), size = androidx.compose.ui.geometry.Size(nick * 2f, nick * 2f))
+            },
+    )
 }
