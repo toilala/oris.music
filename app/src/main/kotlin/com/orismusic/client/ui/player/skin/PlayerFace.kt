@@ -48,6 +48,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Cd -> { s, m -> CdFace(s, m) }
         PlayerSkin.Tide -> { s, m -> TideFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
+        PlayerSkin.Verse -> { s, m -> VerseFace(s, m) }
     }
 
 /** A short line about the look, shown under its name in the chooser. */
@@ -59,4 +60,5 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Cd -> "A deck with its tray open"
     PlayerSkin.Tide -> "Made for landscape"
     PlayerSkin.Label -> "The whole face is the record label"
+    PlayerSkin.Verse -> "The words are the player"
 }
