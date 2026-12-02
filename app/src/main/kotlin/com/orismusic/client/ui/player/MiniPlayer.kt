@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,22 +153,32 @@ fun MiniPlayer(
             }
             .pointerInput(connection, com.orismusic.client.settings.MotionSettings.miniGestures) {
                 if (!com.orismusic.client.settings.MotionSettings.miniGestures) return@pointerInput
+                val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                val flingPx = 500.dp.toPx()
+                val nudgePx = 20.dp.toPx()
                 detectDragGestures(
+                    onDragStart = { tracker.resetTracking() },
                     onDragEnd = {
+                        val velocity = tracker.calculateVelocity()
+                        tracker.resetTracking()
                         scope.launch {
                             val x = offX.value; val y = offY.value
+                            val flickRight = velocity.x > flingPx && x > nudgePx && abs(velocity.x) > abs(velocity.y)
+                            val flickLeft = velocity.x < -flingPx && x < -nudgePx && abs(velocity.x) > abs(velocity.y)
+                            val flickUp = velocity.y < -flingPx && y < -nudgePx / 2 && abs(velocity.y) > abs(velocity.x)
                             when {
-                                x > skipThreshold -> { offX.animateTo(900f, OrisMotion.micro()); connection.seekToPrevious(); offX.snapTo(-900f); offX.animateTo(0f, OrisMotion.soft()) }
-                                x < -skipThreshold -> { offX.animateTo(-900f, OrisMotion.micro()); connection.seekToNext(); offX.snapTo(900f); offX.animateTo(0f, OrisMotion.soft()) }
-                                y < -90f -> { launch { offY.animateTo(0f, OrisMotion.soft()) }; onExpand() }
+                                x > skipThreshold || flickRight -> { offX.animateTo(900f, OrisMotion.micro()); connection.seekToPrevious(); offX.snapTo(-900f); offX.animateTo(0f, OrisMotion.soft()) }
+                                x < -skipThreshold || flickLeft -> { offX.animateTo(-900f, OrisMotion.micro()); connection.seekToNext(); offX.snapTo(900f); offX.animateTo(0f, OrisMotion.soft()) }
+                                y < -90f || flickUp -> { launch { offY.animateTo(0f, OrisMotion.soft()) }; onExpand() }
                                 y > 100f -> { offY.animateTo(500f, OrisMotion.micro()); connection.pause(); dismissed = true; offY.snapTo(0f) }
                                 else -> { launch { offX.animateTo(0f, OrisMotion.settle()) }; offY.animateTo(0f, OrisMotion.settle()) }
                             }
                         }
                     },
-                    onDragCancel = { scope.launch { offX.snapTo(0f); offY.snapTo(0f) } },
+                    onDragCancel = { tracker.resetTracking(); scope.launch { offX.snapTo(0f); offY.snapTo(0f) } },
                     onDrag = { change, drag ->
                         change.consume()
+                        tracker.addPointerInputChange(change)
                         scope.launch {
                             if (abs(drag.x) >= abs(drag.y) && abs(offY.value) < 8f) offX.snapTo(offX.value + drag.x)
                             else offY.snapTo((offY.value + drag.y).coerceAtLeast(-260f))
