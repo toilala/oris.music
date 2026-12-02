@@ -269,12 +269,12 @@ def collapse(theme, tag):
     movie(f'nav_rec_{tag}', f'{OUT}/{name}')
 
 
-def launch_fixtures():
+def launch_fixtures(*extra):
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=60)
     wait_feed()
-    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true', *extra)
     wait_label('Local audio playing', seconds=30)
     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
     time.sleep(4)

@@ -31,6 +31,24 @@ class LocalPlaybackCheckActivity : Activity() {
             val file = java.io.File(cacheDir, "runtime-tone.wav").apply { writeBytes(bytes.array()) }
             val dark = intent.getBooleanExtra("darkcover", false)
             val cover = java.io.File(cacheDir, "runtime-cover.jpg")
+            if (intent.getBooleanExtra("brightcover", false)) {
+                // A pale cover with large white lettering low down, the case a hard fade shows on.
+                val bmp = android.graphics.Bitmap.createBitmap(1200, 1200, android.graphics.Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp)
+                val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                p.shader = android.graphics.LinearGradient(0f, 0f, 0f, 1200f, 0xFFE8D9C4.toInt(), 0xFFB89A7C.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                c.drawRect(0f, 0f, 1200f, 1200f, p)
+                p.shader = null
+                p.color = 0xFFF4F1EC.toInt()
+                c.drawCircle(600f, 380f, 230f, p)
+                c.drawRect(260f, 600f, 940f, 1000f, p)
+                p.color = android.graphics.Color.WHITE
+                p.textSize = 330f
+                p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                p.textAlign = android.graphics.Paint.Align.CENTER
+                c.drawText("SAMPURNA", 600f, 1070f, p)
+                cover.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+            } else
             assets.open(if (dark) "fixture-cover-dark.jpg" else "fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
             player.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
