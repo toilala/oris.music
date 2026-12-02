@@ -131,20 +131,7 @@ fun CdFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val discDp = maxWidth * 0.78f
 
                 Box(Modifier.size(trayWidth, discDp * 1.08f), Alignment.TopCenter) {
-                    // The tray slab the disc rides in.
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Tray)
-                            .drawBehind {
-                                drawRoundRect(
-                                    TrayEdge, style = Stroke(1.5.dp.toPx()),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()),
-                                )
-                            },
-                    )
-
+                    // No tray slab: the disc floats on the open deck.
                     // The disc, turning with the playhead plus whatever spin the hand added.
                     Box(
                         Modifier
