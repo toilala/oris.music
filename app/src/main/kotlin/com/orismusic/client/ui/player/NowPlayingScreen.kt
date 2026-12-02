@@ -329,7 +329,7 @@ fun NowPlayingScreen(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
                         .coverBottomFade(
                             { ((reveal() - 0.5f) / 0.45f).coerceIn(0f, 1f) },
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.13f else 0.2f,
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.30f else 0.34f,
                         )
                         .coverEdgeFade(if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Gradient) 0b0111 else 0b1111),
                 ) {
@@ -404,6 +404,9 @@ fun NowPlayingScreen(
                 if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
               }
             }
+            // The cover's veil fades out with the cover; keep the same wash under the pages so the
+            // lyrics and queue sit on the colour the player has.
+            if (PlayerSettings.backgroundStyle != PlayerBackgroundStyle.Solid) CoverVeil(art, { pageProgress.value }, Modifier.fillMaxSize(), from = 0.5f)
             com.orismusic.client.ui.player.ExpandingCardSurface(transition, cardMorph, Modifier.align(Alignment.TopStart))
             if (pageShown) {
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * pageHeightShare).stableStatusBarsPadding()
@@ -1148,6 +1151,28 @@ private fun Modifier.pagePullClose(onDown: () -> Unit, onUp: (() -> Unit)? = nul
                 val settled = pull.floatValue
                 pull.floatValue = 0f
                 if (settled > commitPx) onDown() else if (onUp != null && settled < -commitPx) onUp()
+            }
+        }
+        // A page with nothing to scroll never produces nested scroll, so the pull above stays
+        // at zero. Count the vertical movement nobody else took and close or hop from that.
+        .pointerInput(onDown, onUp) {
+            val commitPx = 96.dp.toPx()
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var loose = 0f
+                var sideways = 0f
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    if (!change.isConsumed) {
+                        loose += change.positionChange().y
+                        sideways += abs(change.positionChange().x)
+                    }
+                }
+                if (sideways < abs(loose)) {
+                    if (loose > commitPx) onDown() else if (onUp != null && loose < -commitPx) onUp()
+                }
             }
         }
 }
