@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -55,6 +56,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.settings.PlayerSettings
+import com.orismusic.client.ui.player.LocalPlayerContentColor
+import com.orismusic.client.ui.player.LocalPlayerOnContentColor
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.utils.formatTime
 import kotlinx.coroutines.delay
@@ -167,14 +170,18 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(0.6f))
 
-            // The seek, in the house style.
+            // The seek, in the house style, set in ink.
             secondTick.longValue
-            SkinSeekRow(state, Modifier.fillMaxWidth())
+            CompositionLocalProvider(LocalPlayerContentColor provides InkL, LocalPlayerOnContentColor provides Paper) {
+                SkinSeekRow(state, Modifier.fillMaxWidth())
+            }
 
             Spacer(Modifier.height(20.dp))
 
-            // The transport, in the house style.
-            SkinTransportRow(state, Modifier.fillMaxWidth())
+            // The transport, in the house style, set in ink.
+            CompositionLocalProvider(LocalPlayerContentColor provides InkL, LocalPlayerOnContentColor provides Paper) {
+                SkinTransportRow(state, Modifier.fillMaxWidth())
+            }
 
             Spacer(Modifier.height(8.dp))
             LedgerRule()
@@ -182,7 +189,9 @@ fun LedgerFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // The quiet row, in the house style.
             Box(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
-                SkinExtrasRow(state, Modifier.fillMaxWidth())
+                CompositionLocalProvider(LocalPlayerContentColor provides InkL, LocalPlayerOnContentColor provides Paper) {
+                    SkinExtrasRow(state, Modifier.fillMaxWidth())
+                }
             }
         }
 

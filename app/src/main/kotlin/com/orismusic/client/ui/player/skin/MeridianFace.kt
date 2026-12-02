@@ -188,15 +188,10 @@ fun MeridianFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
             }
 
-            // The ring's measure: the times sit right under the orbit, at its exact width.
+            // The ring's measure: the house seek, set to the orbit's exact width.
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(0.74f)) {
-                secondTick.longValue
-                Text(formatTime(scrub?.let { (it * state.duration).toLong() } ?: state.position()),
-                    style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
-                Spacer(Modifier.weight(1f))
-                Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium, color = Ink.copy(alpha = 0.5f))
-            }
+            secondTick.longValue
+            SkinSeekRow(state, Modifier.fillMaxWidth(0.74f))
 
             Spacer(Modifier.weight(0.5f))
 
@@ -215,42 +210,12 @@ fun MeridianFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             Spacer(Modifier.weight(1f))
 
-            // Transport: one filled disc, two quiet skips.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(34.dp)) {
-                MeridianGhostButton({ state.onPrevious() }) {
-                    Icon(Icons.Rounded.SkipPrevious, "Previous", tint = Ink.copy(alpha = 0.8f), modifier = Modifier.size(30.dp))
-                }
-                Box(
-                    Modifier
-                        .size(74.dp)
-                        .pressClickable(state.onPlayPause, 0.92f)
-                        .clip(CircleShape)
-                        .background(Warm),
-                    Alignment.Center,
-                ) {
-                    Icon(if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        if (state.playing) "Pause" else "Play", tint = DeepSpace, modifier = Modifier.size(34.dp))
-                }
-                MeridianGhostButton({ state.onNext() }) {
-                    Icon(Icons.Rounded.SkipNext, "Next", tint = Ink.copy(alpha = 0.8f), modifier = Modifier.size(30.dp))
-                }
-            }
+            // The transport and the rest, in the house style.
+            SkinTransportRow(state)
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(8.dp))
 
-            // The quiet row: like, lyrics, queue.
-            Row(horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                MeridianGhostButton(state.onToggleLike) {
-                    Icon(if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like",
-                        tint = if (state.liked) Warm else Ink.copy(alpha = 0.55f), modifier = Modifier.size(22.dp))
-                }
-                MeridianGhostButton(state.onOpenLyrics) {
-                    Text("Lyrics", style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.55f))
-                }
-                MeridianGhostButton(state.onOpenQueue) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = Ink.copy(alpha = 0.55f), modifier = Modifier.size(22.dp))
-                }
-            }
+            SkinExtrasRow(state)
 
             Spacer(Modifier.height(30.dp))
         }

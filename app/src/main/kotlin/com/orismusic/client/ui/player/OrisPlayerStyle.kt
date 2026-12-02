@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,10 +79,12 @@ import kotlin.math.sin
  * Content over the player wash is always white: the wash follows the artwork, never the app
  * theme, and the glare-driven shade darkens light covers for it. Icons on white chips stay black.
  */
+internal val LocalPlayerContentColor = compositionLocalOf { Color.White }
+internal val LocalPlayerOnContentColor = compositionLocalOf { Color.Black }
 internal val PlayerTextButtonColor: Color
-    @Composable get() = Color.White
+    @Composable get() = LocalPlayerContentColor.current
 internal val PlayerIconButtonColor: Color
-    @Composable get() = Color.Black
+    @Composable get() = LocalPlayerOnContentColor.current
 
 /** One chip shape for every small player button: a soft square, no fan-out ends. */
 internal val PlayerChipShape = RoundedCornerShape(14.dp)
