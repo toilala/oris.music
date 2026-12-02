@@ -368,17 +368,26 @@ fun LibraryScreen(
                     totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
                     else -> "$totalMin min"
                 }
-                Text(
-                    "${shown.size} ${if (shown.size == 1) "song" else "songs"}" +
-                        when {
-                            known.isEmpty() -> ""
-                            known.size == shown.size -> " · $length"
-                            else -> " · at least $length"
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(shown.firstOrNull()?.thumbnail, Modifier.size(96.dp), com.orismusic.client.ui.theme.OrisShapes.Card, px = 400)
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(opened.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${shown.size} ${if (shown.size == 1) "song" else "songs"}" +
+                                when {
+                                    known.isEmpty() -> ""
+                                    known.size == shown.size -> " · $length"
+                                    else -> " · at least $length"
+                                },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
