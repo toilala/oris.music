@@ -349,8 +349,7 @@ fun LibraryScreen(
                     Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
                 }
             }
-            if (songs.isNotEmpty()) filterField()
-            val shown = songs.matching(query)
+            val shown = songs
             val playable = shown.matchedForPlayback()
             if (songs.isEmpty()) {
                 Text("Nothing here yet. Open a song's player and add it to this playlist.",
@@ -362,6 +361,14 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp))
             } else {
+                val plays = shown.sumOf { playCounts[it.id] ?: 0 }
+                Text(
+                    "${shown.size} ${if (shown.size == 1) "song" else "songs"} · " +
+                        if (plays == 0) "not played yet" else "played $plays ${if (plays == 1) "time" else "times"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
