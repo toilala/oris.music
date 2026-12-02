@@ -308,7 +308,7 @@ fun NowPlayingScreen(
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 // The mirror starts above the cover's bottom edge, so the dissolving edge lands
                 // on the mirror itself and never on the bare background (the old hard seam).
-                if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Gradient) Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
+                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
                     CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
