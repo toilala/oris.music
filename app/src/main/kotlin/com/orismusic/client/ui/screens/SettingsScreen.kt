@@ -90,13 +90,22 @@ fun SettingsScreen(
                 if (matches.isEmpty()) {
                     Text("Nothing matches.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                matches.forEach { entry ->
-                    SettingsLink(entry.title, entry.folder.title, entry.folder.icon) { openPage = entry.folder }
+                if (matches.isNotEmpty()) SettingsGroupCard {
+                    matches.forEach { entry ->
+                        SettingsLink(entry.title, entry.folder.title, entry.folder.icon) { openPage = entry.folder }
+                    }
                 }
             } else {
-            SettingsFolder.entries.filter { it != SettingsFolder.None }.forEach { folder ->
-                SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
+            Text("Customise", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
+            SettingsGroupCard {
+                SettingsFolder.entries.filter { it != SettingsFolder.None }.forEach { folder ->
+                    SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
+                }
             }
+            Spacer(Modifier.height(12.dp))
+            Text("More", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
             }
             Spacer(Modifier.height(4.dp))
             val context = LocalContext.current
@@ -278,29 +287,38 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),
 }
 
+/** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
+@Composable
+private fun SettingsGroupCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(vertical = 6.dp), content = content)
+    }
+}
+
 @Composable
 private fun SettingsLink(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, onClick: () -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (icon != null) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = androidx.compose.ui.Alignment.Center,
-                ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (icon != null) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+            androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
         }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

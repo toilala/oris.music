@@ -142,7 +142,7 @@ internal fun SettingsFold(title: String, content: @Composable () -> Unit) {
         // Same container rhythm as the settings links: full row tappable, the
         // trailing arrow says this row expands in place rather than navigating.
         Surface(
-            shape = MaterialTheme.shapes.medium,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth().clickable { open = !open },
         ) {
