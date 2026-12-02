@@ -96,6 +96,8 @@ import androidx.compose.ui.graphics.Color
 import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -181,11 +183,6 @@ fun NowPlayingScreen(
     var swipeRoot by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     val cardMorph = remember { com.orismusic.client.ui.player.CardMorphState() }
     val lyricsOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS
-    // Echo-style fullscreen lyrics: the page takes the whole player, the controls and deck hide.
-    var lyricsFullscreen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(transition.page) {
-        if (transition.page != com.orismusic.client.ui.player.PlayerPage.LYRICS) lyricsFullscreen = false
-    }
     var trayOpen by remember { mutableStateOf(false) }
     var chooserOpen by remember { mutableStateOf(false) }
     var lyricsOverlay by remember { mutableStateOf(false) }
@@ -211,7 +208,7 @@ fun NowPlayingScreen(
     var lyricsImmersive by remember { mutableStateOf(false) }
     var queueImmersive by remember { mutableStateOf(false) }
     // Lyrics take the height the controls free when they slide away; immersive counts as fullscreen.
-    val pageHeightShare by animateFloatAsState(if (lyricsFullscreen || (lyricsOpen && lyricsImmersive)) 1f else 0.55f, OrisMotion.standard(), label = "page height")
+    val pageHeightShare by animateFloatAsState(if (lyricsOpen && lyricsImmersive) 1f else 0.55f, OrisMotion.standard(), label = "page height")
     transition.closeNeedsPreparing = { (lyricsImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) || (queueImmersive && transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE) }
     LaunchedEffect(transition.page) {
         if (transition.page == com.orismusic.client.ui.player.PlayerPage.NONE) { lyricsImmersive = false; queueImmersive = false }
@@ -271,12 +268,16 @@ fun NowPlayingScreen(
 
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
     val playerBase = MaterialTheme.colorScheme.background
-    Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE }, onSheetPull, onSheetRelease)) {
+    Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
         if (activeFace == null) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
         val ambientClock = rememberAmbientClock(true)
-        AmbientBackdrop(ambient, Modifier.fillMaxSize(), ambientClock)
+        when (PlayerSettings.backgroundStyle) {
+            PlayerBackgroundStyle.Blur -> CoverBlurBackdrop(art, Modifier.fillMaxSize())
+            PlayerBackgroundStyle.Solid -> Box(Modifier.fillMaxSize().background(Color.Black))
+            else -> AmbientBackdrop(ambient, Modifier.fillMaxSize(), ambientClock)
+        }
 
         val density = androidx.compose.ui.platform.LocalDensity.current
         var badge by remember(mediaId) { mutableStateOf<androidx.media3.common.Format?>(null) }
@@ -307,7 +308,7 @@ fun NowPlayingScreen(
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 // The mirror starts above the cover's bottom edge, so the dissolving edge lands
                 // on the mirror itself and never on the bare background (the old hard seam).
-                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
+                if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Gradient) Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
                     CoverReflection(
                         url = art,
                         coverHeight = { with(density) { (h * 0.58f).toPx() } },
@@ -324,7 +325,8 @@ fun NowPlayingScreen(
                         .coverBottomFade(
                             { ((reveal() - 0.5f) / 0.45f).coerceIn(0f, 1f) },
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.13f else 0.2f,
-                        ),
+                        )
+                        .coverEdgeFade(if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Gradient) 0b0111 else 0b1111),
                 ) {
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
@@ -370,7 +372,7 @@ fun NowPlayingScreen(
                 }
                 // One veil over the whole player, so the tint under the dissolving edge and the
                 // tint over the mirror are the same wash with no step between them.
-                CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
+                if (PlayerSettings.backgroundStyle != PlayerBackgroundStyle.Solid) CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
               }
               com.orismusic.client.ui.glass.CoverFrost(
                   glassState = glassState,
@@ -399,6 +401,9 @@ fun NowPlayingScreen(
             com.orismusic.client.ui.player.ExpandingCardSurface(transition, cardMorph, Modifier.align(Alignment.TopStart))
             if (pageShown) {
                 Column(Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * pageHeightShare).stableStatusBarsPadding()
+                    .pagePullClose(onDown = { transition.back() }, onUp = {
+                        transition.open(if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS) com.orismusic.client.ui.player.PlayerPage.QUEUE else com.orismusic.client.ui.player.PlayerPage.LYRICS)
+                    })
                     .graphicsLayer { val pp = pageProgress.value; alpha = pp; translationY = (1f - pp) * 36.dp.toPx() }) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 36.dp, end = 24.dp, top = 28.dp, bottom = 10.dp).stage(reveal, 0.05f, 0.4f),
@@ -410,15 +415,6 @@ fun NowPlayingScreen(
                         Spacer(Modifier.width(18.dp))
                         // The header's title and artist are the morphing copy flown up from the
                         Spacer(Modifier.weight(1f))
-                        if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
-                            PressScaleActionButton(
-                                icon = if (lyricsFullscreen) com.orismusic.client.R.drawable.fullscreen_exit else com.orismusic.client.R.drawable.fullscreen,
-                                label = if (lyricsFullscreen) "Exit fullscreen" else "Fullscreen lyrics",
-                                tint = Color.White.copy(alpha = 0.90f),
-                                containerColor = Color.White.copy(alpha = 0.15f),
-                                onClick = { lyricsFullscreen = !lyricsFullscreen },
-                            )
-                        }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         androidx.activity.compose.BackHandler { transition.back() }
@@ -459,7 +455,7 @@ fun NowPlayingScreen(
                     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer {
                         // Source coupling: the page's buttons live in the controls group, so the
                         // immersive scroll hides them with the seek bar and transport.
-                        val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
+                        val hidden = controlsHidden.value
                         alpha = pageProgress.value * (1f - hidden)
                         translationY = hidden * size.height * 0.55f
                         letTouchesThroughWhenHidden()
@@ -544,7 +540,7 @@ fun NowPlayingScreen(
                 }
                 }
             Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
-                val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
+                val hidden = controlsHidden.value
                 alpha = 1f - hidden
                 translationY = hidden * size.height * 0.55f
                 letTouchesThroughWhenHidden()
@@ -663,7 +659,7 @@ fun NowPlayingScreen(
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
-                        val hidden = maxOf(controlsHidden.value, if (lyricsFullscreen) 1f else 0f)
+                        val hidden = controlsHidden.value
                         alpha = 1f - hidden
                         translationY = hidden * size.height * 0.75f
                         letTouchesThroughWhenHidden()
@@ -747,8 +743,22 @@ fun NowPlayingScreen(
                 player.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }
                     ?.let { player.getMediaItemAt(it).mediaMetadata }
             }
+            var faceBadge by remember(mediaId) { mutableStateOf<androidx.media3.common.Format?>(null) }
+            androidx.compose.runtime.DisposableEffect(player, mediaId) {
+                fun read() {
+                    val group = player.currentTracks.groups.firstOrNull { it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.isSelected && it.length > 0 }
+                    faceBadge = group?.getTrackFormat(0)
+                }
+                read()
+                val listener = object : Player.Listener {
+                    override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = read()
+                }
+                player.addListener(listener)
+                onDispose { player.removeListener(listener) }
+            }
             val faceState = com.orismusic.client.ui.player.skin.PlayerFaceState(
                 title = title, artist = artist, artUrl = art,
+                badgeText = if (PlayerSettings.showFormatBadge) faceBadge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) } else null,
                 duration = duration.coerceAtLeast(0L), playing = isPlaying,
                 liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
                 nextTitle = nextMeta?.title?.toString(), nextArtUrl = nextMeta?.artworkUri?.toString(),
@@ -808,8 +818,28 @@ fun NowPlayingScreen(
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
     }
     if (lyricsOverlay) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF101014))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF101014)).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })) {
             com.orismusic.client.ui.player.LyricsPane(connection, onClose = { lyricsOverlay = false })
+            if (activeFace != null) {
+                val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                val likedSongs by library.liked.collectAsState()
+                val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                val liked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 26.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ClusterButton({ savedSong?.let { library.toggleLike(it) } },
+                        if (liked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
+                        "Like", PlayerChipShape, active = liked)
+                    ClusterButton({ connection.seekToPrevious() }, com.orismusic.client.ui.theme.OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = canSkipPrevious)
+                    ClusterButton({ connection.togglePlayPause() },
+                        if (isPlaying) com.orismusic.client.ui.theme.OrisIcons.Pause else com.orismusic.client.ui.theme.OrisIcons.PlayArrow,
+                        if (isPlaying) "Pause" else "Play", PlayerChipShape)
+                    ClusterButton({ connection.seekToNext() }, com.orismusic.client.ui.theme.OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = canSkipNext)
+                }
+            }
         }
     }
     if (queueOverlay) {
@@ -817,7 +847,7 @@ fun NowPlayingScreen(
             connection = connection,
             onBack = { queueOverlay = false },
             onOpenPlayer = { queueOverlay = false },
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { queueOverlay = false }),
         )
     }
     if (chooserOpen) {
@@ -1066,6 +1096,39 @@ private fun Modifier.sheetClosePull(
     }
 }
 
+// A page folds back into the player when its own content can't scroll any further: the
+// leftover of a down drag becomes a pull, past the commit it closes, and an up drag that
+// overshoots the list's end hops to the other page. Scroll stays the list's until then.
+private fun Modifier.pagePullClose(onDown: () -> Unit, onUp: (() -> Unit)? = null): Modifier = this.composed {
+    val pull = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val connection = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if ((available.y > 0f && pull.floatValue >= 0f) || (available.y < 0f && pull.floatValue <= 0f)) {
+                    pull.floatValue += available.y
+                    return available.copy(x = 0f)
+                }
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
+    this.nestedScroll(connection)
+        .graphicsLayer { translationY = pull.floatValue.coerceAtLeast(0f) * 0.4f }
+        .pointerInput(onDown, onUp) {
+            val commitPx = 96.dp.toPx()
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.none { it.pressed }) break
+                }
+                val settled = pull.floatValue
+                pull.floatValue = 0f
+                if (settled > commitPx) onDown() else if (onUp != null && settled < -commitPx) onUp()
+            }
+        }
+}
+
 private fun Modifier.androidx_pos(onBounds: (androidx.compose.ui.geometry.Rect) -> Unit): Modifier =
     this.onGloballyPositioned { onBounds(it.boundsInRoot()) }
 
@@ -1150,6 +1213,56 @@ private fun androidx.compose.ui.Modifier.coverBottomFade(
     }
 
 // A unit square whose gradient erases all of what's under it at x = 0 (the edge) and none at
+// Dissolves the cover's edges into whatever backdrop shows through, so the artwork never
+// reads as a hard-edged square over the background. Sides: 1 left, 2 right, 4 top, 8 bottom.
+private fun androidx.compose.ui.Modifier.coverEdgeFade(
+    sides: Int,
+    share: Float = 0.14f,
+): androidx.compose.ui.Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fw = size.width * share
+        val fh = size.height * share
+        drawIntoCanvas { canvas ->
+            if (sides and 1 != 0) EdgeFadeMask.erase(canvas.nativeCanvas, EdgeFadeMask.paintH, 1f) { scale(fw, size.height) }
+            if (sides and 2 != 0) EdgeFadeMask.erase(canvas.nativeCanvas, EdgeFadeMask.paintH, 1f) { translate(size.width, 0f); scale(-fw, size.height) }
+            if (sides and 4 != 0) EdgeFadeMask.erase(canvas.nativeCanvas, EdgeFadeMask.paintV, 1f) { scale(size.width, fh) }
+            if (sides and 8 != 0) EdgeFadeMask.erase(canvas.nativeCanvas, EdgeFadeMask.paintV, 1f) { translate(0f, size.height); scale(size.width, -fh) }
+        }
+    }
+
+private object EdgeFadeMask {
+    private fun fadePaint(horizontal: Boolean) = android.graphics.Paint().apply {
+        val steps = 16
+        val colors = IntArray(steps + 1) { i ->
+            val t = i / steps.toFloat()
+            val eased = t * t * t * (t * (t * 6f - 15f) + 10f)
+            android.graphics.Color.argb(((1f - eased) * 255f).roundToInt(), 0, 0, 0)
+        }
+        val positions = FloatArray(steps + 1) { it / steps.toFloat() }
+        shader = if (horizontal) {
+            android.graphics.LinearGradient(0f, 0f, 1f, 0f, colors, positions, android.graphics.Shader.TileMode.CLAMP)
+        } else {
+            android.graphics.LinearGradient(0f, 0f, 0f, 1f, colors, positions, android.graphics.Shader.TileMode.CLAMP)
+        }
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+    }
+
+    val paintH = fadePaint(true)
+    val paintV = fadePaint(false)
+
+    fun erase(canvas: android.graphics.Canvas, paint: android.graphics.Paint, strength: Float, place: android.graphics.Canvas.() -> Unit) {
+        val alpha = (strength * 255f).roundToInt().coerceIn(0, 255)
+        if (alpha == 0) return
+        paint.alpha = alpha
+        val saved = canvas.save()
+        canvas.place()
+        canvas.drawRect(0f, 0f, 1f, 1f, paint)
+        canvas.restoreToCount(saved)
+    }
+}
+
 // x = 1 (inward), eased so the fade has no visible start or end.
 private object CoverFadeMask {
     val paint = android.graphics.Paint().apply {

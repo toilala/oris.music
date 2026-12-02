@@ -21,6 +21,8 @@ class PlayerFaceState(
     val liked: Boolean,
     val nextTitle: String?,
     val nextArtUrl: String?,
+    // Codec and rate as the player reports them, drawn as the face's format badge.
+    val badgeText: String? = null,
     // Read in draw or animation loops; keeps a moving seek bar off the recompose path.
     val position: () -> Long,
     val onPlayPause: () -> Unit,

@@ -93,7 +93,6 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
             Spacer(Modifier.width(10.dp))
             Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        IconButton(onClick = onSettings) { Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings") }
     }
 }
 

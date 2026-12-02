@@ -4,8 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,26 +18,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,86 +43,106 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.pressClickable
-import com.orismusic.client.ui.components.rememberReducedMotion
-import com.orismusic.client.utils.formatTime
+import com.orismusic.client.ui.player.ClusterButton
+import com.orismusic.client.ui.player.PlayerChipShape
+import com.orismusic.client.ui.player.PlayerTextButtonColor
+import com.orismusic.client.ui.theme.OrisIcons
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val Shelf = Color(0xFF101012)
-private val Vinyl = Color(0xFF161618)
-private val LabelPaper = Color(0xFFEDE4D3)
-private val LabelInk = Color(0xFF1B1915)
+private val Shelf = Color(0xFF0E0E10)
+private val Vinyl = Color(0xFF151517)
 private val LabelRed = Color(0xFFC8452C)
 private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
 
-// The tonearm hangs off the top right corner of the record; these place its pivot in the
-// disc box's own fractions and its reach so the needle lands dead centre when asked.
+// The disc hangs off the top left of the face: centre off-frame, most of the record visible.
+private const val DiscSpan = 1.66f
+private const val DiscCenterX = -0.11f
+private const val DiscCenterY = 0.26f
+private const val LabelShare = 0.42f
+// The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
+// like a real deck's: down from the corner onto the rim.
 private const val ArmPivotX = 0.90f
-private const val ArmPivotY = 0.04f
-private const val ArmReach = 0.609f
-// The needle's arc across the side: the rim's top edge at the song's start, the label's
-// edge at its end. Dragging is clamped to the same arc.
-private const val ArmStartDegrees = 179.5f
-private const val ArmEndDegrees = 152.2f
+private const val ArmPivotY = 0.055f
+private const val ArmReach = 0.60f
+// 33 1/3 rpm in degrees per second.
+private const val SpinDegreesPerSecond = 200f
 
-private fun armAngleFor(positionMs: Long, durationMs: Long): Float =
-    if (durationMs <= 0L) ArmStartDegrees
-    else ArmStartDegrees - (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) * (ArmStartDegrees - ArmEndDegrees)
+private fun armAngleFor(positionMs: Long, durationMs: Long, startDeg: Float, endDeg: Float): Float =
+    if (durationMs <= 0L) startDeg
+    else startDeg + (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) * (endDeg - startDeg)
 
-private fun armMsFor(angleDeg: Float, durationMs: Long): Long =
-    (((ArmStartDegrees - angleDeg) / (ArmStartDegrees - ArmEndDegrees)).coerceIn(0f, 1f) * durationMs).toLong()
+private fun armMsFor(angleDeg: Float, durationMs: Long, startDeg: Float, endDeg: Float): Long =
+    (((angleDeg - startDeg) / (endDeg - startDeg)).coerceIn(0f, 1f) * durationMs).toLong()
 
 /**
- * Label: the whole face is the record. The vinyl fills the face and turns at 33 1/3
- * while the song plays, grooves, sheen, paper label and all. A tonearm rides the side:
- * it follows the song, lifts when the music stops, and dragging it scrubs with a tick
- * every ten seconds. Tap the record to stop the turntable.
+ * Label: the turntable face. A giant record rides off the top left corner, cover art as its
+ * label, spinning at 33 1/3 and easing to a stop when the music does. The tonearm follows the
+ * song, lifts on pause and swings on seeks; drag it to scrub. The red ring on the visible rim
+ * is the seekbar and fades away after a moment untouched. The transport is the house chip
+ * stack on the right, title and format badge bottom left. Tap the record to play or pause,
+ * swipe up for lyrics, swipe down to close.
  */
 @Composable
 fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
-    val reducedMotion = rememberReducedMotion()
     val scope = rememberCoroutineScope()
 
-    val tick = remember { mutableLongStateOf(0L) }
+    // The platter: a free-running spin that winds up and coasts down, never snaps.
+    val spinDeg = remember { mutableFloatStateOf(0f) }
+    val spinSpeed = remember { Animatable(if (state.playing) SpinDegreesPerSecond else 0f) }
     LaunchedEffect(state.playing) {
-        while (state.playing) { withFrameNanos { tick.longValue = it } }
+        spinSpeed.animateTo(
+            if (state.playing) SpinDegreesPerSecond else 0f,
+            tween(if (state.playing) 1500 else 2400),
+        )
     }
-    val secondTick = remember { mutableLongStateOf(0L) }
     LaunchedEffect(state.playing) {
-        while (state.playing) { kotlinx.coroutines.delay(1000); secondTick.longValue++ }
+        // Frames only while spinning up, turning or coasting down; a stopped platter sleeps.
+        var last = -1L
+        while (state.playing || spinSpeed.isRunning) {
+            withFrameNanos { now ->
+                if (last > 0L) {
+                    spinDeg.floatValue = (spinDeg.floatValue + spinSpeed.value * (now - last) / 1_000_000_000f) % 360f
+                }
+                last = now
+            }
+        }
     }
 
-    // The arm: follows the playhead, swings on seeks, never fights the hand dragging it.
-    val armAngle = remember { Animatable(ArmStartDegrees) }
     val armLift = remember { Animatable(0f) }
     val scrubMs = remember { mutableLongStateOf(-1L) }
-    val armDragging = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val armDragging = remember { mutableStateOf(false) }
 
-    // The rim arc is the seekbar: any touch brings it back, then it rests out of sight.
+    // The rim ring is the seekbar: any touch brings it back, then it rests out of sight.
     val arcTouch = remember { mutableLongStateOf(0L) }
-    var arcAwake by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var arcAwake by remember { mutableStateOf(true) }
     LaunchedEffect(arcTouch.longValue) {
         arcAwake = true
         kotlinx.coroutines.delay(2600)
@@ -133,202 +152,284 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         if (arcAwake || armDragging.value || scrubMs.longValue >= 0L) 1f else 0f, tween(450), label = "arc fade",
     )
 
-    val seekSwing = remember { androidx.compose.runtime.mutableStateOf(false) }
-    LaunchedEffect(state.playing, state.duration) {
-        var swing: kotlinx.coroutines.Job? = null
-        while (true) {
-            withFrameNanos { }
-            if (armDragging.value) continue
-            val target = armAngleFor(state.position(), state.duration)
-            if (abs(target - armAngle.value) > 1.5f) {
-                if (swing?.isActive != true) {
-                    // A jump, not a groove: lift the needle, swing across, drop back on the record.
-                    swing = launch {
-                        seekSwing.value = true
-                        armLift.animateTo(1f, tween(160))
-                        armAngle.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 120f))
-                        seekSwing.value = false
+    // A vertical pull on the face itself: down closes the player, up opens the lyrics.
+    val pull = remember { mutableFloatStateOf(0f) }
+
+    val seekSwing = remember { mutableStateOf(false) }
+
+    BoxWithConstraints(modifier.fillMaxSize().background(Shelf).graphicsLayer {
+        translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
+    }) {
+        val wPx = constraints.maxWidth.toFloat()
+        val hPx = constraints.maxHeight.toFloat()
+        val discR = wPx * DiscSpan / 2f
+        val discC = Offset(wPx * DiscCenterX, hPx * DiscCenterY)
+        val pivot = Offset(wPx * ArmPivotX, hPx * ArmPivotY)
+        val reach = wPx * ArmReach
+
+        // The arm's swing from rim to label, worked out from the deck's geometry so the
+        // needle tracks the record on any screen.
+        val pivotToCenter = sqrt((discC.x - pivot.x) * (discC.x - pivot.x) + (discC.y - pivot.y) * (discC.y - pivot.y))
+        val phiDeg = Math.toDegrees(atan2((discC.y - pivot.y).toDouble(), (discC.x - pivot.x).toDouble())).toFloat()
+        fun armTheta(radius: Float): Float {
+            val cosA = ((pivotToCenter * pivotToCenter + reach * reach - radius * radius) / (2f * pivotToCenter * reach)).coerceIn(-1f, 1f)
+            return phiDeg - Math.toDegrees(acos(cosA).toDouble()).toFloat()
+        }
+        val armStart = armTheta(discR * 0.985f)
+        val armEnd = armTheta(discR * 0.52f)
+
+        val armAngle = remember(armStart) { Animatable(armStart) }
+
+        // The arm: follows the playhead, swings on seeks, never fights the hand dragging it.
+        LaunchedEffect(state.playing, state.duration, armStart, armEnd) {
+            var swing: kotlinx.coroutines.Job? = null
+            while (true) {
+                withFrameNanos { }
+                if (armDragging.value) continue
+                val target = armAngleFor(state.position(), state.duration, armStart, armEnd)
+                if (abs(target - armAngle.value) > 1.5f) {
+                    if (swing?.isActive != true) {
+                        // A jump, not a groove: lift the needle, swing across, drop back on the record.
+                        swing = launch {
+                            seekSwing.value = true
+                            armLift.animateTo(1f, tween(160))
+                            armAngle.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 120f))
+                            seekSwing.value = false
+                        }
                     }
+                } else if (!armAngle.isRunning) {
+                    armAngle.snapTo(target)
                 }
-            } else if (!armAngle.isRunning) {
-                armAngle.snapTo(target)
             }
         }
-    }
-    // Paused, held or mid-swing: the needle cues up off the vinyl and its shadow stretches.
-    LaunchedEffect(state.playing, armDragging.value, seekSwing.value) {
-        armLift.animateTo(if (armDragging.value || !state.playing || seekSwing.value) 1f else 0f, tween(280))
-    }
+        // Paused, held or mid-swing: the needle cues up off the vinyl and its shadow stretches.
+        LaunchedEffect(state.playing, armDragging.value, seekSwing.value) {
+            armLift.animateTo(if (armDragging.value || !state.playing || seekSwing.value) 1f else 0f, tween(280))
+        }
 
-    // A new song starting: the stylus trace draws itself along the rim for a moment.
-    val trace = remember { Animatable(0f) }
-    LaunchedEffect(state.title, state.artist) {
-        if (reducedMotion || !state.playing) return@LaunchedEffect
-        trace.snapTo(0f)
-        trace.animateTo(1f, tween(700))
-        trace.animateTo(0f, tween(450))
-    }
+        // A new song starting: the stylus trace draws itself along the rim for a moment.
+        val trace = remember { Animatable(0f) }
+        LaunchedEffect(state.title, state.artist) {
+            if (!state.playing) return@LaunchedEffect
+            trace.snapTo(0f)
+            trace.animateTo(1f, tween(700))
+            trace.animateTo(0f, tween(450))
+        }
 
-    Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        val discDp = maxWidth * DiscSpan
 
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).pressClickable(state.onCollapse, 0.9f), Alignment.Center) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = LabelPaper.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
-                    Icon(Icons.Rounded.MoreVert, "More", tint = LabelPaper.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
-                }
-            }
+        // The record itself: vinyl, grooves and the cover as its label, all turning together.
+        Box(
+            Modifier
+                .size(discDp)
+                .align(Alignment.TopStart)
+                .offset(x = maxWidth * DiscCenterX - discDp / 2, y = maxHeight * DiscCenterY - discDp / 2)
+                .graphicsLayer { rotationZ = spinDeg.floatValue }
+                .drawBehind {
+                    val r = size.minDimension / 2f
+                    drawCircle(Vinyl, r)
+                    var gr = r * 0.985f
+                    while (gr > r * 0.47f) {
+                        drawCircle(Color.White.copy(alpha = 0.05f), gr, center, style = Stroke(1f))
+                        gr -= 4.dp.toPx()
+                    }
+                    // The quiet bands between tracks.
+                    for (f in listOf(0.62f, 0.74f, 0.86f)) {
+                        drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = Stroke(3.dp.toPx()))
+                    }
+                    drawCircle(Color.White.copy(alpha = 0.12f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
+                    // Dead wax between the grooves and the label.
+                    drawCircle(Color.White.copy(alpha = 0.06f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
+                },
+        ) {
+            FaceArtwork(state, CircleShape, Modifier.size(discDp * LabelShare).align(Alignment.Center), px = 900)
+            Box(Modifier.size(discDp * 0.035f).align(Alignment.Center).clip(CircleShape).background(Color(0xFF0A0A0C)))
+        }
 
-            Spacer(Modifier.weight(0.4f))
-
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(3.4f), Alignment.Center) {
-                val discDp = maxWidth * 0.92f
-
-                Box(Modifier.size(discDp), Alignment.Center) {
-                    // The turntable's mat under the disc.
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                // 33 1/3 rpm, driven off the playhead so the label is where the needle says.
-                                tick.longValue
-                                rotationZ = ((state.position() * 0.2f) % 360f)
-                            }
-                            .drawBehind {
-                                val r = size.minDimension / 2f
-                                drawCircle(Vinyl, r)
-                                var gr = r
-                                while (gr > r * 0.34f) {
-                                    drawCircle(Color.White.copy(alpha = 0.05f), gr, center, style = Stroke(1f))
-                                    gr -= 5.dp.toPx()
-                                }
-                                drawCircle(
-                                    Brush.linearGradient(
-                                        listOf(Color.White.copy(alpha = 0.07f), Color.Transparent, Color.White.copy(alpha = 0.04f)),
-                                        start = Offset(0f, 0f), end = Offset(size.width, size.height),
-                                    ),
-                                    r,
-                                )
-                                secondTick.longValue
-                                val progress = if (scrubMs.longValue >= 0L && state.duration > 0) {
-                                    scrubMs.longValue.toFloat() / state.duration
-                                } else if (state.duration > 0) {
-                                    (state.position().toFloat() / state.duration).coerceIn(0f, 1f)
-                                } else 0f
-                                if (progress > 0.002f && arcAlpha > 0.01f) {
-                                    drawArc(
-                                        LabelRed.copy(alpha = arcAlpha), -90f, progress * 360f, false,
-                                        topLeft = Offset(center.x - r + 4.dp.toPx(), center.y - r + 4.dp.toPx()),
-                                        size = androidx.compose.ui.geometry.Size((r - 4.dp.toPx()) * 2, (r - 4.dp.toPx()) * 2),
-                                        style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                }
-                                // The stylus trace on a fresh side: a brighter pass over the same rim.
-                                if (trace.value > 0.01f && progress > 0.002f) {
-                                    drawArc(
-                                        Color.White.copy(alpha = 0.55f * trace.value), -90f,
-                                        progress * 360f * trace.value.coerceAtLeast(0.15f), false,
-                                        topLeft = Offset(center.x - r + 4.dp.toPx(), center.y - r + 4.dp.toPx()),
-                                        size = androidx.compose.ui.geometry.Size((r - 4.dp.toPx()) * 2, (r - 4.dp.toPx()) * 2),
-                                        style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                }
-                                drawCircle(LabelPaper, r * 0.44f)
-                                drawCircle(LabelRed, r * 0.44f, style = Stroke(2.dp.toPx()))
-                                drawCircle(Shelf, r * 0.05f)
-                            },
+        // Everything the light and the hand touch: sheen, the red ring, the arm, the gestures.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    // The record's shadow, and a sheen that stays with the light, not the vinyl.
+                    drawCircle(Color.Black.copy(alpha = 0.35f), discR * 0.995f, Offset(discC.x + 6.dp.toPx(), discC.y + 8.dp.toPx()))
+                    drawCircle(
+                        Brush.linearGradient(
+                            listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, Color.White.copy(alpha = 0.045f)),
+                            start = Offset(discC.x - discR, discC.y - discR),
+                            end = Offset(discC.x + discR, discC.y + discR),
+                        ),
+                        discR, discC,
                     )
 
-                    // The label's print, spinning with the record. One block, centered on the label.
-                    Column(
-                        Modifier.size(discDp * 0.44f).graphicsLayer {
-                            tick.longValue
-                            rotationZ = ((state.position() * 0.2f) % 360f)
-                        },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text("ORIS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                            color = LabelRed, letterSpacing = 2.5.sp, maxLines = 1)
-                        Spacer(Modifier.height(2.dp))
-                        Text(state.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                            color = LabelInk, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(discDp * 0.13f))
-                        Text(state.artist, style = MaterialTheme.typography.labelSmall, color = LabelInk.copy(alpha = 0.65f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                        Spacer(Modifier.height(2.dp))
-                        Text("33\u2153 RPM", style = MaterialTheme.typography.labelSmall, color = LabelInk.copy(alpha = 0.45f), letterSpacing = 1.5.sp)
+                    // The seek ring lives on the stretch of rim the screen can see: from where
+                    // the record crosses the top edge round to its bottom.
+                    val inset = 5.dp.toPx()
+                    val rArc = discR - inset
+                    var enterDeg = Math.toDegrees(asin((0f - discC.y) / rArc).toDouble()).toFloat()
+                    if (!enterDeg.isFinite()) enterDeg = -90f
+                    val sweepAll = 90f - enterDeg
+                    val progress = if (scrubMs.longValue >= 0L && state.duration > 0) {
+                        scrubMs.longValue.toFloat() / state.duration
+                    } else if (state.duration > 0) {
+                        (state.position().toFloat() / state.duration).coerceIn(0f, 1f)
+                    } else 0f
+                    if (arcAlpha > 0.01f) {
+                        drawArc(
+                            LabelRed.copy(alpha = 0.22f * arcAlpha), enterDeg, sweepAll, false,
+                            topLeft = Offset(discC.x - rArc, discC.y - rArc),
+                            size = Size(rArc * 2, rArc * 2),
+                            style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                        if (progress > 0.002f) {
+                            drawArc(
+                                LabelRed.copy(alpha = arcAlpha), enterDeg, progress * sweepAll, false,
+                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
+                                size = Size(rArc * 2, rArc * 2),
+                                style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round),
+                            )
+                        }
+                        // The stylus trace on a fresh side: a brighter pass over the same rim.
+                        if (trace.value > 0.01f && progress > 0.002f) {
+                            drawArc(
+                                Color.White.copy(alpha = 0.55f * trace.value), enterDeg,
+                                progress * sweepAll * trace.value.coerceAtLeast(0.15f), false,
+                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
+                                size = Size(rArc * 2, rArc * 2),
+                                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                            )
+                        }
                     }
 
-                    // The tonearm, and the touch layer: grab the arm to scrub, tap the record to stop it.
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .drawBehind {
-                                val w = size.width
-                                val pivot = Offset(w * ArmPivotX, w * ArmPivotY)
-                                drawArm(pivot, armAngle.value, w * ArmReach, armLift.value)
-                            }
-                            .pointerInput(state.duration) {
-                                val grabPx = 30.dp.toPx()
-                                awaitEachGesture {
-                                    val w = size.width.toFloat()
-                                    val pivot = Offset(w * ArmPivotX, w * ArmPivotY)
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    arcTouch.longValue++
-                                    val onArm = distanceToArm(down.position, pivot, armAngle.value, w * ArmReach) < grabPx
-                                    if (!onArm) {
-                                        // The record itself: a tap stops the turntable.
-                                        if (state.duration > 0 || state.playing) state.onPlayPause()
-                                        return@awaitEachGesture
+                    drawArm(pivot, armAngle.value, reach, armLift.value)
+                }
+                .pointerInput(state.duration) {
+                    val grabPx = 30.dp.toPx()
+                    val commitPx = 88.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        arcTouch.longValue++
+                        val onArm = distanceToArm(down.position, pivot, armAngle.value, reach) < grabPx
+                        if (onArm && state.duration > 0) {
+                            down.consume()
+                            armDragging.value = true
+                            if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch { armAngle.stop() }
+                            // It turns by as much as the finger does round the pivot, from wherever it was taken.
+                            val grabbed = armAngle.value - degreesOf(down.position, pivot)
+                            var lastTickSecond = -1L
+                            scrubMs.longValue = armMsFor(armAngle.value, state.duration, armStart, armEnd)
+                            drag(down.id) { change ->
+                                change.consume()
+                                val next = (degreesOf(change.position, pivot) + grabbed).coerceIn(armStart, armEnd)
+                                scope.launch { armAngle.snapTo(next) }
+                                val ms = armMsFor(next, state.duration, armStart, armEnd)
+                                scrubMs.longValue = ms
+                                val tenSeconds = ms / 10_000L
+                                if (tenSeconds != lastTickSecond) {
+                                    if (lastTickSecond >= 0L && PlayerSettings.haptics) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                     }
-                                    if (state.duration <= 0) return@awaitEachGesture
-                                    down.consume()
-                                    armDragging.value = true
-                                    if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    scope.launch { armAngle.stop() }
-                                    // It turns by as much as the finger does round the pivot, from wherever it was taken.
-                                    val grabbed = armAngle.value - degreesOf(down.position, pivot)
-                                    var lastTickSecond = -1L
-                                    scrubMs.longValue = armMsFor(armAngle.value, state.duration)
-                                    drag(down.id) { change ->
-                                        change.consume()
-                                        val next = (degreesOf(change.position, pivot) + grabbed).coerceIn(ArmEndDegrees, ArmStartDegrees)
-                                        scope.launch { armAngle.snapTo(next) }
-                                        val ms = armMsFor(next, state.duration)
-                                        scrubMs.longValue = ms
-                                        val tenSeconds = ms / 10_000L
-                                        if (tenSeconds != lastTickSecond) {
-                                            if (lastTickSecond >= 0L && PlayerSettings.haptics) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                            }
-                                            lastTickSecond = tenSeconds
-                                        }
-                                    }
-                                    state.onSeekTo(scrubMs.longValue.coerceIn(0L, state.duration))
-                                    armDragging.value = false
-                                    scope.launch {
-                                        kotlinx.coroutines.delay(400)
-                                        if (!armDragging.value) scrubMs.longValue = -1L
-                                    }
+                                    lastTickSecond = tenSeconds
                                 }
-                            },
+                            }
+                            state.onSeekTo(scrubMs.longValue.coerceIn(0L, state.duration))
+                            armDragging.value = false
+                            scope.launch {
+                                kotlinx.coroutines.delay(400)
+                                if (!armDragging.value) scrubMs.longValue = -1L
+                            }
+                            return@awaitEachGesture
+                        }
+                        // Not the arm: a tap plays or pauses, a vertical pull turns the page.
+                        var vertical = false
+                        var horizontal = false
+                        val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                            val dx = abs(change.position.x - down.position.x)
+                            val dy = abs(change.position.y - down.position.y)
+                            if (dy > dx) {
+                                vertical = true
+                                change.consume()
+                            } else {
+                                horizontal = true
+                            }
+                        }
+                        if (slop == null) {
+                            if (!horizontal && (state.duration > 0 || state.playing)) state.onPlayPause()
+                            return@awaitEachGesture
+                        }
+                        if (!vertical) return@awaitEachGesture
+                        drag(slop.id) { change ->
+                            change.consume()
+                            pull.floatValue += change.position.y - change.previousPosition.y
+                        }
+                        val settled = pull.floatValue
+                        pull.floatValue = 0f
+                        if (settled > commitPx) state.onCollapse() else if (settled < -commitPx) state.onOpenLyrics()
+                    }
+                },
+        )
+
+        // Top bar, as before.
+        Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(start = 24.dp, end = 24.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).pressClickable(state.onCollapse, 0.9f), Alignment.Center) {
+                Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
+                Icon(Icons.Rounded.MoreVert, "More", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
+            }
+        }
+
+        // The transport: the house chips in a stack on the right, clear of the record.
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).offset(y = maxHeight * 0.10f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ClusterButton(state.onToggleLike,
+                if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
+                PlayerChipShape, active = state.liked)
+            ClusterButton(state.onPrevious, OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = state.canPrevious)
+            ClusterButton(state.onPlayPause,
+                if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
+                if (state.playing) "Pause" else "Play", PlayerChipShape)
+            ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
+        }
+
+        // Title, artist and the format badge, bottom left.
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 84.dp, bottom = 30.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    state.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = PlayerTextButtonColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (!state.badgeText.isNullOrBlank()) {
+                    Text(
+                        state.badgeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = PlayerTextButtonColor.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .border(1.dp, PlayerTextButtonColor.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 }
             }
-
-            Spacer(Modifier.weight(0.5f))
-
-            // The transport and the rest, in the house style. The rim arc is the seek.
-            secondTick.longValue
-            SkinTransportRow(state, Modifier.fillMaxWidth())
-
-            Spacer(Modifier.height(8.dp))
-
-            SkinExtrasRow(state, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(2.dp))
+            Text(
+                state.artist,
+                style = MaterialTheme.typography.titleMedium,
+                color = PlayerTextButtonColor.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -351,26 +452,55 @@ private fun distanceToArm(point: Offset, pivot: Offset, angleDeg: Float, reach: 
     return sqrt(dx * dx + dy * dy)
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift: Float) {
-    val a = Math.toRadians(angleDeg.toDouble())
+private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift: Float) {
     // A cueing lift reads as the needle rising: a touch of back-swing and a longer shadow.
     val swung = angleDeg - lift * 2.5f
-    val sa = Math.toRadians(swung.toDouble())
-    val dir = Offset(cos(sa).toFloat(), sin(sa).toFloat())
+    val a = Math.toRadians(swung.toDouble())
+    val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
     val tip = Offset(pivot.x + dir.x * reach, pivot.y + dir.y * reach)
-    val counter = Offset(pivot.x - dir.x * reach * 0.14f, pivot.y - dir.y * reach * 0.14f)
-    val shadowOff = Offset(2.dp.toPx() * (1f + lift * 1.8f), 3.dp.toPx() * (1f + lift * 2.2f))
+    val counter = Offset(pivot.x - dir.x * reach * 0.13f, pivot.y - dir.y * reach * 0.13f)
+    val shadowOff = Offset(2.5.dp.toPx() * (1f + lift * 1.8f), 3.5.dp.toPx() * (1f + lift * 2.2f))
     val shadowAlpha = 0.30f - 0.13f * lift
-    val stroke = 5.dp.toPx()
+
+    // The pivot's plinth and bearing, and its shadow.
+    drawCircle(Color.Black.copy(alpha = shadowAlpha + 0.05f), 22.dp.toPx(), Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y))
+    drawCircle(ArmMetalDark, 20.dp.toPx(), pivot)
+    drawCircle(Color(0xFF232328), 13.dp.toPx(), pivot)
+    drawCircle(ArmMetal, 6.5.dp.toPx(), pivot)
+
+    // Counterweight stub behind the pivot.
     drawLine(Color.Black.copy(alpha = shadowAlpha),
-        Offset(counter.x + shadowOff.x, counter.y + shadowOff.y),
-        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), stroke * 1.15f, StrokeCap.Round)
-    drawCircle(Color.Black.copy(alpha = shadowAlpha - 0.05f), reach * 0.05f,
-        Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y))
-    drawLine(ArmMetal, counter, tip, stroke, StrokeCap.Round)
-    drawCircle(ArmMetalDark, reach * 0.05f, pivot)
-    drawCircle(ArmMetal, reach * 0.028f, pivot)
-    // The stylus: a short tick at the tip, angled into the groove.
+        Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y),
+        Offset(counter.x + shadowOff.x, counter.y + shadowOff.y), 9.dp.toPx(), StrokeCap.Round)
+    drawLine(ArmMetalDark, pivot, counter, 9.dp.toPx(), StrokeCap.Round)
+    drawCircle(ArmMetalDark, 8.dp.toPx(), counter)
+
+    // The wand and its shadow.
+    drawLine(Color.Black.copy(alpha = shadowAlpha),
+        Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y),
+        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), 5.5.dp.toPx(), StrokeCap.Round)
+    drawLine(ArmMetal, pivot, tip, 4.5.dp.toPx(), StrokeCap.Round)
+
+    // The headshell: a cartridge block at the tip, angled into the groove, stylus under it.
+    rotate(swung - 14f, pivot = tip) {
+        drawRoundRect(
+            ArmMetalDark,
+            topLeft = Offset(tip.x - 4.dp.toPx(), tip.y - 6.dp.toPx()),
+            size = Size(26.dp.toPx(), 12.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
+        )
+        drawRoundRect(
+            Color(0xFF17171A),
+            topLeft = Offset(tip.x + 14.dp.toPx(), tip.y - 3.5.dp.toPx()),
+            size = Size(9.dp.toPx(), 7.dp.toPx()),
+            cornerRadius = CornerRadius(2.dp.toPx()),
+        )
+    }
     val perp = Offset(-dir.y, dir.x)
-    drawLine(Color(0xFF2A2A2E), tip, Offset(tip.x + perp.x * 6.dp.toPx(), tip.y + perp.y * 6.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+    drawLine(
+        Color(0xFF101013),
+        Offset(tip.x + perp.x * 8.dp.toPx(), tip.y + perp.y * 8.dp.toPx()),
+        Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
+        2.5.dp.toPx(), StrokeCap.Round,
+    )
 }

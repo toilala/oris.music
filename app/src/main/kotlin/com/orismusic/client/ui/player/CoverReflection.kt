@@ -87,6 +87,38 @@ internal fun CoverReflection(
     )
 }
 
+// The whole backdrop is the cover under a heavy blur: the same small off-thread blur the
+// mirror uses, stretched over the screen with a dark wash so the controls stay readable.
+@Composable
+internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier) {
+    if (url == null) return
+    val context = LocalContext.current
+    val request = remember(context, url) {
+        ImageRequest.Builder(context)
+            .data(url.resize(ReflectionPx, ReflectionPx))
+            .allowHardware(false)
+            .transformations(BackdropBlurTransformation(radiusPx = ReflectionBlurPx))
+            .crossfade(false)
+            .size(CoilSize(ReflectionPx, ReflectionPx))
+            .build()
+    }
+    val picture by produceState<Bitmap?>(null, request) {
+        value = runCatching { context.imageLoader.execute(request).image?.toBitmap() }.getOrNull()
+    }
+    Spacer(modifier.drawBehind {
+        val bitmap = picture ?: return@drawBehind
+        val scale = max(size.width / bitmap.width, size.height / bitmap.height)
+        val w = bitmap.width * scale
+        val h = bitmap.height * scale
+        val left = (size.width - w) / 2f
+        val top = (size.height - h) / 2f
+        drawIntoCanvas { canvas ->
+            canvas.nativeCanvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + w, top + h), null)
+        }
+        drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f))
+    })
+}
+
 // reused every frame: the vertices and their colours are only rewritten, never reallocated
 private class ReflectionMesh {
     private val verts = FloatArray((MeshRows + 1) * 2 * 2)
