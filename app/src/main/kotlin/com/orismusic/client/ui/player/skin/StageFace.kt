@@ -91,8 +91,6 @@ fun StageFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val light by animateFloatAsState(if (state.playing) 1f else 0.42f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessLow), label = "stage light")
     val coverScale by animateFloatAsState(if (state.playing) 1f else 0.965f, spring(0.72f, Spring.StiffnessMediumLow), label = "stage cover")
 
-    var scrub by remember { mutableStateOf<Float?>(null) }
-
     Box(modifier.fillMaxSize().background(StageBlack)) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
 
@@ -188,40 +186,15 @@ fun StageFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(18.dp))
         }
 
-        // The footlights: the seek line runs the full width of the stage edge.
-        var footSize by remember { mutableStateOf(IntSize.Zero) }
+        // The footlights: a glow that follows the music along the stage edge. The house seek is the only seek.
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(28.dp)
-                .pointerInput(state.duration) {
-                    detectTapGestures { p ->
-                        if (state.duration > 0) {
-                            if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            state.onSeekTo(((p.x / footSize.width.toFloat()).coerceIn(0f, 1f) * state.duration).toLong())
-                        }
-                    }
-                }
-                .pointerInput(state.duration) {
-                    detectDragGestures(
-                        onDragStart = { p -> if (state.duration > 0) scrub = (p.x / footSize.width.toFloat()).coerceIn(0f, 1f) },
-                        onDrag = { change, _ -> if (scrub != null) { change.consume(); scrub = (change.position.x / footSize.width.toFloat()).coerceIn(0f, 1f) } },
-                        onDragEnd = {
-                            scrub?.let { f ->
-                                if (PlayerSettings.haptics) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                state.onSeekTo((f * state.duration).toLong())
-                            }
-                            scrub = null
-                        },
-                        onDragCancel = { scrub = null },
-                    )
-                }
-                .onSizeChanged { footSize = it }
                 .drawBehind {
                     tick.longValue
-                    val progress = scrub
-                        ?: if (state.duration > 0) (state.position().toFloat() / state.duration).coerceIn(0f, 1f) else 0f
+                    val progress = if (state.duration > 0) (state.position().toFloat() / state.duration).coerceIn(0f, 1f) else 0f
                     val y = size.height - 2.dp.toPx()
                     drawLine(StageInk.copy(alpha = 0.14f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx())
                     if (progress > 0f) {
