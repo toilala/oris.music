@@ -235,16 +235,8 @@ internal fun DetailPage(
                         Spacer(Modifier.height(12.dp))
                         if (ready.songs.isNotEmpty()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { play(ready, 0) }, enabled = connection != null) {
-                                    Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Play")
-                                }
-                                OutlinedButton(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null) {
-                                    Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Shuffle")
-                                }
+                                com.orismusic.client.ui.components.PlayPill(onClick = { play(ready, 0) }, enabled = connection != null)
+                                com.orismusic.client.ui.components.ShufflePill(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null)
                             }
                             val statuses = ready.songs.map { statusOf(it) }
                             val total = statuses.size

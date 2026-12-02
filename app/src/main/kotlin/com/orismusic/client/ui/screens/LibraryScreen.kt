@@ -383,16 +383,8 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty()) {
-                        Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Play")
-                    }
-                    OutlinedButton(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty()) {
-                        Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Shuffle")
-                    }
+                    com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
+                    com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                 }
                 if (playable.size < shown.size) {
                     Text(
@@ -466,16 +458,8 @@ fun LibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty()) {
-                    Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Play")
-                }
-                OutlinedButton(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty()) {
-                    Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Shuffle")
-                }
+                com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
+                com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                 Spacer(Modifier.weight(1f))
                 if (section == 1) TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
             }
