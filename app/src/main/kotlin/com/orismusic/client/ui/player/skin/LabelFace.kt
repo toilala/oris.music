@@ -160,7 +160,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
     val seekSwing = remember { mutableStateOf(false) }
 
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17171B), Color(0xFF0B0B0D)))).graphicsLayer {
+    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
         com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
