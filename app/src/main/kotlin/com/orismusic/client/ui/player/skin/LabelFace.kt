@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -40,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -403,6 +405,12 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
         }
 
+        // The synced lines, in the clear space between the record and the title.
+        FaceLyrics(
+            state,
+            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 84.dp, bottom = 118.dp).fillMaxWidth().height(maxHeight * 0.2f),
+        )
+
         // Title, artist and the format badge, bottom left.
         Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 84.dp, bottom = 30.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -509,4 +517,29 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
         Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
         2.5.dp.toPx(), StrokeCap.Round,
     )
+}
+
+/** The current line big and bright with a line either side, softer. Nothing at all without timed lyrics. */
+@Composable
+private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
+    val lines = state.lyricLines
+    if (lines.none { it.timeMs != null }) return
+    val index by remember(lines) {
+        androidx.compose.runtime.snapshotFlow {
+            com.orismusic.client.lyrics.activeLyric(lines, state.position() + state.lyricOffsetMs)
+        }.distinctUntilChanged()
+    }.collectAsState(initial = com.orismusic.client.lyrics.activeLyric(lines, state.position() + state.lyricOffsetMs))
+    Box(modifier, contentAlignment = Alignment.BottomStart) {
+        androidx.compose.animation.Crossfade(targetState = index, animationSpec = tween(320), label = "face lyrics") { at ->
+            fun textAt(i: Int) = lines.getOrNull(i)?.text?.trim().orEmpty()
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val before = textAt(at - 1)
+                val now = if (at >= 0) textAt(at) else ""
+                val after = textAt(at + 1)
+                if (before.isNotEmpty()) Text(before, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (now.isNotEmpty()) Text(now, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PlayerTextButtonColor, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }

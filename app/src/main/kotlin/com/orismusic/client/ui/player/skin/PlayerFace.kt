@@ -47,6 +47,9 @@ class PlayerFaceState(
     // Only the chooser's previews set these: generated covers so previews need no network.
     val previewArt: ImageBitmap? = null,
     val previewArtNext: ImageBitmap? = null,
+    // The song's synced lines and the user's timing offset, for faces that show them in place.
+    val lyricLines: List<com.orismusic.client.lyrics.LyricLine> = emptyList(),
+    val lyricOffsetMs: Long = 0L,
 )
 
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */

@@ -765,6 +765,17 @@ fun NowPlayingScreen(
                 player.addListener(listener)
                 onDispose { player.removeListener(listener) }
             }
+            var faceLyrics by remember(mediaId) { mutableStateOf<List<com.orismusic.client.lyrics.LyricLine>>(emptyList()) }
+            LaunchedEffect(mediaId, title, duration > 0) {
+                if (mediaId.isBlank() || title.isBlank() || duration <= 0) return@LaunchedEffect
+                faceLyrics = runCatching {
+                    com.orismusic.client.lyrics.LyricsRepository.load(
+                        mediaId, title, artist, metadata?.albumTitle?.toString().orEmpty(),
+                        (duration.coerceAtLeast(0) / 1000).toInt(), "automatic",
+                        com.orismusic.client.settings.LyricsPreferences(context).read(),
+                    )
+                }.getOrNull()?.lines ?: emptyList()
+            }
             val faceState = com.orismusic.client.ui.player.skin.PlayerFaceState(
                 title = title, artist = artist, artUrl = art,
                 badgeText = if (PlayerSettings.showFormatBadge) faceBadge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) } else null,
@@ -785,6 +796,7 @@ fun NowPlayingScreen(
                 canPrevious = canSkipPrevious, canNext = canSkipNext,
                 repeatMode = repeatMode, onRepeat = { connection.toggleRepeatMode() },
                 queueOpen = queueOpen, ended = playbackState == Player.STATE_ENDED,
+                lyricLines = faceLyrics, lyricOffsetMs = com.orismusic.client.settings.LyricTiming.offset(mediaId).toLong(),
             )
             activeFace(faceState, Modifier.fillMaxSize())
         }
