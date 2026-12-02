@@ -29,6 +29,20 @@ except Exception as err:
     for line in adb('logcat', '-d', '-t', '4000').decode(errors='replace').splitlines():
         if any(k in line for k in ('FATAL', 'Process: toilala', 'toilala.oris', 'AndroidRuntime: Caused', 'Exception')):
             print('VINYL_LOG', line[:240], flush=True)
+variants = {
+    'vinyl_big_leftarm': '<string name="size">Large</string><string name="arm_side">Left</string><string name="arm_length">Long</string><string name="ring_width">Thick</string>',
+    'vinyl_small_bare': '<string name="size">Small</string><string name="height">Low</string><boolean name="arm" value="false" /><boolean name="ring" value="false" /><string name="controls_side">Left</string><string name="lyrics_pos">High</string>',
+}
+for name, body in variants.items():
+    put('vinyl_look', head + body + '</map>')
+    put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
+    adb('shell', 'am', 'force-stop', PKG)
+    seed_library()
+    launch_fixtures()
+    tap_mini_player('Runtime local tone')
+    time.sleep(6)
+    screen(name)
+adb('shell', 'run-as', PKG, 'rm', '-f', 'shared_prefs/vinyl_look.xml')
 adb('shell', 'am', 'force-stop', PKG)
 for mode in ['Gradient', 'Blur', 'Solid']:
     put('player_look', head + f'<string name="background_style">{mode}</string></map>')
