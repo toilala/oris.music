@@ -10,7 +10,7 @@ adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 
-for skin in ['meridian', 'ledger', 'stage', 'cardtable', 'tide', 'label']:
+for skin in ['meridian', 'ledger', 'stage', 'cd', 'tide', 'label']:
     adb('shell', 'am', 'force-stop', PKG)
     out = adb('shell', 'am', 'start', '-n', ACT, '--es', 'skin', skin).decode(errors='replace')
     print('SKIN_START', skin, '|', ' '.join(out.split())[:140], flush=True)
