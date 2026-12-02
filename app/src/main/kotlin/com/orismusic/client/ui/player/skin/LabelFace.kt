@@ -75,8 +75,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val Shelf = Color(0xFF0E0E10)
-private val Vinyl = Color(0xFF151517)
+private val LabelPaper = Color(0xFFEDE4D3)
+private val Vinyl = Color(0xFF1D1D21)
 private val LabelRed = Color(0xFFC8452C)
 private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
@@ -88,9 +88,9 @@ private const val DiscCenterY = 0.26f
 private const val LabelShare = 0.42f
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
 // like a real deck's: down from the corner onto the rim.
-private const val ArmPivotX = 0.90f
-private const val ArmPivotY = 0.055f
-private const val ArmReach = 0.60f
+private const val ArmPivotX = 0.92f
+private const val ArmPivotY = 0.10f
+private const val ArmReach = 0.68f
 // 33 1/3 rpm in degrees per second.
 private const val SpinDegreesPerSecond = 200f
 
@@ -157,9 +157,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
     val seekSwing = remember { mutableStateOf(false) }
 
-    BoxWithConstraints(modifier.fillMaxSize().background(Shelf).graphicsLayer {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17171B), Color(0xFF0B0B0D)))).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
+        com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
         val discR = wPx * DiscSpan / 2f
@@ -230,16 +231,19 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     drawCircle(Vinyl, r)
                     var gr = r * 0.985f
                     while (gr > r * 0.47f) {
-                        drawCircle(Color.White.copy(alpha = 0.05f), gr, center, style = Stroke(1f))
+                        drawCircle(Color.White.copy(alpha = 0.075f), gr, center, style = Stroke(1f))
                         gr -= 4.dp.toPx()
                     }
                     // The quiet bands between tracks.
                     for (f in listOf(0.62f, 0.74f, 0.86f)) {
                         drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = Stroke(3.dp.toPx()))
                     }
-                    drawCircle(Color.White.copy(alpha = 0.12f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = 0.18f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
                     // Dead wax between the grooves and the label.
-                    drawCircle(Color.White.copy(alpha = 0.06f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = 0.09f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
+                    // The paper ring the cover sits in, so the label reads even while art loads.
+                    drawCircle(LabelPaper, r * 0.435f)
+                    drawCircle(LabelRed, r * 0.435f, center, style = Stroke(1.5.dp.toPx()))
                 },
         ) {
             FaceArtwork(state, CircleShape, Modifier.size(discDp * LabelShare).align(Alignment.Center), px = 900)
@@ -252,10 +256,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .drawBehind {
                     // The record's shadow, and a sheen that stays with the light, not the vinyl.
-                    drawCircle(Color.Black.copy(alpha = 0.35f), discR * 0.995f, Offset(discC.x + 6.dp.toPx(), discC.y + 8.dp.toPx()))
+                    drawCircle(Color.Black.copy(alpha = 0.5f), discR * 0.995f, Offset(discC.x + 6.dp.toPx(), discC.y + 8.dp.toPx()))
                     drawCircle(
                         Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, Color.White.copy(alpha = 0.045f)),
+                            listOf(Color.White.copy(alpha = 0.13f), Color.Transparent, Color.White.copy(alpha = 0.06f)),
                             start = Offset(discC.x - discR, discC.y - discR),
                             end = Offset(discC.x + discR, discC.y + discR),
                         ),
