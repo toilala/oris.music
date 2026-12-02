@@ -998,9 +998,10 @@ private fun ArtworkCarousel(
                 item?.mediaMetadata?.artworkUri?.toString(),
                 Modifier.fillMaxSize().graphicsLayer {
                     alpha = alphaOf()
-                    // one shared row of pictures drifting slower than the pages: every page shifts
-                    // its picture by the same amount, so the row stays continuous on a swipe
-                    translationX = (pagerState.currentPage + pagerState.currentPageOffsetFraction) * size.width * 0.3f
+                    // one shared row of pictures drifting slower than the pages: overscanned so
+                    // the cover still spans the page edge to edge at any point in the drift
+                    scaleX = 1.3f; scaleY = 1.3f
+                    translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f
                 },
                 androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (page == pagerState.currentPage) onResolved else null,
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),

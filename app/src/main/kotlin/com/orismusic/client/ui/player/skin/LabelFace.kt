@@ -82,10 +82,10 @@ private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
 
 // The disc hangs off the top left of the face: centre off-frame, most of the record visible.
-private const val DiscSpan = 1.50f
-private const val DiscCenterX = 0.25f
-private const val DiscCenterY = 0.28f
-private const val LabelShare = 0.42f
+private const val DiscSpan = 1.20f
+private const val DiscCenterX = 0.30f
+private const val DiscCenterY = 0.29f
+private const val LabelShare = 0.50f
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
 // like a real deck's: down from the corner onto the rim.
 private const val ArmPivotX = 0.92f
@@ -231,16 +231,16 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     drawCircle(Vinyl, r)
                     var gr = r * 0.985f
                     while (gr > r * 0.47f) {
-                        drawCircle(Color.White.copy(alpha = 0.11f), gr, center, style = Stroke(1f))
+                        drawCircle(Color.White.copy(alpha = 0.17f), gr, center, style = Stroke(1f))
                         gr -= 4.dp.toPx()
                     }
                     // The quiet bands between tracks.
                     for (f in listOf(0.62f, 0.74f, 0.86f)) {
                         drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = Stroke(3.dp.toPx()))
                     }
-                    drawCircle(Color.White.copy(alpha = 0.26f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = 0.32f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
                     // Dead wax between the grooves and the label.
-                    drawCircle(Color.White.copy(alpha = 0.09f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
+                    drawCircle(Color.White.copy(alpha = 0.14f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
                     // The paper ring the cover sits in, so the label reads even while art loads.
                     drawCircle(LabelPaper, r * 0.435f)
                     drawCircle(LabelRed, r * 0.435f, center, style = Stroke(1.5.dp.toPx()))
@@ -256,10 +256,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .drawBehind {
                     // The record's shadow, and a sheen that stays with the light, not the vinyl.
-                    drawCircle(Color.Black.copy(alpha = 0.5f), discR * 0.995f, Offset(discC.x + 6.dp.toPx(), discC.y + 8.dp.toPx()))
+                    drawCircle(Color.Black.copy(alpha = 0.45f), discR * 0.985f, Offset(discC.x + 5.dp.toPx(), discC.y + 7.dp.toPx()), style = Stroke(16.dp.toPx()))
                     drawCircle(
                         Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = 0.18f), Color.Transparent, Color.White.copy(alpha = 0.08f)),
+                            listOf(Color.White.copy(alpha = 0.26f), Color.Transparent, Color.White.copy(alpha = 0.12f)),
                             start = Offset(discC.x - discR, discC.y - discR),
                             end = Offset(discC.x + discR, discC.y + discR),
                         ),
