@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,6 +64,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -285,14 +287,10 @@ fun LibraryScreen(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(selected = section == 0, onClick = { section = 0 },
-                label = { Text("Liked (${liked.size})") })
-            FilterChip(selected = section == 1, onClick = { section = 1 },
-                label = { Text("Recent (${history.size})") })
-            FilterChip(selected = section == 2, onClick = { section = 2; openPlaylist = null },
-                label = { Text("Playlists (${playlists.size})") })
-            FilterChip(selected = section == 3, onClick = { section = 3 },
-                label = { Text("Saved (${saved.size})") })
+            LibraryTab("Liked", liked.size, section == 0) { section = 0 }
+            LibraryTab("Recent", history.size, section == 1) { section = 1 }
+            LibraryTab("Playlists", playlists.size, section == 2) { section = 2; openPlaylist = null }
+            LibraryTab("Saved", saved.size, section == 3) { section = 3 }
         }
         val filterField: @androidx.compose.runtime.Composable () -> Unit = {
             OutlinedTextField(
@@ -669,5 +667,28 @@ private fun SavedSongRow(
                 modifier = Modifier.graphicsLayer { scaleX = heart; scaleY = heart },
             )
         }
+    }
+}
+
+
+/** One tab in the library's switcher: a compact pill that fills when picked. */
+@Composable
+private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .heightIn(min = 32.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$title $count",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+        )
     }
 }
