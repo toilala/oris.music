@@ -261,6 +261,65 @@ object YTPlayerUtils {
         )
     }
 
+    /**
+     * Resolve [videoId] to a muxed (picture and sound in one file) stream for video mode.
+     * Video sits on top of audio playback, so this never throws: null means the song has
+     * no usable video and the button stays hidden.
+     */
+    suspend fun getVideoPlaybackData(videoId: String): PlaybackData? = withContext(IO) {
+        resolved["$videoId|video"]?.let { (at, data) ->
+            if (System.currentTimeMillis() - at < RESOLVED_TTL_MS) return@withContext data
+        }
+        val data = runCatching {
+            withTimeout(resolveTimeoutMs) { resolveVideo(videoId) }
+        }.getOrElse {
+            if (it is CancellationException && it !is TimeoutCancellationException) throw it
+            Timber.tag(TAG).w("Video resolve failed for $videoId: ${it::class.simpleName}")
+            null
+        } ?: return@withContext null
+        resolved["$videoId|video"] = System.currentTimeMillis() to data
+        data
+    }
+
+    private suspend fun resolveVideo(videoId: String): PlaybackData? {
+        visitorLock.withLock {
+            if (YouTube.visitorData.isNullOrBlank()) {
+                YouTube.refreshVisitorData().onFailure {
+                    Timber.tag(TAG).w("Anonymous visitor bootstrap failed: ${it::class.simpleName}")
+                }
+            }
+        }
+        val response = YouTube.player(videoId, null, VISIONOS, null, null).getOrElse {
+            if (it is CancellationException) throw it
+            return null
+        }
+        if (response.playabilityStatus.status != "OK") return null
+        val streaming = response.streamingData ?: return null
+        // Only muxed streams: one address carries picture and sound, so the video player
+        // stays a single simple source. Video-only adaptive formats would need their own
+        // audio track, which video mode does not do.
+        val muxed = (streaming.formats.orEmpty() + streaming.adaptiveFormats).filter {
+            !it.isAudio && it.audioChannels != null && !it.url.isNullOrBlank() &&
+                it.signatureCipher.isNullOrBlank() && it.cipher.isNullOrBlank() &&
+                android.net.Uri.parse(it.url).getQueryParameter("n") == null
+        }
+        val format = muxed.filter { (it.height ?: 0) <= 720 }.maxByOrNull { it.bitrate }
+            ?: muxed.minByOrNull { it.height ?: Int.MAX_VALUE } ?: return null
+        val url = format.url ?: return null
+        val uri = android.net.Uri.parse(url)
+        if (uri.scheme != "https" || uri.host?.endsWith(".googlevideo.com") != true) return null
+        if (directHeaders.size > 64) directHeaders.clear()
+        directHeaders[url] = mapOf(
+            "User-Agent" to VISIONOS.userAgent,
+            "Accept" to "*/*",
+            "Accept-Language" to "en-US,en;q=0.9",
+            "Referer" to "https://www.youtube.com/",
+            "Origin" to "https://www.youtube.com",
+        )
+        Timber.tag(TAG).d("Resolved video for $videoId (${format.qualityLabel}, ${format.bitrate / 1000}kbps)")
+        return PlaybackData(url, videoId, mimeType = format.mimeType.substringBefore(';'), bitrate = format.bitrate)
+    }
+
     /** Headers a media fetch for [url] must carry, when the engine minted it. */
     fun headersFor(url: String): Map<String, String> =
         directHeaders[url] ?: InnerTubeXResolver.headersFor(url) ?: emptyMap()

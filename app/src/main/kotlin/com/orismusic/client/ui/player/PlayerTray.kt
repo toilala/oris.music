@@ -34,10 +34,12 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import com.orismusic.client.extensions.metadata
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -77,6 +79,7 @@ internal fun PlayerTray(
     onQueue: () -> Unit,
     onLyrics: () -> Unit = {},
     onStyle: () -> Unit = {},
+    onVideo: () -> Unit = {},
     onDismiss: () -> Unit,
     stopAfterSongActive: Boolean = false,
     onStopAfterSong: () -> Unit = {},
@@ -172,6 +175,10 @@ internal fun PlayerTray(
                     if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f),
                 ) { song?.let { library.toggleLike(it) } }
                 ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
+                val isVideoTrack = remember(metadata, index) {
+                    player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+                }
+                if (isVideoTrack) ActionTile(Icons.Rounded.OndemandVideo, "Video", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onVideo() }
                 var outputOpen by remember { mutableStateOf(false) }
                 val chosenOutput by connection.service.preferredOutput.collectAsState()
                 ActionTile(Icons.Rounded.Speaker, "Output", chosenOutput != null, 56.dp, Modifier.weight(1f)) { outputOpen = true }

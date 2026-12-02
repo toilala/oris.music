@@ -54,7 +54,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -70,6 +72,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -119,6 +122,7 @@ import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.SwipeSensitivity
 import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.ui.components.Artwork
+import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.DiagnosticFailureBanner
 import com.orismusic.client.ui.components.DiagnosticHistoryDialog
 import com.orismusic.client.utils.formatTime
@@ -186,6 +190,12 @@ fun NowPlayingScreen(
     var chooserOpen by remember { mutableStateOf(false) }
     var lyricsOverlay by remember { mutableStateOf(false) }
     var queueOverlay by remember { mutableStateOf(false) }
+    // Video mode: the song's own video over the player, the audio session untouched.
+    // It re-arms per song; a failed resolve or stream just closes it and the music plays on.
+    var videoMode by remember(mediaId) { mutableStateOf(false) }
+    val isVideoTrack = remember(mediaId) {
+        player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+    }
     var editingSkin by remember { mutableStateOf<com.orismusic.client.settings.PlayerSkin?>(null) }
     val activeFace = com.orismusic.client.ui.player.skin.faceOrNull(com.orismusic.client.settings.PlayerSettings.skin)
     var menuOpen by remember { mutableStateOf(false) }
@@ -341,6 +351,22 @@ fun NowPlayingScreen(
                             Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.2f to Color.Transparent),
                         ),
                     )
+                    if (isVideoTrack && !videoMode) {
+                        Row(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 56.dp, end = 16.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .pressClickable({ videoMode = true }, 0.92f)
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.OndemandVideo, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.size(5.dp))
+                            Text("Video", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                        }
+                    }
                 }
                 // One veil over the whole player, so the tint under the dissolving edge and the
                 // tint over the mirror are the same wash with no step between them.
@@ -739,12 +765,38 @@ fun NowPlayingScreen(
         }
     }
 
+    if (videoMode && mediaId.isNotBlank()) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            VideoModeSurface(
+                videoId = mediaId,
+                isPlaying = isPlaying,
+                audioPosition = { player.currentPosition },
+                connection = connection,
+                onFailed = { videoMode = false },
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 48.dp, end = 14.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .pressClickable({ videoMode = false }, 0.9f),
+                Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Close, "Close video", tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+
     com.orismusic.client.ui.player.LikeBurstOverlay(likeBurst)
 
     if (trayOpen) {
         PlayerTray(connection,
             onLyrics = { trayOpen = false; if (activeFace != null) lyricsOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
             onStyle = { trayOpen = false; chooserOpen = true },
+            onVideo = { videoMode = true },
             stopAfterSongActive = stopAfterSongId != null,
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
