@@ -594,7 +594,7 @@ fun SearchScreen(
                                                 if (currentId == result.id) PlayingBars(isPlaying)
                                                 IconButton(onClick = {
                                                     menuFor = SavedSong(result.id, result.title,
-                                                        result.artists.joinToString { it.name }.ifBlank { "Song" }, result.thumbnail)
+                                                        result.artists.joinToString { it.name }.ifBlank { "Song" }, result.thumbnail, result.duration ?: 0)
                                                 }) {
                                                     Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                                                         tint = MaterialTheme.colorScheme.outline)

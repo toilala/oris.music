@@ -361,10 +361,20 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp))
             } else {
-                val plays = shown.sumOf { playCounts[it.id] ?: 0 }
+                val known = shown.filter { it.durationSec > 0 }
+                val totalMin = (known.sumOf { it.durationSec.toLong() } + 30L) / 60L
+                val length = when {
+                    known.isEmpty() -> ""
+                    totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
+                    else -> "$totalMin min"
+                }
                 Text(
-                    "${shown.size} ${if (shown.size == 1) "song" else "songs"} · " +
-                        if (plays == 0) "not played yet" else "played $plays ${if (plays == 1) "time" else "times"}",
+                    "${shown.size} ${if (shown.size == 1) "song" else "songs"}" +
+                        when {
+                            known.isEmpty() -> ""
+                            known.size == shown.size -> " · $length"
+                            else -> " · at least $length"
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 4.dp),
