@@ -839,8 +839,15 @@ fun NowPlayingScreen(
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
     }
     if (lyricsOverlay) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF101014)).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })) {
-            com.orismusic.client.ui.player.LyricsPane(connection, onClose = { lyricsOverlay = false })
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })) {
+            androidx.activity.compose.BackHandler { lyricsOverlay = false }
+            // The same backdrop the face sits on, so the lyrics keep its colours.
+            CoverBlurBackdrop(art, Modifier.fillMaxSize())
+            CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
+            com.orismusic.client.ui.player.LyricsPane(
+                connection, onClose = { lyricsOverlay = false }, embedded = true,
+                modifier = Modifier.stableStatusBarsPadding().padding(bottom = 96.dp),
+            )
             if (activeFace != null) {
                 val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                 val likedSongs by library.liked.collectAsState()
