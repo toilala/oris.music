@@ -133,6 +133,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         if (arcAwake || armDragging.value || scrubMs.longValue >= 0L) 1f else 0f, tween(450), label = "arc fade",
     )
 
+    val seekSwing = remember { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(state.playing, state.duration) {
         var swing: kotlinx.coroutines.Job? = null
         while (true) {
@@ -141,16 +142,22 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             val target = armAngleFor(state.position(), state.duration)
             if (abs(target - armAngle.value) > 1.5f) {
                 if (swing?.isActive != true) {
-                    swing = launch { armAngle.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 120f)) }
+                    // A jump, not a groove: lift the needle, swing across, drop back on the record.
+                    swing = launch {
+                        seekSwing.value = true
+                        armLift.animateTo(1f, tween(160))
+                        armAngle.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 120f))
+                        seekSwing.value = false
+                    }
                 }
             } else if (!armAngle.isRunning) {
                 armAngle.snapTo(target)
             }
         }
     }
-    // Paused or held: the needle cues up off the vinyl and its shadow stretches.
-    LaunchedEffect(state.playing, armDragging.value) {
-        armLift.animateTo(if (armDragging.value || !state.playing) 1f else 0f, tween(280))
+    // Paused, held or mid-swing: the needle cues up off the vinyl and its shadow stretches.
+    LaunchedEffect(state.playing, armDragging.value, seekSwing.value) {
+        armLift.animateTo(if (armDragging.value || !state.playing || seekSwing.value) 1f else 0f, tween(280))
     }
 
     // A new song starting: the stylus trace draws itself along the rim for a moment.
