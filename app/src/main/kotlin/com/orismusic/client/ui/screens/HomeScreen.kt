@@ -79,6 +79,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -266,7 +268,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
                 ) {
-                    item(key = "bar") { EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, modifier = Modifier.launchRise(0)) }
+                    item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
                     item(key = "chips") {
                         EchoChips(
                             chips = (feed as? HomeFeedState.Ready)?.page?.chips.orEmpty()
@@ -329,6 +331,28 @@ fun HomeScreen(
                         item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
                     }
                 }
+            }
+            // The logo stays pinned. A fade of the page colour grows behind it as the feed scrolls under.
+            val pageColor = MaterialTheme.colorScheme.background
+            val barFade by androidx.compose.runtime.remember {
+                androidx.compose.runtime.derivedStateOf {
+                    if (listState.firstVisibleItemIndex > 0) 1f
+                    else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+                }
+            }
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind {
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to pageColor.copy(alpha = 0.96f),
+                            0.7f to pageColor.copy(alpha = 0.82f),
+                            1f to androidx.compose.ui.graphics.Color.Transparent,
+                        ),
+                        alpha = barFade,
+                    )
+                },
+            ) {
+                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, modifier = Modifier.launchRise(0))
             }
         }
     }
