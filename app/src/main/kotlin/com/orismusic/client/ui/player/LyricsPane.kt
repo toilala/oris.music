@@ -340,6 +340,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     )
                     if (source == "better" || source == "kugou") Text("Better Lyrics may only serve songs already in its public cache. Source access and coverage can vary.", Modifier.padding(top=12.dp), style=MaterialTheme.typography.bodySmall, color = PlayerTextButtonColor.copy(alpha = 0.5f), textAlign = TextAlign.Center)
                     if (id.isNotBlank()) TextButton(onClick = { retry++ }) { Text("Try again", color = PlayerTextButtonColor) }
+                    if (id.isNotBlank() && embedded) TextButton(onClick = { sourceSheet = true }) { Text("Choose another source", color = PlayerTextButtonColor) }
                 }
                 else -> {
                     val lyrics = document!!
