@@ -35,7 +35,7 @@ PLAYLIST = [
     ('dQw4w9WgXcQ', 'Midnight City', 'M83'),
     ('import:aurora|bicep', 'Aurora', 'Bicep'),
 ]
-CHIP_RE = re.compile(r'^(Liked|Recent|Playlists|Saved) \(\d+\)$')
+CHIP_RE = re.compile(r'^(Liked|Recent|Playlists|Saved) \d+$')
 DOCK = ('Home', 'Search', 'Library')
 
 IMPORT_LINES = ['Midnight City - M83', 'Aurora - Bicep', 'Aurora - Bicep', 'broken line']

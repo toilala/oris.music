@@ -118,7 +118,7 @@ print('DETAIL OK retry left the saved song alone and kept per-song failures', fl
 adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
 wait_label('Library', seconds=60, pkg=PKG)
 tap('Library', pkg=PKG)
-tap('Saved (1)', pkg=PKG)
+tap('Saved 1', pkg=PKG)
 wait_label('Fixture track 1', seconds=20, pkg=PKG)
 time.sleep(1)
 screen('library_saved_mixed')

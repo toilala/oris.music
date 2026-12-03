@@ -332,7 +332,7 @@ def main():
         owner = parents.get(owner)
     assert owner is not None and owner.get('enabled') == 'false', 'Open player must be disabled while the queue is empty'
     back()
-    wait_label('Liked (0)')
+    wait_label('Liked 0')
     still_open()
     back()
     wait_label('Home')
