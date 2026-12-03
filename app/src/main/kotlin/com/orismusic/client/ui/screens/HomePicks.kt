@@ -104,7 +104,7 @@ suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtis
 
 private fun mmss(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
 
-/** Quick picks as Echo lays out its song lists: four 64dp rows per column, columns snapping across. */
+/** Quick picks as one row of large cover cards. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun QuickPicksSection(
@@ -134,42 +134,24 @@ fun QuickPicksSection(
             )
             return@Column
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val factor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
-            val itemWidth = maxWidth * factor
-            val rows = minOf(4, songs.size)
-            val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-            val snap = remember(gridState) {
-                SnapLayoutInfoProvider(
-                    lazyGridState = gridState,
-                    positionInLayout = { layoutSize, itemSize -> (layoutSize * factor / 2f - itemSize / 2f) },
+        LazyRow {
+            items(songs, key = { it.id }) { song ->
+                val index = songs.indexOf(song)
+                QuickPickRow(
+                    song = song,
+                    onClick = { playFrom(index) },
+                    onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
+                    onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
+                    onStartRadio = connection?.let { c ->
+                        {
+                            scope.launch { c.playQueue(MusicRadioQueue("Quick picks", songs, song.id)) }
+                            com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                        }
+                    },
+                    onHide = { onHide(song) },
+                    onDislike = { onDislike(song) },
+                    onBlockArtist = song.artists.firstOrNull()?.name?.let { name -> { onBlockArtist(name) } },
                 )
-            }
-            androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
-                state = gridState,
-                rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(rows),
-                flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(snap),
-                modifier = Modifier.fillMaxWidth().height(EchoDims.ListItem * rows),
-            ) {
-                items(count = songs.size, key = { songs[it].id }) { index ->
-                    val song = songs[index]
-                    QuickPickRow(
-                        song = song,
-                        modifier = Modifier.width(itemWidth),
-                        onClick = { playFrom(index) },
-                        onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
-                        onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
-                        onStartRadio = connection?.let { c ->
-                            {
-                                scope.launch { c.playQueue(MusicRadioQueue("Quick picks", songs, song.id)) }
-                                com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                            }
-                        },
-                        onHide = { onHide(song) },
-                        onDislike = { onDislike(song) },
-                        onBlockArtist = song.artists.firstOrNull()?.name?.let { name -> { onBlockArtist(name) } },
-                    )
-                }
             }
         }
     }
@@ -189,13 +171,12 @@ private fun QuickPickRow(
     onBlockArtist: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
-    EchoListItem(
+    EchoGridItem(
         title = song.title,
         subtitle = song.artists.joinToString { it.name },
         thumbnail = song.thumbnail,
         modifier = modifier,
         onLongClick = { menu = true },
-        trailing = { EchoMoreButton { menu = true } },
         onClick = onClick,
     )
     if (menu) {
