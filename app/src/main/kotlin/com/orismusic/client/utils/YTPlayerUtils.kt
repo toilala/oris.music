@@ -289,35 +289,50 @@ object YTPlayerUtils {
                 }
             }
         }
-        val response = YouTube.player(videoId, null, VISIONOS, null, null).getOrElse {
-            if (it is CancellationException) throw it
-            return null
-        }
-        if (response.playabilityStatus.status != "OK") return null
-        val streaming = response.streamingData ?: return null
-        // Only muxed streams: one address carries picture and sound, so the video player
-        // stays a single simple source. Video-only adaptive formats would need their own
-        // audio track, which video mode does not do.
-        val muxed = (streaming.formats.orEmpty() + streaming.adaptiveFormats).filter {
-            !it.isAudio && it.audioChannels != null && !it.url.isNullOrBlank() &&
-                it.signatureCipher.isNullOrBlank() && it.cipher.isNullOrBlank() &&
-                android.net.Uri.parse(it.url).getQueryParameter("n") == null
-        }
-        val format = muxed.filter { (it.height ?: 0) <= 720 }.maxByOrNull { it.bitrate }
-            ?: muxed.minByOrNull { it.height ?: Int.MAX_VALUE } ?: return null
-        val url = format.url ?: return null
-        val uri = android.net.Uri.parse(url)
-        if (uri.scheme != "https" || uri.host?.endsWith(".googlevideo.com") != true) return null
-        if (directHeaders.size > 64) directHeaders.clear()
-        directHeaders[url] = mapOf(
-            "User-Agent" to VISIONOS.userAgent,
-            "Accept" to "*/*",
-            "Accept-Language" to "en-US,en;q=0.9",
-            "Referer" to "https://www.youtube.com/",
-            "Origin" to "https://www.youtube.com",
+        // The picture plays muted over the song, so a video-only stream is as good as a muxed one.
+        // Each client is tried in turn: one that refuses or returns nothing usable falls through to the next.
+        val clients = listOf(
+            VISIONOS,
+            com.music.innertube.models.YouTubeClient.ANDROID_VR_1_65_10,
+            com.music.innertube.models.YouTubeClient.TVHTML5,
+            com.music.innertube.models.YouTubeClient.ANDROID_VR_1_43_32,
         )
-        Timber.tag(TAG).d("Resolved video for $videoId (${format.qualityLabel}, ${format.bitrate / 1000}kbps)")
-        return PlaybackData(url, videoId, mimeType = format.mimeType.substringBefore(';'), bitrate = format.bitrate)
+        for (client in clients) {
+            val response = try {
+                YouTube.player(videoId, null, client, null, null).getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } ?: continue
+            if (response.playabilityStatus.status != "OK") continue
+            val streaming = response.streamingData ?: continue
+            val pictures = (streaming.formats.orEmpty() + streaming.adaptiveFormats).filter {
+                (it.width != null || it.mimeType.startsWith("video/")) && !it.url.isNullOrBlank() &&
+                    it.signatureCipher.isNullOrBlank() && it.cipher.isNullOrBlank()
+            }
+            // Streams without the throttling parameter first: the others can stall.
+            val open = pictures.filter { android.net.Uri.parse(it.url).getQueryParameter("n") == null }
+            val pool = open.ifEmpty { pictures }
+            val format = pool.filter { (it.height ?: 0) in 1..720 && it.mimeType.contains("mp4", ignoreCase = true) }.maxByOrNull { it.height ?: 0 }
+                ?: pool.filter { (it.height ?: 0) in 1..720 }.maxByOrNull { it.height ?: 0 }
+                ?: pool.minByOrNull { it.height ?: Int.MAX_VALUE }
+                ?: continue
+            val url = format.url ?: continue
+            val uri = android.net.Uri.parse(url)
+            if (uri.scheme != "https" || uri.host?.endsWith(".googlevideo.com") != true) continue
+            if (directHeaders.size > 64) directHeaders.clear()
+            directHeaders[url] = mapOf(
+                "User-Agent" to client.userAgent,
+                "Accept" to "*/*",
+                "Accept-Language" to "en-US,en;q=0.9",
+                "Referer" to "https://www.youtube.com/",
+                "Origin" to "https://www.youtube.com",
+            )
+            Timber.tag(TAG).d("Resolved video for $videoId via ${client.clientName} (${format.qualityLabel})")
+            return PlaybackData(url, videoId, mimeType = format.mimeType.substringBefore(';'), bitrate = format.bitrate)
+        }
+        return null
     }
 
     /** Headers a media fetch for [url] must carry, when the engine minted it. */

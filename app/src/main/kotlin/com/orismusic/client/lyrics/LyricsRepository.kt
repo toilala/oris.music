@@ -104,16 +104,10 @@ object LyricsRepository {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 android.util.Log.w("OrisLyrics", "${choice.id}: ${error.javaClass.simpleName}: ${error.message}")
-                // Do not hammer a sick provider on every track. A miss-shaped failure (a 4xx,
-                // a parse error, an absent endpoint) is content absence, not a fault: only rate
-                // limits, server errors and network faults cool a provider down.
-                val providerFault = when {
-                    error is LyricsHttpFailure -> error.status == 429 || error.status >= 500
-                    error is org.json.JSONException -> false
-                    error is java.io.IOException -> true
-                    else -> false
-                }
-                if (providerFault) failedUntil[choice.id] = System.currentTimeMillis() + 5*60_000
+                // Only an explicit rate limit puts a provider on a short break. One dropped
+                // connection or slow reply used to switch it off for five minutes, which looked
+                // like lyrics working for a few songs and then failing for the rest.
+                if (error is LyricsHttpFailure && error.status == 429) failedUntil[choice.id] = System.currentTimeMillis() + 45_000
                 null
             }
             android.util.Log.d("OrisLyrics", "${choice.id}: lines=${result?.lines?.size ?: 0}")
@@ -151,7 +145,8 @@ object LyricsRepository {
             if (name.isBlank()) continue
             val query = if (by.isBlank()) "q=${encode(name + " " + mainArtist(artist))}" else "track_name=${encode(name)}&artist_name=${encode(by)}"
             val found = try {
-                val response = JSONArray(get("https://lrclib.net/api/search?$query"))
+                val url = "https://lrclib.net/api/search?$query"
+                val response = JSONArray(try { get(url) } catch (e: java.io.IOException) { get(url) })
                 val entries = (0 until response.length()).map { response.getJSONObject(it) }.map {
                     LyricsCandidate(it.optString("trackName"), it.optString("artistName"), it.optString("albumName"),
                         it.optDouble("duration", 0.0), it.optString("syncedLyrics").validText(), it.optString("plainLyrics").validText())

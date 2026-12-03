@@ -34,8 +34,11 @@ private fun sameArtist(wanted: String, found: String): Boolean {
 fun chooseLyricsCandidate(entries: List<LyricsCandidate>, title: String, artist: String, album: String, duration: Int): LyricsCandidate? {
     val wantedTitle = trackWords(title)
     if (wantedTitle.isBlank() || words(artist).isBlank()) return null
-    fun pick(tolerance: Int) = entries.filter {
-        trackWords(it.title) == wantedTitle && sameArtist(artist, it.artist) &&
+    val knownArtist = true
+    // Uploads often carry the channel name ("SomeArtistVEVO", "Label Records") instead of the artist, so a
+    // title that matches with a near-identical running time is accepted when the artist name does not.
+    fun pick(tolerance: Int, anyArtist: Boolean = false) = entries.filter {
+        trackWords(it.title) == wantedTitle && (anyArtist || (knownArtist && sameArtist(artist, it.artist))) &&
             (it.synced.isNotBlank() || it.plain.isNotBlank()) &&
             (duration <= 0 || abs(it.duration - duration) <= tolerance)
     }.sortedWith(compareByDescending<LyricsCandidate> { it.synced.isNotBlank() }
@@ -43,5 +46,7 @@ fun chooseLyricsCandidate(entries: List<LyricsCandidate>, title: String, artist:
         .thenBy { if (duration > 0) abs(it.duration-duration) else 0.0 }).firstOrNull()
     if (PlayerSettings.lyricsStrictMatch) return pick(2)
     // A music-video upload can run a little longer than the album track, so widen once before giving up.
-    return pick(10) ?: pick(25)
+    return pick(10) ?: pick(25) ?: if (duration > 0 && channelLike(artist)) pick(3, anyArtist = true) else null
 }
+
+private fun channelLike(artist: String) = Regex("vevo|topic|records|official|music|\\btv\\b|channel", RegexOption.IGNORE_CASE).containsMatchIn(artist)

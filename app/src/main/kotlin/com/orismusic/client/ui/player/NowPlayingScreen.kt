@@ -91,6 +91,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -366,11 +369,17 @@ fun NowPlayingScreen(
                         Row(
                             Modifier
                                 .align(Alignment.TopEnd)
+                                .statusBarsPadding()
                                 .padding(top = 56.dp, end = 16.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(24.dp))
                                 .background(Color.Black.copy(alpha = 0.55f))
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "Play the video"
+                                    role = androidx.compose.ui.semantics.Role.Button
+                                }
                                 .pressClickable({ videoMode = true }, 0.92f)
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Icons.Rounded.OndemandVideo, null, tint = Color.White, modifier = Modifier.size(15.dp))
