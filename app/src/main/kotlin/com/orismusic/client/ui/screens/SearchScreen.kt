@@ -385,11 +385,7 @@ fun SearchScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SearchMode.entries.forEach { option ->
-                    FilterChip(
-                        selected = mode == option,
-                        onClick = { mode = option; suggestions = emptyList() },
-                        label = { Text(option.label) },
-                    )
+                    PillTab(option.label, mode == option) { mode = option; suggestions = emptyList() }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -399,11 +395,7 @@ fun SearchScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SearchTab.entries.forEach { option ->
-                    FilterChip(
-                        selected = tab == option,
-                        onClick = { tab = option },
-                        label = { Text(option.label) },
-                    )
+                    PillTab(option.label, tab == option) { tab = option }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -515,7 +507,7 @@ fun SearchScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Lo-fi beats", "Workout", "Nepali hits", "Chill", "Focus").forEach { tag ->
-                            AssistChip(onClick = { submit(tag) }, label = { Text(tag) })
+                            PillTab(tag, false) { submit(tag) }
                         }
                     }
                 }

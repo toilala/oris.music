@@ -673,7 +673,12 @@ private fun SavedSongRow(
 
 /** One tab in the library's switcher: a compact pill that fills when picked. */
 @Composable
-private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: () -> Unit) =
+    PillTab("$title $count", selected, onClick)
+
+/** The compact rounded pill used for tab and mode switchers. */
+@Composable
+internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -685,7 +690,7 @@ private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: ()
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "$title $count",
+            text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
