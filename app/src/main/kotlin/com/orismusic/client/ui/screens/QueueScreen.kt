@@ -1,5 +1,9 @@
 package com.orismusic.client.ui.screens
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import com.orismusic.client.library.toSavedSong
@@ -274,8 +278,11 @@ fun QueueScreen(
                                 }
                             },
                         ) {
+                            var dragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                            val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 68.dp.toPx() }
                             Box(
                                 Modifier
+                                    .graphicsLayer { translationY = dragY }
                                     .then(
                                         if (inSheet) Modifier
                                             .padding(horizontal = 10.dp)
@@ -291,6 +298,28 @@ fun QueueScreen(
                                     thumbnail = item.mediaMetadata.artworkUri?.toString(),
                                     onClick = { connection.seekToIndex(index) },
                                     highlight = isNow && !inSheet,
+                                    trailing = {
+                                        // Drag the handle to move an upcoming song; it lands where the finger lets go.
+                                        if (index > currentIndex) Box(
+                                            Modifier.size(44.dp).pointerInput(index) {
+                                                detectDragGestures(
+                                                    onDragStart = { if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
+                                                    onDragEnd = {
+                                                        val target = (index + (dragY / rowPx).roundToInt()).coerceIn(currentIndex + 1, count - 1)
+                                                        dragY = 0f
+                                                        if (target != index) {
+                                                            try { player.moveMediaItem(index, target) } catch (e: Exception) { }
+                                                            version++
+                                                        }
+                                                    },
+                                                    onDragCancel = { dragY = 0f },
+                                                ) { change, amount -> change.consume(); dragY += amount.y }
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    },
                                 )
                             }
                         }

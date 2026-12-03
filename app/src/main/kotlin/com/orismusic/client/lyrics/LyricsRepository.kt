@@ -132,15 +132,39 @@ object LyricsRepository {
         return document
     }
 
+    private val noiseInBrackets = Regex("\\s*[\\(\\[][^\\)\\]]*(feat|ft\\.|remaster|official|video|lyric|audio|live|version|edit)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE)
+    private val noiseAfterDash = Regex("\\s+-\\s+(remaster(ed)?|\\d{4}|single version|radio edit|live).*$", RegexOption.IGNORE_CASE)
+    private val artistSplit = Regex("\\s*(,|&|;)\\s*|\\s+(feat\\.?|ft\\.?|x|and)\\s+", RegexOption.IGNORE_CASE)
+
+    /** The song name without the tags services add: remaster years, feat. credits, video labels. */
+    private fun plainTitle(title: String) = title.replace(noiseInBrackets, "").replace(noiseAfterDash, "").trim().ifBlank { title }
+
+    /** The main artist: no "- Topic" channel suffix, and only the first of a list. */
+    private fun mainArtist(artist: String) =
+        artist.replace(Regex("\\s*-\\s*Topic$", RegexOption.IGNORE_CASE), "").split(artistSplit).first().trim()
+
     private suspend fun catalog(title: String, artist: String, album: String, duration: Int): List<LyricLine> {
-        if (artist.isBlank()) return emptyList()
-        val response = JSONArray(get("https://lrclib.net/api/search?track_name=${encode(title)}&artist_name=${encode(artist)}"))
-        val entries = (0 until response.length()).map { response.getJSONObject(it) }.map {
-            LyricsCandidate(it.optString("trackName"), it.optString("artistName"), it.optString("albumName"),
-                it.optDouble("duration", 0.0), it.optString("syncedLyrics").validText(), it.optString("plainLyrics").validText())
+        // Exact names first, then the same song with its tags and extra artists dropped, then a loose search.
+        val tries = listOf(title to artist, plainTitle(title) to mainArtist(artist), plainTitle(title) to "").distinct()
+        var first = true
+        for ((name, by) in tries) {
+            if (name.isBlank()) continue
+            val query = if (by.isBlank()) "q=${encode(name + " " + mainArtist(artist))}" else "track_name=${encode(name)}&artist_name=${encode(by)}"
+            val found = try {
+                val response = JSONArray(get("https://lrclib.net/api/search?$query"))
+                val entries = (0 until response.length()).map { response.getJSONObject(it) }.map {
+                    LyricsCandidate(it.optString("trackName"), it.optString("artistName"), it.optString("albumName"),
+                        it.optDouble("duration", 0.0), it.optString("syncedLyrics").validText(), it.optString("plainLyrics").validText())
+                }
+                val wanted = by.ifBlank { mainArtist(artist) }
+                chooseLyricsCandidate(entries, name, wanted, album, duration)
+                    ?: chooseLyricsCandidate(entries.map { it.copy(artist = mainArtist(it.artist)) }, name, wanted, album, duration)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { if (first) throw error else null }
+            first = false
+            if (found != null) return readLrc(found.synced.ifBlank { found.plain })
         }
-        val best = chooseLyricsCandidate(entries, title, artist, album, duration) ?: return emptyList()
-        return readLrc(best.synced.ifBlank { best.plain })
+        return emptyList()
     }
     private fun String.validText() = takeUnless { it == "null" }.orEmpty()
 }

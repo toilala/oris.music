@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -415,6 +416,9 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
+            Box(Modifier.size(44.dp).pressClickable(state.onOpenLyrics, 0.9f), Alignment.Center) {
+                Icon(androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", tint = PlayerTextButtonColor.copy(alpha = if (state.lyricLines.isEmpty()) 0.35f else 0.7f), modifier = Modifier.size(22.dp))
+            }
             Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
                 Icon(Icons.Rounded.MoreVert, "More", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
