@@ -33,8 +33,10 @@ private val FrostRadius = 40.dp
 
 // one pass growing from sharp to 70% at the title's middle and full frost just under it, then held all the way down
 private val ProgressiveMask = Brush.verticalGradient(
-    0f to Color.Transparent,
-    0.04f to Color.Black,
+    *Array(9) { i ->
+        val t = i / 8f
+        t * 0.12f to Color.Black.copy(alpha = t * t * (3f - 2f * t))
+    },
     1f to Color.Black,
 )
 
@@ -77,6 +79,7 @@ fun CoverFrost(
         mask = if (smooth) ProgressiveMask else FlatMask,
         progressive = if (smooth) BlurDirection.TopToBottom else null,
         progressiveRamp = FullAt,
+        bleed = true,
         modifier = Modifier
             .fillMaxWidth()
             .height(maxHeight * (FrostBottom - top))
