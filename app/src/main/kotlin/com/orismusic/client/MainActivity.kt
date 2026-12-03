@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         com.orismusic.client.settings.AppearanceSettings.init(this)
+        com.orismusic.client.settings.AppIcons.migrate(this)
 
         // player notification (and background survival) never depends on a dialog shown once.
         // Android itself limits how often the system dialog can appear. The first-run welcome

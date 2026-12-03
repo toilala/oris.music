@@ -17,11 +17,29 @@ object AppIcons {
         Variant("ink", "Ink (hand drawn)", "Ink", R.drawable.ic_v_ink_fg),
         Variant("chalk", "Chalk (hand drawn)", "Chalk", R.drawable.ic_v_chalk_fg),
         Variant("dusk", "Dusk", "Dusk", R.drawable.ic_v_dusk_fg),
-        Variant("wobble", "Wobble", "Wobble", R.drawable.ic_v_wobble_fg),
-        Variant("sprout", "Sprout", "Sprout", R.drawable.ic_v_sprout_fg),
-        Variant("ribbon", "Ribbon", "Ribbon", R.drawable.ic_v_ribbon_fg),
+        Variant("scribble", "Scribble (hand drawn)", "Scribble", R.drawable.ic_v_scribble_fg),
+        Variant("doodle", "Doodle (hand drawn)", "Doodle", R.drawable.ic_v_doodle_fg),
+        Variant("bubbles", "Bubbles (hand drawn)", "Bubbles", R.drawable.ic_v_bubbles_fg),
         Variant("sage", "Sage", "Sage", R.drawable.ic_v_sage_fg),
     )
+
+    /** Older builds offered three more icons. Their entries stay in the manifest, but anyone still on one is moved to the default. */
+    private val retired = listOf("Wobble", "Sprout", "Ribbon")
+
+    fun migrate(context: Context) {
+        val pm = context.packageManager
+        val stillOnOld = retired.any {
+            pm.getComponentEnabledSetting(ComponentName(context.packageName, "com.orismusic.client.icon.$it")) ==
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+        if (stillOnOld) {
+            select(context, variants.first())
+            retired.forEach {
+                pm.setComponentEnabledSetting(ComponentName(context.packageName, "com.orismusic.client.icon.$it"),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            }
+        }
+    }
 
     private fun component(context: Context, v: Variant) =
         ComponentName(context.packageName, "com.orismusic.client.icon." + v.alias)
