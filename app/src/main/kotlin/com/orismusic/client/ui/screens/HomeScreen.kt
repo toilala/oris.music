@@ -86,6 +86,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.layer.drawLayer
 import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.models.SongItem
@@ -252,6 +255,9 @@ fun HomeScreen(
     // Home wears a tint of the song that is playing (or the last one played), like the Library.
     val homeArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
         ?: history.firstOrNull()?.thumbnail
+    val feedLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val barBlurSupported = com.orismusic.client.ui.components.glassSupported
+    val barBlur = androidx.compose.ui.graphics.rememberGraphicsLayer()
     Scaffold(
         modifier = modifier.background(MaterialTheme.colorScheme.background).artworkTintBackdrop(homeArt),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -261,7 +267,11 @@ fun HomeScreen(
             androidx.compose.material3.pulltorefresh.PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { refreshing = true; feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().drawWithContent {
+                    // A copy of the feed is kept so the pinned logo can frost whatever scrolls under it.
+                    if (barBlurSupported) feedLayer.record { this@drawWithContent.drawContent() }
+                    if (barBlurSupported) drawLayer(feedLayer) else drawContent()
+                },
             ) {
                 LazyColumn(
                     state = listState,
@@ -342,6 +352,28 @@ fun HomeScreen(
             }
             Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind {
+                    if (barBlurSupported && barFade > 0f) {
+                        val radius = 14.dp.toPx()
+                        barBlur.renderEffect = androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp)
+                        barBlur.record(size = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) {
+                            drawLayer(feedLayer)
+                        }
+                        // Fade the frosted strip out toward its lower edge so it has no hard line.
+                        drawIntoCanvas { canvas ->
+                            canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
+                            drawLayer(barBlur)
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to androidx.compose.ui.graphics.Color.Black,
+                                    0.6f to androidx.compose.ui.graphics.Color.Black,
+                                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                                ),
+                                alpha = barFade, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                            canvas.restore()
+                        }
+                    }
+
                     drawRect(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             0f to pageColor.copy(alpha = 0.96f),
