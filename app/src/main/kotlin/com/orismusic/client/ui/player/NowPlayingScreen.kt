@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -167,7 +168,7 @@ fun NowPlayingScreen(
     val canSkipNext by connection.canSkipNext.collectAsState()
     val index by connection.currentMediaItemIndex.collectAsState()
     val position by connection.currentPosition.collectAsState()
-    val smoothPosition = com.orismusic.client.ui.player.rememberSmoothPosition(connection)
+    val smoothState = com.orismusic.client.ui.player.rememberSmoothPositionState(connection)
     val duration by connection.duration.collectAsState()
     val player = connection.player
 
@@ -450,10 +451,6 @@ fun NowPlayingScreen(
             }
 
             // Seek bar: slim, thick or wave, chosen in Player settings.
-            var sliderPosition by remember { mutableStateOf<Float?>(null) }
-            val safeDuration = duration.coerceAtLeast(0L)
-            val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: smoothPosition.coerceAtLeast(0L)
-            val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
             Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
@@ -557,54 +554,7 @@ fun NowPlayingScreen(
                 letTouchesThroughWhenHidden()
             }) {
                 Spacer(Modifier.weight(1f))
-            Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
-                if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = sideGap)) {
-                        WaveSeekBar(
-                            player = player,
-                            durationMs = safeDuration,
-                            isPlaying = isPlaying,
-                            onSeek = { connection.seekTo(it) },
-                            accent = PlayerTextButtonColor,
-                        )
-                    }
-                } else {
-                    val view = androidx.compose.ui.platform.LocalView.current
-                    var lastTick by remember { mutableStateOf(-1) }
-                    val thickness = if (PlayerSettings.seekBar == PlayerSeekBar.Thick) 16.dp else 10.dp
-                    Slider(
-                        value = fraction,
-                        onValueChange = { v ->
-                            sliderPosition = v
-                            val tick = (v * 20).toInt()
-                            if (tick != lastTick) {
-                                lastTick = tick
-                                if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                            }
-                        },
-                        onValueChangeFinished = {
-                            sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
-                            sliderPosition = null
-                            lastTick = -1
-                        },
-                        thumb = { InvisibleSliderThumb() },
-                        track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp), thickness) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
-                        Text(formatTime(shownPosition), style = MaterialTheme.typography.labelMedium, color = PlayerTextButtonColor.copy(alpha = 0.85f))
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            if (safeDuration <= 0) ""
-                            else if (PlayerSettings.remaining) "-" + formatTime((safeDuration - shownPosition).coerceAtLeast(0))
-                            else formatTime(safeDuration),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = PlayerTextButtonColor.copy(alpha = 0.85f),
-                        )
-                    }
-                }
-            }
+            OrisSeekSection(connection, player, smoothState, duration, isPlaying, sideGap, reveal)
 
                 Spacer(Modifier.weight(3.4f))
             Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
@@ -631,7 +581,29 @@ fun NowPlayingScreen(
             )
             }
 
-                Spacer(Modifier.weight(2.6f))
+                Spacer(Modifier.weight(0.5f))
+                run {
+                    val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                    val likedSongs by library.liked.collectAsState()
+                    val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                    val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                    Row(
+                        Modifier.fillMaxWidth().stage(reveal, 0.5f, 0.85f).graphicsLayer { alpha = 1f - pageProgress.value },
+                        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.QUEUE, isLiked) { library.toggleLike(song) } } },
+                            if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
+                            "Like", PlayerChipShape, active = isLiked)
+                        ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
+                            androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
+                        ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
+                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape)
+                        ClusterButton({ menuOpen = true },
+                            androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape)
+                    }
+                }
+                Spacer(Modifier.weight(1.4f))
             }
             }
 
@@ -1371,4 +1343,73 @@ private object CoverFadeMask {
         canvas.drawRect(0f, 0f, 1f, 1f, paint)
         canvas.restoreToCount(saved)
     }
+}
+
+/**
+ * The seek bar and its two times. The moving position is read in here only, so a frame of progress
+ * redraws this small section and not the whole player.
+ */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun OrisSeekSection(
+    connection: PlayerConnection,
+    player: Player,
+    smoothState: androidx.compose.runtime.State<Long>,
+    duration: Long,
+    isPlaying: Boolean,
+    sideGap: androidx.compose.ui.unit.Dp,
+    reveal: () -> Float,
+) {
+    var sliderPosition by remember { mutableStateOf<Float?>(null) }
+    val safeDuration = duration.coerceAtLeast(0L)
+    val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: smoothState.value.coerceAtLeast(0L)
+    val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
+        Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
+            if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = sideGap)) {
+                    WaveSeekBar(
+                        player = player,
+                        durationMs = safeDuration,
+                        isPlaying = isPlaying,
+                        onSeek = { connection.seekTo(it) },
+                        accent = PlayerTextButtonColor,
+                    )
+                }
+            } else {
+                val view = androidx.compose.ui.platform.LocalView.current
+                var lastTick by remember { mutableStateOf(-1) }
+                val thickness = if (PlayerSettings.seekBar == PlayerSeekBar.Thick) 16.dp else 10.dp
+                Slider(
+                    value = fraction,
+                    onValueChange = { v ->
+                        sliderPosition = v
+                        val tick = (v * 20).toInt()
+                        if (tick != lastTick) {
+                            lastTick = tick
+                            if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        }
+                    },
+                    onValueChangeFinished = {
+                        sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
+                        sliderPosition = null
+                        lastTick = -1
+                    },
+                    thumb = { InvisibleSliderThumb() },
+                    track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp), thickness) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
+                    Text(formatTime(shownPosition), style = MaterialTheme.typography.labelMedium, color = PlayerTextButtonColor.copy(alpha = 0.85f))
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (safeDuration <= 0) ""
+                        else if (PlayerSettings.remaining) "-" + formatTime((safeDuration - shownPosition).coerceAtLeast(0))
+                        else formatTime(safeDuration),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PlayerTextButtonColor.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
 }

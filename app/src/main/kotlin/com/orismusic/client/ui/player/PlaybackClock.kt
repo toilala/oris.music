@@ -106,19 +106,26 @@ class PlaybackClock(
     }
 }
 
-/** The playback position, advanced on every frame while playing so progress bars glide instead of stepping. */
+/**
+ * The playback position, advanced on every frame while playing so progress bars glide instead of
+ * stepping. Hand the State down and read it only where it is drawn: reading it high in a screen
+ * redraws the whole screen on every frame.
+ */
 @Composable
-fun rememberSmoothPosition(connection: PlayerConnection): Long {
+fun rememberSmoothPositionState(connection: PlayerConnection): androidx.compose.runtime.State<Long> {
     val clock = remember(connection) { PlaybackClock(connection) }
     val playing by connection.isPlaying.collectAsState()
     val reported by connection.currentPosition.collectAsState()
-    var shown by remember { mutableLongStateOf(0L) }
+    val shown = remember { mutableLongStateOf(0L) }
     LaunchedEffect(clock, playing, reported) {
         if (playing) {
-            while (true) withFrameNanos { shown = clock() }
+            while (true) withFrameNanos { shown.longValue = clock() }
         } else {
-            shown = clock()
+            shown.longValue = clock()
         }
     }
     return shown
 }
+
+@Composable
+fun rememberSmoothPosition(connection: PlayerConnection): Long = rememberSmoothPositionState(connection).value

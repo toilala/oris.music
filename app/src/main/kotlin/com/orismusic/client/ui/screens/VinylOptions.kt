@@ -14,7 +14,6 @@ import com.orismusic.client.settings.*
 internal fun VinylOptionRows() {
     val v = VinylSettings
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceRow("Layout", VinylLayout.entries, v.layout, { it.label }) { v.applyLayout(it) }
         ChoiceRow("Record size", VinylSize.entries, v.size, { it.label }) { v.size = it; v.save() }
         ChoiceRow("Record, left or right", VinylShift.entries, v.shift, { it.label }) { v.shift = it; v.save() }
         ChoiceRow("Record, up or down", VinylHeight.entries, v.height, { it.label }) { v.height = it; v.save() }

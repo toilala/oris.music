@@ -111,7 +111,7 @@ fun MiniPlayer(
         androidx.compose.runtime.SideEffect { onBounds(androidx.compose.ui.geometry.Rect.Zero) }
         return
     }
-    val position = rememberSmoothPosition(connection)
+    val positionState = rememberSmoothPositionState(connection)
     val duration by connection.duration.collectAsState()
     val error by connection.error.collectAsState()
     val diagFailure by com.orismusic.client.utils.PlaybackDiagnostic.activeFailure.collectAsState()
@@ -200,7 +200,6 @@ fun MiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Artwork with a progress ring around it.
-            val progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(48.dp).drawWithContent {
@@ -209,7 +208,7 @@ fun MiniPlayer(
                     val diameter = size.minDimension
                     val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
                     drawArc(outline.copy(alpha = 0.2f), 0f, 360f, false, topLeft, Size(diameter, diameter), style = stroke)
-                    drawArc(ringColor, -90f, 360f * progress, false, topLeft, Size(diameter, diameter), style = stroke)
+                    drawArc(ringColor, -90f, 360f * (if (duration > 0) (positionState.value.toFloat() / duration).coerceIn(0f, 1f) else 0f), false, topLeft, Size(diameter, diameter), style = stroke)
                 },
             ) {
                 Box(

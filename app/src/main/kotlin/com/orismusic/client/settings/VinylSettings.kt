@@ -5,12 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class VinylSize(val label: String, val k: Float) { Small("Small", 0.74f), Regular("Regular", 0.90f), Large("Large", 1.0f), Huge("Extra large", 1.14f) }
+enum class VinylSize(val label: String, val k: Float) { Small("Small", 0.74f), Regular("Regular", 0.90f), Large("Large", 1.0f) }
 enum class VinylSide(val label: String) { Left("Left"), Right("Right") }
-enum class VinylShift(val label: String, val x: Float) { Cropped("Cropped at the left", 0.30f), Left("Left", 0.42f), Centre("Centre", 0.50f), Right("Right", 0.58f) }
+enum class VinylShift(val label: String, val x: Float) { Left("Left", 0.42f), Centre("Centre", 0.50f), Right("Right", 0.58f) }
 enum class VinylHeight(val label: String, val y: Float) { Half("Half cut off at the top", 0.0f), Part("Partly cut off at the top", 0.16f), High("Higher", 0.30f), Regular("Regular", 0.36f), Low("Lower", 0.44f) }
-/** Ready-made arrangements of the record. Each one just sets the rows below. */
-enum class VinylLayout(val label: String) { Centred("Centred record"), Turntable("Turntable, record cropped at the left") }
 enum class VinylSpeed(val label: String, val dps: Float) { Slow("Slow", 50f), Regular("Regular", 80f), Fast("Fast", 130f) }
 enum class VinylArmLength(val label: String, val k: Float) { Short("Short", 0.58f), Regular("Regular", 0.68f), Long("Long", 0.80f) }
 enum class VinylLabel(val label: String, val k: Float) { Small("Small", 0.42f), Regular("Regular", 0.50f), Large("Large", 0.60f) }
@@ -66,22 +64,6 @@ object VinylSettings {
         sheen = p.enum("sheen", VinylGlow.Regular)
         grooves = p.enum("grooves", VinylGroove.Regular)
         tapToPause = p.getBoolean("tap_to_pause", true)
-    }
-
-    val layout: VinylLayout
-        get() = if (size == VinylSize.Huge && shift == VinylShift.Cropped) VinylLayout.Turntable else VinylLayout.Centred
-
-    fun applyLayout(next: VinylLayout) {
-        when (next) {
-            VinylLayout.Turntable -> {
-                size = VinylSize.Huge; shift = VinylShift.Cropped; height = VinylHeight.Part
-                arm = true; armSide = VinylSide.Right; controlsSide = VinylSide.Right
-            }
-            VinylLayout.Centred -> {
-                size = VinylSize.Regular; shift = VinylShift.Centre; height = VinylHeight.Regular
-            }
-        }
-        save()
     }
 
     fun save() {
