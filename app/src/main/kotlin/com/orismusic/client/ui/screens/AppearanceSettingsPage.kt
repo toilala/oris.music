@@ -76,8 +76,15 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
                 ) { look.dynamicColor = it; look.save() }
             }
             if (!look.dynamicColor) {
+                ToggleRow(
+                    "Colours from the song artwork",
+                    if (look.artworkColor) "On: the accent follows the cover of the song that is playing." else "Off: the accent below is used.",
+                    look.artworkColor,
+                ) { look.artworkColor = it; look.save() }
+            }
+            if (!look.dynamicColor) {
                 Column {
-                    Text("Accent", style = MaterialTheme.typography.titleMedium)
+                    Text(if (look.artworkColor) "Accent when nothing is playing" else "Accent", style = MaterialTheme.typography.titleMedium)
                     Text("Tints the play key, the navigation bar and the highlights across the app.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))

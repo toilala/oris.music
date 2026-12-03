@@ -41,6 +41,11 @@ enum class AccentSeed(val label: String, val swatch: androidx.compose.ui.graphic
         androidx.compose.ui.graphics.Color(0xFF615A52), androidx.compose.ui.graphics.Color(0xFFFAF7F2), androidx.compose.ui.graphics.Color(0xFFE3DED6), androidx.compose.ui.graphics.Color(0xFF2F2B26)),
 }
 
+/** The cover of the song that is playing, so the theme can take its accent from it. */
+object ArtAccent {
+    var url by mutableStateOf<String?>(null)
+}
+
 /**
  * Look settings. Values are Compose state so the theme and the player react the moment
  * they change in Settings. Stored in a small private preferences file.
@@ -63,6 +68,8 @@ object AppearanceSettings {
     /** Show the tab names under the bottom bar icons. */
     var navLabels by mutableStateOf(true)
     var accent by mutableStateOf(AccentSeed.Rose)
+    /** Accent colours follow the cover of the song that is playing. On by default. */
+    var artworkColor by mutableStateOf(true)
 
     fun init(context: Context) {
         if (store != null) return
@@ -77,6 +84,7 @@ object AppearanceSettings {
         intensity = prefs.getFloat("intensity", 0.75f)
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
+        artworkColor = prefs.getBoolean("artwork_color", true)
         NavSettings.init(context)
         MotionSettings.init(context)
         HomeSettings.init(context)
@@ -96,6 +104,7 @@ object AppearanceSettings {
             ?.putFloat("intensity", intensity)
             ?.putBoolean("hide_status", hideStatusBar)
             ?.putString("accent", accent.name)
+            ?.putBoolean("artwork_color", artworkColor)
             ?.putBoolean("nav_labels", navLabels)
             ?.apply()
     }

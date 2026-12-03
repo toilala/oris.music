@@ -247,7 +247,13 @@ fun HomeScreen(
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.components.LocalEntranceSeen provides entranceSeen) {
-    Scaffold(modifier = modifier) { outerPadding ->
+    // Home wears a tint of the song that is playing (or the last one played), like the Library.
+    val homeArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+        ?: history.firstOrNull()?.thumbnail
+    Scaffold(
+        modifier = modifier.background(MaterialTheme.colorScheme.background).artworkTintBackdrop(homeArt),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+    ) { outerPadding ->
         Box(Modifier.fillMaxSize()
                 .padding(PaddingValues(start = outerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = outerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), bottom = outerPadding.calculateBottomPadding()))) {
             androidx.compose.material3.pulltorefresh.PullToRefreshBox(

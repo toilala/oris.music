@@ -217,6 +217,10 @@ class MainActivity : ComponentActivity() {
                 }
                 var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
                 val connection = connectionState.value
+                val artUrl = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+                androidx.compose.runtime.LaunchedEffect(artUrl) {
+                    if (artUrl != null) com.orismusic.client.settings.ArtAccent.url = artUrl
+                }
                 val hideBar = com.orismusic.client.settings.AppearanceSettings.hideStatusBar
                 // Clock and nav icons follow the app theme: dark glyphs on the paper theme.
                 val appDark = when (com.orismusic.client.settings.AppearanceSettings.themeMode) {

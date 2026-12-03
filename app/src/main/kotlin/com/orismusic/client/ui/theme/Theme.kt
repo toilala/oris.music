@@ -7,7 +7,9 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.orismusic.client.settings.ArtAccent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -104,9 +106,30 @@ fun OrisTheme(
 
     // Accent seed tints the Oris palette; Material You supplies its own accent.
     val seed = AppearanceSettings.accent
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, amoledOn, seed) {
+    // The song's cover colour, when that option is on; it glides from one song to the next.
+    val artRaw = if (AppearanceSettings.artworkColor && !useDynamic) com.orismusic.client.ui.components.rememberArtworkColor(ArtAccent.url) else null
+    val artColor by androidx.compose.animation.animateColorAsState(
+        targetValue = artRaw ?: seed.swatch,
+        animationSpec = androidx.compose.animation.core.tween(700),
+        label = "artwork accent",
+    )
+    val artOn = artRaw != null
+    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, amoledOn, seed, artOn, if (artOn) artColor else Color.Unspecified) {
         var scheme = baseColorScheme
-        if (!useDynamic) {
+        if (!useDynamic && artOn) {
+            val c = artColor
+            scheme = if (darkTheme) scheme.copy(
+                tertiary = androidx.compose.ui.graphics.lerp(c, Color.White, 0.35f),
+                onTertiary = Color(0xFF14110F),
+                tertiaryContainer = androidx.compose.ui.graphics.lerp(c, Color(0xFF131110), 0.72f),
+                onTertiaryContainer = androidx.compose.ui.graphics.lerp(c, Color.White, 0.85f),
+            ) else scheme.copy(
+                tertiary = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.35f),
+                onTertiary = Color(0xFFFFFAF7),
+                tertiaryContainer = androidx.compose.ui.graphics.lerp(c, Color.White, 0.78f),
+                onTertiaryContainer = androidx.compose.ui.graphics.lerp(c, Color.Black, 0.7f),
+            )
+        } else if (!useDynamic) {
             scheme = scheme.copy(
                 tertiary = if (darkTheme) seed.accent else seed.lightAccent,
                 onTertiary = if (darkTheme) seed.onAccent else seed.lightOnAccent,
