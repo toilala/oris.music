@@ -11,10 +11,10 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="190" alt="Home">
-  <img src="docs/screenshots/player.jpg" width="190" alt="Player">
-  <img src="docs/screenshots/vinyl.jpg" width="190" alt="Vinyl player">
-  <img src="docs/screenshots/lyrics.jpg" width="190" alt="Lyrics">
+  <img src="docs/images/home.jpg" width="190" alt="Home">
+  <img src="docs/images/player.jpg" width="190" alt="Player">
+  <img src="docs/images/vinyl.jpg" width="190" alt="Vinyl player">
+  <img src="docs/images/lyrics.jpg" width="190" alt="Lyrics">
 </p>
 
 ## What it does
