@@ -58,6 +58,8 @@ object PlayerSettings {
     var lyricsTinted by mutableStateOf(false)
     var lyricsSourceChip by mutableStateOf(true)
     var lyricsImmersive by mutableStateOf(true)
+    /** The live lyric line on the player card under the song, without opening the lyrics. */
+    var deckLyrics by mutableStateOf(true)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
     var lyricsStrictMatch by mutableStateOf(false)
     var showFormatBadge by mutableStateOf(true)
@@ -97,6 +99,7 @@ object PlayerSettings {
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
         lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
         lyricsImmersive = p.getBoolean("lyrics_immersive", true)
+        deckLyrics = p.getBoolean("deck_lyrics", true)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
         showFormatBadge = p.getBoolean("show_format_badge", true)
@@ -129,6 +132,7 @@ object PlayerSettings {
             ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
             ?.putBoolean("lyrics_immersive", lyricsImmersive)
+            ?.putBoolean("deck_lyrics", deckLyrics)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
             ?.putBoolean("show_format_badge", showFormatBadge)
@@ -148,7 +152,7 @@ object PlayerSettings {
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
-        lyricsSourceChip = true; lyricsImmersive = true
+        lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = true; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short

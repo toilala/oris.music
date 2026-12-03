@@ -56,6 +56,7 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
             when (skin) {
                 PlayerSkin.Oris -> {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
+                    ToggleRow("Lyric line on the player", "The line being sung, shown on the card under the song without opening the lyrics.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Label -> Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { com.orismusic.client.ui.screens.VinylOptionRows() }

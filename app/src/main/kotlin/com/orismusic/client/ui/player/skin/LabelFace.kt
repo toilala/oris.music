@@ -416,9 +416,6 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(44.dp).pressClickable(state.onOpenLyrics, 0.9f), Alignment.Center) {
-                Icon(androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", tint = PlayerTextButtonColor.copy(alpha = if (state.lyricLines.isEmpty()) 0.35f else 0.7f), modifier = Modifier.size(22.dp))
-            }
             Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
                 Icon(Icons.Rounded.MoreVert, "More", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
@@ -427,7 +424,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // The transport: the house chips in a stack on the right, clear of the record.
         Column(
             Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.13f),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ClusterButton(state.onToggleLike,
@@ -438,6 +435,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
                 if (state.playing) "Pause" else "Play", PlayerChipShape)
             ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
+            ClusterButton(state.onOpenLyrics, androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
             // Up next: the next song's cover on a chip of the same shape. Tap to open the queue.
             ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape,
                 content = if (state.nextArtUrl != null) ({

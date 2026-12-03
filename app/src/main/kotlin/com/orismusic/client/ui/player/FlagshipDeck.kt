@@ -156,7 +156,7 @@ internal fun FlagshipDeck(
                     morph = morph,
                     transition = transition,
                 ) {
-                    if (page == 0) {
+                    if (page == 0 && com.orismusic.client.settings.PlayerSettings.deckLyrics) {
                         val slot by remember(lyricLines) {
                             snapshotFlow { tickerSlot(lyricLines, lyricPositionProvider()) }.distinctUntilChanged()
                         }.collectAsState(initial = tickerSlot(lyricLines, lyricPositionProvider()))
