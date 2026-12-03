@@ -85,6 +85,23 @@ fun NavigationSettings(onBack: () -> Unit) {
     }
 }
 
+/** True while rows sit inside a rounded settings card, so they drop their own boxes. */
+internal val LocalInSettingsCard = androidx.compose.runtime.compositionLocalOf { false }
+
+/** The rounded card a run of settings rows sits in. */
+@Composable
+internal fun SettingsCard(content: @Composable () -> Unit) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalInSettingsCard provides true) { content() }
+        }
+    }
+}
+
 @Composable
 internal fun ToggleRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val view = androidx.compose.ui.platform.LocalView.current
@@ -105,9 +122,11 @@ internal fun ToggleRow(title: String, detail: String, checked: Boolean, onChange
 @Composable
 internal fun <T> ChoiceRow(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
-    Surface(onClick = { open = true }, color = MaterialTheme.colorScheme.surfaceContainerLow,
+    val inCard = LocalInSettingsCard.current
+    Surface(onClick = { open = true },
+        color = if (inCard) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = com.orismusic.client.ui.theme.OrisShapes.Row) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (inCard) 4.dp else 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(label(selected), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 12.dp).widthIn(max = 150.dp), maxLines = 2)
@@ -131,16 +150,7 @@ internal fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp))
-        // One rounded card per group, like the settings home.
-        Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                content()
-            }
-        }
+        SettingsCard(content)
     }
 }
 
@@ -165,6 +175,6 @@ internal fun SettingsFold(title: String, content: @Composable () -> Unit) {
                 )
             }
         }
-        if (open) content()
+        if (open) SettingsCard(content)
     }
 }

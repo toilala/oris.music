@@ -88,10 +88,10 @@ def player():
     tap_mini_player('Runtime local tone')
     time.sleep(5)
     screen('ui_vinyl')
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '500', '150')
+    adb('shell', 'input', 'swipe', '540', '1100', '540', '300', '250')
     time.sleep(2.5)
     screen('ui_lyrics_page')
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '500', '150')
+    adb('shell', 'input', 'swipe', '540', '1100', '540', '300', '250')
     time.sleep(2.5)
     screen('ui_queue_page')
 

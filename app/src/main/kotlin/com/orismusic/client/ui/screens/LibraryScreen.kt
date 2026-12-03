@@ -683,7 +683,7 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
             .heightIn(min = 32.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp),
@@ -693,7 +693,7 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
             text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+            color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         )
     }
 }
