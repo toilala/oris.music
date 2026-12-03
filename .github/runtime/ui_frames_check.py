@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Frames of Library, Search, Settings, a playlist and the vinyl lyrics and queue pages. Evidence only."""
+import json
+import time
+from nav_shots import *
+from playback_check import back
+
+
+def step(name, fn):
+    try:
+        fn()
+    except Exception as err:
+        print('UI_STEP_FAILED', name, type(err).__name__, str(err)[:160], flush=True)
+
+
+def seed():
+    songs = [dict(id=i, title=t, artist=a, dur=190 + 17 * n, **({'thumb': th} if th else {})) for n, (i, t, a, th) in enumerate(SEED)]
+    esc = lambda o: json.dumps(o).replace('&', '&amp;').replace('"', '&quot;')
+    plist = [dict(id='pl-1', name='Frame mix', songs=songs[:5])]
+    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    put('oris-library', head + f'<string name="liked">{esc(songs)}</string><string name="history">{esc(songs)}</string>'
+        f'<string name="playlists">{esc(plist)}</string></map>')
+
+
+adb('wait-for-device')
+adb('shell', 'input', 'keyevent', '82')
+import glob
+adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+prefs('Dark', 0)
+head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
+adb('shell', 'am', 'force-stop', PKG)
+seed()
+adb('shell', 'am', 'start', '-n', MAIN)
+wait_label('Home', seconds=60)
+time.sleep(3)
+
+
+def library():
+    tap('Library')
+    time.sleep(2)
+    screen('ui_library_liked')
+    tap('Playlists 1')
+    time.sleep(1.5)
+    screen('ui_library_playlists')
+    tap('Frame mix')
+    time.sleep(1.5)
+    screen('ui_playlist_open')
+    back()
+
+
+def search():
+    tap('Search')
+    time.sleep(2)
+    screen('ui_search')
+
+
+def settings():
+    tap('Library')
+    time.sleep(1)
+    tap('Settings', bottom=False, pkg=PKG)
+    wait_label('Appearance', pkg=PKG)
+    time.sleep(1)
+    screen('ui_settings_home')
+    tap('Player', pkg=PKG)
+    time.sleep(1.5)
+    screen('ui_settings_player')
+    for _ in range(3):
+        adb('shell', 'input', 'swipe', '540', '1800', '540', '700', '300')
+        time.sleep(0.4)
+    tap('Vinyl record', pkg=PKG)
+    time.sleep(1)
+    for _ in range(2):
+        adb('shell', 'input', 'swipe', '540', '1800', '540', '700', '300')
+        time.sleep(0.4)
+    screen('ui_settings_vinyl_rows')
+
+
+step('library', library)
+step('search', search)
+step('settings', settings)
+adb('shell', 'am', 'force-stop', PKG)
+seed()
+
+
+def player():
+    launch_fixtures()
+    tap_mini_player('Runtime local tone')
+    time.sleep(5)
+    screen('ui_vinyl')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '500', '150')
+    time.sleep(2.5)
+    screen('ui_lyrics_page')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '500', '150')
+    time.sleep(2.5)
+    screen('ui_queue_page')
+
+
+step('player', player)
+adb('shell', 'am', 'force-stop', PKG)
+print('UI_FRAMES_DONE', flush=True)

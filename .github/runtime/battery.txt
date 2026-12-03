@@ -1,2 +1,1 @@
-skins_frames_check.py
-player_bg_check.py
+ui_frames_check.py
