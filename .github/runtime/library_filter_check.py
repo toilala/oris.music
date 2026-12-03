@@ -153,7 +153,7 @@ tap('Library')
 # Fixture-read gate: the app was force-stopped before seeding, so this process start
 # reads the seeded stores. The seeded rows must surface before any filter assertion
 # runs; a miss here means the seed did not take, not that filtering broke.
-wait_label('Liked (3)')
+wait_label('Liked 3')
 wait_visible('Midnight City')
 print('FIXTURE-READ seeded library rows visible in the UI', flush=True)
 
@@ -170,10 +170,10 @@ wait_visible('Liked songs  ·  1 of 3 songs')
 screen('library_filter_title')
 
 # Query retention across section switching: Recent has no match for it.
-tap('Recent (2)')
+tap('Recent 2')
 wait_visible('No matches.')
 screen('library_filter_retention_recent')
-tap('Liked (3)')
+tap('Liked 3')
 wait_visible('Midnight City')
 if visible('One More Time'):
     screen('failure')
@@ -230,7 +230,7 @@ wait_label('Filter this list')
 clear_query(n)
 
 # Playlist filtering, then a filtered row tap inside the playlist.
-tap('Playlists (1)')
+tap('Playlists 1')
 tap('Evening')
 n = type_query('nuvole')
 wait_gone('Midnight City')
@@ -247,7 +247,7 @@ clear_query(n)
 tap('All playlists')
 
 # Saved-for-offline filtering.
-tap('Saved (2)')
+tap('Saved 2')
 wait_visible('Saved for offline  ·  2 songs')
 n = type_query('weightless')
 wait_gone('Midnight City')
@@ -263,7 +263,7 @@ try:
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=60)
     tap('Library')
-    wait_label('Liked (3)')
+    wait_label('Liked 3')
     n = type_query('midnight')
     wait_visible('Liked songs  ·  1 of 3 songs')
     screen('library_filter_largetext')

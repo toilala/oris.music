@@ -756,7 +756,7 @@ def leg_library_menu():
     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
     wait_label('Library', seconds=30)
     tap('Library')
-    tap('Saved (1)')
+    tap('Saved 1')
     open_row_menu()
     menu = labels()
     assert 'Remove from offline' in menu, 'READY row menu must offer Remove: ' + repr(menu)
@@ -766,7 +766,7 @@ def leg_library_menu():
     print('LIBRARY: Saved-section row offers only Remove from offline for a READY '
           'copy', flush=True)
     tap('Remove from offline')
-    wait_label('Saved (0)', seconds=25)
+    wait_label('Saved 0', seconds=25)
     screen('library_removed')
     print('LIBRARY: removal cleared the Saved section', flush=True)
 
@@ -792,7 +792,7 @@ def goto_liked_row():
     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
     wait_label('Library', seconds=30)
     tap('Library')
-    tap('Liked (1)')
+    tap('Liked 1')
 
 
 def leg_real_ui_save():
@@ -809,7 +809,7 @@ def leg_real_ui_save():
     screen('library_menu_unsaved')
     tap('Save for offline')
     wait_label('Saved for offline', seconds=60)
-    wait_label('Saved (1)')
+    wait_label('Saved 1')
     screen('library_row_ready_after_ui_save')
     print('LIBRARY: real row menu Save for offline reached READY '
           '(transient spinner not asserted; READY is)', flush=True)
@@ -826,7 +826,7 @@ def leg_failed_route():
     assert 'Remove from offline' in menu, 'READY Liked row must offer Remove: ' + repr(menu)
     tap('Remove from offline')
     gone('Saved for offline')
-    wait_label('Saved (0)')
+    wait_label('Saved 0')
     delete_source()
     open_row_menu()
     tap('Save for offline')
@@ -865,7 +865,7 @@ def leg_cancel():
     open_row_menu()
     tap('Remove from offline')
     gone('Saved for offline')
-    wait_label('Saved (0)')
+    wait_label('Saved 0')
     if not make_fifo():
         raise Unverified('mkfifo under run-as is unsupported on this image')
     open_row_menu()
@@ -901,7 +901,7 @@ def leg_cancel():
         'a cancelled download must not show the FAILED chip'
     assert 'Saved for offline' not in final_labels, \
         'a cancelled download must not show the READY chip'
-    wait_label('Saved (0)', seconds=15)
+    wait_label('Saved 0', seconds=15)
     screen('library_cancel_settled')
     after = save_listing('span-after-cancel')
     resurrected = span_payloads(after)
