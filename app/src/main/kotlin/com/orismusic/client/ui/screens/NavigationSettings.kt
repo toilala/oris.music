@@ -130,8 +130,17 @@ internal fun <T> ChoiceRow(title: String, options: List<T>, selected: T, label: 
 internal fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp))
-        content()
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp))
+        // One rounded card per group, like the settings home.
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                content()
+            }
+        }
     }
 }
 
