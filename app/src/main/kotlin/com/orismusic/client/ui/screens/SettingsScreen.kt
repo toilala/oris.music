@@ -146,6 +146,8 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Player, "Seek bar"),
     SettingEntry(SettingsFolder.Player, "Moving artwork"),
     SettingEntry(SettingsFolder.Player, "Format badge"),
+    SettingEntry(SettingsFolder.Player, "Record, up or down"),
+    SettingEntry(SettingsFolder.Player, "Tap the record to pause"),
     SettingEntry(SettingsFolder.Player, "Sample rate in badge"),
     SettingEntry(SettingsFolder.Player, "Status bar over player"),
     SettingEntry(SettingsFolder.Player, "Navigation bar under player"),

@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 enum class VinylSize(val label: String, val k: Float) { Small("Small", 0.74f), Regular("Regular", 0.90f), Large("Large", 1.0f) }
 enum class VinylSide(val label: String) { Left("Left"), Right("Right") }
 enum class VinylShift(val label: String, val x: Float) { Left("Left", 0.42f), Centre("Centre", 0.50f), Right("Right", 0.58f) }
-enum class VinylHeight(val label: String, val y: Float) { High("Higher", 0.30f), Regular("Regular", 0.36f), Low("Lower", 0.44f) }
+enum class VinylHeight(val label: String, val y: Float) { Half("Half cut off at the top", 0.0f), Part("Partly cut off at the top", 0.16f), High("Higher", 0.30f), Regular("Regular", 0.36f), Low("Lower", 0.44f) }
 enum class VinylSpeed(val label: String, val dps: Float) { Slow("Slow", 50f), Regular("Regular", 80f), Fast("Fast", 130f) }
 enum class VinylArmLength(val label: String, val k: Float) { Short("Short", 0.58f), Regular("Regular", 0.68f), Long("Long", 0.80f) }
 enum class VinylLabel(val label: String, val k: Float) { Small("Small", 0.42f), Regular("Regular", 0.50f), Large("Large", 0.60f) }
@@ -37,6 +37,8 @@ object VinylSettings {
     var controlsSide by mutableStateOf(VinylSide.Right)
     var sheen by mutableStateOf(VinylGlow.Regular)
     var grooves by mutableStateOf(VinylGroove.Regular)
+    /** Whether a tap on the record plays or pauses. Taps anywhere else do nothing. */
+    var tapToPause by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -61,6 +63,7 @@ object VinylSettings {
         controlsSide = p.enum("controls_side", VinylSide.Right)
         sheen = p.enum("sheen", VinylGlow.Regular)
         grooves = p.enum("grooves", VinylGroove.Regular)
+        tapToPause = p.getBoolean("tap_to_pause", true)
     }
 
     fun save() {
@@ -73,6 +76,7 @@ object VinylSettings {
             ?.putBoolean("lyrics", lyrics)?.putString("lyrics_pos", lyricsPos.name)
             ?.putString("controls_side", controlsSide.name)
             ?.putString("sheen", sheen.name)?.putString("grooves", grooves.name)
+            ?.putBoolean("tap_to_pause", tapToPause)
             ?.apply()
     }
 
@@ -82,7 +86,7 @@ object VinylSettings {
         arm = true; armSide = VinylSide.Right; armLength = VinylArmLength.Regular
         label = VinylLabel.Regular; ring = true; ringWidth = VinylRing.Regular
         lyrics = true; lyricsPos = VinylLyricsPos.Regular; controlsSide = VinylSide.Right
-        sheen = VinylGlow.Regular; grooves = VinylGroove.Regular
+        sheen = VinylGlow.Regular; grooves = VinylGroove.Regular; tapToPause = true
         save()
     }
 }

@@ -371,7 +371,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             }
                             return@awaitEachGesture
                         }
-                        // Not the arm: a tap plays or pauses, a vertical pull turns the page.
+                        // Not the arm: a tap on the record plays or pauses, a vertical pull turns the page.
                         var vertical = false
                         var horizontal = false
                         val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
@@ -385,7 +385,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             }
                         }
                         if (slop == null) {
-                            if (!horizontal && (state.duration > 0 || state.playing)) state.onPlayPause()
+                            val dx = down.position.x - discC.x
+                            val dy = down.position.y - discC.y
+                            val onRecord = dx * dx + dy * dy <= discR * discR
+                            if (!horizontal && onRecord && VinylSettings.tapToPause && (state.duration > 0 || state.playing)) state.onPlayPause()
                             return@awaitEachGesture
                         }
                         if (!vertical) return@awaitEachGesture

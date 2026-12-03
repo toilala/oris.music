@@ -18,6 +18,7 @@ internal fun VinylOptionRows() {
         ChoiceRow("Record, left or right", VinylShift.entries, v.shift, { it.label }) { v.shift = it; v.save() }
         ChoiceRow("Record, up or down", VinylHeight.entries, v.height, { it.label }) { v.height = it; v.save() }
         ChoiceRow("Label size", VinylLabel.entries, v.label, { it.label }) { v.label = it; v.save() }
+        ToggleRow("Tap the record to pause", "Only a tap on the record itself plays or pauses. The rest of the player ignores taps.", v.tapToPause) { v.tapToPause = it; v.save() }
         ToggleRow("Spin", "Turn the record while music plays.", v.spins) { v.spins = it; v.save() }
         ChoiceRow("Spin speed", VinylSpeed.entries, v.speed, { it.label }) { v.speed = it; v.save() }
         ChoiceRow("Grooves", VinylGroove.entries, v.grooves, { it.label }) { v.grooves = it; v.save() }
