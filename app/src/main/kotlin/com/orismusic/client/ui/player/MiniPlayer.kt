@@ -111,7 +111,7 @@ fun MiniPlayer(
         androidx.compose.runtime.SideEffect { onBounds(androidx.compose.ui.geometry.Rect.Zero) }
         return
     }
-    val position by connection.currentPosition.collectAsState()
+    val position = rememberSmoothPosition(connection)
     val duration by connection.duration.collectAsState()
     val error by connection.error.collectAsState()
     val diagFailure by com.orismusic.client.utils.PlaybackDiagnostic.activeFailure.collectAsState()
@@ -200,11 +200,7 @@ fun MiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Artwork with a progress ring around it.
-            val progress by animateFloatAsState(
-                targetValue = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                animationSpec = OrisMotion.standard(),
-                label = "mini progress",
-            )
+            val progress = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(48.dp).drawWithContent {

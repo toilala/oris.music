@@ -167,6 +167,7 @@ fun NowPlayingScreen(
     val canSkipNext by connection.canSkipNext.collectAsState()
     val index by connection.currentMediaItemIndex.collectAsState()
     val position by connection.currentPosition.collectAsState()
+    val smoothPosition = com.orismusic.client.ui.player.rememberSmoothPosition(connection)
     val duration by connection.duration.collectAsState()
     val player = connection.player
 
@@ -451,7 +452,7 @@ fun NowPlayingScreen(
             // Seek bar: slim, thick or wave, chosen in Player settings.
             var sliderPosition by remember { mutableStateOf<Float?>(null) }
             val safeDuration = duration.coerceAtLeast(0L)
-            val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: position.coerceAtLeast(0L)
+            val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: smoothPosition.coerceAtLeast(0L)
             val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.

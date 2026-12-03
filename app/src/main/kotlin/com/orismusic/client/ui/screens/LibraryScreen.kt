@@ -301,7 +301,6 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
         }
-        if (songs.isNotEmpty() && section != 2) filterField()
         if (section == 2 && opened == null) {
             Row {
                 TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -450,8 +449,7 @@ fun LibraryScreen(
                 return@Column
             }
             Text(
-                text = if (query.isBlank()) "$title  \u00b7  ${songs.size} ${if (songs.size == 1) "song" else "songs"}"
-                    else "$title  \u00b7  ${shown.size} of ${songs.size} ${if (songs.size == 1) "song" else "songs"}",
+                text = "$title  \u00b7  ${countAndLength(shown)}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -691,5 +689,21 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         )
+    }
+}
+
+/** "6 songs · 19 min", or "at least" when some lengths are not known yet. */
+internal fun countAndLength(list: List<SavedSong>): String {
+    val known = list.filter { it.durationSec > 0 }
+    val totalMin = (known.sumOf { it.durationSec.toLong() } + 30L) / 60L
+    val length = when {
+        known.isEmpty() -> ""
+        totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
+        else -> "$totalMin min"
+    }
+    return "${list.size} ${if (list.size == 1) "song" else "songs"}" + when {
+        known.isEmpty() -> ""
+        known.size == list.size -> " \u00b7 $length"
+        else -> " \u00b7 at least $length"
     }
 }

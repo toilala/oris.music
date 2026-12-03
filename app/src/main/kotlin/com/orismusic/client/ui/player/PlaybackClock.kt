@@ -1,7 +1,15 @@
 package com.orismusic.client.ui.player
 
 import android.view.animation.AnimationUtils
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.media3.common.Player
 import com.orismusic.client.playback.PlayerConnection
 import kotlin.math.abs
@@ -96,4 +104,21 @@ class PlaybackClock(
         }
         return reported + (now - reportedAtMs).coerceAtMost(CarryMaxMs) * speed.toDouble()
     }
+}
+
+/** The playback position, advanced on every frame while playing so progress bars glide instead of stepping. */
+@Composable
+fun rememberSmoothPosition(connection: PlayerConnection): Long {
+    val clock = remember(connection) { PlaybackClock(connection) }
+    val playing by connection.isPlaying.collectAsState()
+    val reported by connection.currentPosition.collectAsState()
+    var shown by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(clock, playing, reported) {
+        if (playing) {
+            while (true) withFrameNanos { shown = clock() }
+        } else {
+            shown = clock()
+        }
+    }
+    return shown
 }
