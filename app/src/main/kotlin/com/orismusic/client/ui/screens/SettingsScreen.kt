@@ -11,6 +11,8 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subject
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.layout.*
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -56,6 +58,8 @@ fun SettingsScreen(
         SettingsFolder.Home -> { HomeSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Playback -> { PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection); return }
         SettingsFolder.Lyrics -> { LyricsProviderSettings(onBack = { openPage = SettingsFolder.None }); return }
+        SettingsFolder.Storage -> { StorageSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
+        SettingsFolder.About -> { AboutSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.None -> Unit
     }
     BackHandler(onBack = onBack)
@@ -86,7 +90,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (settingsQuery.isNotBlank()) {
-                val matches = settingsIndex.filter { it.title.contains(settingsQuery, true) || it.folder.title.contains(settingsQuery, true) }
+                val matches = settingsIndex.filter { it.title.contains(settingsQuery, true) || it.folder.title.contains(settingsQuery, true) || it.folder.detail.contains(settingsQuery, true) }
                 if (matches.isEmpty()) {
                     Text("Nothing matches.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -99,108 +103,16 @@ fun SettingsScreen(
             Text("Customise", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
             SettingsGroupCard {
-                SettingsFolder.entries.filter { it != SettingsFolder.None }.forEach { folder ->
+                SettingsFolder.entries.filter { it.customise }.forEach { folder ->
                     SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text("More", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-            }
-            Spacer(Modifier.height(4.dp))
-            val context = LocalContext.current
-            SettingsFold("Storage and history") {
-            val libraryStore = remember(context) { com.orismusic.client.library.LibraryStore.get(context) }
-            val historyCount by libraryStore.history.collectAsState()
-            var cleared by remember { mutableStateOf(false) }
-            OutlinedButton(
-                onClick = { libraryStore.clearHistory(); cleared = true },
-                enabled = historyCount.isNotEmpty(),
-            ) { Text("Clear play history") }
-            Text(
-                if (cleared && historyCount.isEmpty()) "Play history cleared. Liked songs and playlists are untouched."
-                else "${historyCount.size} recently played songs are kept on this phone only.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            var imagesCleared by remember { mutableStateOf(false) }
-            OutlinedButton(onClick = {
-                val loader = coil3.SingletonImageLoader.get(context)
-                loader.memoryCache?.clear(); loader.diskCache?.clear(); imagesCleared = true
-            }) { Text("Clear image cache") }
-            Text(if (imagesCleared) "Image cache cleared." else "Covers are cached so they load faster. Clearing is safe.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
-            val backupScope = rememberCoroutineScope()
-            var backupNote by remember { mutableStateOf<String?>(null) }
-            var backupBusy by remember { mutableStateOf(false) }
-            val backupWriter = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
-            ) { uri ->
-                if (uri != null) backupScope.launch {
-                    backupBusy = true
-                    val ok = com.orismusic.client.library.Backup.write(context, uri)
-                    backupBusy = false
-                    backupNote = if (ok) "Backup saved." else "The backup could not be written."
-                }
-            }
-            val backupReader = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-            ) { uri ->
-                if (uri != null) backupScope.launch {
-                    backupBusy = true
-                    backupNote = runCatching { com.orismusic.client.library.Backup.restore(context, uri) + " Restart Oris to apply everything." }
-                        .getOrElse { it.message ?: "The backup could not be read." }
-                    backupBusy = false
-                }
-            }
-            OutlinedButton(
-                onClick = { backupWriter.launch("oris-backup.json") },
-                enabled = !backupBusy,
-            ) { Text("Back up library and settings") }
-            OutlinedButton(
-                onClick = { backupReader.launch(arrayOf("application/json", "text/*")) },
-                enabled = !backupBusy,
-            ) { Text("Restore from a backup") }
-            Text(
-                backupNote ?: "One JSON file: songs, playlists, settings and the queue. Downloads and your ListenBrainz token's privacy are yours to keep - the file is not encrypted.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            }
-            SettingsFold("About Oris") {
-            val versionName = remember(context) {
-                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
-            }
-            Text("Oris Music $versionName", style = MaterialTheme.typography.bodyMedium)
-            Text("Made by ${com.orismusic.client.settings.Support.AUTHOR}", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Free software under GPL-3.0. No ads, no tracking, no account.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            var showCredits by remember { mutableStateOf(false) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://github.com/toilala/oris.music"))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
-                }) { Text("Source code") }
-                OutlinedButton(onClick = { showCredits = !showCredits }) { Text(if (showCredits) "Hide credits" else "Credits") }
-            }
-            if (showCredits) {
-                Text(
-                    "Oris builds on open source work. Lyrics come from LRCLIB, Better Lyrics, Unison, YouLyPlus, PaxSenix " +
-                        "and YouTube where available; lyrics belong to their owners. Full notices are in the repository (LICENSE and README).",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (com.orismusic.client.settings.Support.TIP_URL.isNotBlank()) {
-                FilledTonalButton(onClick = {
-                    runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse(com.orismusic.client.settings.Support.TIP_URL))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
-                }) { Text("Buy me a momo") }
+            SettingsGroupCard {
+                SettingsLink(SettingsFolder.Storage.title, SettingsFolder.Storage.detail, SettingsFolder.Storage.icon) { openPage = SettingsFolder.Storage }
+                SettingsLink(SettingsFolder.About.title, SettingsFolder.About.detail, SettingsFolder.About.icon) { openPage = SettingsFolder.About }
             }
             }
         }
@@ -252,6 +164,16 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Home, "Jump back in layout"),
     SettingEntry(SettingsFolder.Home, "Recently played style"),
     SettingEntry(SettingsFolder.Home, "Artist shelves"),
+    SettingEntry(SettingsFolder.Home, "Randomize home order"),
+    SettingEntry(SettingsFolder.Home, "Quick picks source"),
+    SettingEntry(SettingsFolder.Storage, "Clear play history"),
+    SettingEntry(SettingsFolder.Storage, "Clear image cache"),
+    SettingEntry(SettingsFolder.Storage, "Back up library and settings"),
+    SettingEntry(SettingsFolder.Storage, "Restore from a backup"),
+    SettingEntry(SettingsFolder.About, "Source code"),
+    SettingEntry(SettingsFolder.About, "Credits"),
+    SettingEntry(SettingsFolder.About, "Version"),
+    SettingEntry(SettingsFolder.Appearance, "Colours from the song artwork"),
     SettingEntry(SettingsFolder.Home, "YouTube Music shelves"),
     SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
     SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
@@ -276,8 +198,8 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Lyrics, "Text size"),
 )
 
-private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
-    None("", ""),
+private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val customise: Boolean = true) {
+    None("", "", null, false),
     Appearance("Appearance", "Colours, backgrounds and app icon", com.orismusic.client.ui.theme.OrisIcons.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
     Motion("Motion", "Animation speed, player feel and mini player swipes", com.orismusic.client.ui.theme.OrisIcons.Speed),
@@ -285,6 +207,8 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     Home("Home", "A quieter feed, your way", com.orismusic.client.ui.theme.OrisIcons.Home),
     Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", com.orismusic.client.ui.theme.OrisIcons.Tune),
     Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),
+    Storage("Storage and backup", "Play history, image cache, backup and restore", Icons.Rounded.Storage, false),
+    About("About Oris", "Version, source code and credits", Icons.Rounded.Info, false),
 }
 
 /** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
@@ -330,4 +254,127 @@ private fun SectionTitle(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 12.dp),
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StorageSettingsPage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Storage and backup", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val libraryStore = remember(context) { com.orismusic.client.library.LibraryStore.get(context) }
+            val historyCount by libraryStore.history.collectAsState()
+            var cleared by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = { libraryStore.clearHistory(); cleared = true },
+                enabled = historyCount.isNotEmpty(),
+            ) { Text("Clear play history") }
+            Text(
+                if (cleared && historyCount.isEmpty()) "Play history cleared. Liked songs and playlists are untouched."
+                else "${historyCount.size} recently played songs are kept on this phone only.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            var imagesCleared by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = {
+                val loader = coil3.SingletonImageLoader.get(context)
+                loader.memoryCache?.clear(); loader.diskCache?.clear(); imagesCleared = true
+            }) { Text("Clear image cache") }
+            val cacheBytes = remember(imagesCleared) { coil3.SingletonImageLoader.get(context).diskCache?.size ?: 0L }
+            Text(if (imagesCleared) "Image cache cleared." else "Covers use ${"%.1f".format(cacheBytes / 1_048_576.0)} MB so they load faster. Clearing is safe.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            val backupScope = rememberCoroutineScope()
+            var backupNote by remember { mutableStateOf<String?>(null) }
+            var backupBusy by remember { mutableStateOf(false) }
+            val backupWriter = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) backupScope.launch {
+                    backupBusy = true
+                    val ok = com.orismusic.client.library.Backup.write(context, uri)
+                    backupBusy = false
+                    backupNote = if (ok) "Backup saved." else "The backup could not be written."
+                }
+            }
+            val backupReader = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) backupScope.launch {
+                    backupBusy = true
+                    backupNote = runCatching { com.orismusic.client.library.Backup.restore(context, uri) + " Restart Oris to apply everything." }
+                        .getOrElse { it.message ?: "The backup could not be read." }
+                    backupBusy = false
+                }
+            }
+            OutlinedButton(
+                onClick = { backupWriter.launch("oris-backup.json") },
+                enabled = !backupBusy,
+            ) { Text("Back up library and settings") }
+            OutlinedButton(
+                onClick = { backupReader.launch(arrayOf("application/json", "text/*")) },
+                enabled = !backupBusy,
+            ) { Text("Restore from a backup") }
+            Text(
+                backupNote ?: "One JSON file: songs, playlists, settings and the queue. Downloads and your ListenBrainz token's privacy are yours to keep - the file is not encrypted.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AboutSettingsPage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("About Oris", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val versionName = remember(context) {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
+            }
+            Text("Oris Music $versionName", style = MaterialTheme.typography.bodyMedium)
+            Text("Made by ${com.orismusic.client.settings.Support.AUTHOR}", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Free software under GPL-3.0. No ads, no tracking, no account.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            var showCredits by remember { mutableStateOf(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/toilala/oris.music"))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }) { Text("Source code") }
+                OutlinedButton(onClick = { showCredits = !showCredits }) { Text(if (showCredits) "Hide credits" else "Credits") }
+            }
+            if (showCredits) {
+                Text(
+                    "Oris builds on open source work. Lyrics come from LRCLIB, Better Lyrics, Unison, YouLyPlus, PaxSenix " +
+                        "and YouTube where available; lyrics belong to their owners. Full notices are in the repository (LICENSE and README).",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (com.orismusic.client.settings.Support.TIP_URL.isNotBlank()) {
+                FilledTonalButton(onClick = {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(com.orismusic.client.settings.Support.TIP_URL))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }) { Text("Buy me a momo") }
+            }
+            
+            Spacer(Modifier.height(24.dp))
+        }
+    }
 }

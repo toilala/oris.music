@@ -126,7 +126,8 @@ fun LazyListScope.listeningShelves(
     val uniqueShelves = shelves.distinctBy { it.artist.id }
     blocks[HomeSection.Jump] = {
         if (history.isNotEmpty()) item(key = "jump") {
-            val tiles = history.take(8)
+            val tiles = if (HomeSettings.quickPicks == com.orismusic.client.settings.QuickPicksSource.Most && taste.mostPlayed.isNotEmpty())
+                taste.mostPlayed.take(8).map { it.first } else history.take(8)
             EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
         }
     }
@@ -220,5 +221,5 @@ fun LazyListScope.listeningShelves(
             }
         }
     }
-    HomeSettings.order.toList().forEach { sec -> if (HomeSettings.visible(sec) && (!HomeSettings.minimal || sec == HomeSection.Jump)) blocks[sec]?.invoke(this) }
+    (if (HomeSettings.randomOrder) HomeSettings.shuffled else HomeSettings.order.toList()).forEach { sec -> if (HomeSettings.visible(sec) && (!HomeSettings.minimal || sec == HomeSection.Jump)) blocks[sec]?.invoke(this) }
 }

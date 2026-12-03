@@ -69,6 +69,10 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             Text("Switch a section off, or move it up and down.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             HomeSettings.order.toList().forEach { sec -> SectionRow(sec) }
+            ToggleRow("Randomize home order", "Shuffle the sections each time the app starts. Continue listening stays on top.", HomeSettings.randomOrder) {
+                HomeSettings.randomOrder = it; HomeSettings.save()
+            }
+            ChoiceRow("Quick picks source", com.orismusic.client.settings.QuickPicksSource.entries, HomeSettings.quickPicks, { it.label }) { HomeSettings.quickPicks = it; HomeSettings.save() }
             ChoiceRow("Spacing", HomeDensity.entries, HomeSettings.density, { it.label }) { HomeSettings.density = it; HomeSettings.save() }
             ChoiceRow("Motion", com.orismusic.client.settings.HomeMotion.entries, HomeSettings.motion, { it.label }) { HomeSettings.motion = it; HomeSettings.save() }
             ChoiceRow("Cover size", HomeCoverSize.entries, HomeSettings.coverSize, { it.label }) { HomeSettings.coverSize = it; HomeSettings.save() }

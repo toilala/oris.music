@@ -106,6 +106,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         mutableStateOf(LyricsRepository.cached(id, title, artist, album, durationSeconds, source, options))
     }
     var expanded by remember { mutableStateOf(false) }
+    var sourceSheet by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
     // scroll, the player's controls slide away; an upward scroll brings them back. Programmatic
     // auto-scrolls are reference-counted out of the check.
@@ -289,6 +290,13 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     }
                 }
         }
+    if (sourceSheet) LyricsSourceSheet(
+        songId = id, title = title, artist = artist, album = album, durationSeconds = durationSeconds,
+        options = options, source = source,
+        onPick = { source = it; sourceSheet = false },
+        onProviderSettings = { sourceSheet = false; showProviderSettings = true },
+        onDismiss = { sourceSheet = false },
+    )
     Surface(Modifier.fillMaxSize(), color = if (embedded) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background) {
         Column(modifier.fillMaxSize()
             .then(if (embedded) Modifier else Modifier
@@ -297,6 +305,19 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onClose) { Text("Back to player") }
                 sourceMenu(sourceName)
+            }
+            if (embedded && id.isNotBlank()) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
+                androidx.compose.material3.Surface(
+                    onClick = { sourceSheet = true },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = PlayerTextButtonColor.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        (document?.source ?: sourceName) + "  \u25BE",
+                        Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelLarge, color = PlayerTextButtonColor,
+                    )
+                }
             }
             if (!embedded) {
             Text("Lyrics", Modifier.padding(horizontal=24.dp), style=MaterialTheme.typography.labelLarge,

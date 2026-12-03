@@ -20,6 +20,9 @@ enum class HeroStyle(val label: String) { Deck("Deck"), Banner("Banner") }
 enum class ShelfStyle(val label: String) { Row("Row"), Scatter("Scatter") }
 enum class JumpStyle(val label: String) { Tiles("Tiles"), Strip("Strip") }
 
+/** What the Continue listening tiles are made from. */
+enum class QuickPicksSource(val label: String) { Recent("Last played"), Most("Most played") }
+
 /** How much entrance and swipe motion Home shows. */
 enum class HomeMotion(val label: String) { Calm("Calm"), Lively("Lively") }
 
@@ -56,6 +59,10 @@ object HomeSettings {
     var jumpStyle by mutableStateOf(JumpStyle.Tiles)
     var motion by mutableStateOf(HomeMotion.Lively)
     var becauseCount by mutableStateOf(3)
+    var quickPicks by mutableStateOf(QuickPicksSource.Recent)
+    var randomOrder by mutableStateOf(false)
+    /** One shuffle per app start, so Home does not reshuffle every time it is shown. */
+    val shuffled: List<HomeSection> by lazy { listOf(HomeSection.Jump) + (HomeSection.entries - HomeSection.Jump).shuffled() }
     val order = mutableStateListOf<HomeSection>().apply { addAll(HomeSection.entries) }
     val hidden = mutableStateListOf<HomeSection>()
 
@@ -79,6 +86,8 @@ object HomeSettings {
         jumpStyle = p.enum("jump_style", JumpStyle.Tiles)
         motion = p.enum("motion", HomeMotion.Lively)
         becauseCount = p.getInt("because_count", 3).coerceIn(1, 5)
+        quickPicks = p.enum("quick_picks", QuickPicksSource.Recent)
+        randomOrder = p.getBoolean("random_order", false)
         val saved = (p.getString("order", "") ?: "").split(",").mapNotNull { n -> HomeSection.entries.firstOrNull { it.name == n } }
         order.clear(); order.addAll(saved + HomeSection.entries.filter { it !in saved })
         hidden.clear()
@@ -122,6 +131,8 @@ object HomeSettings {
             ?.putString("jump_style", jumpStyle.name)
             ?.putString("motion", motion.name)
             ?.putInt("because_count", becauseCount)
+            ?.putString("quick_picks", quickPicks.name)
+            ?.putBoolean("random_order", randomOrder)
             ?.putString("order", order.joinToString(",") { it.name })
             ?.putString("hidden", hidden.joinToString(",") { it.name })
             ?.apply()
@@ -131,7 +142,7 @@ object HomeSettings {
         minimal = false
         logo = true
         shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
-        coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; motion = HomeMotion.Lively; becauseCount = 3
+        coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; motion = HomeMotion.Lively; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()
         store?.edit()?.remove("hero_style_chosen")?.apply()
         save()
