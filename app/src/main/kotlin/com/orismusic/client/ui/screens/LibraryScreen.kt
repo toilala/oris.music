@@ -410,13 +410,9 @@ fun LibraryScreen(
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            AsyncImage(
-                                model = song.thumbnail,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(48.dp).clip(com.orismusic.client.ui.theme.OrisShapes.Thumb)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                            )
+                            com.orismusic.client.ui.components.Artwork(
+                                song.thumbnail, Modifier.size(48.dp),
+                                com.orismusic.client.ui.theme.OrisShapes.Thumb, px = 150)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1,
