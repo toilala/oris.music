@@ -190,30 +190,6 @@ private fun BoxScope.DeckCard(
                 translationY = -mix(PeekOffset.toPx(), 0f, f)
                 transformOrigin = TransformOrigin(0.5f, 1f)
             }
-            .drawBehind {
-                val f = frontness().coerceIn(0f, 1f)
-                val inset = mix(PeekInset.toPx(), 0f, f)
-                val corner = CardCorner.toPx()
-                val scale = mix(BackCardScale, 1f, f)
-                val otherF = 1f - f
-                val otherScale = mix(BackCardScale, 1f, otherF)
-                val base = FlagshipCardHeight.toPx()
-                val thisTop = size.height * scale + mix(PeekOffset.toPx(), 0f, f)
-                val otherTop = base * otherScale + mix(PeekOffset.toPx(), 0f, otherF)
-                val exposed = (thisTop - otherTop) / scale
-                val bottom = size.height + BottomBleed.toPx()
-                val visibleBottom = if (exposed > 0f) minOf(exposed, bottom) else bottom
-                if (visibleBottom <= 0f) return@drawBehind
-                clipRect(bottom = visibleBottom) {
-                    val topLeft = Offset(inset, 0f)
-                    val cardSize = Size(size.width - inset * 2f, bottom)
-                    drawRoundRect(Color.White.copy(alpha = mix(BackFill, FrontFill, f)), topLeft, cardSize, CornerRadius(corner, corner))
-                    drawRoundRect(
-                        Color.White.copy(alpha = mix(BackBorder, FrontBorder, f)), topLeft, cardSize,
-                        CornerRadius(corner, corner), style = Stroke(width = BorderWidth.toPx()),
-                    )
-                }
-            },
     ) {
         Box(
             Modifier
