@@ -13,9 +13,10 @@ class MusicRadioQueue(
     private val songs: List<SongItem>,
     private val selectedId: String,
     seedId: String? = null,
+    knownIds: Collection<String> = emptyList(),
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
-    private val filter = RadioQueuePageFilter().also { f -> seedId?.let { f.claimId(it) } }
+    private val filter = RadioQueuePageFilter().also { f -> seedId?.let { f.claimId(it) }; knownIds.forEach { id -> f.claimId(id) } }
     private var radio = WatchEndpoint(videoId = selectedId, playlistId = "RDAMVM$selectedId")
     private var cursor: String? = null
     private var started = false

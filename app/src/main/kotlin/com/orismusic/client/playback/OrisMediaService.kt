@@ -1131,8 +1131,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     private fun fillUpcomingMusic() {
-        if (resourcesReleased || initialQueueLoading || runwayJob?.isActive == true || !currentQueue.hasNextPage()) return
+        if (resourcesReleased || initialQueueLoading || runwayJob?.isActive == true) return
         if (player.mediaItemCount - player.currentMediaItemIndex > 3) return
+        if (!currentQueue.hasNextPage()) { continueWithSimilar(); return }
         val source = currentQueue
         val generation = queueGeneration
         runwayJob = scope.launch {
@@ -1195,6 +1196,25 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (generation == queueGeneration) { initialQueueLoading = false; fillUpcomingMusic() }
             }
         }
+    }
+
+    private var similarGeneration = -1
+
+    /** A finished list keeps going with songs like the last one, once per queue. */
+    private fun continueWithSimilar() {
+        if (currentQueue === EmptyQueue || similarGeneration == queueGeneration) return
+        if (player.repeatMode != Player.REPEAT_MODE_OFF) return
+        if (!com.orismusic.client.settings.PlaybackPreferences(this).keepPlayingSimilar) return
+        val count = player.mediaItemCount
+        if (count == 0) return
+        val last = player.getMediaItemAt(count - 1).mediaId
+        if (last.isBlank() || last.startsWith("addon_")) return
+        similarGeneration = queueGeneration
+        val known = (0 until count).map { player.getMediaItemAt(it).mediaId }
+        currentQueue = com.orismusic.client.playback.queues.MusicRadioQueue(
+            queueTitle ?: "Radio", emptyList(), last, seedId = last, knownIds = known,
+        )
+        fillUpcomingMusic()
     }
 
     /** Keep the current song playing and replace what comes after it with this song's radio. */

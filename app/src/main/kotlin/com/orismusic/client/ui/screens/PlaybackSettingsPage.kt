@@ -54,6 +54,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     var playbackNotification by remember { mutableStateOf(preferences.playbackNotification) }
     var stopOnlyWhenPaused by remember { mutableStateOf(preferences.stopOnlyWhenPaused) }
     var persistentQueue by remember { mutableStateOf(preferences.persistentQueue) }
+    var keepSimilar by remember { mutableStateOf(preferences.keepPlayingSimilar) }
     var speed by remember { mutableStateOf(preferences.playbackSpeed) }
     Scaffold(
         topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Playback", onBack) },
@@ -148,6 +149,15 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             ) {
                 preferences.persistentQueue = it
                 persistentQueue = it
+            }
+            ToggleRow(
+                "Keep playing similar songs",
+                if (keepSimilar) "On: when your queue ends, similar songs are added instead of stopping."
+                else "Off: playback stops when the queue ends.",
+                keepSimilar,
+            ) {
+                preferences.keepPlayingSimilar = it
+                keepSimilar = it
             }
             val modesScope = rememberCoroutineScope()
             val rememberModes by remember(context) {

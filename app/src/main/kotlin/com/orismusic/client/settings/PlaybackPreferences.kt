@@ -39,6 +39,11 @@ class PlaybackPreferences(context: Context) {
         get() = store.getBoolean("persistent_queue", true)
         set(value) { store.edit().putBoolean("persistent_queue", value).apply() }
 
+    /** When a queue runs out, keep going with songs similar to the last one. */
+    var keepPlayingSimilar: Boolean
+        get() = store.getBoolean("keep_playing_similar", true)
+        set(value) { store.edit().putBoolean("keep_playing_similar", value).apply() }
+
     var playbackSpeed: Float
         get() = store.getFloat("playback_speed", 1f).let { if (it in SPEEDS) it else 1f }
         set(value) { store.edit().putFloat("playback_speed", value).apply() }
