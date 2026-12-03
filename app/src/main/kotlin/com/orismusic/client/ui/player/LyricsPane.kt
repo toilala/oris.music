@@ -1318,6 +1318,7 @@ fun lyricReadingStyle(embedded: Boolean = false): androidx.compose.ui.text.TextS
         // The player page's line: 32sp on a 40sp line height, bold, heavy like the reference.
         // The sung line switches to extra bold where the style is applied.
         return androidx.compose.ui.text.TextStyle(
+            fontFamily = com.orismusic.client.ui.theme.InterFontFamily,
             fontSize = 32.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             lineHeight = 40.sp,
@@ -1330,6 +1331,7 @@ fun lyricReadingStyle(embedded: Boolean = false): androidx.compose.ui.text.TextS
         com.orismusic.client.settings.LyricSize.Large -> 28
     }
     return androidx.compose.ui.text.TextStyle(
+        fontFamily = com.orismusic.client.ui.theme.InterFontFamily,
         fontSize = sizeSp.sp,
         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         lineHeight = (sizeSp * 1.3f).sp,

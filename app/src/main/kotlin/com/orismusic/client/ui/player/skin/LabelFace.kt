@@ -156,6 +156,22 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
     val seekSwing = remember { mutableStateOf(false) }
 
+    // The player reports the position about once a second; this carries it between reports so the
+    // ring and the needle glide instead of stepping.
+    val glidePos = remember { mutableFloatStateOf(state.position().toFloat()) }
+    LaunchedEffect(Unit) {
+        var last = -1L
+        while (true) {
+            withFrameNanos { now ->
+                val real = state.position().toFloat()
+                val dtMs = if (last > 0L) (now - last) / 1_000_000f else 0f
+                last = now
+                val predicted = glidePos.floatValue + if (state.playing) dtMs else 0f
+                glidePos.floatValue = if (abs(real - predicted) > 1800f || !state.playing) real else predicted + (real - predicted) * 0.02f
+            }
+        }
+    }
+
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
@@ -192,7 +208,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             while (true) {
                 withFrameNanos { }
                 if (armDragging.value) continue
-                val target = armAngleFor(state.position(), state.duration, armStart, armEnd)
+                val target = armAngleFor(glidePos.floatValue.toLong(), state.duration, armStart, armEnd)
                 if (abs(target - armAngle.value) > 1.5f) {
                     if (swing?.isActive != true) {
                         // A jump, not a groove: lift the needle, swing across, drop back on the record.
@@ -284,7 +300,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     val progress = if (scrubMs.longValue >= 0L && state.duration > 0) {
                         scrubMs.longValue.toFloat() / state.duration
                     } else if (state.duration > 0) {
-                        (state.position().toFloat() / state.duration).coerceIn(0f, 1f)
+                        (glidePos.floatValue / state.duration).coerceIn(0f, 1f)
                     } else 0f
                     val ringPx = VinylSettings.ringWidth.dp.dp.toPx()
                     if (arcAlpha > 0.01f && VinylSettings.ring) {
@@ -403,7 +419,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The transport: the house chips in a stack on the right, clear of the record.
         Column(
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.10f),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.13f),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -415,6 +431,12 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
                 if (state.playing) "Pause" else "Play", PlayerChipShape)
             ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
+            // Up next: the next song's cover on a chip of the same shape. Tap to open the queue.
+            ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape,
+                content = if (state.nextArtUrl != null) ({
+                    com.orismusic.client.ui.components.Artwork(
+                        state.nextArtUrl, Modifier.fillMaxSize().clip(PlayerChipShape), PlayerChipShape, state.nextTitle, px = 120)
+                }) else null)
         }
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
