@@ -121,7 +121,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         snapshotFlow { userScrolling }.collectLatest { scrolling ->
             if (!scrolling) {
                 delay(3_500L)
-                immersive = true
+                if (com.orismusic.client.settings.PlayerSettings.lyricsImmersive) immersive = true
             }
         }
     }
@@ -133,7 +133,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             previous = now
             if (last < 0L || autoScrollCount > 0) return@collect
             val delta = now - last
-            if (delta > 6L) immersive = true else if (delta < -6L) immersive = false
+            if (delta > 6L) { if (com.orismusic.client.settings.PlayerSettings.lyricsImmersive) immersive = true } else if (delta < -6L) immersive = false
         }
     }
     val shareSelection = remember(id) { LyricsSelectionState() }
@@ -306,7 +306,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                 TextButton(onClick = onClose) { Text("Back to player") }
                 sourceMenu(sourceName)
             }
-            if (embedded && id.isNotBlank()) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
+            if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
                 androidx.compose.material3.Surface(
                     onClick = { sourceSheet = true },
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(50),

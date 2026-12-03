@@ -190,6 +190,8 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Lyrics, "Centre lyrics"),
     SettingEntry(SettingsFolder.Lyrics, "Follow the song"),
     SettingEntry(SettingsFolder.Lyrics, "Tap a line to seek"),
+    SettingEntry(SettingsFolder.Lyrics, "Source button"),
+    SettingEntry(SettingsFolder.Lyrics, "Hide controls while reading"),
     SettingEntry(SettingsFolder.Lyrics, "Tinted lyrics"),
     SettingEntry(SettingsFolder.Lyrics, "Line animation"),
     SettingEntry(SettingsFolder.Lyrics, "Strict timestamp matching"),

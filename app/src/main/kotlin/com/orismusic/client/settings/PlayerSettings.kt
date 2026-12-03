@@ -56,6 +56,8 @@ object PlayerSettings {
     var lyricsRomanize by mutableStateOf(false)
     var lyricsRomanizeAsMain by mutableStateOf(false)
     var lyricsTinted by mutableStateOf(false)
+    var lyricsSourceChip by mutableStateOf(true)
+    var lyricsImmersive by mutableStateOf(true)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
     var lyricsStrictMatch by mutableStateOf(false)
     var showFormatBadge by mutableStateOf(true)
@@ -93,6 +95,8 @@ object PlayerSettings {
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
+        lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
+        lyricsImmersive = p.getBoolean("lyrics_immersive", true)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
         showFormatBadge = p.getBoolean("show_format_badge", true)
@@ -123,6 +127,8 @@ object PlayerSettings {
             ?.putBoolean("lyrics_romanize", lyricsRomanize)
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putBoolean("lyrics_tinted", lyricsTinted)
+            ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
+            ?.putBoolean("lyrics_immersive", lyricsImmersive)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
             ?.putBoolean("show_format_badge", showFormatBadge)
@@ -142,6 +148,7 @@ object PlayerSettings {
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
+        lyricsSourceChip = true; lyricsImmersive = true
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = true; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short
