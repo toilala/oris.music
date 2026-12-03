@@ -569,8 +569,19 @@ class MainActivity : ComponentActivity() {
                                         Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                translationY = (1f - t) * fullH
-                                                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = if (t < 1f) 16.dp else 0.dp, topEnd = if (t < 1f) 16.dp else 0.dp)
+                                                // The sheet is a window that grows from the mini player's own
+                                                // rectangle to the whole screen: its top rises, its sides and
+                                                // bottom open out and the corners relax, all on one progress.
+                                                val rect = from
+                                                val startTop = rect?.top ?: (fullH - 160f)
+                                                translationY = startTop * (1f - t)
+                                                val rest = 1f - t
+                                                shape = SheetWindow(
+                                                    left = (rect?.left ?: 0f) * rest,
+                                                    right = (rect?.let { size.width - it.right } ?: 0f).coerceAtLeast(0f) * rest,
+                                                    bottom = (rect?.height ?: 160f) * rest + fullH * t,
+                                                    radius = 20.dp.toPx() * rest,
+                                                )
                                                 clip = true
                                             }
                                             .nestedScroll(sheetOverscroll)
@@ -826,4 +837,18 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSh
         it.consume()
     }
     if (finished) onDragEnd() else onDragCancel()
+}
+
+/** The open sheet's clip: a rounded window whose sides and bottom move with the sheet's progress. */
+private data class SheetWindow(val left: Float, val right: Float, val bottom: Float, val radius: Float) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline = androidx.compose.ui.graphics.Outline.Rounded(
+        androidx.compose.ui.geometry.RoundRect(
+            left, 0f, size.width - right, bottom.coerceAtMost(size.height),
+            androidx.compose.ui.geometry.CornerRadius(radius, radius),
+        ),
+    )
 }
