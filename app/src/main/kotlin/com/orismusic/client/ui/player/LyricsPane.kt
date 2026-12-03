@@ -96,8 +96,15 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     var showProviderSettings by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     if (showProviderSettings) {
-        LyricsProviderSettings(onBack = { options = preferences.read(); showProviderSettings = false })
-        return
+        // A full-screen window of its own: inside the player the page would be squeezed into the lyrics area.
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { options = preferences.read(); showProviderSettings = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                LyricsProviderSettings(onBack = { options = preferences.read(); showProviderSettings = false })
+            }
+        }
     }
     val sourceName = LyricsSources.find(source)?.name ?: "Automatic"
     var retry by remember { mutableIntStateOf(0) }

@@ -68,8 +68,8 @@ object AppearanceSettings {
     /** Show the tab names under the bottom bar icons. */
     var navLabels by mutableStateOf(true)
     var accent by mutableStateOf(AccentSeed.Rose)
-    /** Accent colours follow the cover of the song that is playing. On by default. */
-    var artworkColor by mutableStateOf(true)
+    /** Accent colours follow the cover of the song that is playing. Off by default, so every screen keeps the same colours. */
+    var artworkColor by mutableStateOf(false)
 
     fun init(context: Context) {
         if (store != null) return
@@ -84,7 +84,7 @@ object AppearanceSettings {
         intensity = prefs.getFloat("intensity", 0.75f)
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
-        artworkColor = prefs.getBoolean("artwork_color", true)
+        artworkColor = prefs.getBoolean("artwork_tint", false)
         NavSettings.init(context)
         MotionSettings.init(context)
         HomeSettings.init(context)
@@ -104,7 +104,7 @@ object AppearanceSettings {
             ?.putFloat("intensity", intensity)
             ?.putBoolean("hide_status", hideStatusBar)
             ?.putString("accent", accent.name)
-            ?.putBoolean("artwork_color", artworkColor)
+            ?.putBoolean("artwork_tint", artworkColor)
             ?.putBoolean("nav_labels", navLabels)
             ?.apply()
     }

@@ -11,20 +11,37 @@ data class LyricsCandidate(val title: String, val artist: String, val album: Str
 private fun words(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
     .lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
-/** Ignore recording-master labels, but never collapse live, remix, cover or acoustic versions. */
+/**
+ * Ignore labels that do not change the song: remaster years, feature credits, "official audio" and
+ * soundtrack tags. Live, remix, cover and acoustic versions stay different songs.
+ */
 private fun trackWords(text: String) = words(text
-    .replace(Regex("\\s*[(\\[][^)\\]]*remaster[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "")
-    .replace(Regex("\\s*[-–]\\s*(?:\\d{4}\\s*)?remaster(?:ed)?(?:\\s*\\d{4})?\\s*$", RegexOption.IGNORE_CASE), ""))
+    .replace(Regex("\\s*[(\\[][^)\\]]*(?:remaster|feat\\.?|ft\\.?|featuring|with |official|lyric|audio|video|from |hd|hq)[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "")
+    .replace(Regex("\\s*[-–]\\s*(?:\\d{4}\\s*)?remaster(?:ed)?(?:\\s*\\d{4})?\\s*$", RegexOption.IGNORE_CASE), "")
+    .replace(Regex("\\s+(?:feat\\.?|ft\\.?|featuring)\\s+.*$", RegexOption.IGNORE_CASE), ""))
+
+/** The lead artist of a credit line such as "A, B & C" or "A feat. B". */
+private fun leadArtist(text: String) = words(text.split(Regex("\\s*(?:,|&|;|/|\\bx\\b|\\bfeat\\.?|\\bft\\.?|\\bfeaturing\\b|\\bwith\\b|\\band\\b)\\s*", RegexOption.IGNORE_CASE)).first())
+    .removeSuffix(" topic").trim()
+
+private fun sameArtist(wanted: String, found: String): Boolean {
+    val a = words(wanted); val b = words(found)
+    if (a == b) return true
+    val la = leadArtist(wanted); val lb = leadArtist(found)
+    return la.isNotBlank() && la == lb
+}
 
 fun chooseLyricsCandidate(entries: List<LyricsCandidate>, title: String, artist: String, album: String, duration: Int): LyricsCandidate? {
     val wantedTitle = trackWords(title)
-    val wantedArtist = words(artist)
-    if (wantedTitle.isBlank() || wantedArtist.isBlank()) return null
-    return entries.filter {
-        trackWords(it.title) == wantedTitle && words(it.artist) == wantedArtist &&
+    if (wantedTitle.isBlank() || words(artist).isBlank()) return null
+    fun pick(tolerance: Int) = entries.filter {
+        trackWords(it.title) == wantedTitle && sameArtist(artist, it.artist) &&
             (it.synced.isNotBlank() || it.plain.isNotBlank()) &&
-            (duration <= 0 || abs(it.duration - duration) <= if (PlayerSettings.lyricsStrictMatch) 2 else 10)
+            (duration <= 0 || abs(it.duration - duration) <= tolerance)
     }.sortedWith(compareByDescending<LyricsCandidate> { it.synced.isNotBlank() }
         .thenByDescending { album.isNotBlank() && words(it.album) == words(album) }
         .thenBy { if (duration > 0) abs(it.duration-duration) else 0.0 }).firstOrNull()
+    if (PlayerSettings.lyricsStrictMatch) return pick(2)
+    // A music-video upload can run a little longer than the album track, so widen once before giving up.
+    return pick(10) ?: pick(25)
 }
