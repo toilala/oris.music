@@ -92,6 +92,7 @@ import com.orismusic.client.playback.OrisMediaService
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.ui.player.MiniPlayer
 import com.orismusic.client.ui.player.NowPlayingScreen
+import kotlinx.coroutines.flow.collectLatest
 import com.orismusic.client.ui.screens.HomeScreen
 import com.orismusic.client.ui.screens.QueueScreen
 import com.orismusic.client.ui.theme.OrisTheme
@@ -308,6 +309,18 @@ class MainActivity : ComponentActivity() {
                                 morphVelocity = 0f
                                 morph.animateTo(0f, OrisMotion.playerClose(), initialVelocity = iv)
                             }
+                        }
+                        // A pull that is let go or cancelled just above the mini player can leave the sheet
+                        // parked a hair open, which shows as an empty pill over Home. If it sits there
+                        // with the player closed, settle it shut.
+                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                            androidx.compose.runtime.snapshotFlow { morph.value to navigation.playerOpen }
+                                .collectLatest { (value, open) ->
+                                    if (!open && value > 0.005f && value < 0.05f) {
+                                        kotlinx.coroutines.delay(350)
+                                        if (!morph.isRunning) dragScope.launch { morph.animateTo(0f, OrisMotion.playerClose()) }
+                                    }
+                                }
                         }
                         val backdrop = com.orismusic.client.ui.components.rememberBackdrop()
                         val launchIntro = com.orismusic.client.ui.launch.rememberLaunchIntroState(introPlays)
