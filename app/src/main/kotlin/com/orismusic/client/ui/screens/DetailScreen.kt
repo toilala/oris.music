@@ -182,7 +182,8 @@ internal fun DetailPage(
     val waiting by com.orismusic.client.playback.OfflineBatch.waiting.collectAsState()
     var confirmSave by remember { mutableStateOf(false) }
     val coverUrl = target.thumbnail ?: ready?.thumbnail
-    val coverShape = if (target.kind == "artist") CircleShape else OrisShapes.Panel
+    val isArtist = target.kind == "artist"
+    val coverShape = OrisShapes.Panel
     fun play(content: DetailContent, start: Int, shuffle: Boolean = false) {
         val c = connection ?: return
         val ordered = if (shuffle) content.songs.shuffled() else content.songs
@@ -205,19 +206,34 @@ internal fun DetailPage(
     )
     Column(
         modifier = modifier
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+            .background(if (isArtist) androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
+            else androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(tint.copy(alpha = 0.65f), MaterialTheme.colorScheme.background), endY = 1400f)),
     ) {
-        IconButton(onClick = onBack) {
+        if (!isArtist) IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
         }
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+            if (isArtist) item(key = "hero") {
+                ArtistHero(
+                    imageUrl = coverUrl,
+                    title = ready?.title ?: target.title,
+                    subtitle = ready?.subtitle,
+                    songs = ready?.songs.orEmpty(),
+                    connection = connection,
+                    onBack = onBack,
+                    onPlay = { ready?.let { play(it, 0) } },
+                    onShuffle = { ready?.let { play(it, 0, shuffle = true) } },
+                )
+            }
             item(key = "header") {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (coverUrl != null) com.orismusic.client.ui.components.Artwork(
+                    if (isArtist) Unit
+                    else if (coverUrl != null) com.orismusic.client.ui.components.Artwork(
                         url = coverUrl,
                         shape = coverShape,
                         modifier = Modifier.sharedCover(coverKey(target)).testTag("detail-cover").size(220.dp)
@@ -225,16 +241,18 @@ internal fun DetailPage(
                     )
                     else Box(Modifier.size(220.dp).clip(coverShape).shimmer())
                     if (ready != null) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(ready.title, style = MaterialTheme.typography.headlineSmall,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        ready.subtitle?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!isArtist) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(ready.title, style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            ready.subtitle?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Spacer(Modifier.height(12.dp))
                         }
-                        Spacer(Modifier.height(12.dp))
                         if (ready.songs.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!isArtist) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 com.orismusic.client.ui.components.PlayPill(onClick = { play(ready, 0) }, enabled = connection != null)
                                 com.orismusic.client.ui.components.ShufflePill(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null)
                             }
@@ -310,6 +328,10 @@ internal fun DetailPage(
                 }
                 is DetailState.Ready -> {
                     val content = state.content
+                    if (isArtist && content.songs.isNotEmpty()) item(key = "top-songs") {
+                        Text("Top songs", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
+                    }
                     itemsIndexed(content.songs, key = { index, song -> "song-$index-${song.id}" }) { index, song ->
                         Box(Modifier.animateItem()) {
                         DetailRow(

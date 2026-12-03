@@ -52,6 +52,8 @@ object PlayerSettings {
     var meridianDot by mutableStateOf(true)
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
     var canvas by mutableStateOf(false)
+    /** Muted video loop behind the artist name on artist pages. Off by default, unmetered networks only. */
+    var artistVideo by mutableStateOf(false)
     var lyricsShareStyle by mutableStateOf("")
     var lyricsRomanize by mutableStateOf(false)
     var lyricsRomanizeAsMain by mutableStateOf(false)
@@ -93,6 +95,7 @@ object PlayerSettings {
         meridianDot = p.getBoolean("meridian_dot", true)
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
         canvas = p.getBoolean("canvas", false)
+        artistVideo = p.getBoolean("artist_video", false)
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
@@ -126,6 +129,7 @@ object PlayerSettings {
             ?.putBoolean("haptics", haptics)
             ?.putBoolean("meridian_dot", meridianDot)
             ?.putBoolean("canvas", canvas)
+            ?.putBoolean("artist_video", artistVideo)
             ?.putString("lyrics_share_style", lyricsShareStyle)
             ?.putBoolean("lyrics_romanize", lyricsRomanize)
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
@@ -150,7 +154,7 @@ object PlayerSettings {
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
-        haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; lyricsShareStyle = ""
+        haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
