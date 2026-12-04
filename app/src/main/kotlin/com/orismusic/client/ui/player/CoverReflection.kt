@@ -93,7 +93,7 @@ internal fun CoverReflection(
 // The whole backdrop is the cover under a heavy blur: the same small off-thread blur the
 // mirror uses, stretched over the screen with a dark wash so the controls stay readable.
 @Composable
-internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier) {
+internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier, dim: Float = 0.45f, glare: () -> Float = { 0f }) {
     if (url == null) return
     val context = LocalContext.current
     val request = remember(context, url) {
@@ -118,7 +118,8 @@ internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier) {
         drawIntoCanvas { canvas ->
             canvas.nativeCanvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + w, top + h), null)
         }
-        drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f))
+        // bright covers get a little more wash so the controls stay readable
+        drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = (dim + 0.2f * glare()).coerceIn(0f, 0.7f)))
     })
 }
 

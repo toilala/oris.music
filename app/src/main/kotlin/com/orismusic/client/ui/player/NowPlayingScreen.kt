@@ -282,11 +282,10 @@ fun NowPlayingScreen(
         if (activeFace == null) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
-        val ambientClock = rememberAmbientClock(true)
         when (PlayerSettings.backgroundStyle) {
-            PlayerBackgroundStyle.Blur -> CoverBlurBackdrop(art, Modifier.fillMaxSize())
+            PlayerBackgroundStyle.Blur -> CoverBlurBackdrop(art, Modifier.fillMaxSize(), 0.45f, ambient::glare)
             PlayerBackgroundStyle.Solid -> Box(Modifier.fillMaxSize().background(Color.Black))
-            else -> AmbientBackdrop(ambient, Modifier.fillMaxSize(), ambientClock)
+            else -> CoverBlurBackdrop(art, Modifier.fillMaxSize(), 0.3f, ambient::glare)
         }
 
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -316,20 +315,6 @@ fun NowPlayingScreen(
             if (coverShown) {
               Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - pageProgress.value }) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
-                // The mirror starts above the cover's bottom edge, so the dissolving edge lands
-                // on the mirror itself and never on the bare background (the old hard seam).
-                Box(Modifier.align(Alignment.TopStart).offset(y = h * 0.45f).fillMaxWidth().height(h * 0.55f)) {
-                    CoverReflection(
-                        url = art,
-                        coverHeight = { with(density) { (h * 0.58f).toPx() } },
-                        magnify = { coverZoom },
-                        alpha = { 1f },
-                        steady = true,
-                        modifier = Modifier.fillMaxSize(),
-                        topPad = { with(density) { (h * 0.13f).toPx() } },
-                        fadeIn = { with(density) { (h * 0.16f).toPx() } },
-                    )
-                }
                 // coverMorphFade): no hard junction, frost blur or not.
                 Box(
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
@@ -337,7 +322,6 @@ fun NowPlayingScreen(
                             { ((reveal() - 0.5f) / 0.45f).coerceIn(0f, 1f) },
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.30f else 0.34f,
                         )
-                        .coverEdgeFade(if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Gradient) 0b0111 else 0b1111),
                 ) {
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
@@ -388,15 +372,7 @@ fun NowPlayingScreen(
                         }
                     }
                 }
-                // One veil over the whole player, so the tint under the dissolving edge and the
-                // tint over the mirror are the same wash with no step between them.
-                if (PlayerSettings.backgroundStyle != PlayerBackgroundStyle.Solid) CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
               }
-              com.orismusic.client.ui.glass.CoverFrost(
-                  glassState = glassState,
-                  progressProvider = reveal,
-                  maxHeight = h,
-              )
               com.orismusic.client.ui.glass.ControlsShade(
                   progressProvider = reveal,
                   maxHeight = h,
