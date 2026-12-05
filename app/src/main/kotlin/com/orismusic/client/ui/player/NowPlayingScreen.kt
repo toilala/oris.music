@@ -463,15 +463,6 @@ fun NowPlayingScreen(
                         )
                         if (lyricsOpen) {
                             TonalRoundButton(com.orismusic.client.ui.theme.OrisIcons.MoreVert, "Lyrics options", false, size = 34.dp) { offsetDialog = true }
-                        } else {
-                            PressScaleActionButton(
-                                icon = com.orismusic.client.R.drawable.flagship_expand_less,
-                                label = "Player menu",
-                                tint = Color.White.copy(alpha = 0.90f),
-                                containerColor = Color.White.copy(alpha = 0.15f),
-                                onClick = { menuOpen = true },
-                                modifier = Modifier.onGloballyPositioned { chevronRect = it.boundsInRoot() },
-                            )
                         }
                     }
                 }
@@ -519,14 +510,6 @@ fun NowPlayingScreen(
                         containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
                         onClick = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
                         modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
-                    )
-                    PressScaleActionButton(
-                        icon = com.orismusic.client.R.drawable.flagship_expand_less,
-                        label = "Player menu",
-                        tint = Color.White.copy(alpha = 0.90f),
-                        containerColor = Color.White.copy(alpha = 0.15f),
-                        onClick = { menuOpen = true },
-                        modifier = Modifier.onGloballyPositioned { chevronRect = it.boundsInRoot() },
                     )
                 }
             }
@@ -584,7 +567,7 @@ fun NowPlayingScreen(
                             androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
                         ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
                             com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape)
-                        ClusterButton({ menuOpen = true },
+                        ClusterButton({ trayOpen = true },
                             androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape)
                     }
                 }
