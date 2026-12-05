@@ -258,8 +258,6 @@ fun LibraryScreen(
     val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()
     val openedState = androidx.compose.foundation.lazy.rememberLazyListState()
     val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
-    var topHeightPx by remember { mutableIntStateOf(0) }
-    val topPad = with(androidx.compose.ui.platform.LocalDensity.current) { topHeightPx.toDp() }
     val barFade by remember {
         androidx.compose.runtime.derivedStateOf {
             val s = when {
@@ -274,13 +272,11 @@ fun LibraryScreen(
     val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
     Box(modifier = modifier) {
         // the tint of the last played song paints the page, only the list records into the glass
-        Column(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail)) {
-            Spacer(Modifier.height(topPad))
-        }
+        Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
         // the pinned bar and tabs frost over whatever scrolls under them
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().stableStatusBarsPadding().onGloballyPositioned { topHeightPx = it.size.height }) {
+            Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
                 EchoTitleBar("Library", titleShown, trailing = {
                     IconButton(onClick = onQueue) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
@@ -300,31 +296,28 @@ fun LibraryScreen(
         }
             }
         }
-        Column(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
-            Spacer(Modifier.height(topPad))
-        val filterField: @androidx.compose.runtime.Composable () -> Unit = {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                label = { Text("Filter this list") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-        }
+        Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
+        val listTop = EchoDims.AppBar + 60.dp
+        val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
         if (section == 2 && opened == null) {
-            Row {
-                TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                    Text("New playlist")
+            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = playlistsState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
+                item {
+                    Row {
+                        TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text("New playlist")
+                        }
+                        TextButton(onClick = { importing = true }) { Text("Import playlist") }
+                    }
                 }
-                TextButton(onClick = { importing = true }) { Text("Import playlist") }
-            }
-            if (playlists.isEmpty()) {
-                com.orismusic.client.ui.components.EmptyState(
-                    com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "No playlists yet",
-                    "Make one, then add songs from any song's menu.",
-                )
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = playlistsState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                if (playlists.isEmpty()) {
+                    item {
+                        com.orismusic.client.ui.components.EmptyState(
+                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "No playlists yet",
+                            "Make one, then add songs from any song's menu.",
+                        )
+                    }
+                } else {
                     itemsIndexed(playlists, key = { _, p -> p.id }) { i, p ->
                         Row(
                             modifier = Modifier.animateItem().fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
@@ -346,36 +339,45 @@ fun LibraryScreen(
                 }
             }
         } else if (section == 2 && opened != null) {
-            Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { openPlaylist = null }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "All playlists")
-                }
-                Text(opened.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
-                }
-            }
             val shown = songs
             val playable = shown.matchedForPlayback()
-            if (songs.isEmpty()) {
-                Text("Nothing here yet. Open a song's player and add it to this playlist.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp))
-            } else if (shown.isEmpty()) {
-                Text("No matches.", style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp))
-            } else {
-                val known = shown.filter { it.durationSec > 0 }
-                val totalMin = (known.sumOf { it.durationSec.toLong() } + 30L) / 60L
-                val length = when {
-                    known.isEmpty() -> ""
-                    totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
-                    else -> "$totalMin min"
+            val known = shown.filter { it.durationSec > 0 }
+            val totalMin = (known.sumOf { it.durationSec.toLong() } + 30L) / 60L
+            val length = when {
+                known.isEmpty() -> ""
+                totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
+                else -> "$totalMin min"
+            }
+            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = openedState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
+                item {
+                    Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { openPlaylist = null }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "All playlists")
+                        }
+                        Text(opened.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
+                        }
+                    }
                 }
-                Row(
+                if (songs.isEmpty()) {
+                    item {
+                        Text("Nothing here yet. Open a song's player and add it to this playlist.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp))
+                    }
+                } else if (shown.isEmpty()) {
+                    item {
+                        Text("No matches.", style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp))
+                    }
+                } else {
+                    item {
+                        Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -394,27 +396,31 @@ fun LibraryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                        }
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                     com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
                     com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                     val unsaved = shown.filter { s -> !s.isUnmatchedImport() && saved.none { it.id == s.id } }
                     if (unsaved.isNotEmpty()) TextButton(onClick = {
                         com.orismusic.client.playback.OfflineBatch.enqueue(appContext, unsaved)
                     }) { Text("Save all for offline") }
-                }
-                if (playable.size < shown.size) {
-                    Text(
-                        "Play and Shuffle skip the ${shown.size - playable.size} metadata-only ${if (shown.size - playable.size == 1) "entry" else "entries"}; ${if (shown.size - playable.size == 1) "it" else "they"} can't play.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-                LazyColumn(modifier = Modifier.fillMaxSize(), state = openedState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                        }
+                    }
+                    if (playable.size < shown.size) {
+                        item {
+                            Text(
+                                "Play and Shuffle skip the ${shown.size - playable.size} metadata-only ${if (shown.size - playable.size == 1) "entry" else "entries"}; ${if (shown.size - playable.size == 1) "it" else "they"} can't play.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                         val playableIndex = playable.indexOfFirst { it.id == song.id }
                         Row(
@@ -446,33 +452,40 @@ fun LibraryScreen(
                 }
             }
         } else if (songs.isEmpty()) {
-            when (section) {
-                0 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No liked songs yet", "Tap the heart on the player to keep a song here.")
-                3 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Download, "Nothing saved offline", "In the player, tap More, then Save for offline.")
-                else -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.History, "Nothing played yet", "Songs you play will show up here.")
+            Column(Modifier.fillMaxSize().stableStatusBarsPadding().padding(top = listTop)) {
+                when (section) {
+                    0 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No liked songs yet", "Tap the heart on the player to keep a song here.")
+                    3 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Download, "Nothing saved offline", "In the player, tap More, then Save for offline.")
+                    else -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.History, "Nothing played yet", "Songs you play will show up here.")
+                }
             }
         } else {
             val shown = songs.matching(query)
             val playable = shown.matchedForPlayback()
-            if (shown.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No matches.", style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(32.dp))
-                }
-                return@Column
-            }
-            Text(
-                text = "$title  \u00b7  ${countAndLength(shown)}",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
+                if (shown.isEmpty()) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(64.dp), contentAlignment = Alignment.Center) {
+                            Text("No matches.", style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    item {
+                        Text(
+                            text = "$title  \u00b7  ${countAndLength(shown)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                 com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
                 com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                 Spacer(Modifier.weight(1f))
@@ -483,9 +496,9 @@ fun LibraryScreen(
                     }) { Text("Save all") }
                 }
                 if (section == 1) TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
-            }
-            LazyColumn(modifier = Modifier.fillMaxSize(), state = songsState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
-                itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
+                        }
+                    }
+                    itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                     Box(Modifier.animateItem().entrance(index)) {
                     val playableIndex = playable.indexOfFirst { it.id == song.id }
                     SavedSongRow(
@@ -506,6 +519,7 @@ fun LibraryScreen(
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                     )
                     }
+                }
                 }
             }
         }

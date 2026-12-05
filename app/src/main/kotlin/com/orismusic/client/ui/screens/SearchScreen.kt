@@ -352,8 +352,6 @@ fun SearchScreen(
         val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
         val localState = androidx.compose.foundation.lazy.rememberLazyListState()
         androidx.compose.runtime.LaunchedEffect(query) { localState.scrollToItem(0) }
-        var topHeightPx by remember { mutableIntStateOf(0) }
-        val topPad = with(androidx.compose.ui.platform.LocalDensity.current) { topHeightPx.toDp() }
         val barFade by remember {
             androidx.compose.runtime.derivedStateOf {
                 val s = when {
@@ -371,7 +369,7 @@ fun SearchScreen(
         // The pinned bar frosts only what the list recorded; it never records itself.
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             if (barFade > 0.01f) EchoGlassBackdrop(searchGlass, { barFade }, pageColor, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { topHeightPx = it.size.height }) {
+            Column(Modifier.fillMaxWidth()) {
             EchoTitleBar("Search", titleShown)
             OutlinedTextField(
                 value = query,
@@ -429,10 +427,13 @@ fun SearchScreen(
                 .fillMaxSize()
                 .glassRoot(searchGlass, isActive = { barFade > 0.01f }),
         ) {
-            Spacer(Modifier.height(topPad))
+            // room for the pinned bar, the field and the chip rows; the lists scroll under them
+            val searchTop = EchoDims.AppBar + 120.dp + (if (mode == SearchMode.Online && submittedQuery.isNotBlank()) 48.dp else 0.dp)
+            val searchBottom = bottomInsetPadding().calculateBottomPadding()
 
             if (suggestions.isNotEmpty()) {
-                LazyColumn(Modifier.fillMaxSize(), state = suggestState, contentPadding = bottomInsetPadding()) {
+                LazyColumn(Modifier.fillMaxSize(), state = suggestState,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = searchTop, bottom = searchBottom)) {
                     items(suggestions.size, key = { "sug-$it" }) { i ->
                         val suggestion = suggestions[i]
                         Row(
@@ -453,10 +454,12 @@ fun SearchScreen(
 
             if (mode == SearchMode.Library) {
                 when {
-                    query.isBlank() -> com.orismusic.client.ui.components.EmptyState(
-                        com.orismusic.client.ui.theme.OrisIcons.Search, "Search your library",
-                        "Search your liked songs, history, playlists and offline saves. Works without a connection.",
-                    )
+                    query.isBlank() -> Column(Modifier.fillMaxSize().padding(top = searchTop)) {
+                        com.orismusic.client.ui.components.EmptyState(
+                            com.orismusic.client.ui.theme.OrisIcons.Search, "Search your library",
+                            "Search your liked songs, history, playlists and offline saves. Works without a connection.",
+                        )
+                    }
                     localResults.isEmpty() -> com.orismusic.client.ui.components.EmptyState(
                         com.orismusic.client.ui.theme.OrisIcons.Search, "Nothing found",
                         "Nothing in your library matches \"$query\"",
@@ -464,7 +467,8 @@ fun SearchScreen(
                     else -> {
                         // Results reorder as the query grows; without this the list keeps its
                         // anchor on the item that moved and opens scrolled past the top.
-                        LazyColumn(Modifier.fillMaxSize(), state = localState, contentPadding = bottomInsetPadding()) {
+                        LazyColumn(Modifier.fillMaxSize(), state = localState,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = searchTop, bottom = searchBottom)) {
                         items(localResults.size, key = { "local-${localResults[it].song.id}" }) { i ->
                             val result = localResults[i]
                             SongRow(
@@ -503,7 +507,7 @@ fun SearchScreen(
 
             when (val state = results) {
                 SearchState.Idle -> Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = searchTop, start = 20.dp, end = 20.dp),
                 ) {
                     if (recent.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
@@ -540,7 +544,7 @@ fun SearchScreen(
                         }
                     }
                 }
-                SearchState.Loading -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                SearchState.Loading -> Column(Modifier.fillMaxWidth().padding(top = searchTop + 12.dp, start = 20.dp, end = 20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
@@ -560,20 +564,23 @@ fun SearchScreen(
                         }
                     }
                 }
-                is SearchState.Failed -> com.orismusic.client.ui.components.AsyncError(
-                    title = "Search could not load",
-                    body = state.message,
-                    onRetry = { attempts++ },
-                )
+                is SearchState.Failed -> Column(Modifier.fillMaxSize().padding(top = searchTop)) {
+                    com.orismusic.client.ui.components.AsyncError(
+                        title = "Search could not load",
+                        body = state.message,
+                        onRetry = { attempts++ },
+                    )
+                }
                 is SearchState.Empty -> Column(
-                    Modifier.fillMaxWidth().padding(24.dp),
+                    Modifier.fillMaxWidth().padding(top = searchTop + 24.dp, start = 24.dp, end = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("No results for \"${state.query}\"", style = MaterialTheme.typography.titleMedium)
                     Text("Check the spelling, or try different words.", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 }
-                is SearchState.Ready -> LazyColumn(modifier = Modifier.fillMaxSize(), state = onlineState, contentPadding = bottomInsetPadding()) {
+                is SearchState.Ready -> LazyColumn(modifier = Modifier.fillMaxSize(), state = onlineState,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = searchTop, bottom = searchBottom)) {
                     val songsGroup = state.page.summaries.firstOrNull { g -> g.title == "Songs" }
                     val topSong = if (tab == SearchTab.All) songsGroup?.items?.filterIsInstance<SongItem>()?.firstOrNull() else null
                     var rowNumber = 0

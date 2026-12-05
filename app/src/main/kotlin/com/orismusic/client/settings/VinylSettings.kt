@@ -39,7 +39,7 @@ object VinylSettings {
     var grooves by mutableStateOf(VinylGroove.Regular)
     /** Whether a tap on the record plays or pauses. Taps anywhere else do nothing. */
     var tapToPause by mutableStateOf(true)
-    /** The volume fader at the record's right edge. */
+    /** The volume fader at the edge of the screen. */
     var knob by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =

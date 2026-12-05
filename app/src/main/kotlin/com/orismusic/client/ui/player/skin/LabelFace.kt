@@ -452,7 +452,8 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // The volume fader at the right edge, opposite the title: a little console slider.
         if (VinylSettings.knob) VolumeFader(
             state.player,
-            Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 30.dp),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterStart else Alignment.CenterEnd)
+                .padding(start = 14.dp, end = 14.dp).offset(y = maxHeight * 0.14f),
         )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
