@@ -1,2 +1,3 @@
 ui_frames_check.py
 player_bg_check.py
+settings_pages_check.py

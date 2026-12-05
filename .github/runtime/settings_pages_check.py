@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Every Settings sub-page on the real app, in the light theme, the dark theme and with large
+"""Every Settings page on the real app, in the light theme, the dark theme and with large
 text. Layout evidence only: a page that cannot be reached is printed as SETTINGS MISS and
 fails the check."""
+import re
 import subprocess
 import time
 
-from playback_check import adb, wait_label, screen, tap, back, PKG
+from playback_check import adb, wait_label, screen, tap, back, PKG, tree
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
-PAGES = ['Appearance', 'Navigation', 'Player', 'Home', 'Playback', 'Lyrics']
+PAGES = ['Looks', 'Theme & colors', 'Text & icons', 'Player', 'Lyrics & sing',
+         'Home & library', 'Tabs & mini player', 'Playback', 'Sound & quality',
+         'Gestures & buttons', 'Downloads & data', 'Recommendations & history',
+         'Accounts & sharing', 'Backup & about']
 missed = []
 
 
@@ -22,6 +26,28 @@ def set_theme(name):
     subprocess.run(['adb', 'shell', "run-as %s sh -c '%s'" % (PKG, cmd)], input=xml.encode(), check=True)
 
 
+def visible(label):
+    for n in tree().iter('node'):
+        if (n.get('package') or '') == PKG and label in (n.get('text'), n.get('content-desc')):
+            return n
+    return None
+
+
+def tap_scrolled(label):
+    # The settings root is one scrolling column; pages sit progressively lower.
+    # Back from a page returns to the top, so each search starts from the top.
+    for _ in range(6):
+        node = visible(label)
+        if node is not None:
+            points = list(map(int, re.findall(r'\d+', node.get('bounds'))))
+            adb('shell', 'input', 'tap', str((points[0] + points[2]) // 2), str((points[1] + points[3]) // 2))
+            time.sleep(1)
+            return
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '600', '500')
+        time.sleep(1)
+    raise AssertionError('not found: ' + label)
+
+
 def sweep(tag, ends, theme=None):
     adb('shell', 'am', 'force-stop', PKG)
     set_theme(theme)
@@ -30,19 +56,20 @@ def sweep(tag, ends, theme=None):
     time.sleep(3)
     tap('Library', pkg=PKG)
     tap('Settings', bottom=False, pkg=PKG)
-    wait_label('Appearance', pkg=PKG)
+    wait_label('Looks', pkg=PKG)
     screen('settings_%sroot' % tag)
     for page in PAGES:
+        slug = page.lower().replace(' & ', '_').replace(' ', '_')
         try:
-            tap(page, pkg=PKG)
+            tap_scrolled(page)
             time.sleep(1.5)
-            screen('settings_%s%s_top' % (tag, page.lower()))
-            if ends or page in ('Playback', 'Player'):
+            screen('settings_%s%s_top' % (tag, slug))
+            if ends or page in ('Player', 'Sound & quality'):
                 for _ in range(4):
                     adb('shell', 'input', 'swipe', '540', '1800', '540', '600', '300')
                     time.sleep(0.4)
                 time.sleep(1)
-                screen('settings_%s%s_end' % (tag, page.lower()))
+                screen('settings_%s%s_end' % (tag, slug))
             print('SETTINGS OK %s%s' % (tag.replace('_', ' '), page), flush=True)
         except Exception as e:
             missed.append(tag + page)
@@ -50,7 +77,7 @@ def sweep(tag, ends, theme=None):
         back()
         time.sleep(1)
         try:
-            wait_label('Appearance', seconds=10, pkg=PKG)
+            wait_label('Looks', seconds=10, pkg=PKG)
         except AssertionError:
             back()
 
