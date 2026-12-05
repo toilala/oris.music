@@ -149,7 +149,8 @@ object LyricsRepository {
                 val response = JSONArray(try { get(url) } catch (e: java.io.IOException) { get(url) })
                 val entries = (0 until response.length()).map { response.getJSONObject(it) }.map {
                     LyricsCandidate(it.optString("trackName"), it.optString("artistName"), it.optString("albumName"),
-                        it.optDouble("duration", 0.0), it.optString("syncedLyrics").validText(), it.optString("plainLyrics").validText())
+                        it.optDouble("duration", 0.0), it.optString("syncedLyrics").validText(), it.optString("plainLyrics").validText(),
+                        it.optString("lyricsfile").validText(), it.optBoolean("hasWordSync"))
                 }
                 val wanted = by.ifBlank { mainArtist(artist) }
                 chooseLyricsCandidate(entries, name, wanted, album, duration)
@@ -157,7 +158,14 @@ object LyricsRepository {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { if (first) throw error else null }
             first = false
-            if (found != null) return readLrc(found.synced.ifBlank { found.plain })
+            if (found != null) {
+                // LRCLIB's lyricsfile carries word-by-word timings for karaoke; fall back to the LRC text.
+                if (found.lyricsfile.isNotBlank()) {
+                    val wordSynced = readLyricsfile(found.lyricsfile)
+                    if (wordSynced.any { !it.words.isNullOrEmpty() }) return wordSynced
+                }
+                return readLrc(found.synced.ifBlank { found.plain })
+            }
         }
         return emptyList()
     }

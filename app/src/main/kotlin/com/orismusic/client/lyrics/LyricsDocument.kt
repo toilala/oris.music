@@ -40,5 +40,94 @@ fun readLrc(value: String): List<LyricLine> {
     return if (output.any { it.timeMs != null }) output.filter { it.timeMs != null }.sortedBy { it.timeMs } else output
 }
 
+/**
+ * Parse a Lyricsfile YAML document (LRCLIB's `lyricsfile` field). Only the small subset the
+ * records use: a `lines:` list with text/start_ms and an optional `words:` list of the same
+ * shape. Returns an empty list when nothing timed is found so callers fall back to LRC.
+ */
+fun readLyricsfile(value: String): List<LyricLine> {
+    if (!value.contains("lines:")) return emptyList()
+    fun unquote(raw: String): String {
+        val t = raw.trim()
+        if (t.length >= 2 && t.first() == '"' && t.last() == '"') {
+            val body = t.substring(1, t.length - 1)
+            val out = StringBuilder()
+            var i = 0
+            while (i < body.length) {
+                val c = body[i]
+                if (c == '\\' && i + 1 < body.length) {
+                    when (body[i + 1]) {
+                        'n' -> out.append('\n')
+                        't' -> out.append('\t')
+                        '"' -> out.append('"')
+                        '\\' -> out.append('\\')
+                        else -> { out.append(c); out.append(body[i + 1]) }
+                    }
+                    i += 2
+                } else { out.append(c); i++ }
+            }
+            return out.toString()
+        }
+        if (t.length >= 2 && t.first() == '\'' && t.last() == '\'')
+            return t.substring(1, t.length - 1).replace("''", "'")
+        return t
+    }
+    val itemRe = Regex("^(\\s*)-\\s*(text|start_ms|end_ms)\\s*:\\s*(.*)$")
+    val fieldRe = Regex("^(\\s*)(text|start_ms|end_ms)\\s*:\\s*(.*)$")
+    var inLines = false
+    var inWords = false
+    var lineIndent = -1
+    val lines = mutableListOf<LyricLine>()
+    var lText: String? = null
+    var lStart: Long? = null
+    var lWords = mutableListOf<LyricWord>()
+    var wText: String? = null
+    var wStart: Long? = null
+    fun closeWord() {
+        val t = wText; val st = wStart
+        if (t != null && st != null) lWords += LyricWord(st, t)
+        wText = null; wStart = null
+    }
+    fun closeLine() {
+        closeWord()
+        val t = lText
+        if (t != null) lines += LyricLine(lStart, t, lWords.toList().ifEmpty { null })
+        lText = null; lStart = null; lWords = mutableListOf(); inWords = false
+    }
+    for (raw in value.lineSequence()) {
+        if (raw.isBlank()) continue
+        val trimmed = raw.trim()
+        if (trimmed == "lines:") { inLines = true; continue }
+        if (!inLines) continue
+        if (trimmed == "words:") { inWords = true; continue }
+        val item = itemRe.find(raw)
+        if (item != null) {
+            val indent = item.groupValues[1].length
+            val key = item.groupValues[2]
+            val v = item.groupValues[3]
+            if (!inWords || indent <= lineIndent) {
+                // a new line item (word items always sit deeper than their line)
+                closeLine()
+                lineIndent = indent
+                if (key == "text") lText = unquote(v) else if (key == "start_ms") lStart = v.trim().toLongOrNull()
+            } else {
+                closeWord()
+                if (key == "text") wText = unquote(v) else if (key == "start_ms") wStart = v.trim().toLongOrNull()
+            }
+            continue
+        }
+        val f = fieldRe.find(raw) ?: continue
+        val key = f.groupValues[2]
+        val v = f.groupValues[3]
+        if (inWords) {
+            if (key == "text") wText = unquote(v) else if (key == "start_ms") wStart = v.trim().toLongOrNull()
+        } else {
+            if (key == "text") lText = unquote(v) else if (key == "start_ms") lStart = v.trim().toLongOrNull()
+        }
+    }
+    closeLine()
+    return lines.filter { it.timeMs != null }.sortedBy { it.timeMs }
+}
+
 fun activeLyric(lines: List<LyricLine>, positionMs: Long): Int =
     lines.indexOfLast { it.timeMs?.let { time -> time <= positionMs } == true }

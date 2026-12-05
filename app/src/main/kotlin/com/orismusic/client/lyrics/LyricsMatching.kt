@@ -6,7 +6,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 data class LyricsCandidate(val title: String, val artist: String, val album: String,
-    val duration: Double, val synced: String, val plain: String)
+    val duration: Double, val synced: String, val plain: String, val lyricsfile: String = "", val wordSync: Boolean = false)
 
 private fun words(text: String) = Normalizer.normalize(text, Normalizer.Form.NFKC)
     .lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
@@ -42,6 +42,7 @@ fun chooseLyricsCandidate(entries: List<LyricsCandidate>, title: String, artist:
             (it.synced.isNotBlank() || it.plain.isNotBlank()) &&
             (duration <= 0 || abs(it.duration - duration) <= tolerance)
     }.sortedWith(compareByDescending<LyricsCandidate> { it.synced.isNotBlank() }
+        .thenByDescending { it.wordSync }
         .thenByDescending { album.isNotBlank() && words(it.album) == words(album) }
         .thenBy { if (duration > 0) abs(it.duration-duration) else 0.0 }).firstOrNull()
     if (PlayerSettings.lyricsStrictMatch) return pick(2)
