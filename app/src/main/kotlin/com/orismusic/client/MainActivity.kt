@@ -104,8 +104,9 @@ import javax.inject.Inject
 
 private enum class MainTab(val label: String) {
     Home("Home"),
-    Search("Search"),
     Library("Library"),
+    Search("Search"),
+    Replay("Replay"),
     Queue("Queue"),
 }
 
@@ -483,6 +484,11 @@ class MainActivity : ComponentActivity() {
                                     connection = connection,
                                     onQueue = { navigation = navigation.select(MainTab.Queue.ordinal) },
                                     onSettings = { settingsOpen = true },
+                                    onReplay = { navigation = navigation.select(MainTab.Replay.ordinal) },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                MainTab.Replay -> com.orismusic.client.ui.screens.ReplayScreen(
+                                    connection = connection,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -758,6 +764,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
         MainTab.Home -> com.orismusic.client.ui.theme.OrisIcons.Home
         MainTab.Search -> com.orismusic.client.ui.theme.OrisIcons.Search
         MainTab.Library -> Icons.Rounded.LibraryMusic
+        MainTab.Replay -> com.orismusic.client.ui.theme.OrisIcons.Replay
         MainTab.Queue -> com.orismusic.client.ui.theme.OrisIcons.QueueMusic
     }
     if (embedded) {

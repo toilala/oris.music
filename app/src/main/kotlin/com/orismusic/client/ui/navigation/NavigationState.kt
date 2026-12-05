@@ -10,7 +10,7 @@ data class NavigationState(
     val currentTab: Int get() = tabs.last()
     val canGoBack: Boolean get() = playerOpen || tabs.size > 1
     fun select(tab: Int): NavigationState {
-        require(tab in 0..3)
+        require(tab >= 0)
         val existing = tabs.indexOf(tab)
         return copy(tabs = if (existing >= 0) tabs.take(existing + 1) else tabs + tab,
             playerOpen = false)
