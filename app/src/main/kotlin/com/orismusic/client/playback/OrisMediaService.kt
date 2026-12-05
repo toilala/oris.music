@@ -1088,6 +1088,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         OrisWidget.State.artwork = mediaMetadata.artworkUri?.toString()
         OrisWidget.State.hasItem = player.currentMediaItem != null
         OrisWidget.pushUpdate(this)
+        OrisReplayWidget.pushUpdate(this)
     }
 
     private var positionPersistJob: kotlinx.coroutines.Job? = null
