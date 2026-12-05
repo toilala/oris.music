@@ -136,6 +136,15 @@ def wait_label(label, seconds=25, pkg=None):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         root = tree()
+        # a runtime permission prompt (notifications on api 33+) sits above the app
+        # and swallows every later wait; allow it and keep going.
+        for node in root.iter('node'):
+            if (node.get('package') or '') == 'com.android.permissioncontroller' and node.get('text') == 'ALLOW':
+                points = list(map(int, re.findall(r'\d+', node.get('bounds'))))
+                adb('shell', 'input', 'tap', str((points[0]+points[2])//2), str((points[1]+points[3])//2))
+                time.sleep(1)
+                break
+        root = tree()
         for node in root.iter('node'):
             if pkg is not None and (node.get('package') or '') != pkg:
                 continue
@@ -311,6 +320,16 @@ def main():
     adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
     adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.MainActivity')
     wait_label('Home', seconds=60)
+    # drag the feed down and back: the home bar's blur grows as the list scrolls,
+    # and a crash there kills the app mid-gesture (the v3.0.2 report)
+    for _ in range(4):
+        adb('shell', 'input', 'swipe', '540', '1300', '540', '500', '400')
+        time.sleep(0.7)
+    for _ in range(2):
+        adb('shell', 'input', 'swipe', '540', '500', '540', '1300', '400')
+        time.sleep(0.7)
+    still_open()
+    screen('home_scrolled')
     tap('Library')
     tap('Queue')
     wait_label('Nothing queued yet. Pick a song on Home.')

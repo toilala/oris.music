@@ -68,11 +68,6 @@ half4 main(float2 p) {
 }
 """
 
-// compiled once on first use; every effect built from it keeps the uniforms it was built with
-private object VariableBlurShader {
-    var shader: Any? = null
-}
-
 // the pre-blur against the taps' spacing: the taps sit a quarter sigma apart, and anything finer than that came out as a grid of stripes
 private const val PreBlurOfSigma = 0.15f
 
@@ -311,19 +306,24 @@ private fun variableBlurEffect(
     mask: Brush?,
 ): RenderEffect {
     val k = band.k.toFloat()
-    val shader = VariableBlurShader.shader ?: createAgslShader(VariableBlurSource).also { VariableBlurShader.shader = it }
-    shader.setAgslUniform("size", layerSize.width.toFloat(), layerSize.height.toFloat())
-    shader.setAgslUniform("origin", origin.x, origin.y)
-    shader.setAgslUniform("full", full.width / k, full.height / k)
-    shader.setAgslUniform("maxRadius", maxRadius / k)
-    shader.setAgslUniform("growDown", if (growDown) 1f else 0f)
-    shader.setAgslUniform("across", if (across) 1f else 0f)
-    shader.setAgslUniform("ramp", ramp.coerceIn(0.01f, 1f))
-    shader.setAgslUniform("preSigma", band.preSigma)
-    shader.setAgslUniform("dir", 1f, 0f)
-    val acrossPass = agslRenderEffect(shader, "content")
-    shader.setAgslUniform("dir", 0f, 1f)
-    val downPass = agslRenderEffect(shader, "content")
+    // A fresh shader per pass: a RuntimeShader keeps its uniforms by reference inside its
+    // RenderEffect, so two passes sharing one instance read whichever dir was set last, and
+    // rewriting uniforms while the render thread draws the previous frame can crash the driver.
+    fun pass(dirX: Float, dirY: Float): android.graphics.RenderEffect {
+        val shader = createAgslShader(VariableBlurSource)
+        shader.setAgslUniform("size", layerSize.width.toFloat(), layerSize.height.toFloat())
+        shader.setAgslUniform("origin", origin.x, origin.y)
+        shader.setAgslUniform("full", full.width / k, full.height / k)
+        shader.setAgslUniform("maxRadius", maxRadius / k)
+        shader.setAgslUniform("growDown", if (growDown) 1f else 0f)
+        shader.setAgslUniform("across", if (across) 1f else 0f)
+        shader.setAgslUniform("ramp", ramp.coerceIn(0.01f, 1f))
+        shader.setAgslUniform("preSigma", band.preSigma)
+        shader.setAgslUniform("dir", dirX, dirY)
+        return agslRenderEffect(shader, "content")
+    }
+    val acrossPass = pass(1f, 0f)
+    val downPass = pass(0f, 1f)
     val firstPass = if (band.preSigma > 0f) {
         // the platform blur takes a radius, sigma = 0.57735 * radius + 0.5
         val preRadius = (band.preSigma - 0.5f) / 0.57735f
