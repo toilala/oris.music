@@ -88,6 +88,8 @@ object AppearanceSettings {
         NavSettings.init(context)
         MotionSettings.init(context)
         ProfileSettings.init(context)
+        OfflineSettings.init(context)
+        AccountSettings.init(context)
         HomeSettings.init(context)
         PlayerSettings.init(context)
         VinylSettings.init(context)

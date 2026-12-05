@@ -59,7 +59,9 @@ import com.orismusic.client.library.ListeningStats
 import com.orismusic.client.library.PlaylistStore
 import com.orismusic.client.library.listeningStats
 import com.orismusic.client.playback.OfflineAudio
+import com.orismusic.client.settings.AccountSettings
 import com.orismusic.client.settings.ProfileSettings
+import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.ScreenHeader
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import java.util.Calendar
@@ -232,6 +234,52 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
             },
             confirmButton = { TextButton(onClick = { ProfileSettings.rename(draft); renaming = false }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The optional YouTube Music account card on the orbit page. */
+@Composable
+fun AccountCard(onSignIn: () -> Unit) {
+    var confirmOut by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (AccountSettings.signedIn) {
+            if (AccountSettings.avatarUrl.isNotBlank()) {
+                Artwork(AccountSettings.avatarUrl, Modifier.size(52.dp).clip(CircleShape), CircleShape, px = 150)
+            } else {
+                ProfileDisc(AccountSettings.name, 52.dp)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(AccountSettings.name.ifBlank { "Signed in" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    AccountSettings.email.ifBlank { "Your home feed and library follow this account." },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = { confirmOut = true }) { Text("Sign out") }
+        } else {
+            Column(Modifier.weight(1f)) {
+                Text("YouTube Music account", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Optional. Sign in for a home feed and recommendations that know you.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onSignIn) { Text("Sign in") }
+        }
+    }
+    if (confirmOut) {
+        AlertDialog(
+            onDismissRequest = { confirmOut = false },
+            title = { Text("Sign out of YouTube Music?") },
+            text = { Text("Your home feed goes back to guest picks. Your plays, likes and stats on this phone stay.") },
+            confirmButton = { TextButton(onClick = { AccountSettings.signOut(); confirmOut = false }) { Text("Sign out") } },
+            dismissButton = { TextButton(onClick = { confirmOut = false }) { Text("Keep it") } },
         )
     }
 }
