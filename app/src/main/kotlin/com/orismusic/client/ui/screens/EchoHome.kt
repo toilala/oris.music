@@ -396,6 +396,7 @@ fun EchoTitleBar(
     titleShown: Boolean,
     modifier: Modifier = Modifier,
     onLogoLongPress: () -> Unit = {},
+    restLabel: String = "Oris",
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -428,7 +429,7 @@ fun EchoTitleBar(
             ) {
                 OrisLogo(Modifier.size(28.dp).launchMarkTarget())
                 Spacer(Modifier.width(10.dp))
-                Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(restLabel, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text(
                 title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,

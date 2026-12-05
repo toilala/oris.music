@@ -598,7 +598,7 @@ fun SearchScreen(
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             if (barFade > 0.01f) EchoGlassBackdrop(searchGlass, { barFade }, pageColor, Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth()) {
-            EchoTitleBar("Search", titleShown)
+            EchoTitleBar("Search", titleShown, restLabel = "Search")
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

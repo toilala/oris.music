@@ -173,7 +173,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val dtMs = if (last > 0L) (now - last) / 1_000_000f else 0f
                 last = now
                 val predicted = glidePos.floatValue + if (state.playing) dtMs else 0f
-                glidePos.floatValue = if (abs(real - predicted) > 1800f || !state.playing) real else predicted + (real - predicted) * 0.02f
+                glidePos.floatValue = if (abs(real - predicted) > 1800f || !state.playing) real else predicted + (real - predicted) * 0.12f
             }
         }
     }
@@ -369,10 +369,17 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                     lastTickSecond = tenSeconds
                                 }
                             }
-                            state.onSeekTo(scrubMs.longValue.coerceIn(0L, state.duration))
+                            val landed = scrubMs.longValue.coerceIn(0L, state.duration)
+                            state.onSeekTo(landed)
+                            // Hold the ring and needle on the spot until the player has really arrived,
+                            // so they never hop back to the old position and forward again.
+                            glidePos.floatValue = landed.toFloat()
                             armDragging.value = false
                             scope.launch {
-                                kotlinx.coroutines.delay(400)
+                                val started = System.nanoTime()
+                                while (abs(state.position() - landed) > 1200L && System.nanoTime() - started < 2_000_000_000L) {
+                                    kotlinx.coroutines.delay(30)
+                                }
                                 if (!armDragging.value) scrubMs.longValue = -1L
                             }
                             return@awaitEachGesture
@@ -450,12 +457,11 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
         }
 
-        // A plain vertical volume slider just inside the button stack.
+        // A plain vertical volume slider just inside the button stack. It sets the phone's media volume.
         val sliderOn = VinylSettings.knob
         if (sliderOn) VolumeSlider(
-            state.player,
             Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(start = 56.dp, end = 56.dp).offset(y = maxHeight * 0.22f),
+                .padding(start = 52.dp, end = 52.dp).offset(y = maxHeight * 0.22f),
         )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
@@ -577,28 +583,47 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     )
 }
 
-/** A plain vertical volume slider: a track, the filled part below the thumb, and a thumb you drag or tap. */
+/** A plain vertical volume slider for the phone's media volume. It takes the touch the moment a finger lands and keeps it, so the page gestures never see it. */
 @Composable
-private fun VolumeSlider(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
+private fun VolumeSlider(modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val audio = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val haptic = LocalHapticFeedback.current
-    val level = remember { mutableFloatStateOf(player?.volume ?: 0.8f) }
+    val maxStep = remember { audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    val level = remember { mutableFloatStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / maxStep) }
+    val held = remember { mutableStateOf(false) }
+    // Follow the hardware keys while a finger is not on the slider.
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (!held.value) level.floatValue = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / maxStep
+            kotlinx.coroutines.delay(300)
+        }
+    }
     val track = PlayerTextButtonColor.copy(alpha = 0.25f)
     val fill = PlayerTextButtonColor.copy(alpha = 0.9f)
     fun set(y: Float, height: Float) {
         val next = (1f - y / height).coerceIn(0f, 1f)
-        if ((next * 10).toInt() != (level.floatValue * 10).toInt()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val step = Math.round(next * maxStep)
+        if (step != Math.round(level.floatValue * maxStep)) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step, 0)
+        }
         level.floatValue = next
-        player?.volume = next
     }
     Canvas(
-        modifier.width(28.dp).height(190.dp)
-            .pointerInput(player) { detectTapGestures { set(it.y, size.height.toFloat()) } }
-            .pointerInput(player) {
-                detectVerticalDragGestures { change, _ ->
+        modifier.width(44.dp).height(190.dp).pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                held.value = true
+                set(down.position.y, size.height.toFloat())
+                drag(down.id) { change ->
                     change.consume()
                     set(change.position.y, size.height.toFloat())
                 }
-            },
+                held.value = false
+            }
+        },
     ) {
         val cx = size.width / 2f
         val pad = 10.dp.toPx()

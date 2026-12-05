@@ -505,7 +505,7 @@ fun LibraryScreen(
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
-                EchoTitleBar("Library", titleShown, trailing = {
+                EchoTitleBar("Library", titleShown, restLabel = "Library", trailing = {
                     IconButton(onClick = onQueue) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
                     }
