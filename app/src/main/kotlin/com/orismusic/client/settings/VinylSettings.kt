@@ -39,6 +39,8 @@ object VinylSettings {
     var grooves by mutableStateOf(VinylGroove.Regular)
     /** Whether a tap on the record plays or pauses. Taps anywhere else do nothing. */
     var tapToPause by mutableStateOf(true)
+    /** The rotary volume knob in the bottom corner. */
+    var knob by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -64,6 +66,7 @@ object VinylSettings {
         sheen = p.enum("sheen", VinylGlow.Regular)
         grooves = p.enum("grooves", VinylGroove.Regular)
         tapToPause = p.getBoolean("tap_to_pause", true)
+        knob = p.getBoolean("knob", true)
     }
 
     fun save() {
@@ -77,6 +80,7 @@ object VinylSettings {
             ?.putString("controls_side", controlsSide.name)
             ?.putString("sheen", sheen.name)?.putString("grooves", grooves.name)
             ?.putBoolean("tap_to_pause", tapToPause)
+            ?.putBoolean("knob", knob)
             ?.apply()
     }
 

@@ -3,11 +3,13 @@ package com.orismusic.client.ui.player.skin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.player.ClusterButton
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import com.orismusic.client.ui.player.PlayerChipShape
 import com.orismusic.client.ui.player.PlayerTextButtonColor
 import com.orismusic.client.ui.theme.OrisIcons
@@ -411,7 +414,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         )
 
         // Top bar, as before.
-        Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(start = 24.dp, end = 24.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).stableStatusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).pressClickable(state.onCollapse, 0.9f), Alignment.Center) {
                 Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
@@ -423,7 +426,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The transport: the house chips in a stack on the right, clear of the record.
         Column(
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.13f),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.18f),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -442,7 +445,14 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     com.orismusic.client.ui.components.Artwork(
                         state.nextArtUrl, Modifier.fillMaxSize().clip(PlayerChipShape), PlayerChipShape, state.nextTitle, px = 120)
                 }) else null)
+            ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
         }
+
+        // The volume knob, bottom corner opposite the title.
+        if (VinylSettings.knob) VolumeKnob(
+            state.player,
+            Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 30.dp),
+        )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
         val textStart = if (controlsLeft) 84.dp else 24.dp
@@ -560,6 +570,48 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
         Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
         2.5.dp.toPx(), StrokeCap.Round,
     )
+}
+
+/** A small rotary volume knob: drag up or down to turn it. The marker sweeps over the top from seven o'clock to five. */
+@Composable
+private fun VolumeKnob(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    val level = remember { mutableFloatStateOf(player?.volume ?: 0.8f) }
+    val track = PlayerTextButtonColor.copy(alpha = 0.18f)
+    val active = MaterialTheme.colorScheme.primary
+    val face = PlayerTextButtonColor.copy(alpha = 0.10f)
+    val marker = PlayerTextButtonColor
+    Canvas(
+        modifier.size(52.dp).pointerInput(player) {
+            detectVerticalDragGestures(
+                onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+            ) { change, dragAmount ->
+                change.consume()
+                val next = (level.floatValue - dragAmount / 260f).coerceIn(0f, 1f)
+                if ((next * 20).toInt() != (level.floatValue * 20).toInt()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                level.floatValue = next
+                player?.volume = next
+            }
+        },
+    ) {
+        val r = size.minDimension / 2f
+        val c = center
+        drawCircle(face, r * 0.78f)
+        for (i in 0..10) {
+            val a = Math.toRadians(135.0 + i * 27.0)
+            val on = i / 10f <= level.floatValue + 0.001f
+            val inner = Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.86f, c.y + kotlin.math.sin(a).toFloat() * r * 0.86f)
+            val outer = Offset(c.x + kotlin.math.cos(a).toFloat() * r, c.y + kotlin.math.sin(a).toFloat() * r)
+            drawLine(if (on) active else track, inner, outer, 2.dp.toPx(), StrokeCap.Round)
+        }
+        val a = Math.toRadians(135.0 + level.floatValue * 270.0)
+        drawLine(
+            marker,
+            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.30f, c.y + kotlin.math.sin(a).toFloat() * r * 0.30f),
+            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.62f, c.y + kotlin.math.sin(a).toFloat() * r * 0.62f),
+            2.5.dp.toPx(), StrokeCap.Round,
+        )
+    }
 }
 
 /** The current line big and bright with a line either side, softer. Nothing at all without timed lyrics. */
