@@ -281,9 +281,15 @@ fun HomeScreen(
         modifier = modifier,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { outerPadding ->
-        // The page colour and the song's tint are drawn inside the recorded layer, so the frosted bar reads exactly the page it sits on.
+        // The recorded layer is the feed alone: the page colour, the song's tint and the bar stay outside it, so the frosted bar reads the list as it scrolls and never its own drawing.
+        val barFade by androidx.compose.runtime.remember {
+            androidx.compose.runtime.derivedStateOf {
+                if (listState.firstVisibleItemIndex > 0) 1f
+                else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+            }
+        }
+        val titleShown by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
         Box(Modifier.fillMaxSize()
-                .glassRoot(homeGlass)
                 .background(pageColor)
                 .artworkTintBackdrop(homeArt)
                 .padding(PaddingValues(start = outerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = outerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), bottom = outerPadding.calculateBottomPadding()))) {
@@ -294,7 +300,9 @@ fun HomeScreen(
             ) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                        // recording stops with the bar, so a long feed holds no stale snapshot
+                        .glassRoot(homeGlass, isActive = { barFade > 0.01f }),
                     contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
                 ) {
                     item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
@@ -362,13 +370,6 @@ fun HomeScreen(
                 }
             }
             // The logo stays pinned. The feed frosts under it as it scrolls, the way the stronger blur grows from the bar's lower edge.
-            val barFade by androidx.compose.runtime.remember {
-                androidx.compose.runtime.derivedStateOf {
-                    if (listState.firstVisibleItemIndex > 0) 1f
-                    else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
-                }
-            }
-            val titleShown by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
             val barMask = androidx.compose.runtime.remember {
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     0f to androidx.compose.ui.graphics.Color.Black,
