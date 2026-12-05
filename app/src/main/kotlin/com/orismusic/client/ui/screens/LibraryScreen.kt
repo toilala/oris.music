@@ -859,6 +859,7 @@ private fun LibraryTools(
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (sortLabel != null) {
                 var open by remember { mutableStateOf(false) }
                 Box {
@@ -871,7 +872,7 @@ private fun LibraryTools(
                 }
             }
             if (downloaded != null) PillTab("Downloaded", downloaded, onDownloaded)
-            Spacer(Modifier.weight(1f))
+            }
             if (grid != null) PillTab(if (grid) "List" else "Grid", false, onGrid)
             IconButton(onClick = { onSearching(!searching); if (searching) onQuery("") }) {
                 Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
