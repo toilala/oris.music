@@ -55,7 +55,16 @@ for mode in ['Gradient', 'Blur', 'Solid']:
 put('player_look', head + '<string name="background_style">Gradient</string></map>')
 adb('shell', 'am', 'force-stop', PKG)
 seed_library()
-launch_fixtures('--ez', 'brightcover', 'true')
+for attempt in range(2):
+    try:
+        launch_fixtures('--ez', 'brightcover', 'true')
+        break
+    except AssertionError:
+        if attempt == 1:
+            raise
+        # A slow emulator can ANR the service start; dismiss the dialog and retry once.
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        time.sleep(2)
 tap_mini_player('Runtime local tone')
 time.sleep(3.5)
 screen('static_player_bright')

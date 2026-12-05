@@ -90,6 +90,8 @@ def settings():
 def replay():
     tap('Library')
     time.sleep(1.5)
+    adb('shell', 'input', 'swipe', '150', '300', '950', '300', '300')
+    time.sleep(0.8)
     tap('Playlists 1')
     time.sleep(1.5)
     tap('Replay')
