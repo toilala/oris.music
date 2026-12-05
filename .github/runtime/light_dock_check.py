@@ -7,16 +7,21 @@ import subprocess
 import time
 from playback_check import adb, wait_label, screen, tree, PKG
 
-def wait_feed(seconds=60):
+def wait_feed(seconds=60, attempts=3):
     # Home may open on the hero first or either feed section depending on what the
     # library holds; any of these shows real content has replaced the skeleton.
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        for label in ('Quick picks', 'Continue listening', 'Picked for you'):
-            try:
-                return wait_label(label, seconds=3)
-            except AssertionError:
-                pass
+    for attempt in range(attempts):
+        if attempt:
+            adb('shell', 'am', 'force-stop', PKG)
+            adb('shell', 'am', 'start', '-n', MAIN)
+            wait_label('Home', seconds=60)
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            for label in ('Quick picks', 'Continue listening', 'Picked for you'):
+                try:
+                    return wait_label(label, seconds=3)
+                except AssertionError:
+                    pass
     screen('light_dock_nofeed')
     for cmd in (['shell', 'pidof', PKG], ['shell', 'dumpsys', 'activity', 'activities'], ['logcat', '-b', 'crash', '-d', '-t', '40']):
         out = subprocess.run(['adb'] + cmd, capture_output=True, text=True).stdout

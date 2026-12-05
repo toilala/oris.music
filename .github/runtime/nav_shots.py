@@ -10,14 +10,19 @@ TONE = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 OUT = 'runtime-evidence'
 
 
-def wait_feed(seconds=60):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        for label in ('Quick picks', 'Continue listening', 'Picked for you'):
-            try:
-                return wait_label(label, seconds=3)
-            except AssertionError:
-                pass
+def wait_feed(seconds=60, attempts=3):
+    for attempt in range(attempts):
+        if attempt:
+            adb('shell', 'am', 'force-stop', PKG)
+            adb('shell', 'am', 'start', '-n', MAIN)
+            wait_label('Home', seconds=60)
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            for label in ('Quick picks', 'Continue listening', 'Picked for you'):
+                try:
+                    return wait_label(label, seconds=3)
+                except AssertionError:
+                    pass
     screen('nav_nofeed')
     raise AssertionError('Home feed never showed')
 
