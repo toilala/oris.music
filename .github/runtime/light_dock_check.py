@@ -12,9 +12,15 @@ def wait_feed(seconds=60, attempts=3):
     # library holds; any of these shows real content has replaced the skeleton.
     for attempt in range(attempts):
         if attempt:
-            adb('shell', 'am', 'force-stop', PKG)
-            adb('shell', 'am', 'start', '-n', MAIN)
-            wait_label('Home', seconds=60)
+            for launch_try in range(3):
+                adb('shell', 'am', 'force-stop', PKG)
+                adb('shell', 'am', 'start', '-n', MAIN)
+                try:
+                    wait_label('Home', seconds=45)
+                    break
+                except AssertionError:
+                    if launch_try == 2:
+                        raise
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             for label in ('Quick picks', 'Continue listening', 'Picked for you'):

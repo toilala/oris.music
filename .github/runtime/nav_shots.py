@@ -13,9 +13,7 @@ OUT = 'runtime-evidence'
 def wait_feed(seconds=60, attempts=3):
     for attempt in range(attempts):
         if attempt:
-            adb('shell', 'am', 'force-stop', PKG)
-            adb('shell', 'am', 'start', '-n', MAIN)
-            wait_label('Home', seconds=60)
+            launch_home()
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             for label in ('Quick picks', 'Continue listening', 'Picked for you'):
@@ -38,10 +36,19 @@ def prefs(theme, mode, hide=True):
     put('navigation', head + f'<int name="glass_debug" value="{mode}" /><boolean name="hide_on_scroll" value="{"true" if hide else "false"}" /></map>')
 
 
+def launch_home(attempts=3):
+    # emulator graphics crashes can kill the app at launch; retry the launch
+    for attempt in range(attempts):
+        adb('shell', 'am', 'force-stop', PKG)
+        adb('shell', 'am', 'start', '-n', MAIN)
+        try:
+            return wait_label('Home', seconds=45)
+        except AssertionError:
+            if attempt == attempts - 1:
+                raise
+
 def launch_playing():
-    adb('shell', 'am', 'force-stop', PKG)
-    adb('shell', 'am', 'start', '-n', MAIN)
-    wait_label('Home', seconds=60)
+    launch_home()
     wait_feed()
     adb('shell', 'am', 'start', '-n', TONE)
     wait_label('Local audio playing', seconds=30)
