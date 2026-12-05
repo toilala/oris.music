@@ -379,7 +379,7 @@ fun HomeScreen(
                         )
                     })
                 }
-                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, titleShown = titleShown, modifier = Modifier.launchRise(0))
+                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, titleShown = titleShown, onProfile = { ProfileLaunch.pending = true; onSettings() }, modifier = Modifier.launchRise(0))
             }
         }
     }

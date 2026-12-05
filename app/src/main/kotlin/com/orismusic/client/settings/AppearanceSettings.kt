@@ -87,6 +87,7 @@ object AppearanceSettings {
         artworkColor = prefs.getBoolean("artwork_color", true)
         NavSettings.init(context)
         MotionSettings.init(context)
+        ProfileSettings.init(context)
         HomeSettings.init(context)
         PlayerSettings.init(context)
         VinylSettings.init(context)

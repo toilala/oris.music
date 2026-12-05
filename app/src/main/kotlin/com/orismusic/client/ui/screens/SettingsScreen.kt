@@ -49,8 +49,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     connection: PlayerConnection? = null,
 ) {
-    var openPage by remember { mutableStateOf(SettingsFolder.None) }
+    var openPage by remember { mutableStateOf(if (ProfileLaunch.pending) SettingsFolder.Profile else SettingsFolder.None) }
+    LaunchedEffect(Unit) { ProfileLaunch.pending = false }
     when (openPage) {
+        SettingsFolder.Profile -> { ProfilePage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Appearance -> { AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Navigation -> { NavigationSettings(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Motion -> { MotionSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
@@ -100,10 +102,24 @@ fun SettingsScreen(
                     }
                 }
             } else {
+            SettingsGroupCard {
+                Row(
+                    Modifier.fillMaxWidth().clickable { openPage = SettingsFolder.Profile }.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    ProfileDisc(com.orismusic.client.settings.ProfileSettings.display, 48.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(com.orismusic.client.settings.ProfileSettings.display, style = MaterialTheme.typography.titleMedium)
+                        Text("Your orbit: name, listening and stats", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                }
+            }
             Text("Customise", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
             SettingsGroupCard {
-                SettingsFolder.entries.filter { it.customise }.forEach { folder ->
+                SettingsFolder.entries.filter { it.customise && it != SettingsFolder.Profile }.forEach { folder ->
                     SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
                 }
             }
@@ -204,6 +220,7 @@ private val settingsIndex = listOf(
 
 private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val customise: Boolean = true) {
     None("", "", null, false),
+    Profile("Your orbit", "Your name, your listening and your stats", Icons.Rounded.Home, false),
     Appearance("Appearance", "Colours, backgrounds and app icon", com.orismusic.client.ui.theme.OrisIcons.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
     Motion("Motion", "Animation speed, player feel and mini player swipes", com.orismusic.client.ui.theme.OrisIcons.Speed),

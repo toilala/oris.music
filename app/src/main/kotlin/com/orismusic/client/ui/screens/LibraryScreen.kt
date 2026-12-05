@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
@@ -83,10 +82,8 @@ import com.orismusic.client.library.LibraryStore
 import com.orismusic.client.library.PlaylistStore
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.ImportPreview
-import com.orismusic.client.library.ListeningStats
 import com.orismusic.client.library.isUnmatchedImport
 import com.orismusic.client.library.matchedForPlayback
-import com.orismusic.client.library.listeningStats
 import com.orismusic.client.library.matching
 import com.orismusic.client.library.parsePlaylistImport
 import com.orismusic.client.library.toSavedSong
@@ -114,9 +111,7 @@ fun LibraryScreen(
     val offlineStatus by OfflineAudio.status.collectAsState()
     val playlistStore = PlaylistStore.get(LocalContext.current)
     val playlists by playlistStore.playlists.collectAsState()
-    val playCounts by store.playCounts.collectAsState()
     var section by rememberSaveable { mutableIntStateOf(0) }
-    var showStats by rememberSaveable { mutableStateOf(false) }
     var openPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
@@ -134,11 +129,9 @@ fun LibraryScreen(
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
-    BackHandler(enabled = showStats) { showStats = false }
     // System Back walks out one level at a time: playlist detail -> the list it came from.
     BackHandler(enabled = openPlaylist != null) { openPlaylist = null }
     val opened = playlists.firstOrNull { it.id == openPlaylist }
-    val stats = listeningStats(playCounts, history + liked + saved + playlists.flatMap { it.songs })
     val songs = when {
         section == 0 -> liked
         section == 1 -> history
@@ -259,14 +252,6 @@ fun LibraryScreen(
     }
     Column(modifier = modifier.artworkTintBackdrop(history.firstOrNull()?.thumbnail).stableStatusBarsPadding()) {
         com.orismusic.client.ui.components.ScreenHeader("Library") {
-            IconButton(onClick = { showStats = !showStats }) {
-                Icon(
-                    Icons.Rounded.Insights,
-                    contentDescription = "Listening stats",
-                    tint = if (showStats) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             IconButton(onClick = onQueue) {
                 Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
             }
@@ -274,15 +259,6 @@ fun LibraryScreen(
                 Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
             }
         }
-        if (showStats) {
-            TextButton(onClick = { showStats = false }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null,
-                    modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Back to Library")
-            }
-            StatsContent(stats)
-        } else {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -486,83 +462,6 @@ fun LibraryScreen(
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                     )
                     }
-                }
-            }
-        }
-        }
-    }
-}
-
-/** Recorded listening totals and rankings, kept on the phone. */
-@Composable
-private fun StatsContent(stats: ListeningStats) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 4.dp)
-            .padding(com.orismusic.client.ui.bottomInsetPadding()),
-    ) {
-        Text("Listening stats", style = MaterialTheme.typography.titleLarge)
-        if (stats.totalStarts == 0) {
-            Text(
-                "Play some songs and your counts will show up here.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            return@Column
-        }
-        Text(
-            "${stats.totalStarts} recorded starts · ${stats.countedSongs} ${if (stats.countedSongs == 1) "song" else "songs"}",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        val unnamed = stats.countedSongs - stats.namedSongs
-        Text(
-            "A start is counted each time a song began playing; back to back repeats of the same song count once. Recording began with the version that added counting, and clearing the library history resets it, so this is what this phone has recorded since then, not an all time history." +
-                if (unnamed > 0) " $unnamed counted ${if (unnamed == 1) "song no longer has" else "songs no longer have"} details here, so ${if (unnamed == 1) "it adds" else "they add"} to the totals but cannot appear below." else "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        if (stats.topSongs.isNotEmpty()) {
-            Text("Top songs", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
-            stats.topSongs.forEachIndexed { i, sp ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(sp.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                        Text(sp.song.artist, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                    }
-                    Text(
-                        if (sp.starts == 1) "1 start" else "${sp.starts} starts",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        if (stats.topArtists.isNotEmpty()) {
-            Text("Top artists", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
-            stats.topArtists.forEachIndexed { i, ap ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-                    Text(ap.artist, style = MaterialTheme.typography.bodyLarge, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(
-                        if (ap.starts == 1) "1 start" else "${ap.starts} starts",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }

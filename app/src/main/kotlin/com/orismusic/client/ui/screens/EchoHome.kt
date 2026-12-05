@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,7 +79,7 @@ object EchoDims {
 }
 
 @Composable
-fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier, titleShown: Boolean = false) {
+fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier, titleShown: Boolean = false, onProfile: () -> Unit = {}) {
     val haptic = LocalHapticFeedback.current
     // the logo gives way to a plain "Home" once the feed scrolls under the bar; each side blurs out as the other comes in
     val swap by androidx.compose.animation.core.animateFloatAsState(
@@ -123,6 +124,11 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
                 },
             )
         }
+        ProfileDisc(
+            com.orismusic.client.settings.ProfileSettings.display, 36.dp,
+            Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
+        )
+        Spacer(Modifier.width(12.dp))
     }
 }
 
