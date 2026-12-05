@@ -107,6 +107,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onQueue: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onReplay: () -> Unit = {},
 ) {
     val store = LibraryStore.get(LocalContext.current)
     val liked by store.liked.collectAsState()
@@ -136,6 +137,7 @@ fun LibraryScreen(
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
+    var localOpen by rememberSaveable { mutableStateOf(false) }
     var importText by rememberSaveable { mutableStateOf("") }
     var importName by rememberSaveable { mutableStateOf("") }
     var importPreview by remember { mutableStateOf<ImportPreview?>(null) }
@@ -224,6 +226,8 @@ fun LibraryScreen(
     val entries = if (section == 2 && query.isBlank() && 2 !in dlOnly) listOf(
         LibItem("@liked", "Liked songs", plural(liked.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Favorite),
         LibItem("@downloads", "Downloads", plural(saved.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Download),
+        LibItem("@local", "Local files", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
+        LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
         LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
     ) else emptyList()
@@ -398,6 +402,8 @@ fun LibraryScreen(
                         "@downloads" -> pickTab(3)
                         "@new" -> creating = true
                         "@import" -> importing = true
+                        "@local" -> localOpen = true
+                        "@replay" -> onReplay()
                         else -> if (section == 2) openPlaylist = it.key else { openGroup = it.key; query = ""; searching = false }
                     }
                 },
@@ -731,6 +737,12 @@ fun LibraryScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
+            }
+        }
+        // Local files opens as a page over the library, like a drill-in.
+        if (localOpen) {
+            Box(Modifier.fillMaxSize().background(pageColor)) {
+                LocalFilesScreen(connection = connection, onBack = { localOpen = false })
             }
         }
     }
