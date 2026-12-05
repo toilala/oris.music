@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.orismusic.client.ui.screens
 
 import com.orismusic.client.ui.theme.OrisMotion
@@ -14,6 +16,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +33,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -115,12 +120,18 @@ fun LibraryScreen(
     val playlistStore = PlaylistStore.get(LocalContext.current)
     val playlists by playlistStore.playlists.collectAsState()
     val viewPrefs = remember { appContext.getSharedPreferences("library_view", android.content.Context.MODE_PRIVATE) }
-    var section by rememberSaveable { mutableIntStateOf(viewPrefs.getInt("tab", 2)) }
-    var openArtist by rememberSaveable { mutableStateOf<String?>(null) }
+    // sections: 0 songs, 1 history, 2 playlists, 3 downloads, 4 artists, 5 albums
+    var section by rememberSaveable { mutableIntStateOf(viewPrefs.getInt("tab", viewPrefs.getInt("start_tab", 2))) }
+    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var albumSort by remember { mutableStateOf(viewPrefs.getString("sort_albums", "LIBRARY") ?: "LIBRARY") }
+    var gridTabs by remember { mutableStateOf((0..5).filter { viewPrefs.getBoolean("grid_$it", false) }.toSet()) }
+    var dlOnly by remember { mutableStateOf(emptySet<Int>()) }
+    var pins by remember { mutableStateOf(viewPrefs.getString("pins", "").orEmpty().split("\n").filter { it.isNotBlank() }) }
+    val log by store.playLog.collectAsState()
     var searching by rememberSaveable { mutableStateOf(false) }
     var songSort by remember { mutableStateOf(viewPrefs.getString("sort_songs", "RECENT") ?: "RECENT") }
     var playlistSort by remember { mutableStateOf(viewPrefs.getString("sort_playlists", "YOURS") ?: "YOURS") }
-    var artistSort by remember { mutableStateOf(viewPrefs.getString("sort_artists", "MOST") ?: "MOST") }
+    var artistSort by remember { mutableStateOf(viewPrefs.getString("sort_artists", "LIBRARY") ?: "LIBRARY") }
     var openPlaylist by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
@@ -140,32 +151,80 @@ fun LibraryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // System Back walks out one level at a time: playlist detail -> the list it came from.
     BackHandler(enabled = openPlaylist != null) { openPlaylist = null }
-    BackHandler(enabled = openArtist != null && section == 4) { openArtist = null; query = "" }
+    BackHandler(enabled = openGroup != null && (section == 4 || section == 5)) { openGroup = null; query = "" }
     val opened = playlists.firstOrNull { it.id == openPlaylist }
-    val everySong = remember(liked, history, saved) { (liked + history + saved).distinctBy { it.id } }
-    val artistGroups = remember(everySong) {
-        everySong.groupBy { it.artist.split(",", "&").first().trim().ifBlank { "Unknown artist" } }
+    val savedIds = remember(saved) { saved.map { it.id }.toSet() }
+    val everySong = remember(liked, history, saved) {
+        (liked + history + saved).sortedByDescending { it.album.isNotBlank() }.distinctBy { it.id }
     }
+    fun firstArtist(song: SavedSong) = song.artist.split(",", "&").first().trim().ifBlank { "Unknown artist" }
+    val artistGroups = remember(everySong) { everySong.groupBy { firstArtist(it) } }
+    val albumGroups = remember(everySong) {
+        everySong.filter { it.album.isNotBlank() }.groupBy { it.albumId ?: it.album }
+    }
+    fun plural(n: Int) = "$n ${if (n == 1) "song" else "songs"}"
+    fun pin(tab: Int, key: String) {
+        val tag = "$tab|$key"
+        pins = if (tag in pins) pins - tag else listOf(tag) + pins
+        viewPrefs.edit().putString("pins", pins.joinToString("\n")).apply()
+    }
+    fun pinnedFirst(tab: Int, list: List<LibItem>): List<LibItem> {
+        val rank = pins.filter { it.startsWith("$tab|") }.map { it.substringAfter("|") }
+        if (rank.isEmpty()) return list
+        val (top, rest) = list.partition { it.key in rank }
+        return top.sortedBy { rank.indexOf(it.key) }.map { it.copy(pinned = true) } + rest
+    }
+    fun matchesQuery(text: String) = query.isBlank() || text.contains(query, ignoreCase = true)
     val sortedLiked = when (songSort) {
         "TITLE" -> liked.sortedBy { it.title.lowercase() }
         "ARTIST" -> liked.sortedBy { it.artist.lowercase() }
+        "ALBUM" -> liked.sortedBy { it.album.lowercase() }
         else -> liked
     }
-    val shownPlaylists = when (playlistSort) {
-        "TITLE" -> playlists.sortedBy { it.name.lowercase() }
-        "MOST" -> playlists.sortedByDescending { it.songs.size }
-        else -> playlists
-    }.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
-    val shownArtists = artistGroups.entries.map { it.key to it.value.size }.let { list ->
-        if (artistSort == "NAME") list.sortedBy { it.first.lowercase() } else list.sortedByDescending { it.second }
-    }.filter { query.isBlank() || it.first.contains(query, ignoreCase = true) }
+    val playlistItems = run {
+        val base = playlists.map { p ->
+            LibItem(p.id, p.name, plural(p.songs.size), p.songs.firstOrNull()?.thumbnail, p.songs.size,
+                downloaded = p.songs.count { it.id in savedIds })
+        }
+        val sorted = when (playlistSort) {
+            "TITLE" -> base.sortedBy { it.title.lowercase() }
+            "RECENT" -> base.reversed()
+            else -> base
+        }
+        pinnedFirst(2, sorted.filter { matchesQuery(it.title) && (2 !in dlOnly || (it.count > 0 && it.downloaded == it.count)) })
+    }
+    val albumItems = run {
+        val base = albumGroups.map { (key, list) ->
+            LibItem(key, list.first().album, firstArtist(list.first()) + " \u00b7 " + plural(list.size), list.first().thumbnail,
+                list.size, list.maxOf { it.addedAt }, list.count { it.id in savedIds }, firstArtist(list.first()))
+        }
+        val sorted = when (albumSort) {
+            "DOWNLOADED" -> base.sortedByDescending { it.downloaded }
+            "MOST" -> base.sortedByDescending { it.count }
+            "TITLE" -> base.sortedBy { it.title.lowercase() }
+            "ARTIST" -> base.sortedBy { it.artist.lowercase() }
+            "RECENT" -> base.sortedByDescending { it.recent }
+            else -> base
+        }
+        pinnedFirst(5, sorted.filter { (matchesQuery(it.title) || matchesQuery(it.artist)) && (5 !in dlOnly || it.downloaded > 0) })
+    }
+    val artistItems = run {
+        val base = artistGroups.map { (name, list) -> LibItem(name, name, plural(list.size), list.first().thumbnail, list.size) }
+        val sorted = when (artistSort) {
+            "NAME" -> base.sortedBy { it.title.lowercase() }
+            "MOST" -> base.sortedByDescending { it.count }
+            else -> base
+        }
+        pinnedFirst(4, sorted.filter { matchesQuery(it.title) })
+    }
     fun pickTab(i: Int) {
-        section = i; openPlaylist = null; openArtist = null; query = ""; searching = false
+        section = i; openPlaylist = null; openGroup = null; query = ""; searching = false
         viewPrefs.edit().putInt("tab", i).apply()
     }
     val songs = when {
         section == 0 -> sortedLiked
-        section == 4 -> openArtist?.let { artistGroups[it] }.orEmpty()
+        section == 4 -> openGroup?.let { artistGroups[it] }.orEmpty()
+        section == 5 -> openGroup?.let { albumGroups[it] }.orEmpty()
         section == 1 -> history
         section == 3 -> saved
         else -> opened?.songs.orEmpty()
@@ -174,9 +233,19 @@ fun LibraryScreen(
         section == 0 -> "Songs"
         section == 1 -> "History"
         section == 3 -> "Downloads"
-        section == 4 -> openArtist ?: "Artists"
+        section == 4 -> openGroup ?: "Artists"
+        section == 5 -> openGroup?.let { k -> albumGroups[k]?.firstOrNull()?.album } ?: "Albums"
         else -> opened?.name ?: "Playlists"
     }
+    val isCollection = opened == null && ((section == 2) || ((section == 4 || section == 5) && openGroup == null))
+    val listStates = remember { List(6) { androidx.compose.foundation.lazy.LazyListState() } }
+    val gridStates = remember { List(6) { androidx.compose.foundation.lazy.grid.LazyGridState() } }
+    fun toggleGrid(tab: Int) {
+        val on = tab !in gridTabs
+        gridTabs = if (on) gridTabs + tab else gridTabs - tab
+        viewPrefs.edit().putBoolean("grid_$tab", on).apply()
+    }
+    fun toggleDownloaded(tab: Int) { dlOnly = if (tab in dlOnly) dlOnly - tab else dlOnly + tab }
 
     fun play(list: List<SavedSong>, start: Int, shuffle: Boolean = false) {
         val c = connection ?: return
@@ -288,17 +357,20 @@ fun LibraryScreen(
     val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()
     val openedState = androidx.compose.foundation.lazy.rememberLazyListState()
     val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val artistsState = androidx.compose.foundation.lazy.rememberLazyListState()
     val barFade by remember {
         androidx.compose.runtime.derivedStateOf {
-            val s = when {
-                section == 2 && opened == null -> playlistsState
-                section == 4 && openArtist == null -> artistsState
-                section == 2 -> openedState
-                else -> songsState
+            if (isCollection && section in gridTabs) {
+                val g = gridStates[section]
+                if (g.firstVisibleItemIndex > 0) 1f else (g.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+            } else {
+                val s = when {
+                    isCollection -> listStates[section]
+                    section == 2 -> openedState
+                    else -> songsState
+                }
+                if (s.firstVisibleItemIndex > 0) 1f
+                else (s.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
             }
-            if (s.firstVisibleItemIndex > 0) 1f
-            else (s.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
         }
     }
     val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
@@ -308,53 +380,54 @@ fun LibraryScreen(
         Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
         val listTop = EchoDims.AppBar + 60.dp
         val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
-        if (section == 2 && opened == null) {
-            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = playlistsState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
-                item {
-                    Row {
-                        TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Text("New playlist")
+        if (isCollection) {
+            val items = when (section) { 2 -> playlistItems; 5 -> albumItems; else -> artistItems }
+            CollectionView(
+                items = items, grid = section in gridTabs, round = section == 4,
+                listState = listStates[section], gridState = gridStates[section],
+                top = listTop, bottom = listBottom,
+                onOpen = { if (section == 2) openPlaylist = it.key else { openGroup = it.key; query = ""; searching = false } },
+                onPin = { pin(section, it.key) },
+                header = {
+                    Column {
+                        if (section == 2) Row {
+                            TextButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("New playlist") }
+                            TextButton(onClick = { importing = true }) { Text("Import playlist") }
                         }
-                        TextButton(onClick = { importing = true }) { Text("Import playlist") }
-                    }
-                }
-                item {
-                    LibraryTools(
-                        sortLabel = mapOf("YOURS" to "Your order", "TITLE" to "Title", "MOST" to "Most songs")[playlistSort],
-                        options = listOf("YOURS" to "Your order", "TITLE" to "Title", "MOST" to "Most songs"),
-                        onPick = { playlistSort = it; viewPrefs.edit().putString("sort_playlists", it).apply() },
-                        searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
-                    )
-                }
-                if (playlists.isEmpty()) {
-                    item {
-                        com.orismusic.client.ui.components.EmptyState(
-                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "No playlists yet",
-                            "Make one, then add songs from any song's menu.",
-                        )
-                    }
-                } else {
-                    itemsIndexed(shownPlaylists, key = { _, p -> p.id }) { i, p ->
-                        Row(
-                            modifier = Modifier.animateItem().fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
-                                .clip(com.orismusic.client.ui.theme.OrisShapes.Row)
-                                .pressClickable({ openPlaylist = p.id }, 0.98f)
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Artwork(p.songs.firstOrNull()?.thumbnail, Modifier.size(58.dp), com.orismusic.client.ui.theme.OrisShapes.Row, px = 300)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis)
-                                Text("${p.songs.size} ${if (p.songs.size == 1) "song" else "songs"}", style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                        when (section) {
+                            2 -> LibraryTools(
+                                sortLabel = mapOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title")[playlistSort],
+                                options = listOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title"),
+                                onPick = { playlistSort = it; viewPrefs.edit().putString("sort_playlists", it).apply() },
+                                searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
+                                grid = 2 in gridTabs, onGrid = { toggleGrid(2) },
+                                downloaded = 2 in dlOnly, onDownloaded = { toggleDownloaded(2) })
+                            5 -> LibraryTools(
+                                sortLabel = mapOf("LIBRARY" to "Library order", "DOWNLOADED" to "Downloaded", "MOST" to "Most songs",
+                                    "TITLE" to "Title", "ARTIST" to "Artist", "RECENT" to "Recently added")[albumSort],
+                                options = listOf("LIBRARY" to "Library order", "DOWNLOADED" to "Downloaded", "MOST" to "Most songs",
+                                    "TITLE" to "Title", "ARTIST" to "Artist", "RECENT" to "Recently added"),
+                                onPick = { albumSort = it; viewPrefs.edit().putString("sort_albums", it).apply() },
+                                searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
+                                grid = 5 in gridTabs, onGrid = { toggleGrid(5) },
+                                downloaded = 5 in dlOnly, onDownloaded = { toggleDownloaded(5) })
+                            else -> LibraryTools(
+                                sortLabel = mapOf("LIBRARY" to "Library order", "MOST" to "Most songs", "NAME" to "Name")[artistSort],
+                                options = listOf("LIBRARY" to "Library order", "MOST" to "Most songs", "NAME" to "Name"),
+                                onPick = { artistSort = it; viewPrefs.edit().putString("sort_artists", it).apply() },
+                                searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
+                                grid = 4 in gridTabs, onGrid = { toggleGrid(4) })
                         }
                     }
-                }
-            }
+                },
+                empty = {
+                    when (section) {
+                        2 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "No playlists yet", "Make one, then add songs from any song's menu.")
+                        5 -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No albums yet", "Songs you like or play bring their albums here.")
+                        else -> com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No artists yet", "Like or play a few songs and their artists show up here.")
+                    }
+                },
+            )
         } else if (section == 2 && opened != null) {
             val shown = songs
             val playable = shown.matchedForPlayback()
@@ -468,36 +541,54 @@ fun LibraryScreen(
                     }
                 }
             }
-        } else if (section == 4 && openArtist == null) {
-            if (artistGroups.isEmpty()) {
-                Column(Modifier.fillMaxSize().stableStatusBarsPadding().padding(top = listTop)) {
-                    com.orismusic.client.ui.components.EmptyState(com.orismusic.client.ui.theme.OrisIcons.Favorite, "No artists yet", "Like or play a few songs and their artists show up here.")
-                }
-            } else LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = artistsState,
+        } else if (section == 1 && history.isNotEmpty()) {
+            val entries = if (log.isEmpty()) history else log
+            val rows = remember(entries, query) { historyRows(entries.matching(query)) }
+            val playable = entries.matching(query).matchedForPlayback()
+            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
                 item {
                     LibraryTools(
-                        sortLabel = mapOf("MOST" to "Most songs", "NAME" to "Name")[artistSort],
-                        options = listOf("MOST" to "Most songs", "NAME" to "Name"),
-                        onPick = { artistSort = it; viewPrefs.edit().putString("sort_artists", it).apply() },
+                        sortLabel = null, options = emptyList(), onPick = {},
                         searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
                     )
                 }
-                itemsIndexed(shownArtists, key = { _, a -> a.first }) { i, a ->
+                item {
                     Row(
-                        modifier = Modifier.animateItem().fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
-                            .clip(com.orismusic.client.ui.theme.OrisShapes.Row)
-                            .pressClickable({ openArtist = a.first; query = ""; searching = false }, 0.98f)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(artistGroups[a.first]?.firstOrNull()?.thumbnail, Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape),
-                            androidx.compose.foundation.shape.CircleShape, px = 300)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(a.first, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${a.second} ${if (a.second == 1) "song" else "songs"}", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable.distinctBy { it.id }, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
+                    }
+                }
+                itemsIndexed(rows, key = { i, _ -> "h$i" }) { index, row ->
+                    when (row) {
+                        is HistoryRow.Day -> Text(
+                            row.label, style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                        is HistoryRow.Play -> Box(Modifier.animateItem()) {
+                            val song = row.song
+                            val shownSong = if (row.times > 1) song.copy(artist = listOf(song.artist, "×${row.times}").filter { it.isNotBlank() }.joinToString(" · ")) else song
+                            val playableIndex = playable.indexOfFirst { it.id == song.id }
+                            SavedSongRow(
+                                song = shownSong,
+                                liked = liked.any { it.id == song.id },
+                                onClick = { if (playableIndex >= 0) play(playable, playableIndex) },
+                                onToggleLike = { store.toggleLike(song) },
+                                playlists = playlists.map { it.id to it.name },
+                                onAddToPlaylist = { id -> playlistStore.add(id, song) },
+                                onCreatePlaylist = { name -> val id = playlistStore.create(name); playlistStore.add(id, song) },
+                                offline = com.orismusic.client.playback.offlineRowStatus(
+                                    song.id, saved.any { it.id == song.id }, offlineBusy, offlineFailed, offlineStatus),
+                                onSaveOffline = { OfflineAudio.download(appContext, song) },
+                                onCancelOffline = { OfflineAudio.cancel(appContext, song.id) },
+                                onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
+                            )
                         }
                     }
                 }
@@ -511,16 +602,26 @@ fun LibraryScreen(
                 }
             }
         } else {
-            val shown = songs.matching(query)
+            val shown = (if (section == 0 && 0 in dlOnly) songs.filter { it.id in savedIds } else songs).matching(query)
             val playable = shown.matchedForPlayback()
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
+                if (openGroup != null && (section == 4 || section == 5)) item {
+                    Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { openGroup = null; query = "" }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        }
+                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 item {
                     LibraryTools(
-                        sortLabel = if (section == 0) mapOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist")[songSort] else null,
-                        options = listOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist"),
+                        sortLabel = if (section == 0) mapOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album")[songSort] else null,
+                        options = listOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album"),
                         onPick = { songSort = it; viewPrefs.edit().putString("sort_songs", it).apply() },
                         searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
+                        downloaded = if (section == 0) 0 in dlOnly else null, onDownloaded = { toggleDownloaded(0) },
                     )
                 }
                 if (shown.isEmpty()) {
@@ -601,10 +702,141 @@ fun LibraryScreen(
         ) {
             LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
             LibraryTab("Songs", liked.size, section == 0) { pickTab(0) }
+            LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
             LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
             LibraryTab("History", history.size, section == 1) { pickTab(1) }
             LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
         }
+            }
+        }
+    }
+}
+
+private data class LibItem(
+    val key: String,
+    val title: String,
+    val subtitle: String,
+    val thumb: String?,
+    val count: Int = 0,
+    val recent: Long = 0L,
+    val downloaded: Int = 0,
+    val artist: String = "",
+    val pinned: Boolean = false,
+)
+
+private sealed interface HistoryRow {
+    data class Day(val label: String) : HistoryRow
+    data class Play(val song: SavedSong, val times: Int) : HistoryRow
+}
+
+private fun dayLabel(ts: Long): String {
+    if (ts <= 0L) return "Earlier"
+    val zone = java.util.TimeZone.getDefault()
+    fun dayNo(t: Long) = (t + zone.getOffset(t)) / 86_400_000L
+    val diff = dayNo(System.currentTimeMillis()) - dayNo(ts)
+    return when {
+        diff <= 0L -> "Today"
+        diff == 1L -> "Yesterday"
+        diff < 7L -> java.text.SimpleDateFormat("EEEE", java.util.Locale.getDefault()).format(java.util.Date(ts))
+        else -> java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(ts))
+    }
+}
+
+/** Newest first, a heading per day, and the same song played again and again folded into one row. */
+private fun historyRows(entries: List<SavedSong>): List<HistoryRow> {
+    val out = mutableListOf<HistoryRow>()
+    var lastDay: String? = null
+    var i = 0
+    while (i < entries.size) {
+        val song = entries[i]
+        val day = dayLabel(song.addedAt)
+        if (day != lastDay) { out += HistoryRow.Day(day); lastDay = day }
+        var times = 1
+        while (i + times < entries.size && entries[i + times].id == song.id && dayLabel(entries[i + times].addedAt) == day) times++
+        out += HistoryRow.Play(song, times)
+        i += times
+    }
+    return out
+}
+
+/** Playlists, albums and artists: a list of rows or a grid of covers. Long press pins an item to the top. */
+@Composable
+private fun CollectionView(
+    items: List<LibItem>,
+    grid: Boolean,
+    round: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    top: androidx.compose.ui.unit.Dp,
+    bottom: androidx.compose.ui.unit.Dp,
+    onOpen: (LibItem) -> Unit,
+    onPin: (LibItem) -> Unit,
+    header: @Composable () -> Unit,
+    empty: @Composable () -> Unit,
+) {
+    val cover = if (round) androidx.compose.foundation.shape.CircleShape else com.orismusic.client.ui.theme.OrisShapes.Card
+    val pad = androidx.compose.foundation.layout.PaddingValues(top = top, bottom = bottom)
+    if (grid) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
+            state = gridState,
+            modifier = Modifier.fillMaxSize().stableStatusBarsPadding(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = top, bottom = bottom),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
+            if (items.isEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { empty() }
+            gridItemsIndexed(items, key = { _, it -> it.key }) { i, item ->
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.animateItem().entrance(i)) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Row)
+                            .combinedClickable(onClick = { onOpen(item) }, onLongClick = { menu = true })
+                            .padding(4.dp),
+                    ) {
+                        Artwork(item.thumb, Modifier.fillMaxWidth().aspectRatio(1f).clip(cover), cover, px = 400)
+                        Spacer(Modifier.height(6.dp))
+                        Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text((if (item.pinned) "Pinned \u00b7 " else "") + item.subtitle, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(if (item.pinned) "Unpin" else "Pin to top") },
+                            onClick = { menu = false; onPin(item) })
+                    }
+                }
+            }
+        }
+    } else {
+        LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = listState, contentPadding = pad) {
+            item { header() }
+            if (items.isEmpty()) item { empty() }
+            itemsIndexed(items, key = { _, it -> it.key }) { i, item ->
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.animateItem().entrance(i)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+                            .clip(com.orismusic.client.ui.theme.OrisShapes.Row)
+                            .combinedClickable(onClick = { onOpen(item) }, onLongClick = { menu = true })
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Artwork(item.thumb, Modifier.size(58.dp).clip(cover), cover, px = 300)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((if (item.pinned) "Pinned \u00b7 " else "") + item.subtitle, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(if (item.pinned) "Unpin" else "Pin to top") },
+                            onClick = { menu = false; onPin(item) })
+                    }
+                }
             }
         }
     }
@@ -620,6 +852,10 @@ private fun LibraryTools(
     onSearching: (Boolean) -> Unit,
     query: String,
     onQuery: (String) -> Unit,
+    grid: Boolean? = null,
+    onGrid: () -> Unit = {},
+    downloaded: Boolean? = null,
+    onDownloaded: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -634,7 +870,9 @@ private fun LibraryTools(
                     }
                 }
             }
+            if (downloaded != null) PillTab("Downloaded", downloaded, onDownloaded)
             Spacer(Modifier.weight(1f))
+            if (grid != null) PillTab(if (grid) "List" else "Grid", false, onGrid)
             IconButton(onClick = { onSearching(!searching); if (searching) onQuery("") }) {
                 Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
             }

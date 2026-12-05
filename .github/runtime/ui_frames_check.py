@@ -14,7 +14,8 @@ def step(name, fn):
 
 
 def seed():
-    songs = [dict(id=i, title=t, artist=a, dur=190 + 17 * n, **({'thumb': th} if th else {})) for n, (i, t, a, th) in enumerate(SEED)]
+    now = int(time.time() * 1000)
+    songs = [dict(id=i, title=t, artist=a, dur=190 + 17 * n, alb='Frame album %d' % (n // 2 + 1), at=now - n * 40_000_000, **({'thumb': th} if th else {})) for n, (i, t, a, th) in enumerate(SEED)]
     esc = lambda o: json.dumps(o).replace('&', '&amp;').replace('"', '&quot;')
     plist = [dict(id='pl-1', name='Frame mix', songs=songs[:5])]
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
@@ -47,6 +48,9 @@ def library():
     time.sleep(1.5)
     screen('ui_playlist_open')
     back()
+    for label, shot in (('Songs 6', 'ui_lib_songs'), ('Albums 3', 'ui_lib_albums'), ('Artists 5', 'ui_lib_artists'), ('History 6', 'ui_lib_history')):
+        step(shot, lambda label=label, shot=shot: (tap(label), time.sleep(1.5), screen(shot)))
+    step('lib_grid', lambda: (tap('Albums 3'), time.sleep(1), tap('Grid'), time.sleep(1.5), screen('ui_lib_albums_grid')))
 
 
 def search():
