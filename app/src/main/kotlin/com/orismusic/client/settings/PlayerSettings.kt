@@ -124,6 +124,12 @@ object PlayerSettings {
         LyricTiming.init(context)
     }
 
+    /** Drops the cached handle and reads the saved values again, after a Look rewrote them. */
+    fun reload(context: Context) {
+        store = null
+        init(context)
+    }
+
     fun save() {
         store?.edit()
             ?.putString("skip_glyph", skipGlyph.name)

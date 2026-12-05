@@ -51,17 +51,16 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 ToggleRow("Moving artwork", "Play a short video loop over the cover when one exists. Uses more data.", PlayerSettings.canvas) { PlayerSettings.canvas = it; PlayerSettings.save() }
                 ToggleRow("Moving artist header", "Loop a muted video behind the artist name when one exists. Wi-Fi or other unmetered networks only.", PlayerSettings.artistVideo) { PlayerSettings.artistVideo = it; PlayerSettings.save() }
-                ToggleRow("Format badge", "Codec and quality next to the song title.", PlayerSettings.showFormatBadge) { PlayerSettings.showFormatBadge = it; PlayerSettings.save() }
-                ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
                 ToggleRow("Status bar over player", "Keep the clock visible while the player is open.", PlayerSettings.playerStatusBar) { PlayerSettings.playerStatusBar = it; PlayerSettings.save() }
                 ToggleRow("Navigation bar under player", "Keep the system navigation visible while the player is open.", PlayerSettings.playerNavBar) { PlayerSettings.playerNavBar = it; PlayerSettings.save() }
             }
             SettingsFold("Gestures and playback display") {
-                ChoiceRow("Artwork swipe sensitivity", SwipeSensitivity.entries, PlayerSettings.swipeSensitivity, { it.label }) { PlayerSettings.swipeSensitivity = it; PlayerSettings.save() }
-                ChoiceRow("Tapping a song", TapOpen.entries, PlayerSettings.tapOpen, { it.label }) { PlayerSettings.tapOpen = it; PlayerSettings.save() }
                 ToggleRow("Time left", "Show remaining time.", PlayerSettings.remaining) { PlayerSettings.remaining = it; PlayerSettings.save() }
-                ToggleRow("Vibration", "A short tick on controls.", PlayerSettings.haptics) { PlayerSettings.haptics = it; PlayerSettings.save() }
                 ToggleRow("Pause for other sounds", "Pause when another app plays sound, and resume right after it stops.", PlayerSettings.focusPause) { PlayerSettings.focusPause = it; PlayerSettings.save() }
+            }
+            SettingsFold("Motion") {
+                ChoiceRow("Animation speed", MotionSpeed.entries, MotionSettings.speed, { it.label }) { MotionSettings.speed = it; MotionSettings.save() }
+                ChoiceRow("Player feel", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
             }
             SettingsFold("Vinyl record") { VinylOptionRows() }
             TextButton(onClick = { PlayerSettings.reset() }) { Text("Reset player") }

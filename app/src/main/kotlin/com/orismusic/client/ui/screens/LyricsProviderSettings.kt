@@ -33,7 +33,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     fun save(next: LyricsOptions) { preferences.save(next); options = next }
     BackHandler(onBack = onBack)
-    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Lyrics", onBack) }) { padding ->
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Lyrics & sing", onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Surface(shape = com.orismusic.client.ui.theme.OrisShapes.Panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {

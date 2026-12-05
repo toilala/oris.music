@@ -50,7 +50,6 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     var keepPlaying by remember { mutableStateOf(preferences.keepPlayingAfterTaskRemoval) }
     var skipSilence by remember { mutableStateOf(preferences.skipSilence) }
     var skipFailed by remember { mutableStateOf(preferences.skipFailedSongs) }
-    var offload by remember { mutableStateOf(preferences.audioOffload) }
     var playbackNotification by remember { mutableStateOf(preferences.playbackNotification) }
     var stopOnlyWhenPaused by remember { mutableStateOf(preferences.stopOnlyWhenPaused) }
     var persistentQueue by remember { mutableStateOf(preferences.persistentQueue) }
@@ -182,11 +181,6 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 preferences.skipFailedSongs = it
                 skipFailed = it
             }
-            ToggleRow("Audio offload", "Let the chip play audio to save battery. Applies the next time the app starts.", offload) {
-                preferences.audioOffload = it
-                offload = it
-            }
-            ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, com.orismusic.client.settings.PlayerSettings.transportFade, { it.label }) { com.orismusic.client.settings.PlayerSettings.transportFade = it; com.orismusic.client.settings.PlayerSettings.save() }
             val btScope = rememberCoroutineScope()
             val resumeBt by remember(context) {
                 context.dataStore.data.map { it[com.orismusic.client.constants.ResumeOnBluetoothConnectKey] ?: false }
@@ -203,58 +197,6 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 com.orismusic.client.settings.AppearanceSettings.sleepTimerButton = it
                 com.orismusic.client.settings.AppearanceSettings.save()
                 if (!it) com.orismusic.client.playback.SleepTimer.cancel()
-            }
-            val scrobbleSettings = com.orismusic.client.scrobble.ScrobbleSettings
-            ToggleRow("Scrobble to ListenBrainz", "Send what you play to ListenBrainz.", scrobbleSettings.enabled) {
-                scrobbleSettings.enabled = it
-                scrobbleSettings.save()
-                com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
-            }
-            var tokenInput by remember { mutableStateOf(scrobbleSettings.token) }
-            var tokenBusy by remember { mutableStateOf(false) }
-            var tokenError by remember { mutableStateOf<String?>(null) }
-            val tokenScope = rememberCoroutineScope()
-            Column {
-                Text("ListenBrainz token", style = MaterialTheme.typography.bodyLarge)
-                Text("From listenbrainz.org, your profile's settings page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(
-                    value = tokenInput,
-                    onValueChange = { tokenInput = it },
-                    singleLine = true,
-                    enabled = !tokenBusy,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        enabled = !tokenBusy && tokenInput.isNotBlank(),
-                        onClick = {
-                            tokenScope.launch {
-                                tokenBusy = true
-                                tokenError = null
-                                val root = com.orismusic.client.scrobble.ListenBrainz.normalizeApiRoot(scrobbleSettings.apiRoot)
-                                    ?: com.orismusic.client.scrobble.ListenBrainz.DEFAULT_API_ROOT
-                                val result = com.orismusic.client.scrobble.ListenBrainz.validateToken(tokenInput.trim(), root)
-                                tokenBusy = false
-                                result.onSuccess { user ->
-                                    scrobbleSettings.token = tokenInput.trim()
-                                    scrobbleSettings.username = user.username
-                                    scrobbleSettings.save()
-                                    com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
-                                }.onFailure { tokenError = it.message ?: "Could not check the token" }
-                            }
-                        },
-                    ) { Text(if (tokenBusy) "Checking..." else "Save and check") }
-                    if (scrobbleSettings.username.isNotBlank()) {
-                        Text("Signed in as ${'$'}{scrobbleSettings.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                tokenError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-            }
-            ToggleRow("Now playing", "Show the song you are playing on your ListenBrainz profile.", scrobbleSettings.useNowPlaying) {
-                scrobbleSettings.useNowPlaying = it
-                scrobbleSettings.save()
-                com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
             }
             Column {
                 Text("Playback speed", style = MaterialTheme.typography.bodyLarge)
@@ -273,105 +215,10 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                     }
                 }
             }
-            val eq by com.orismusic.client.playback.EqualizerController.state.collectAsState()
-            if (!eq.available) {
-                Column {
-                    Text("Equalizer", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        when (eq.unavailableReason) {
-                            com.orismusic.client.playback.EqUnavailable.NoSession ->
-                                "No audio session for it to work on right now."
-                            com.orismusic.client.playback.EqUnavailable.InitFailed ->
-                                "Could not start the equalizer on this output."
-                            null -> "Unavailable right now."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                ToggleRow(
-                    "Equalizer",
-                    // Stale means the shown values are the last verified ones and the
-                    // platform could not be read back: never presented as confirmed.
-                    if (eq.stale) "Unknown: the equalizer state could not be confirmed on this output."
-                    else if (eq.enabled) "On: shaping the sound of the current output."
-                    else "Off: sound passes through unchanged.",
-                    eq.enabled,
-                ) { com.orismusic.client.playback.EqualizerController.setEnabled(it) }
-                if (eq.enabled) {
-                    val activePreset = com.orismusic.client.playback.eqPresetNameFor(
-                        com.orismusic.client.playback.EqualizerController.presets,
-                        eq.levels, eq.minLevel, eq.maxLevel,
-                    )
-                    // The active preset as one accessible state line: a single unambiguous
-                    // anchor for the current mix, beyond each chip's own selected state.
-                    Column(
-                        Modifier.semantics {
-                            contentDescription = "Active preset: " + (activePreset ?: "Custom")
-                            stateDescription = "Active preset: " + (activePreset ?: "Custom")
-                        },
-                    ) {
-                        Text("Presets", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        androidx.compose.foundation.layout.Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            com.orismusic.client.playback.EqualizerController.presets.forEach { (name, shape) ->
-                                FilterChip(
-                                    selected = activePreset == name,
-                                    onClick = { com.orismusic.client.playback.EqualizerController.applyPreset(shape) },
-                                    label = { Text(name) },
-                                )
-                            }
-                            if (activePreset == null) {
-                                FilterChip(
-                                    selected = true,
-                                    onClick = { },
-                                    label = { Text("Custom") },
-                                )
-                            }
-                        }
-                    }
-                    eq.levels.forEachIndexed { band, level ->
-                        Column {
-                            Text(
-                                eqBandLabel(eq.centerHz.getOrNull(band) ?: 0),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            androidx.compose.material3.Slider(
-                                value = level.toFloat(),
-                                onValueChange = { com.orismusic.client.playback.EqualizerController.setLevel(band, it.toInt()) },
-                                valueRange = eq.minLevel.toFloat()..eq.maxLevel.toFloat(),
-                                modifier = Modifier.semantics {
-                                    contentDescription = "Equalizer band ${eqBandLabel(eq.centerHz.getOrNull(band) ?: 0)}"
-                                    stateDescription = eqLevelDescription(level)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
             }
             Spacer(Modifier.height(24.dp))
         }
     }
-}
-
-private fun eqBandLabel(centerHz: Int): String =
-    if (centerHz < 1000) "$centerHz Hz"
-    else if (centerHz % 1000 == 0) "${centerHz / 1000} kHz"
-    else "${centerHz / 1000f} kHz"
-
-/** Spoken slider value: platform levels are millibels, people hear decibels. */
-private fun eqLevelDescription(levelMb: Int): String {
-    val db = levelMb / 100.0
-    val text = if (db == db.toLong().toDouble()) "${db.toLong()}"
-    else java.lang.String.format(java.util.Locale.US, "%.1f", db)
-    return (if (db > 0) "+$text" else text) + " decibels"
 }
 
 /** Best-effort path to the phone's battery allowlist: the standard battery-optimization

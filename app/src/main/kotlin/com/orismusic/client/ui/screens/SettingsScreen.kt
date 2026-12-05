@@ -4,16 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subject
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.layout.*
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -40,8 +41,8 @@ fun PlaybackPreferences.applyTo(connection: PlayerConnection?) {
 }
 
 /**
- * Settings home: one card per folder. Detail lives inside the folders so this page
- * stays a short, scannable list.
+ * Settings home: five groups, one card each, every page one tap away.
+ * Detail lives inside the pages so this stays a short, scannable list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,15 +59,20 @@ fun SettingsScreen(
             when (openPage) {
                 SettingsFolder.Profile -> ProfilePage(onBack = { openPage = SettingsFolder.None }, accountSection = { AccountCard(onSignIn = { openPage = SettingsFolder.Account }) })
                 SettingsFolder.Account -> LoginScreen(onBack = { openPage = SettingsFolder.Profile }, onDone = { openPage = SettingsFolder.Profile })
-                SettingsFolder.Appearance -> AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.Navigation -> NavigationSettings(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.Motion -> MotionSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Looks -> LooksSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Theme -> AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.TextIcons -> TextIconsSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Player -> PlayerSettingsPage(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.Home -> HomeSettingsPage(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.Playback -> PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
                 SettingsFolder.Lyrics -> LyricsProviderSettings(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.Storage -> StorageSettingsPage(onBack = { openPage = SettingsFolder.None })
-                SettingsFolder.About -> AboutSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Home -> HomeSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Tabs -> NavigationSettings(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Playback -> PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
+                SettingsFolder.Sound -> SoundSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Gestures -> GesturesSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Downloads -> DownloadsSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Recommendations -> RecsSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Accounts -> AccountsSettingsPage(onBack = { openPage = SettingsFolder.None }, onSignIn = { openPage = SettingsFolder.Account })
+                SettingsFolder.Backup -> BackupAboutSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.None -> Unit
             }
         }
@@ -123,44 +129,53 @@ fun SettingsScreen(
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
                 }
             }
-            Text("Customise", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
-            SettingsGroupCard {
-                SettingsFolder.entries.filter { it.customise && it != SettingsFolder.Profile }.forEach { folder ->
-                    SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
+            for (group in 1..5) {
+                Text(groupTitle(group), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
+                SettingsGroupCard {
+                    SettingsFolder.entries.filter { it.group == group }.forEach { folder ->
+                        SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
+                    }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("More", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-            SettingsGroupCard {
-                SettingsLink(SettingsFolder.Storage.title, SettingsFolder.Storage.detail, SettingsFolder.Storage.icon) { openPage = SettingsFolder.Storage }
-                SettingsLink(SettingsFolder.About.title, SettingsFolder.About.detail, SettingsFolder.About.icon) { openPage = SettingsFolder.About }
             }
             }
         }
     }
 }
 
+private fun groupTitle(group: Int): String = when (group) {
+    1 -> "Make it yours"
+    2 -> "Listening"
+    3 -> "Your music"
+    4 -> "Connections"
+    else -> "App"
+}
+
 private data class SettingEntry(val folder: SettingsFolder, val title: String)
 
-// Every row in the folders above, so the settings home search can find it.
+// Every row in the pages above, so the settings home search can find it.
 private val settingsIndex = listOf(
-    SettingEntry(SettingsFolder.Appearance, "App theme"),
-    SettingEntry(SettingsFolder.Appearance, "Pure black"),
-    SettingEntry(SettingsFolder.Appearance, "Adaptive player background"),
-    SettingEntry(SettingsFolder.Appearance, "Hide status bar"),
-    SettingEntry(SettingsFolder.Navigation, "Selection effect"),
-    SettingEntry(SettingsFolder.Navigation, "Bar style"),
-    SettingEntry(SettingsFolder.Navigation, "Accent"),
-    SettingEntry(SettingsFolder.Navigation, "Width"),
-    SettingEntry(SettingsFolder.Navigation, "Icon size"),
-    SettingEntry(SettingsFolder.Navigation, "Tap feedback"),
-    SettingEntry(SettingsFolder.Navigation, "Distance from the bottom"),
-    SettingEntry(SettingsFolder.Navigation, "Hide while scrolling"),
-    SettingEntry(SettingsFolder.Motion, "Animation speed"),
-    SettingEntry(SettingsFolder.Motion, "Player feel"),
-    SettingEntry(SettingsFolder.Motion, "Mini player swipes"),
+    SettingEntry(SettingsFolder.Looks, "Save this look"),
+    SettingEntry(SettingsFolder.Theme, "App theme"),
+    SettingEntry(SettingsFolder.Theme, "Pure black"),
+    SettingEntry(SettingsFolder.Theme, "Adaptive player background"),
+    SettingEntry(SettingsFolder.Theme, "Hide status bar"),
+    SettingEntry(SettingsFolder.Theme, "Wallpaper colours"),
+    SettingEntry(SettingsFolder.Theme, "Colours from the song artwork"),
+    SettingEntry(SettingsFolder.TextIcons, "App icon"),
+    SettingEntry(SettingsFolder.TextIcons, "Navigation labels"),
+    SettingEntry(SettingsFolder.Tabs, "Selection effect"),
+    SettingEntry(SettingsFolder.Tabs, "Bar style"),
+    SettingEntry(SettingsFolder.Tabs, "Accent"),
+    SettingEntry(SettingsFolder.Tabs, "Width"),
+    SettingEntry(SettingsFolder.Tabs, "Icon size"),
+    SettingEntry(SettingsFolder.Tabs, "Tap feedback"),
+    SettingEntry(SettingsFolder.Tabs, "Distance from the bottom"),
+    SettingEntry(SettingsFolder.Tabs, "Hide while scrolling"),
+    SettingEntry(SettingsFolder.Tabs, "Mini player swipes"),
+    SettingEntry(SettingsFolder.Player, "Animation speed"),
+    SettingEntry(SettingsFolder.Player, "Player feel"),
+    SettingEntry(SettingsFolder.Player, "Player style"),
     SettingEntry(SettingsFolder.Player, "Background"),
     SettingEntry(SettingsFolder.Player, "Button size"),
     SettingEntry(SettingsFolder.Player, "Play glyph"),
@@ -168,16 +183,18 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Player, "Transport buttons"),
     SettingEntry(SettingsFolder.Player, "Seek bar"),
     SettingEntry(SettingsFolder.Player, "Moving artwork"),
-    SettingEntry(SettingsFolder.Player, "Format badge"),
-    SettingEntry(SettingsFolder.Player, "Record, up or down"),
-    SettingEntry(SettingsFolder.Player, "Tap the record to pause"),
-    SettingEntry(SettingsFolder.Player, "Sample rate in badge"),
+    SettingEntry(SettingsFolder.Player, "Moving artist header"),
     SettingEntry(SettingsFolder.Player, "Status bar over player"),
     SettingEntry(SettingsFolder.Player, "Navigation bar under player"),
-    SettingEntry(SettingsFolder.Player, "Artwork swipe sensitivity"),
-    SettingEntry(SettingsFolder.Player, "Tapping a song"),
     SettingEntry(SettingsFolder.Player, "Time left"),
-    SettingEntry(SettingsFolder.Player, "Vibration"),
+    SettingEntry(SettingsFolder.Sound, "Format badge"),
+    SettingEntry(SettingsFolder.Sound, "Sample rate in badge"),
+    SettingEntry(SettingsFolder.Sound, "Audio offload"),
+    SettingEntry(SettingsFolder.Sound, "Transport fades"),
+    SettingEntry(SettingsFolder.Sound, "Equalizer"),
+    SettingEntry(SettingsFolder.Gestures, "Artwork swipe sensitivity"),
+    SettingEntry(SettingsFolder.Gestures, "Tapping a song"),
+    SettingEntry(SettingsFolder.Gestures, "Vibration"),
     SettingEntry(SettingsFolder.Home, "Minimal Home"),
     SettingEntry(SettingsFolder.Home, "Top banner"),
     SettingEntry(SettingsFolder.Home, "Banner style"),
@@ -186,38 +203,41 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Home, "Cover corners"),
     SettingEntry(SettingsFolder.Home, "Spacing"),
     SettingEntry(SettingsFolder.Home, "Motion"),
-    SettingEntry(SettingsFolder.Home, "Jump back in layout"),
     SettingEntry(SettingsFolder.Home, "Recently played style"),
     SettingEntry(SettingsFolder.Home, "Artist shelves"),
     SettingEntry(SettingsFolder.Home, "Randomize home order"),
-    SettingEntry(SettingsFolder.Home, "Quick picks source"),
-    SettingEntry(SettingsFolder.Storage, "Clear play history"),
-    SettingEntry(SettingsFolder.Storage, "Clear image cache"),
-    SettingEntry(SettingsFolder.Storage, "Back up library and settings"),
-    SettingEntry(SettingsFolder.Storage, "Restore from a backup"),
-    SettingEntry(SettingsFolder.About, "Source code"),
-    SettingEntry(SettingsFolder.About, "Credits"),
-    SettingEntry(SettingsFolder.About, "Version"),
-    SettingEntry(SettingsFolder.Appearance, "Colours from the song artwork"),
     SettingEntry(SettingsFolder.Home, "YouTube Music shelves"),
+    SettingEntry(SettingsFolder.Home, "Start on this tab"),
+    SettingEntry(SettingsFolder.Downloads, "Save liked songs for offline"),
+    SettingEntry(SettingsFolder.Downloads, "Clear image cache"),
+    SettingEntry(SettingsFolder.Downloads, "Image cache limit"),
+    SettingEntry(SettingsFolder.Recommendations, "Clear play history"),
+    SettingEntry(SettingsFolder.Recommendations, "Quick picks source"),
+    SettingEntry(SettingsFolder.Recommendations, "Hidden songs"),
+    SettingEntry(SettingsFolder.Recommendations, "Blocked artists"),
+    SettingEntry(SettingsFolder.Backup, "Back up library and settings"),
+    SettingEntry(SettingsFolder.Backup, "Restore from a backup"),
+    SettingEntry(SettingsFolder.Backup, "Source code"),
+    SettingEntry(SettingsFolder.Backup, "Credits"),
+    SettingEntry(SettingsFolder.Backup, "Version"),
     SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
     SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
     SettingEntry(SettingsFolder.Playback, "Unrestricted battery use"),
     SettingEntry(SettingsFolder.Playback, "Playback notification"),
     SettingEntry(SettingsFolder.Playback, "Skip silence"),
-    SettingEntry(SettingsFolder.Playback, "Transport fades"),
     SettingEntry(SettingsFolder.Playback, "Skip failed songs"),
-    SettingEntry(SettingsFolder.Playback, "Audio offload"),
     SettingEntry(SettingsFolder.Playback, "Resume on Bluetooth"),
     SettingEntry(SettingsFolder.Playback, "Sleep timer"),
     SettingEntry(SettingsFolder.Playback, "Playback speed"),
-    SettingEntry(SettingsFolder.Playback, "Scrobble to ListenBrainz"),
+    SettingEntry(SettingsFolder.Accounts, "Scrobble to ListenBrainz"),
+    SettingEntry(SettingsFolder.Accounts, "Now playing"),
+    SettingEntry(SettingsFolder.Accounts, "Sign in"),
     SettingEntry(SettingsFolder.Lyrics, "Centre lyrics"),
     SettingEntry(SettingsFolder.Lyrics, "Follow the song"),
     SettingEntry(SettingsFolder.Lyrics, "Tap a line to seek"),
     SettingEntry(SettingsFolder.Lyrics, "Source button"),
     SettingEntry(SettingsFolder.Lyrics, "Hide controls while reading"),
-    SettingEntry(SettingsFolder.Lyrics, "Tinted lyrics"),
+    SettingEntry(SettingsFolder.Lyrics, "Lyrics colours"),
     SettingEntry(SettingsFolder.Lyrics, "Line animation"),
     SettingEntry(SettingsFolder.Lyrics, "Strict timestamp matching"),
     SettingEntry(SettingsFolder.Lyrics, "Romanized lyrics"),
@@ -225,19 +245,24 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Lyrics, "Text size"),
 )
 
-private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val customise: Boolean = true) {
-    None("", "", null, false),
-    Profile("Your orbit", "Your name, your listening and your stats", Icons.Rounded.Home, false),
-    Account("Sign in", "Your YouTube Music account", Icons.Rounded.AccountCircle, false),
-    Appearance("Appearance", "Colours, backgrounds and app icon", com.orismusic.client.ui.theme.OrisIcons.Palette),
-    Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
-    Motion("Motion", "Animation speed, player feel and mini player swipes", com.orismusic.client.ui.theme.OrisIcons.Speed),
-    Player("Player", "Look, controls and gestures", Icons.Rounded.PlayCircle),
-    Home("Home", "A quieter feed, your way", com.orismusic.client.ui.theme.OrisIcons.Home),
-    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", com.orismusic.client.ui.theme.OrisIcons.Tune),
-    Lyrics("Lyrics", "Look, reading and sources", Icons.Rounded.Subject),
-    Storage("Storage and backup", "Play history, image cache, backup and restore", Icons.Rounded.Storage, false),
-    About("About Oris", "Version, source code and credits", Icons.Rounded.Info, false),
+private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val group: Int = 0) {
+    None("", "", null, 0),
+    Profile("Your orbit", "Your name, your listening and your stats", com.orismusic.client.ui.theme.OrisIcons.Home, 0),
+    Account("Sign in", "Your YouTube Music account", Icons.Rounded.AccountCircle, 0),
+    Looks("Looks", "Saved looks: switch the whole app's style with one tap", Icons.Rounded.Style, 1),
+    Theme("Theme & colors", "App theme, accents and the player background", com.orismusic.client.ui.theme.OrisIcons.Palette, 1),
+    TextIcons("Text & icons", "App icon and navigation labels", Icons.Rounded.TextFields, 1),
+    Player("Player", "Look, controls and motion", Icons.Rounded.PlayCircle, 1),
+    Lyrics("Lyrics & sing", "Look, reading and sources", Icons.Rounded.Subject, 1),
+    Home("Home & library", "A quieter feed, your way", com.orismusic.client.ui.theme.OrisIcons.Home, 1),
+    Tabs("Tabs & mini player", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale, 1),
+    Playback("Playback", "Background play, silence, Bluetooth, speed, sleep timer", com.orismusic.client.ui.theme.OrisIcons.Tune, 2),
+    Sound("Sound & quality", "Equalizer, offload, fades and the format badge", Icons.Rounded.Equalizer, 2),
+    Gestures("Gestures & buttons", "Swipes, taps and vibration", Icons.Rounded.TouchApp, 2),
+    Downloads("Downloads & data", "Offline saves and the image cache", Icons.Rounded.Download, 3),
+    Recommendations("Recommendations & history", "Quick picks, filters and your play history", Icons.Rounded.AutoAwesome, 3),
+    Accounts("Accounts & sharing", "YouTube Music and ListenBrainz", Icons.Rounded.AccountCircle, 4),
+    Backup("Backup & about", "Backup, restore, version and credits", Icons.Rounded.Info, 5),
 }
 
 /** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
@@ -275,22 +300,12 @@ private fun SettingsLink(title: String, detail: String, icon: androidx.compose.u
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 12.dp),
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StorageSettingsPage(onBack: () -> Unit) {
+private fun DownloadsSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Storage and backup", onBack) }) { padding ->
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Downloads & data", onBack) }) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -301,18 +316,6 @@ private fun StorageSettingsPage(onBack: () -> Unit) {
                 com.orismusic.client.settings.OfflineSettings.autoSaveLiked,
             ) { com.orismusic.client.settings.OfflineSettings.updateAutoSaveLiked(it) }
             Spacer(Modifier.height(4.dp))
-            val libraryStore = remember(context) { com.orismusic.client.library.LibraryStore.get(context) }
-            val historyCount by libraryStore.history.collectAsState()
-            var cleared by remember { mutableStateOf(false) }
-            OutlinedButton(
-                onClick = { libraryStore.clearHistory(); cleared = true },
-                enabled = historyCount.isNotEmpty(),
-            ) { Text("Clear play history") }
-            Text(
-                if (cleared && historyCount.isEmpty()) "Play history cleared. Liked songs and playlists are untouched."
-                else "${historyCount.size} recently played songs are kept on this phone only.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             var imagesCleared by remember { mutableStateOf(false) }
             val storagePrefs = remember(context) { context.getSharedPreferences("storage", android.content.Context.MODE_PRIVATE) }
             var imageCacheMb by remember { mutableStateOf(storagePrefs.getInt("image_cache_mb", 256)) }
@@ -333,7 +336,21 @@ private fun StorageSettingsPage(onBack: () -> Unit) {
             val cacheBytes = remember(imagesCleared) { coil3.SingletonImageLoader.get(context).diskCache?.size ?: 0L }
             Text(if (imagesCleared) "Image cache cleared." else "Covers use ${"%.1f".format(cacheBytes / 1_048_576.0)} MB so they load faster. Clearing is safe.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BackupAboutSettingsPage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Backup & about", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             val backupScope = rememberCoroutineScope()
             var backupNote by remember { mutableStateOf<String?>(null) }
             var backupBusy by remember { mutableStateOf(false) }
@@ -369,22 +386,7 @@ private fun StorageSettingsPage(onBack: () -> Unit) {
                 backupNote ?: "One JSON file: songs, playlists, settings and the queue. Downloads and your ListenBrainz token's privacy are yours to keep - the file is not encrypted.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AboutSettingsPage(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    val context = LocalContext.current
-    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("About Oris", onBack) }) { padding ->
-        Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+            Spacer(Modifier.height(8.dp))
             val versionName = remember(context) {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
             }
@@ -420,7 +422,7 @@ private fun AboutSettingsPage(onBack: () -> Unit) {
                     }
                 }) { Text("Buy me a momo") }
             }
-            
+
             Spacer(Modifier.height(24.dp))
         }
     }

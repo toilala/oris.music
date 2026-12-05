@@ -44,18 +44,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.AccentSeed
-import com.orismusic.client.settings.AppIcons
 import com.orismusic.client.settings.AppearanceSettings
 import com.orismusic.client.settings.BackgroundMode
 
-/** Colours, player background, screen and app icon: every look option in one folder. */
+/** App theme, colours, player background and screen options. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val look = AppearanceSettings
     Scaffold(
-        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Appearance", onBack) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Theme & colors", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -148,36 +147,6 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
                 look.hideStatusBar = it; look.save()
             }
 
-            GroupLabel("App icon")
-            val context = LocalContext.current
-            var chosenIcon by remember { mutableStateOf(AppIcons.current(context)) }
-            Column {
-                Text("Pick how Oris looks on your home screen. Your launcher may take a few seconds to update, and the app can close once while it switches.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    AppIcons.variants.forEach { v ->
-                        val selected = v == chosenIcon
-                        Column(
-                            Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
-                                .clickable { chosenIcon = v; AppIcons.select(context, v) }
-                                .semantics { contentDescription = "App icon " + v.label },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier.size(64.dp).clip(CircleShape)
-                                    .border(if (selected) 2.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Image(painterResource(v.preview), null, Modifier.requiredSize(104.dp))
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(v.label, style = MaterialTheme.typography.labelSmall, maxLines = 2,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
             Spacer(Modifier.height(24.dp))
         }
     }

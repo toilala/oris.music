@@ -56,7 +56,7 @@ fun NavigationSettings(onBack: () -> Unit) {
     val names = listOf("Home", "Search", "Library")
     val icons = listOf(com.orismusic.client.ui.theme.OrisIcons.Home, com.orismusic.client.ui.theme.OrisIcons.Search, Icons.Rounded.LibraryMusic)
     Scaffold(
-        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Navigation", onBack) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Tabs & mini player", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -78,6 +78,9 @@ fun NavigationSettings(onBack: () -> Unit) {
             }
             ToggleRow("Tap feedback", "A short vibration when you switch tabs.", NavSettings.haptics) {
                 NavSettings.haptics = it; NavSettings.save()
+            }
+            ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.", com.orismusic.client.settings.MotionSettings.miniGestures) {
+                com.orismusic.client.settings.MotionSettings.miniGestures = it; com.orismusic.client.settings.MotionSettings.save()
             }
             TextButton(onClick = { NavSettings.reset() }) { Text("Reset navigation") }
             Spacer(Modifier.height(24.dp))

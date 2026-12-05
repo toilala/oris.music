@@ -20,6 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -43,7 +48,7 @@ import com.orismusic.client.settings.ShelfStyle
 fun HomeSettingsPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Scaffold(
-        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Home", onBack) },
+        topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Home & library", onBack) },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -55,6 +60,13 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             }
             ToggleRow("Oris logo", "A small mark in the top-left corner over the banner.", HomeSettings.logo) {
                 HomeSettings.logo = it; HomeSettings.save()
+            }
+            val context = LocalContext.current
+            val viewPrefs = remember(context) { context.getSharedPreferences("library_view", android.content.Context.MODE_PRIVATE) }
+            val tabNames = listOf("Songs", "History", "Playlists", "Downloads", "Artists", "Albums")
+            var startTab by remember { mutableIntStateOf(viewPrefs.getInt("start_tab", 2)) }
+            ChoiceRow("Start on this tab", tabNames, tabNames[startTab], { it }) {
+                startTab = tabNames.indexOf(it); viewPrefs.edit().putInt("start_tab", startTab).apply()
             }
             SettingsFold("Sections and layout") {
             Text("These extra sections appear when Minimal Home is off.", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
@@ -72,18 +84,13 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             ToggleRow("Randomize home order", "Shuffle the sections each time the app starts. Continue listening stays on top.", HomeSettings.randomOrder) {
                 HomeSettings.randomOrder = it; HomeSettings.save()
             }
-            ChoiceRow("Quick picks source", com.orismusic.client.settings.QuickPicksSource.entries, HomeSettings.quickPicks, { it.label }) { HomeSettings.quickPicks = it; HomeSettings.save() }
             ChoiceRow("Spacing", HomeDensity.entries, HomeSettings.density, { it.label }) { HomeSettings.density = it; HomeSettings.save() }
             ChoiceRow("Motion", com.orismusic.client.settings.HomeMotion.entries, HomeSettings.motion, { it.label }) { HomeSettings.motion = it; HomeSettings.save() }
             ChoiceRow("Cover size", HomeCoverSize.entries, HomeSettings.coverSize, { it.label }) { HomeSettings.coverSize = it; HomeSettings.save() }
             ChoiceRow("Cover corners", HomeCorners.entries, HomeSettings.corners, { it.label }) { HomeSettings.corners = it; HomeSettings.save() }
             ChoiceRow("Recently played style", ShelfStyle.entries, HomeSettings.shelfStyle, { it.label }) { HomeSettings.shelfStyle = it; HomeSettings.save() }
-            ChoiceRow("Jump back in layout", JumpStyle.entries, HomeSettings.jumpStyle, { it.label }) { HomeSettings.jumpStyle = it; HomeSettings.save() }
             ChoiceRow("Artist shelves", listOf(1, 2, 3, 4, 5), HomeSettings.becauseCount, { "$it" }) { HomeSettings.becauseCount = it; HomeSettings.save() }
             TextButton(onClick = { HomeSettings.reset() }) { Text("Reset Home") }
-            }
-            SettingsFold("Filters") {
-            DiscoveryFiltersSection()
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -141,33 +148,3 @@ private fun HomePreview() {
 private fun Modifier.androidx_graphics(rotation: Float, shiftDp: Float): Modifier =
     this.graphicsLayer { rotationZ = rotation; translationY = shiftDp.dp.toPx() }
 
-@Composable
-private fun DiscoveryFiltersSection() {
-    val store = com.orismusic.client.library.DiscoveryFilterStore.get(androidx.compose.ui.platform.LocalContext.current)
-    val filters = store.filters.collectAsState().value
-    Text("Hidden and disliked songs and blocked artists stay out of Quick picks. Remove one to bring it back.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FilterGroup("Hidden songs", filters.hidden.map { it.id to listOf(it.title, it.artist) }) { store.unhide(it) }
-    FilterGroup("Disliked songs", filters.disliked.map { it.id to listOf(it.title, it.artist) }) { store.undislike(it) }
-    FilterGroup("Blocked artists", filters.blockedArtists.map { it to listOf(it, "") }) { store.unblockArtist(it) }
-}
-
-@Composable
-private fun FilterGroup(title: String, entries: List<Pair<String, List<String>>>, onRemove: (String) -> Unit) {
-    Spacer(Modifier.height(10.dp))
-    Text("$title (${entries.size})", style = MaterialTheme.typography.titleSmall)
-    if (entries.isEmpty()) {
-        Text("Nothing here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    entries.forEach { (key, label) ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(label[0], style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                if (label[1].isNotEmpty()) Text(label[1], style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-            TextButton(onClick = { onRemove(key) }) { Text("Remove") }
-        }
-    }
-}
