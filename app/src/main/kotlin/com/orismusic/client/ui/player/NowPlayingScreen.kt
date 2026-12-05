@@ -571,6 +571,11 @@ fun NowPlayingScreen(
                             androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape)
                     }
                 }
+                // A plain horizontal volume bar under the buttons; it sets the phone's media volume.
+                HorizontalVolumeSlider(
+                    Modifier.fillMaxWidth().padding(horizontal = 40.dp).stage(reveal, 0.55f, 0.88f)
+                        .graphicsLayer { alpha = 1f - pageProgress.value },
+                )
                 Spacer(Modifier.weight(1.4f))
             }
             }

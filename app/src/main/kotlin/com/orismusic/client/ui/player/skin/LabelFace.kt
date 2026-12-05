@@ -457,11 +457,14 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
         }
 
-        // A plain vertical volume slider just inside the button stack. It sets the phone's media volume.
+        // A plain horizontal volume slider in the clear band between the record and the lyrics,
+        // on the side opposite the button stack. It sets the phone's media volume.
         val sliderOn = VinylSettings.knob
-        if (sliderOn) VolumeSlider(
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(start = 52.dp, end = 52.dp).offset(y = maxHeight * 0.22f),
+        if (sliderOn) com.orismusic.client.ui.player.HorizontalVolumeSlider(
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterStart else Alignment.CenterEnd)
+                .padding(start = if (VinylSettings.controlsSide == VinylSide.Right) 28.dp else 116.dp,
+                    end = if (VinylSettings.controlsSide == VinylSide.Right) 116.dp else 28.dp)
+                .offset(y = maxHeight * 0.14f),
         )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
@@ -581,59 +584,6 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
         Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
         2.5.dp.toPx(), StrokeCap.Round,
     )
-}
-
-/** A plain vertical volume slider for the phone's media volume. It takes the touch the moment a finger lands and keeps it, so the page gestures never see it. */
-@Composable
-private fun VolumeSlider(modifier: Modifier = Modifier) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val audio = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
-    val haptic = LocalHapticFeedback.current
-    val maxStep = remember { audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    val level = remember { mutableFloatStateOf(audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / maxStep) }
-    val held = remember { mutableStateOf(false) }
-    // Follow the hardware keys while a finger is not on the slider.
-    LaunchedEffect(Unit) {
-        while (true) {
-            if (!held.value) level.floatValue = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat() / maxStep
-            kotlinx.coroutines.delay(300)
-        }
-    }
-    val track = PlayerTextButtonColor.copy(alpha = 0.25f)
-    val fill = PlayerTextButtonColor.copy(alpha = 0.9f)
-    fun set(y: Float, height: Float) {
-        val next = (1f - y / height).coerceIn(0f, 1f)
-        val step = Math.round(next * maxStep)
-        if (step != Math.round(level.floatValue * maxStep)) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step, 0)
-        }
-        level.floatValue = next
-    }
-    Canvas(
-        modifier.width(44.dp).height(190.dp).pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                down.consume()
-                held.value = true
-                set(down.position.y, size.height.toFloat())
-                drag(down.id) { change ->
-                    change.consume()
-                    set(change.position.y, size.height.toFloat())
-                }
-                held.value = false
-            }
-        },
-    ) {
-        val cx = size.width / 2f
-        val pad = 10.dp.toPx()
-        val top = pad
-        val bottom = size.height - pad
-        val ty = bottom - (bottom - top) * level.floatValue
-        drawLine(track, Offset(cx, top), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
-        drawLine(fill, Offset(cx, ty), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
-        drawCircle(fill, 8.dp.toPx(), Offset(cx, ty))
-    }
 }
 
 /** The current line big and bright with a line either side, softer. Nothing at all without timed lyrics. */
