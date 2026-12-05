@@ -727,10 +727,17 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val resolving = createResolvingFactory(this)
         if (!::downloadCache.isInitialized) return resolving
         // Songs saved for offline play come from the download cache; everything else streams.
-        return androidx.media3.datasource.cache.CacheDataSource.Factory()
+        val cached = androidx.media3.datasource.cache.CacheDataSource.Factory()
             .setCache(downloadCache)
             .setCacheWriteDataSinkFactory(null)
             .setUpstreamDataSourceFactory(resolving)
+        // Downloads are stored under the song id, so a saved song plays from its copy
+        // wherever it was tapped, online or off. Anything not fully saved streams as before.
+        OfflineAudio.load(this)
+        return ResolvingDataSource.Factory(cached) { dataSpec ->
+            val id = dataSpec.uri.getQueryParameter("v")
+            if (id != null && OfflineAudio.isReady(id)) dataSpec.buildUpon().setKey(id).build() else dataSpec
+        }
     }
 
     private fun createLegacyResolvingFactory(): DataSource.Factory {

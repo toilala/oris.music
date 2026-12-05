@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subject
@@ -52,7 +53,8 @@ fun SettingsScreen(
     var openPage by remember { mutableStateOf(if (ProfileLaunch.pending) SettingsFolder.Profile else SettingsFolder.None) }
     LaunchedEffect(Unit) { ProfileLaunch.pending = false }
     when (openPage) {
-        SettingsFolder.Profile -> { ProfilePage(onBack = { openPage = SettingsFolder.None }); return }
+        SettingsFolder.Profile -> { ProfilePage(onBack = { openPage = SettingsFolder.None }, accountSection = { AccountCard(onSignIn = { openPage = SettingsFolder.Account }) }); return }
+        SettingsFolder.Account -> { LoginScreen(onBack = { openPage = SettingsFolder.Profile }, onDone = { openPage = SettingsFolder.Profile }); return }
         SettingsFolder.Appearance -> { AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Navigation -> { NavigationSettings(onBack = { openPage = SettingsFolder.None }); return }
         SettingsFolder.Motion -> { MotionSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
@@ -221,6 +223,7 @@ private val settingsIndex = listOf(
 private enum class SettingsFolder(val title: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val customise: Boolean = true) {
     None("", "", null, false),
     Profile("Your orbit", "Your name, your listening and your stats", Icons.Rounded.Home, false),
+    Account("Sign in", "Your YouTube Music account", Icons.Rounded.AccountCircle, false),
     Appearance("Appearance", "Colours, backgrounds and app icon", com.orismusic.client.ui.theme.OrisIcons.Palette),
     Navigation("Navigation", "Bottom bar: effect, style, accent, size, hiding", Icons.Rounded.LinearScale),
     Motion("Motion", "Animation speed, player feel and mini player swipes", com.orismusic.client.ui.theme.OrisIcons.Speed),
@@ -287,6 +290,12 @@ private fun StorageSettingsPage(onBack: () -> Unit) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            ToggleRow(
+                "Save liked songs for offline",
+                "Liking a song also downloads it, so new likes keep playing without a connection.",
+                com.orismusic.client.settings.OfflineSettings.autoSaveLiked,
+            ) { com.orismusic.client.settings.OfflineSettings.updateAutoSaveLiked(it) }
+            Spacer(Modifier.height(4.dp))
             val libraryStore = remember(context) { com.orismusic.client.library.LibraryStore.get(context) }
             val historyCount by libraryStore.history.collectAsState()
             var cleared by remember { mutableStateOf(false) }
@@ -300,6 +309,18 @@ private fun StorageSettingsPage(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             var imagesCleared by remember { mutableStateOf(false) }
+            val storagePrefs = remember(context) { context.getSharedPreferences("storage", android.content.Context.MODE_PRIVATE) }
+            var imageCacheMb by remember { mutableStateOf(storagePrefs.getInt("image_cache_mb", 256)) }
+            val cacheSteps = listOf(128, 256, 512, 1024)
+            OutlinedButton(onClick = {
+                val next = cacheSteps[(cacheSteps.indexOf(imageCacheMb) + 1) % cacheSteps.size]
+                imageCacheMb = next
+                storagePrefs.edit().putInt("image_cache_mb", next).apply()
+            }) { Text("Image cache limit: $imageCacheMb MB") }
+            Text(
+                "Covers keep their full quality; the oldest ones drop off past this limit. Applies on the next start.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedButton(onClick = {
                 val loader = coil3.SingletonImageLoader.get(context)
                 loader.memoryCache?.clear(); loader.diskCache?.clear(); imagesCleared = true

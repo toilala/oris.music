@@ -113,6 +113,10 @@ object OfflineAudio {
     internal var fixtureUri: String? = null
 
     val downloaded: StateFlow<List<SavedSong>> = doneFlow
+
+    /** True only when this song's whole audio sits in the download cache. */
+    fun isReady(songId: String): Boolean =
+        doneFlow.value.any { it.id == songId } && statusFlow.value[songId] == OfflineStatus.READY
     val inProgress: StateFlow<Set<String>> = busyFlow
     val failed: StateFlow<Set<String>> = failedFlow
     /** Per-song truth about what is cached, re-derived from the cache itself, never persisted. */

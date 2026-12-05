@@ -83,7 +83,11 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
             diskCache(
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("coil"))
-                    .maxSizeBytes(512 * 1024 * 1024L) // 512MB
+                    .maxSizeBytes(
+                        getSharedPreferences("storage", Context.MODE_PRIVATE)
+                            .getInt("image_cache_mb", 256)
+                            .coerceIn(32, 4096) * 1024 * 1024L
+                    )
                     .build()
             )
         }.build()
