@@ -184,7 +184,7 @@ private fun ReplaySongRow(rank: Int, sp: SongPlays, modifier: Modifier = Modifie
             Text(sp.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sp.song.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text("${sp.starts} plays", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${sp.starts} ${if (sp.starts == 1) "play" else "plays"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -207,6 +207,6 @@ private fun ReplayArtistRow(rank: Int, ap: ArtistPlays) {
         }
         Spacer(Modifier.width(12.dp))
         Text(ap.artist, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("${ap.starts} plays", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${ap.starts} ${if (ap.starts == 1) "play" else "plays"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

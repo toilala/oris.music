@@ -55,9 +55,9 @@ def library():
     screen('ui_playlist_open')
     back()
     for label, shot in (('Songs 6', 'ui_lib_songs'), ('Albums 3', 'ui_lib_albums'), ('Artists 5', 'ui_lib_artists'), ('History 6', 'ui_lib_history')):
-        if label == 'History 6': adb('shell', 'input', 'swipe', '950', '385', '150', '385', '300'); time.sleep(0.8)
+        if label == 'History 6': adb('shell', 'input', 'swipe', '950', '300', '150', '300', '300'); time.sleep(0.8)
         step(shot, lambda label=label, shot=shot: (tap(label), time.sleep(1.5), screen(shot)))
-    step('lib_grid', lambda: (tap('Albums 3'), time.sleep(1), tap('Grid'), time.sleep(1.5), screen('ui_lib_albums_grid')))
+    step('lib_grid', lambda: (tap('Albums 3'), time.sleep(1), tap('Show as grid'), time.sleep(1.5), screen('ui_lib_albums_grid')))
 
 
 def search():
