@@ -1083,6 +1083,11 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
         refreshMediaNotification()
+        OrisWidget.State.title = mediaMetadata.title?.toString().orEmpty()
+        OrisWidget.State.artist = (mediaMetadata.artist ?: mediaMetadata.albumArtist)?.toString().orEmpty()
+        OrisWidget.State.artwork = mediaMetadata.artworkUri?.toString()
+        OrisWidget.State.hasItem = player.currentMediaItem != null
+        OrisWidget.pushUpdate(this)
     }
 
     private var positionPersistJob: kotlinx.coroutines.Job? = null
@@ -1103,6 +1108,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         pokeScrobbler()
         refreshMediaNotification()
+        OrisWidget.State.playing = isPlaying
+        OrisWidget.pushUpdate(this)
         if (isPlaying) {
             com.orismusic.client.utils.PlaybackDiagnostic.reportStarted(player.currentMediaItem?.mediaId)
             skipWalkGuard.onPlaybackStarted()
