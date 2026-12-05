@@ -74,6 +74,8 @@ object PlayerSettings {
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
     var transportFade by mutableStateOf(FadeLength.Short)
+    /** Fade the last moments of a song into the start of the next when one follows it. */
+    var songCrossfade by mutableStateOf(FadeLength.Off)
     /** Pause when another app takes the sound, and resume when it lets go. */
     var focusPause by mutableStateOf(true)
 
@@ -120,6 +122,7 @@ object PlayerSettings {
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
         transportFade = p.enum("transport_fade", FadeLength.Short)
+        songCrossfade = p.enum("song_crossfade", FadeLength.Off)
         focusPause = p.getBoolean("focus_pause", true)
         LyricTiming.init(context)
     }
@@ -163,6 +166,7 @@ object PlayerSettings {
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
             ?.putString("transport_fade", transportFade.name)
+            ?.putString("song_crossfade", songCrossfade.name)
             ?.putBoolean("focus_pause", focusPause)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()

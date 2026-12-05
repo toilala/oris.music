@@ -467,6 +467,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        EvenVolume.enabled = dataStoreGet(com.orismusic.client.constants.AudioNormalizationKey, false)
 
         playerInitialized.value = false
         com.orismusic.client.utils.InnerTubeXResolver.resumeBackgroundWork()

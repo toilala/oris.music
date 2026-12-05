@@ -324,6 +324,7 @@ object InnerTubeXResolver {
         sampleRate = stream.sampleRate,
         contentLength = stream.contentLengthBytes,
       )
+    com.orismusic.client.playback.EvenVolume.remember(videoId, stream.loudnessDb, stream.perceptualLoudnessDb)
     if (minted.size >= MAX_REMEMBERED) minted.clear()
     minted[extracted.url] = extracted
     return extracted

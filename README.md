@@ -69,3 +69,5 @@ Oris is free software under the GNU General Public License v3. See [LICENSE](LIC
 ### Credits
 
 Parts of the library, settings and home structure follow Prism (https://github.com/Yigder/Prism, GPL-3.0), ported with its developer's blessing and adapted to Oris's own theme and data layer. Thanks to the Prism contributors.
+
+The even-volume gain math and its audio-chain processor are adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist, GPL-3.0), reworked for Oris's own playback engine. Thanks to the Metrolist contributors.

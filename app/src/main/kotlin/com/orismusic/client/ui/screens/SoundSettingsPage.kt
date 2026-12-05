@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlaybackPreferences
 import com.orismusic.client.settings.PlayerSettings
+import androidx.datastore.preferences.core.edit
+import com.orismusic.client.utils.dataStore
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** How the app sounds: equalizer, offload, fades and the on-screen format badge. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +55,20 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 offload = it
             }
             ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }) { PlayerSettings.transportFade = it; PlayerSettings.save() }
+            val evScope = rememberCoroutineScope()
+            val evenVolume by remember(context) {
+                context.dataStore.data.map { it[com.orismusic.client.constants.AudioNormalizationKey] ?: false }
+            }.collectAsState(initial = false)
+            ToggleRow(
+                "Even volume",
+                if (evenVolume) "On: every song plays at the same loudness."
+                else "Off: songs keep their own loudness.",
+                evenVolume,
+            ) { v ->
+                evScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.AudioNormalizationKey] = v } }
+                com.orismusic.client.playback.EvenVolume.enabled = v
+            }
+            ChoiceRow("Crossfade between songs", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.songCrossfade, { it.label }) { PlayerSettings.songCrossfade = it; PlayerSettings.save() }
             val eq by com.orismusic.client.playback.EqualizerController.state.collectAsState()
             if (!eq.available) {
                 Column {
