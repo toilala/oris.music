@@ -88,20 +88,43 @@ def settings():
 
 
 def replay():
+    tap('Library')
+    time.sleep(1.5)
+    tap('Playlists 1')
+    time.sleep(1.5)
     tap('Replay')
     time.sleep(2)
     screen('ui_replay')
+    back()
+    time.sleep(1)
+
+
+def queue_screen():
+    tap('Library')
+    time.sleep(1.5)
+    tap('Queue', pkg=PKG)
+    time.sleep(2)
+    screen('ui_queue')
 
 
 step('library', library)
 step('search', search)
 step('replay', replay)
+step('queue', queue_screen)
 step('settings', settings)
 adb('shell', 'am', 'force-stop', PKG)
+put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Oris</string></map>')
 seed()
 
 
 def player():
+    launch_fixtures()
+    tap_mini_player('Runtime local tone')
+    time.sleep(5)
+    step('player_tray', lambda: (tap('More', pkg=PKG), time.sleep(1.5), screen('ui_player_tray'), back(), time.sleep(1)))
+    adb('shell', 'am', 'force-stop', PKG)
+    put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
+    seed()
     launch_fixtures()
     tap_mini_player('Runtime local tone')
     time.sleep(5)
