@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -383,5 +384,102 @@ fun EchoHeroCarousel(
                 )
             }
         }
+    }
+}
+
+/** The Home bar's trick, reusable on other screens: the logo shrinks and blurs into the
+ *  screen's title as the list scrolls under it. Unlike EchoTopBar it takes the title and a
+ *  trailing slot, and it applies no status-bar padding, the caller owns the insets. */
+@Composable
+fun EchoTitleBar(
+    title: String,
+    titleShown: Boolean,
+    modifier: Modifier = Modifier,
+    onLogoLongPress: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    val swap by androidx.compose.animation.core.animateFloatAsState(
+        if (titleShown) 1f else 0f, androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "bar swap",
+    )
+    val canBlur = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    Row(
+        modifier.fillMaxWidth().height(EchoDims.AppBar).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLogoLongPress()
+            }),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                Modifier.graphicsLayer {
+                    alpha = 1f - swap
+                    val k = 1f - swap * 0.25f
+                    scaleX = k; scaleY = k
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    if (canBlur && swap > 0.02f) {
+                        val r = swap * 15.dp.toPx()
+                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                    }
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OrisLogo(Modifier.size(28.dp).launchMarkTarget())
+                Spacer(Modifier.width(10.dp))
+                Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer {
+                    alpha = swap
+                    if (canBlur && swap < 0.98f) {
+                        val r = (1f - swap) * 15.dp.toPx()
+                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                    }
+                },
+            )
+        }
+        trailing?.invoke()
+    }
+}
+
+/** The frosted strip behind a pinned top block: it draws only what the glass recorded, the
+ *  scrollable content, strongest at the top edge with a page-coloured scrim over it. */
+@Composable
+fun EchoGlassBackdrop(
+    state: com.orismusic.client.ui.glass.GlassState,
+    fade: () -> Float,
+    pageColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val mask = androidx.compose.runtime.remember {
+        Brush.verticalGradient(
+            0f to Color.Black,
+            0.66f to Color.Black,
+            1f to Color.Transparent,
+        )
+    }
+    Box(modifier) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = fade() }) {
+            com.orismusic.client.ui.glass.GlassPillBackground(
+                state = state,
+                blurRadius = { 50f * fade() },
+                foundationColor = pageColor,
+                mask = mask,
+                progressive = if (android.os.Build.VERSION.SDK_INT >= 33) com.orismusic.client.ui.glass.BlurDirection.BottomToTop else null,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(Modifier.matchParentSize().drawBehind {
+            drawRect(
+                Brush.verticalGradient(
+                    0f to pageColor.copy(alpha = 0.55f),
+                    1f to Color.Transparent,
+                ),
+                alpha = fade(),
+            )
+        })
     }
 }

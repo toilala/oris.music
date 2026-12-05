@@ -52,19 +52,25 @@ fun SettingsScreen(
 ) {
     var openPage by remember { mutableStateOf(if (ProfileLaunch.pending) SettingsFolder.Profile else SettingsFolder.None) }
     LaunchedEffect(Unit) { ProfileLaunch.pending = false }
-    when (openPage) {
-        SettingsFolder.Profile -> { ProfilePage(onBack = { openPage = SettingsFolder.None }, accountSection = { AccountCard(onSignIn = { openPage = SettingsFolder.Account }) }); return }
-        SettingsFolder.Account -> { LoginScreen(onBack = { openPage = SettingsFolder.Profile }, onDone = { openPage = SettingsFolder.Profile }); return }
-        SettingsFolder.Appearance -> { AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Navigation -> { NavigationSettings(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Motion -> { MotionSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Player -> { PlayerSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Home -> { HomeSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Playback -> { PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection); return }
-        SettingsFolder.Lyrics -> { LyricsProviderSettings(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.Storage -> { StorageSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.About -> { AboutSettingsPage(onBack = { openPage = SettingsFolder.None }); return }
-        SettingsFolder.None -> Unit
+    if (openPage != SettingsFolder.None) {
+        // the folder pages have no scaffold of their own; without a page colour behind them the screen below shows through
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            when (openPage) {
+                SettingsFolder.Profile -> ProfilePage(onBack = { openPage = SettingsFolder.None }, accountSection = { AccountCard(onSignIn = { openPage = SettingsFolder.Account }) })
+                SettingsFolder.Account -> LoginScreen(onBack = { openPage = SettingsFolder.Profile }, onDone = { openPage = SettingsFolder.Profile })
+                SettingsFolder.Appearance -> AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Navigation -> NavigationSettings(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Motion -> MotionSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Player -> PlayerSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Home -> HomeSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Playback -> PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
+                SettingsFolder.Lyrics -> LyricsProviderSettings(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Storage -> StorageSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.About -> AboutSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.None -> Unit
+            }
+        }
+        return
     }
     BackHandler(onBack = onBack)
     Scaffold(

@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -250,15 +253,42 @@ fun LibraryScreen(
             dismissButton = { TextButton(onClick = { importing = false }) { Text("Cancel") } },
         )
     }
-    Column(modifier = modifier.artworkTintBackdrop(history.firstOrNull()?.thumbnail).stableStatusBarsPadding()) {
-        com.orismusic.client.ui.components.ScreenHeader("Library") {
-            IconButton(onClick = onQueue) {
-                Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
+    val libGlass = remember { com.orismusic.client.ui.glass.GlassState() }
+    val pageColor = MaterialTheme.colorScheme.background
+    val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val openedState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var topHeightPx by remember { mutableIntStateOf(0) }
+    val topPad = with(androidx.compose.ui.platform.LocalDensity.current) { topHeightPx.toDp() }
+    val barFade by remember {
+        androidx.compose.runtime.derivedStateOf {
+            val s = when {
+                section == 2 && opened == null -> playlistsState
+                section == 2 -> openedState
+                else -> songsState
             }
-            IconButton(onClick = onSettings) {
-                Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
-            }
+            if (s.firstVisibleItemIndex > 0) 1f
+            else (s.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
         }
+    }
+    val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
+    Box(modifier = modifier) {
+        // the tint of the last played song paints the page, only the list records into the glass
+        Column(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail)) {
+            Spacer(Modifier.height(topPad))
+        }
+        // the pinned bar and tabs frost over whatever scrolls under them
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().stableStatusBarsPadding().onGloballyPositioned { topHeightPx = it.size.height }) {
+                EchoTitleBar("Library", titleShown, trailing = {
+                    IconButton(onClick = onQueue) {
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
+                    }
+                })
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -268,6 +298,10 @@ fun LibraryScreen(
             LibraryTab("Playlists", playlists.size, section == 2) { section = 2; openPlaylist = null }
             LibraryTab("Saved", saved.size, section == 3) { section = 3 }
         }
+            }
+        }
+        Column(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
+            Spacer(Modifier.height(topPad))
         val filterField: @androidx.compose.runtime.Composable () -> Unit = {
             OutlinedTextField(
                 value = query,
@@ -290,7 +324,7 @@ fun LibraryScreen(
                     "Make one, then add songs from any song's menu.",
                 )
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = playlistsState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     itemsIndexed(playlists, key = { _, p -> p.id }) { i, p ->
                         Row(
                             modifier = Modifier.animateItem().fillMaxWidth().entrance(i).padding(horizontal = 12.dp, vertical = 2.dp)
@@ -380,7 +414,7 @@ fun LibraryScreen(
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), state = openedState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                         val playableIndex = playable.indexOfFirst { it.id == song.id }
                         Row(
@@ -450,7 +484,7 @@ fun LibraryScreen(
                 }
                 if (section == 1) TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
             }
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), state = songsState, contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
                 itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                     Box(Modifier.animateItem().entrance(index)) {
                     val playableIndex = playable.indexOfFirst { it.id == song.id }
@@ -474,6 +508,7 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
         }
     }
 }

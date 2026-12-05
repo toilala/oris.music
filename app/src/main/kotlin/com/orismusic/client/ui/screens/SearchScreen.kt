@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -344,12 +346,33 @@ fun SearchScreen(
     }
 
     Scaffold(modifier = modifier) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            com.orismusic.client.ui.components.ScreenHeader("Search")
+        val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
+        val pageColor = MaterialTheme.colorScheme.background
+        val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val localState = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.LaunchedEffect(query) { localState.scrollToItem(0) }
+        var topHeightPx by remember { mutableIntStateOf(0) }
+        val topPad = with(androidx.compose.ui.platform.LocalDensity.current) { topHeightPx.toDp() }
+        val barFade by remember {
+            androidx.compose.runtime.derivedStateOf {
+                val s = when {
+                    suggestions.isNotEmpty() -> suggestState
+                    mode == SearchMode.Library -> localState
+                    results is SearchState.Ready -> onlineState
+                    else -> null
+                } ?: return@derivedStateOf 0f
+                if (s.firstVisibleItemIndex > 0) 1f
+                else (s.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+            }
+        }
+        val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+        // The pinned bar frosts only what the list recorded; it never records itself.
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            if (barFade > 0.01f) EchoGlassBackdrop(searchGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().onGloballyPositioned { topHeightPx = it.size.height }) {
+            EchoTitleBar("Search", titleShown)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -399,9 +422,17 @@ fun SearchScreen(
                 }
             }
             Spacer(Modifier.height(4.dp))
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .glassRoot(searchGlass, isActive = { barFade > 0.01f }),
+        ) {
+            Spacer(Modifier.height(topPad))
 
             if (suggestions.isNotEmpty()) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomInsetPadding()) {
+                LazyColumn(Modifier.fillMaxSize(), state = suggestState, contentPadding = bottomInsetPadding()) {
                     items(suggestions.size, key = { "sug-$it" }) { i ->
                         val suggestion = suggestions[i]
                         Row(
@@ -433,8 +464,6 @@ fun SearchScreen(
                     else -> {
                         // Results reorder as the query grows; without this the list keeps its
                         // anchor on the item that moved and opens scrolled past the top.
-                        val localState = androidx.compose.foundation.lazy.rememberLazyListState()
-                        androidx.compose.runtime.LaunchedEffect(query) { localState.scrollToItem(0) }
                         LazyColumn(Modifier.fillMaxSize(), state = localState, contentPadding = bottomInsetPadding()) {
                         items(localResults.size, key = { "local-${localResults[it].song.id}" }) { i ->
                             val result = localResults[i]
@@ -544,7 +573,7 @@ fun SearchScreen(
                     Text("Check the spelling, or try different words.", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 }
-                is SearchState.Ready -> LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = bottomInsetPadding()) {
+                is SearchState.Ready -> LazyColumn(modifier = Modifier.fillMaxSize(), state = onlineState, contentPadding = bottomInsetPadding()) {
                     val songsGroup = state.page.summaries.firstOrNull { g -> g.title == "Songs" }
                     val topSong = if (tab == SearchTab.All) songsGroup?.items?.filterIsInstance<SongItem>()?.firstOrNull() else null
                     var rowNumber = 0
@@ -613,6 +642,7 @@ fun SearchScreen(
                     }
                 }
             }
+        }
         }
     }
 }
