@@ -176,7 +176,7 @@ internal fun DetailPage(
     val offlineBusy by com.orismusic.client.playback.OfflineAudio.inProgress.collectAsState()
     val offlineFailed by com.orismusic.client.playback.OfflineAudio.failed.collectAsState()
     val offlineStatus by com.orismusic.client.playback.OfflineAudio.status.collectAsState()
-    fun SongItem.asSaved() = com.orismusic.client.library.SavedSong(id, title, artists.joinToString { it.name }, thumbnail, duration ?: 0)
+    fun SongItem.asSaved() = com.orismusic.client.library.SavedSong(id, title, artists.joinToString { it.name }, thumbnail, duration ?: 0, album?.name.orEmpty(), album?.id)
     fun statusOf(song: SongItem) = com.orismusic.client.playback.offlineRowStatus(
         song.id, savedOffline.any { it.id == song.id }, offlineBusy, offlineFailed, offlineStatus)
     val waiting by com.orismusic.client.playback.OfflineBatch.waiting.collectAsState()

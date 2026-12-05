@@ -60,8 +60,7 @@ class PlaylistStore private constructor(context: Context) {
         next.forEach { p ->
             val songs = JSONArray()
             p.songs.forEach { s ->
-                songs.put(JSONObject().put("id", s.id).put("title", s.title).put("artist", s.artist)
-                    .apply { s.thumbnail?.let { t -> put("thumb", t) }; if (s.durationSec > 0) put("dur", s.durationSec) })
+                songs.put(s.toJson())
             }
             array.put(JSONObject().put("id", p.id).put("name", p.name).put("songs", songs))
         }
@@ -77,14 +76,7 @@ class PlaylistStore private constructor(context: Context) {
                 id = o.getString("id"),
                 name = o.getString("name"),
                 songs = (0 until songs.length()).map { j ->
-                    val s = songs.getJSONObject(j)
-                    SavedSong(
-                        id = s.getString("id"),
-                        title = s.getString("title"),
-                        artist = s.optString("artist"),
-                        thumbnail = if (s.has("thumb")) s.getString("thumb") else null,
-                        durationSec = s.optInt("dur", 0),
-                    )
+                    savedSongFromJson(songs.getJSONObject(j))
                 },
             )
         }

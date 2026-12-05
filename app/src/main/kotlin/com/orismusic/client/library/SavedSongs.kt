@@ -18,6 +18,29 @@ data class SavedSong(
     val thumbnail: String?,
     /** Length in seconds when known; 0 until the app has seen it. */
     val durationSec: Int = 0,
+    val album: String = "",
+    val albumId: String? = null,
+    /** When it was liked or played, in millis; 0 for songs saved before this was recorded. */
+    val addedAt: Long = 0L,
+)
+
+fun SavedSong.toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("artist", artist).apply {
+    thumbnail?.let { put("thumb", it) }
+    if (durationSec > 0) put("dur", durationSec)
+    if (album.isNotBlank()) put("alb", album)
+    albumId?.let { put("albid", it) }
+    if (addedAt > 0) put("at", addedAt)
+}
+
+fun savedSongFromJson(o: JSONObject): SavedSong = SavedSong(
+    id = o.getString("id"),
+    title = o.getString("title"),
+    artist = o.optString("artist"),
+    thumbnail = if (o.has("thumb")) o.getString("thumb") else null,
+    durationSec = o.optInt("dur", 0),
+    album = o.optString("alb"),
+    albumId = if (o.has("albid")) o.getString("albid") else null,
+    addedAt = o.optLong("at", 0L),
 )
 
 const val HISTORY_LIMIT = 100
@@ -58,6 +81,8 @@ fun MediaItem.toSavedSong(): SavedSong? {
         artist = meta.artist?.toString().orEmpty(),
         thumbnail = meta.artworkUri?.toString() ?: meta.extras?.getString("artwork_uri"),
         durationSec = meta.extras?.getInt("duration_sec", 0) ?: 0,
+        album = meta.albumTitle?.toString().orEmpty(),
+        albumId = meta.extras?.getString("album_id"),
     )
 }
 
@@ -74,16 +99,19 @@ class LibraryStore private constructor(context: Context) {
     private val prefs = app.getSharedPreferences("oris-library", Context.MODE_PRIVATE)
     private val likedFlow = MutableStateFlow(read("liked"))
     private val historyFlow = MutableStateFlow(read("history"))
+    private val logFlow = MutableStateFlow(read("playlog"))
 
     private val countsFlow = MutableStateFlow(readCounts())
     /** How many times each song was started on this phone. Songs played before counting began are not in here. */
     val playCounts: StateFlow<Map<String, Int>> = countsFlow
     val liked: StateFlow<List<SavedSong>> = likedFlow
     val history: StateFlow<List<SavedSong>> = historyFlow
+    /** Every play with its time, newest first, repeats kept. History groups these under day headings. */
+    val playLog: StateFlow<List<SavedSong>> = logFlow
 
     fun toggleLike(song: SavedSong) {
         val nowLiked = likedFlow.value.none { it.id == song.id }
-        likedFlow.value = likedFlow.value.toggled(song)
+        likedFlow.value = likedFlow.value.toggled(song.copy(addedAt = System.currentTimeMillis()))
         write("liked", likedFlow.value)
         if (nowLiked && com.orismusic.client.settings.OfflineSettings.autoSaveLiked) {
             com.orismusic.client.playback.OfflineAudio.download(app, song)
@@ -94,8 +122,11 @@ class LibraryStore private constructor(context: Context) {
         if (historyFlow.value.firstOrNull()?.id == song.id) return
         countsFlow.value = countsFlow.value + (song.id to ((countsFlow.value[song.id] ?: 0) + 1))
         prefs.edit().putString("counts", JSONObject(countsFlow.value as Map<*, *>).toString()).apply()
-        historyFlow.value = historyFlow.value.withPlay(song)
+        val stamped = song.copy(addedAt = System.currentTimeMillis())
+        historyFlow.value = historyFlow.value.withPlay(stamped)
         write("history", historyFlow.value)
+        logFlow.value = (listOf(stamped) + logFlow.value).take(1000)
+        write("playlog", logFlow.value)
     }
 
     fun clearHistory() {
@@ -103,6 +134,8 @@ class LibraryStore private constructor(context: Context) {
         countsFlow.value = emptyMap()
         prefs.edit().remove("counts").apply()
         write("history", emptyList())
+        logFlow.value = emptyList()
+        write("playlog", emptyList())
     }
 
     private fun readCounts(): Map<String, Int> = runCatching {
@@ -113,23 +146,13 @@ class LibraryStore private constructor(context: Context) {
     private fun read(key: String): List<SavedSong> = runCatching {
         val array = JSONArray(prefs.getString(key, "[]"))
         (0 until array.length()).map { i ->
-            val o = array.getJSONObject(i)
-            SavedSong(
-                id = o.getString("id"),
-                title = o.getString("title"),
-                artist = o.optString("artist"),
-                thumbnail = if (o.has("thumb")) o.getString("thumb") else null,
-                durationSec = o.optInt("dur", 0),
-            )
+            savedSongFromJson(array.getJSONObject(i))
         }
     }.getOrDefault(emptyList())
 
     private fun write(key: String, songs: List<SavedSong>) {
         val array = JSONArray()
-        songs.forEach {
-            array.put(JSONObject().put("id", it.id).put("title", it.title).put("artist", it.artist)
-                .apply { it.thumbnail?.let { t -> put("thumb", t) }; if (it.durationSec > 0) put("dur", it.durationSec) })
-        }
+        songs.forEach { array.put(it.toJson()) }
         prefs.edit().putString(key, array.toString()).apply()
     }
 

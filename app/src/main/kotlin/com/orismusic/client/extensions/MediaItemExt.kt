@@ -63,7 +63,7 @@ fun MediaMetadata.toMediaItem() =
         .setMediaType(MEDIA_TYPE_MUSIC)
         .setIsBrowsable(false)
         .setIsPlayable(true)
-        .setExtras(Bundle().apply { thumbnailUrl?.let { putString("artwork_uri", it) }; artists.firstOrNull()?.id?.let { putString("artist_id", it) }; if (duration > 0) putInt("duration_sec", duration) })
+        .setExtras(Bundle().apply { thumbnailUrl?.let { putString("artwork_uri", it) }; artists.firstOrNull()?.id?.let { putString("artist_id", it) }; if (duration > 0) putInt("duration_sec", duration); album?.id?.let { putString("album_id", it) } })
         .build()
     )
     .build()
