@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -438,7 +439,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
                 if (state.playing) "Pause" else "Play", PlayerChipShape)
             ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
-            ClusterButton(state.onOpenLyrics, androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
+            ClusterButton(state.onOpenLyrics, com.orismusic.client.ui.theme.OrisIcons.Lyrics, "Lyrics", PlayerChipShape)
             // Up next: the next song's cover on a chip of the same shape. Tap to open the queue.
             ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape,
                 content = if (state.nextArtUrl != null) ({
@@ -448,10 +449,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
         }
 
-        // The volume knob, bottom corner opposite the title.
-        if (VinylSettings.knob) VolumeKnob(
+        // The volume fader at the right edge, opposite the title: a little console slider.
+        if (VinylSettings.knob) VolumeFader(
             state.player,
-            Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 30.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 30.dp),
         )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
@@ -572,45 +573,42 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     )
 }
 
-/** A small rotary volume knob: drag up or down to turn it. The marker sweeps over the top from seven o'clock to five. */
+/** A vertical studio fader for volume, at the record's right edge: a marked track and a handle that follows the drag. */
 @Composable
-private fun VolumeKnob(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
+private fun VolumeFader(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     val level = remember { mutableFloatStateOf(player?.volume ?: 0.8f) }
-    val track = PlayerTextButtonColor.copy(alpha = 0.18f)
+    val track = PlayerTextButtonColor.copy(alpha = 0.22f)
     val active = MaterialTheme.colorScheme.primary
-    val face = PlayerTextButtonColor.copy(alpha = 0.10f)
-    val marker = PlayerTextButtonColor
+    val face = PlayerTextButtonColor
     Canvas(
-        modifier.size(52.dp).pointerInput(player) {
+        modifier.width(40.dp).height(140.dp).pointerInput(player) {
             detectVerticalDragGestures(
                 onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
             ) { change, dragAmount ->
                 change.consume()
-                val next = (level.floatValue - dragAmount / 260f).coerceIn(0f, 1f)
+                val next = (level.floatValue - dragAmount / 300f).coerceIn(0f, 1f)
                 if ((next * 20).toInt() != (level.floatValue * 20).toInt()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 level.floatValue = next
                 player?.volume = next
             }
         },
     ) {
-        val r = size.minDimension / 2f
-        val c = center
-        drawCircle(face, r * 0.78f)
+        val cx = size.width / 2f
+        val top = size.height * 0.06f
+        val bottom = size.height * 0.94f
+        val usable = bottom - top
+        drawLine(track, Offset(cx, top), Offset(cx, bottom), 3.dp.toPx(), StrokeCap.Round)
         for (i in 0..10) {
-            val a = Math.toRadians(135.0 + i * 27.0)
-            val on = i / 10f <= level.floatValue + 0.001f
-            val inner = Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.86f, c.y + kotlin.math.sin(a).toFloat() * r * 0.86f)
-            val outer = Offset(c.x + kotlin.math.cos(a).toFloat() * r, c.y + kotlin.math.sin(a).toFloat() * r)
-            drawLine(if (on) active else track, inner, outer, 2.dp.toPx(), StrokeCap.Round)
+            val y = bottom - usable * i / 10f
+            val half = if (i % 5 == 0) 7.dp.toPx() else 4.dp.toPx()
+            drawLine(track, Offset(cx - half, y), Offset(cx + half, y), 1.5.dp.toPx(), StrokeCap.Round)
         }
-        val a = Math.toRadians(135.0 + level.floatValue * 270.0)
-        drawLine(
-            marker,
-            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.30f, c.y + kotlin.math.sin(a).toFloat() * r * 0.30f),
-            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.62f, c.y + kotlin.math.sin(a).toFloat() * r * 0.62f),
-            2.5.dp.toPx(), StrokeCap.Round,
-        )
+        val hy = bottom - usable * level.floatValue
+        drawLine(active, Offset(cx, hy), Offset(cx, bottom), 3.5.dp.toPx(), StrokeCap.Round)
+        drawCircle(active.copy(alpha = 0.30f), 10.dp.toPx(), Offset(cx, hy))
+        drawCircle(face, 7.dp.toPx(), Offset(cx, hy))
+        drawLine(track, Offset(cx - 3.5.dp.toPx(), hy), Offset(cx + 3.5.dp.toPx(), hy), 1.6.dp.toPx(), StrokeCap.Round)
     }
 }
 
