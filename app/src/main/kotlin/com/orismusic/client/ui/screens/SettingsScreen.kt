@@ -72,7 +72,6 @@ fun SettingsScreen(
         }
         return
     }
-    BackHandler(onBack = onBack)
     Scaffold(
         modifier = modifier,
         topBar = {

@@ -259,10 +259,6 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = navigation.canGoBack) {
                     navigation = navigation.back()
                 }
-                BackHandler(enabled = detail != null && !navigation.playerOpen && !settingsOpen) {
-                    detail = detailBack
-                    detailBack = null
-                }
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -432,6 +428,10 @@ class MainActivity : ComponentActivity() {
                             com.orismusic.client.ui.theme.DetailStage(
                                 detail = detail,
                                 detailPage = { d ->
+                                    com.orismusic.client.ui.components.PredictiveBackLayer(
+                                        enabled = detail != null && !navigation.playerOpen && !settingsOpen,
+                                        onBack = { detail = detailBack; detailBack = null },
+                                    ) {
                                     com.orismusic.client.ui.screens.DetailScreen(
                                         target = d,
                                         connection = connection,
@@ -439,6 +439,7 @@ class MainActivity : ComponentActivity() {
                                         onOpen = { next -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(next, connection) { detailBack = d; detail = it } } },
                                         modifier = Modifier.fillMaxSize().stableStatusBarsPadding(),
                                     )
+                                    }
                                 },
                             ) {
                             androidx.compose.animation.AnimatedContent(
@@ -495,11 +496,17 @@ class MainActivity : ComponentActivity() {
                         }
 
                         if (settingsOpen) {
-                            com.orismusic.client.ui.screens.SettingsScreen(
+                            com.orismusic.client.ui.components.PredictiveBackLayer(
+                                enabled = true,
                                 onBack = { settingsOpen = false },
-                                connection = connection,
                                 modifier = Modifier.fillMaxSize(),
-                            )
+                            ) {
+                                com.orismusic.client.ui.screens.SettingsScreen(
+                                    onBack = { settingsOpen = false },
+                                    connection = connection,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                         }
 
                         if ((showPlayer || morph.value > 0.005f) && connection != null) {

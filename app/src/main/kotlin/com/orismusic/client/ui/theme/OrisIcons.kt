@@ -43,14 +43,18 @@ object OrisIcons {
 
     val PlayArrow: ImageVector by lazy {
         build("PlayArrow", 24.0f, 24.0f) {
-        p(this, "M8.8 5.6 C8.8 4.6 9.9 4 10.8 4.6 L18.5 10.6 C19.4 11.2 19.4 12.8 18.5 13.4 L10.8 19.4 C9.9 20 8.8 19.4 8.8 18.4 Z")
+        val tri = "M9.4 6.6 L17.4 12 L9.4 17.4 Z"
+        p(this, tri)
+        ps(this, tri, 3.4f)
         }
     }
 
     val Pause: ImageVector by lazy {
         build("Pause", 24.0f, 24.0f) {
-        p(this, "M7.6 5.2 h2.8 a1.6 1.6 0 0 1 1.6 1.6 v10.4 a1.6 1.6 0 0 1 -1.6 1.6 h-2.8 a1.6 1.6 0 0 1 -1.6-1.6 V6.8 a1.6 1.6 0 0 1 1.6-1.6 Z")
-        p(this, "M13.6 5.2 h2.8 a1.6 1.6 0 0 1 1.6 1.6 v10.4 a1.6 1.6 0 0 1 -1.6 1.6 h-2.8 a1.6 1.6 0 0 1 -1.6-1.6 V6.8 a1.6 1.6 0 0 1 1.6-1.6 Z")
+        val left = "M7.2 7 V17"
+        val right = "M16.8 7 V17"
+        ps(this, left, 4.4f)
+        ps(this, right, 4.4f)
         }
     }
 
