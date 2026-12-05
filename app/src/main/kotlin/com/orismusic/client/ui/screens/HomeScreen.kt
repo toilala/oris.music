@@ -213,6 +213,24 @@ fun HomeScreen(
     val taste = remember(history, liked, counts) { Taste.from(history, liked, counts) }
     val filterStore = DiscoveryFilterStore.get(context)
     val filters = filterStore.filters.collectAsState().value
+    val dailyMixes by com.orismusic.client.data.mixes.DailyMixes.mixes.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(refreshTick) {
+        com.orismusic.client.data.mixes.DailyMixes.get(context.applicationContext)
+    }
+    // A new song starting re-checks the mixes, so a day rollover rebuilds them;
+    // a slow timer catches a rollover while nothing plays.
+    val nowPlayingIndex = playerConnection?.currentMediaItemIndex?.collectAsState()?.value
+    androidx.compose.runtime.LaunchedEffect(nowPlayingIndex) {
+        if (nowPlayingIndex != null && nowPlayingIndex >= 0) {
+            com.orismusic.client.data.mixes.DailyMixes.get(context.applicationContext)
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30 * 60_000L)
+            com.orismusic.client.data.mixes.DailyMixes.get(context.applicationContext)
+        }
+    }
     val shelvesKey = listOf(taste.artists, refreshTick, feedSession())
     val shelves by produceState<List<ArtistShelf>>(shelvesSnapshot.peek(shelvesKey) ?: emptyList(), shelvesKey) {
         shelvesSnapshot.peek(shelvesKey)?.let { value = it; return@produceState }
@@ -346,6 +364,9 @@ fun HomeScreen(
                             item(key = "saved-offline") { SavedOfflineShelf(playerConnection) }
                         }
                         is HomeFeedState.Ready -> if (HomeSettings.youtube) {
+                            if (dailyMixes.isNotEmpty()) item(key = "daily-mixes") {
+                                HomeMixShelf(dailyMixes, playerConnection, Modifier.animateItem())
+                            }
                             quickPicks?.let { (picks, _) ->
                                 item(key = "quick-picks") {
                                     QuickPicksSection(
