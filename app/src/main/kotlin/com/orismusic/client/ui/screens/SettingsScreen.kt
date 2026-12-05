@@ -120,7 +120,7 @@ fun SettingsScreen(
                     Modifier.fillMaxWidth().clickable { openPage = SettingsFolder.Profile }.padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    ProfileDisc(com.orismusic.client.settings.ProfileSettings.display, 48.dp)
+                    ProfileBadge(com.orismusic.client.settings.ProfileSettings.display, 48.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(com.orismusic.client.settings.ProfileSettings.display, style = MaterialTheme.typography.titleMedium)

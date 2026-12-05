@@ -125,10 +125,12 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
                 },
             )
         }
-        ProfileDisc(
-            com.orismusic.client.settings.ProfileSettings.display, 36.dp,
-            Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
-        )
+        if (com.orismusic.client.settings.ProfileSettings.homeDisc) {
+            ProfileBadge(
+                com.orismusic.client.settings.ProfileSettings.display, 36.dp,
+                Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
+            )
+        }
         Spacer(Modifier.width(12.dp))
     }
 }

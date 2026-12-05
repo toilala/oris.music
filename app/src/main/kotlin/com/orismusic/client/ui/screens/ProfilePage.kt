@@ -7,14 +7,20 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -32,7 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,13 +53,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.library.LibraryStore
@@ -133,6 +144,107 @@ fun ProfileDisc(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modif
     }
 }
 
+/** The two colours a name seeds: the deep body and the bright accent. */
+private fun discColors(name: String): Pair<Color, Color> {
+    val seed = name.ifBlank { "Listener" }.fold(7) { acc, c -> acc * 31 + c.code }
+    val hue = (abs(seed) % 360).toFloat()
+    return Color.hsv(hue, 0.55f, 0.28f) to Color.hsv((hue + 40f) % 360f, 0.6f, 0.9f)
+}
+
+/** Concentric rings in the name's colours. */
+@Composable
+private fun RingsDisc(name: String, size: Dp, modifier: Modifier = Modifier) {
+    val (body, bright) = discColors(name)
+    Canvas(modifier.size(size).clip(CircleShape).background(body)) {
+        val r = this.size.minDimension / 2f
+        var g = r * 0.92f
+        var i = 0
+        while (g > r * 0.2f) {
+            drawCircle(
+                if (i % 2 == 0) bright.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.14f),
+                g, style = Stroke(this.size.minDimension * 0.06f),
+            )
+            g -= r * 0.2f; i++
+        }
+        drawCircle(bright, r * 0.14f)
+    }
+}
+
+/** A soft fade between the name's two colours, with its first letter. */
+@Composable
+private fun GradientDisc(name: String, size: Dp, modifier: Modifier = Modifier) {
+    val (body, bright) = discColors(name)
+    Box(
+        modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(bright, body))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name.trim().firstOrNull()?.uppercase() ?: "",
+            fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.92f),
+        )
+    }
+}
+
+/** Plain: one letter on a quiet background. */
+@Composable
+private fun InitialDisc(name: String, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name.trim().firstOrNull()?.uppercase() ?: "",
+            fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Light,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The listener's badge, wherever Oris shows who they are: their photo when they
+ * picked one, else the drawn disc style they chose, with the ring they chose
+ * around it.
+ */
+@Composable
+fun ProfileBadge(name: String, size: Dp, modifier: Modifier = Modifier, spinning: Boolean = false) {
+    val context = LocalContext.current
+    val ringBrush = when (ProfileSettings.ringStyle) {
+        "accent" -> Brush.linearGradient(
+            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary),
+        )
+        "gradient" -> Brush.linearGradient(
+            listOf(Color(0xFFE58E6D), Color(0xFFD0607E), Color(0xFF8E6DC8)),
+        )
+        else -> null
+    }
+    Box(
+        modifier.size(size)
+            .then(if (ringBrush != null) Modifier.border(2.dp, ringBrush, CircleShape).padding(3.dp) else Modifier)
+            .clip(CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (ProfileSettings.hasPhoto) {
+            coil3.compose.AsyncImage(
+                model = coil3.request.ImageRequest.Builder(context)
+                    .data(ProfileSettings.photoFile(context))
+                    .memoryCacheKey("profile#${ProfileSettings.photoStamp}")
+                    .diskCacheKey("profile#${ProfileSettings.photoStamp}")
+                    .build(),
+                contentDescription = name,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else when (ProfileSettings.discStyle) {
+            "rings" -> RingsDisc(name, size, Modifier.fillMaxSize())
+            "gradient" -> GradientDisc(name, size, Modifier.fillMaxSize())
+            "initial" -> InitialDisc(name, size, Modifier.fillMaxSize())
+            else -> ProfileDisc(name, size, Modifier.fillMaxSize(), spinning = spinning && ProfileSettings.spin)
+        }
+    }
+}
+
 /** Your Orbit: the name, a title earned from listening, and the listening numbers. */
 @Composable
 fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {}) {
@@ -148,6 +260,7 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
     val stats = listeningStats(playCounts, history + liked + saved + playlists.flatMap { it.songs }, top = 50)
     val artistCount = stats.topArtists.size
     var renaming by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     val name = ProfileSettings.name
 
     Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
@@ -160,12 +273,14 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).clickable { renaming = true }.padding(vertical = 8.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ProfileDisc(ProfileSettings.display, 92.dp, spinning = true)
+                Box(Modifier.clip(CircleShape).clickable { picking = true }) {
+                    ProfileBadge(ProfileSettings.display, 92.dp, spinning = true)
+                }
                 Spacer(Modifier.width(18.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { renaming = true }) {
                     Text(greeting(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         ProfileSettings.display, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
@@ -193,7 +308,7 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
                     "Play a few songs and your numbers will show up here.",
                     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
+            } else if (ProfileSettings.showStats) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile("Plays", stats.totalStarts.toString(), Modifier.weight(1f))
                     StatTile("Songs", stats.countedSongs.toString(), Modifier.weight(1f))
@@ -219,7 +334,15 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+
+            Text("Make it yours", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+            ProfileToggle("Spin the disc", "The badge turns slowly while this page is open", ProfileSettings.spin) { ProfileSettings.updateSpin(it) }
+            ProfileToggle("Listening numbers", "Plays, top songs and artists on this page", ProfileSettings.showStats) { ProfileSettings.updateShowStats(it) }
+            ProfileToggle("Show on Home", "Your badge in the Home top bar", ProfileSettings.homeDisc) { ProfileSettings.updateHomeDisc(it) }
         }
+    }
+    if (picking) {
+        PictureDialog(name = ProfileSettings.display, onClose = { picking = false })
     }
     if (renaming) {
         var draft by remember { mutableStateOf(name) }
@@ -316,5 +439,85 @@ private fun BarRow(rank: String, title: String, subtitle: String?, value: Int, b
             }
             Text(value.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+
+/** A labelled switch row on the profile page. */
+@Composable
+private fun ProfileToggle(title: String, subtitle: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = on, onCheckedChange = set)
+    }
+}
+
+/** Pick a photo or a drawn disc, and the ring around it. */
+@Composable
+private fun PictureDialog(name: String, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && !ProfileSettings.savePhoto(context, uri)) {
+            Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Your picture") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DiscChoice("vinyl", "Vinyl") { ProfileDisc(name, 46.dp) }
+                    DiscChoice("rings", "Rings") { RingsDisc(name, 46.dp) }
+                    DiscChoice("gradient", "Fade") { GradientDisc(name, 46.dp) }
+                    DiscChoice("initial", "Plain") { InitialDisc(name, 46.dp) }
+                }
+                if (ProfileSettings.hasPhoto) {
+                    Text(
+                        "Your photo shows while it is set; remove it to use a disc.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text("Frame", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf("none" to "None", "accent" to "Theme accent", "gradient" to "Warm gradient").forEach { (id, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .clickable { ProfileSettings.pickRingStyle(id) }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = ProfileSettings.ringStyle == id, onClick = { ProfileSettings.pickRingStyle(id) })
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Row {
+                    TextButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Text(if (ProfileSettings.hasPhoto) "Change photo" else "Add a photo")
+                    }
+                    if (ProfileSettings.hasPhoto) {
+                        TextButton(onClick = { ProfileSettings.clearPhoto(context) }) { Text("Remove photo") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+    )
+}
+
+/** One drawn-disc option in the picture dialog, ringed when chosen. */
+@Composable
+private fun DiscChoice(id: String, label: String, disc: @Composable () -> Unit) {
+    val on = ProfileSettings.discStyle == id
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(54.dp)
+                .then(if (on) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                .padding(4.dp)
+                .clip(CircleShape)
+                .clickable { ProfileSettings.pickDiscStyle(id) },
+        ) { disc() }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
