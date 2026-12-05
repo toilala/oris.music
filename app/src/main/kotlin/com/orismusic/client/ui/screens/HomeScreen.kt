@@ -223,12 +223,12 @@ fun HomeScreen(
     val scroll: () -> Int = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else 4000 }
     val scope = rememberCoroutineScope()
     val heroOn = HomeSettings.bannerOn
-    val quickKey = listOf((feed as? HomeFeedState.Ready)?.page, refreshTick, filters, taste.artists, feedSession())
+    val quickKey = listOf((feed as? HomeFeedState.Ready)?.page, refreshTick, filters, taste.artists, taste.mostPlayed.map { it.first.id }, feedSession())
     val quickResult by produceState<QuickResult?>(quickSnapshot.peek(quickKey)?.let { QuickResult(it) }, quickKey) {
         quickSnapshot.peek(quickKey)?.let { value = QuickResult(it); return@produceState }
         val page = (feed as? HomeFeedState.Ready)?.page
         if (page == null) { value = null; return@produceState }
-        val picks = loadQuickPicks(page, filters, taste.artists)
+        val picks = loadQuickPicks(page, filters, taste)
         value = QuickResult(picks)
         if (picks != null && refreshTick == feedGeneration) quickSnapshot.store(quickKey, picks)
     }

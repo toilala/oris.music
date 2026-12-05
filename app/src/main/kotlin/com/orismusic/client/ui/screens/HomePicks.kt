@@ -85,17 +85,43 @@ fun chooseQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtists: Li
     return picks to chosen.title
 }
 
-/** Anonymous feeds can carry only playlists. Use actual songs from one of those
- * recommendations rather than making Quick picks disappear for new listeners. */
-suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtists: List<String>): Pair<List<SongItem>, String>? {
-    chooseQuickPicks(page, filters, tasteArtists)?.let { return it }
+/** Quick picks from the listener's own history: the related-songs call on his most
+ *  played songs, music-only, deduped, artists he plays ranked first - the approach
+ *  he liked in his old player. Anonymous feeds fall back to the strongest song shelf. */
+suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com.orismusic.client.ui.screens.Taste): Pair<List<SongItem>, String>? {
+    if (taste.mostPlayed.isNotEmpty()) {
+        val seeds = taste.mostPlayed.take(6)
+        val seedIds = seeds.map { it.first.id }.toSet()
+        val related = coroutineScope {
+            seeds.map { (seed, plays) ->
+                async {
+                    YouTube.next(com.music.innertube.models.WatchEndpoint(videoId = seed.id)).getOrNull()?.items.orEmpty()
+                        .filterIsInstance<SongItem>().map { it to plays }
+                }
+            }.awaitAll().flatten()
+        }
+        val scored = linkedMapOf<String, Pair<SongItem, Int>>()
+        related.forEach { (song, w) ->
+            if (song.id !in seedIds) scored[song.id] = song to ((scored[song.id]?.second ?: 0) + w)
+        }
+        if (scored.isNotEmpty()) {
+            val picks = MusicCandidates.select(scored.values.map { it.first })
+                .distinctBy { it.id }
+                .withoutFiltered(filters, { it.id }, { s -> s.artists.map { it.name } })
+                .sortedByDescending { scored[it.id]?.second ?: 0 }
+                .rankedByTaste(taste.artists) { s -> s.artists.map { it.name } }
+                .take(ROWS_PER_PAGE * 4)
+            if (picks.size >= ROWS_PER_PAGE) return picks to ""
+        }
+    }
+    chooseQuickPicks(page, filters, taste.artists)?.let { return it }
     val playlists = page.sections.flatMap { it.items.filterIsInstance<PlaylistItem>() }
         .distinctBy { it.id }.take(3)
     for (playlist in playlists) {
         val songs = YouTube.playlist(playlist.id).getOrNull()?.songs.orEmpty()
         val picks = MusicCandidates.select(songs).distinctBy { it.id }
             .withoutFiltered(filters, { it.id }, { s -> s.artists.map { it.name } })
-            .rankedByTaste(tasteArtists) { s -> s.artists.map { it.name } }
+            .rankedByTaste(taste.artists) { s -> s.artists.map { it.name } }
             .take(16)
         if (picks.size >= ROWS_PER_PAGE) return picks to ""
     }
