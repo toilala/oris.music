@@ -273,29 +273,6 @@ fun LibraryScreen(
     Box(modifier = modifier) {
         // the tint of the last played song paints the page, only the list records into the glass
         Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
-        // the pinned bar and tabs frost over whatever scrolls under them
-        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
-            if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
-                EchoTitleBar("Library", titleShown, trailing = {
-                    IconButton(onClick = onQueue) {
-                        Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
-                    }
-                    IconButton(onClick = onSettings) {
-                        Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
-                    }
-                })
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LibraryTab("Liked", liked.size, section == 0) { section = 0 }
-            LibraryTab("Recent", history.size, section == 1) { section = 1 }
-            LibraryTab("Playlists", playlists.size, section == 2) { section = 2; openPlaylist = null }
-            LibraryTab("Saved", saved.size, section == 3) { section = 3 }
-        }
-            }
-        }
         Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
         val listTop = EchoDims.AppBar + 60.dp
         val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
@@ -523,6 +500,29 @@ fun LibraryScreen(
                 }
             }
         }
+        }
+        // the pinned bar and tabs frost over whatever scrolls under them
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
+                EchoTitleBar("Library", titleShown, trailing = {
+                    IconButton(onClick = onQueue) {
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
+                    }
+                    IconButton(onClick = onSettings) {
+                        Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
+                    }
+                })
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LibraryTab("Liked", liked.size, section == 0) { section = 0 }
+            LibraryTab("Recent", history.size, section == 1) { section = 1 }
+            LibraryTab("Playlists", playlists.size, section == 2) { section = 2; openPlaylist = null }
+            LibraryTab("Saved", saved.size, section == 3) { section = 3 }
+        }
+            }
         }
     }
 }

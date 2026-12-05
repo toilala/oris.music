@@ -366,62 +366,6 @@ fun SearchScreen(
         }
         val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
-        // The pinned bar frosts only what the list recorded; it never records itself.
-        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
-            if (barFade > 0.01f) EchoGlassBackdrop(searchGlass, { barFade }, pageColor, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth()) {
-            EchoTitleBar("Search", titleShown)
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Songs, albums, artists") },
-                leadingIcon = { Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = {
-                        query = ""; submittedQuery = ""; suggestions = emptyList()
-                        keyboard?.hide(); focus.clearFocus()
-                    }) { Icon(Icons.Filled.Clear, "Clear search") }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedBorderColor = MaterialTheme.colorScheme.outline,
-                    unfocusedBorderColor = Color.Transparent,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        if (mode == SearchMode.Online) submit(query) else { keyboard?.hide(); focus.clearFocus() }
-                    },
-                ),
-            )
-
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchMode.entries.forEach { option ->
-                    PillTab(option.label, mode == option) { mode = option; suggestions = emptyList() }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-
-            if (mode == SearchMode.Online && submittedQuery.isNotBlank()) Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchTab.entries.forEach { option ->
-                    PillTab(option.label, tab == option) { tab = option }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            }
-        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -648,6 +592,62 @@ fun SearchScreen(
                         }
                     }
                 }
+            }
+        }
+        // The pinned bar frosts only what the list recorded; it never records itself.
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+            if (barFade > 0.01f) EchoGlassBackdrop(searchGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth()) {
+            EchoTitleBar("Search", titleShown)
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text("Songs, albums, artists") },
+                leadingIcon = { Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = {
+                        query = ""; submittedQuery = ""; suggestions = emptyList()
+                        keyboard?.hide(); focus.clearFocus()
+                    }) { Icon(Icons.Filled.Clear, "Clear search") }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(28.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedBorderColor = MaterialTheme.colorScheme.outline,
+                    unfocusedBorderColor = Color.Transparent,
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        if (mode == SearchMode.Online) submit(query) else { keyboard?.hide(); focus.clearFocus() }
+                    },
+                ),
+            )
+
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchMode.entries.forEach { option ->
+                    PillTab(option.label, mode == option) { mode = option; suggestions = emptyList() }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+
+            if (mode == SearchMode.Online && submittedQuery.isNotBlank()) Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchTab.entries.forEach { option ->
+                    PillTab(option.label, tab == option) { tab = option }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             }
         }
         }
