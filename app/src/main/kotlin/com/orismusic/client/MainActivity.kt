@@ -104,8 +104,8 @@ import javax.inject.Inject
 
 private enum class MainTab(val label: String) {
     Home("Home"),
-    Library("Library"),
     Search("Search"),
+    Library("Library"),
     Replay("Replay"),
     Queue("Queue"),
 }
@@ -759,7 +759,7 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
  */
 @androidx.compose.runtime.Composable
 private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compose.ui.graphics.Color?, onSelect: (MainTab) -> Unit, embedded: Boolean = false, wide: Boolean = false) {
-    val tabs = MainTab.entries.filter { it != MainTab.Queue }
+    val tabs = MainTab.entries.filter { it != MainTab.Queue && it != MainTab.Replay }
     fun icon(tab: MainTab) = when (tab) {
         MainTab.Home -> com.orismusic.client.ui.theme.OrisIcons.Home
         MainTab.Search -> com.orismusic.client.ui.theme.OrisIcons.Search

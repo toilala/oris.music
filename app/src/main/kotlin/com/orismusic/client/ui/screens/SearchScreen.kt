@@ -6,7 +6,6 @@ import com.orismusic.client.library.PlaylistStore
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.isUnmatchedImport
 import com.orismusic.client.library.matchedForPlayback
-import com.orismusic.client.library.localLibrarySearch
 import com.orismusic.client.library.toPlayableItem
 import com.orismusic.client.playback.OfflineAudio
 import com.orismusic.client.playback.OfflineStatus
@@ -130,9 +129,6 @@ object SearchRequest {
  * Online YouTube Music search. A pill field with live suggestions, filter chips, a
  * top-result card, song rows with a playing marker, and entrance motion. The look
  */
-/** The two search modes: the on-device library, or the online catalog. */
-private enum class SearchMode(val label: String) { Library("Library"), Online("Online") }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -143,7 +139,6 @@ fun SearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var submittedQuery by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableStateOf(SearchTab.All) }
-    var mode by rememberSaveable { mutableStateOf(SearchMode.Online) }
     val scope = rememberCoroutineScope()
     val preferences = LocalContext.current.getSharedPreferences("oris-search", Context.MODE_PRIVATE)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -153,7 +148,6 @@ fun SearchScreen(
     val playlistStore = remember { PlaylistStore.get(appContext) }
     remember { OfflineAudio.load(appContext) }
     val liked by libraryStore.liked.collectAsState()
-    val history by libraryStore.history.collectAsState()
     val userPlaylists by playlistStore.playlists.collectAsState()
     val savedOffline by OfflineAudio.downloaded.collectAsState()
     val offlineStatus by OfflineAudio.status.collectAsState()
@@ -209,10 +203,6 @@ fun SearchScreen(
             onDismiss = { creatingFor = null },
         )
     }
-    // Library mode derives results straight from the query, so edits and clears can never go stale.
-    val localResults = remember(query, mode, liked, history, userPlaylists, savedOffline, readyOffline) {
-        if (mode == SearchMode.Library) localLibrarySearch(query, liked, history, userPlaylists, savedOffline, readyOffline) else emptyList()
-    }
     var recent by remember {
         mutableStateOf(runCatching {
             val values = JSONArray(preferences.getString("recent", "[]"))
@@ -242,9 +232,8 @@ fun SearchScreen(
         focus.clearFocus()
     }
 
-    LaunchedEffect(query, mode) {
+    LaunchedEffect(query) {
         suggestions = emptyList()
-        if (mode != SearchMode.Online) return@LaunchedEffect
         val clean = query.trim()
         if (clean.length < 2 || clean == submittedQuery) return@LaunchedEffect
         delay(320)
@@ -264,8 +253,8 @@ fun SearchScreen(
         if (handoff != null) { SearchRequest.pending = null; submit(handoff) }
     }
 
-    val results by produceState<SearchState>(SearchState.Idle, submittedQuery, attempts, tab, mode) {
-        if (submittedQuery.isBlank() || mode == SearchMode.Library) {
+    val results by produceState<SearchState>(SearchState.Idle, submittedQuery, attempts, tab) {
+        if (submittedQuery.isBlank()) {
             value = SearchState.Idle
         } else {
             value = SearchState.Loading
@@ -336,27 +325,15 @@ fun SearchScreen(
         PlayerLaunch.maybeOpen()
     }
 
-    fun playLocal(song: SavedSong) {
-        val c = connection ?: return
-        if (song.isUnmatchedImport()) return
-        val songs = localResults.map { it.song }.matchedForPlayback()
-        c.playQueue(ListQueue("Library search", songs.map { it.toPlayableItem() },
-            startIndex = songs.indexOfFirst { it.id == song.id }.coerceAtLeast(0)))
-        PlayerLaunch.maybeOpen()
-    }
-
     Scaffold(modifier = modifier) { innerPadding ->
         val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
         val pageColor = MaterialTheme.colorScheme.background
         val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
         val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
-        val localState = androidx.compose.foundation.lazy.rememberLazyListState()
-        androidx.compose.runtime.LaunchedEffect(query) { localState.scrollToItem(0) }
         val barFade by remember {
             androidx.compose.runtime.derivedStateOf {
                 val s = when {
                     suggestions.isNotEmpty() -> suggestState
-                    mode == SearchMode.Library -> localState
                     results is SearchState.Ready -> onlineState
                     else -> null
                 } ?: return@derivedStateOf 0f
@@ -372,7 +349,7 @@ fun SearchScreen(
                 .glassRoot(searchGlass, isActive = { barFade > 0.01f }),
         ) {
             // room for the pinned bar, the field and the chip rows; the lists scroll under them
-            val searchTop = EchoDims.AppBar + 120.dp + (if (mode == SearchMode.Online && submittedQuery.isNotBlank()) 48.dp else 0.dp)
+            val searchTop = EchoDims.AppBar + 120.dp + (if (submittedQuery.isNotBlank()) 48.dp else 0.dp)
             val searchBottom = bottomInsetPadding().calculateBottomPadding()
 
             if (suggestions.isNotEmpty()) {
@@ -391,59 +368,6 @@ fun SearchScreen(
                             Spacer(Modifier.width(16.dp))
                             Text(suggestion, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                    }
-                }
-                return@Column
-            }
-
-            if (mode == SearchMode.Library) {
-                when {
-                    query.isBlank() -> Column(Modifier.fillMaxSize().padding(top = searchTop)) {
-                        com.orismusic.client.ui.components.EmptyState(
-                            com.orismusic.client.ui.theme.OrisIcons.Search, "Search your library",
-                            "Search your liked songs, history, playlists and offline saves. Works without a connection.",
-                        )
-                    }
-                    localResults.isEmpty() -> com.orismusic.client.ui.components.EmptyState(
-                        com.orismusic.client.ui.theme.OrisIcons.Search, "Nothing found",
-                        "Nothing in your library matches \"$query\"",
-                    )
-                    else -> {
-                        // Results reorder as the query grows; without this the list keeps its
-                        // anchor on the item that moved and opens scrolled past the top.
-                        LazyColumn(Modifier.fillMaxSize(), state = localState,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = searchTop, bottom = searchBottom)) {
-                        items(localResults.size, key = { "local-${localResults[it].song.id}" }) { i ->
-                            val result = localResults[i]
-                            SongRow(
-                                title = result.song.title,
-                                subtitle = if (result.song.isUnmatchedImport())
-                                    listOf(result.song.artist, "Metadata only, can't play").filter { it.isNotBlank() }.joinToString(" \u00b7 ")
-                                else result.song.artist,
-                                thumbnail = result.song.thumbnail,
-                                highlight = currentId == result.song.id,
-                                modifier = Modifier.entrance(i),
-                                onClick = { if (!result.song.isUnmatchedImport()) playLocal(result.song) },
-                                trailing = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (result.downloaded) {
-                                            Text(
-                                                "Saved offline",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                        }
-                                        if (currentId == result.song.id) PlayingBars(isPlaying)
-                                        IconButton(onClick = { menuFor = result.song }) {
-                                            Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
-                                                tint = MaterialTheme.colorScheme.outline)
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
                     }
                 }
                 return@Column
@@ -624,22 +548,12 @@ fun SearchScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
-                        if (mode == SearchMode.Online) submit(query) else { keyboard?.hide(); focus.clearFocus() }
+                        submit(query)
                     },
                 ),
             )
 
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchMode.entries.forEach { option ->
-                    PillTab(option.label, mode == option) { mode = option; suggestions = emptyList() }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-
-            if (mode == SearchMode.Online && submittedQuery.isNotBlank()) Row(
+            if (submittedQuery.isNotBlank()) Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

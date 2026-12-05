@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material3.TopAppBar
+import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -136,29 +137,7 @@ fun QueueScreen(
                         enabled = count > 0,
                     ) { Text(if (saved) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
                 }
-            } else TopAppBar(
-                // No filled band: the header sits on the page background like every
-                // other screen, the list alone carries the surface colour.
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
-                ),
-                title = { Text(if (inSheet) "Up next" else "Queue", style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    if (!inSheet) IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back from queue")
-                    }
-                },
-                actions = {
-                    androidx.compose.material3.TextButton(
-                        onClick = { saving = true },
-                        enabled = count > 0,
-                    ) { Text(if (saved) "Saved" else "Save") }
-                    if (!inSheet) IconButton(onClick = onOpenPlayer, enabled = count > 0) {
-                        Icon(Icons.Filled.ExpandLess, "Open player")
-                    }
-                },
-            )
+            }
         },
     ) { innerPadding ->
         if (connection == null) {
@@ -193,29 +172,31 @@ fun QueueScreen(
         }
 
         val nowArt = try { version.let { player.getMediaItemAt(currentIndex).mediaMetadata.artworkUri?.toString() } } catch (e: Exception) { null }
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val queueGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
+        val barFade by androidx.compose.runtime.remember {
+            androidx.compose.runtime.derivedStateOf {
+                if (listState.firstVisibleItemIndex > 0) 1f
+                else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+            }
+        }
+        val titleShown by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
+        Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (inSheet) Modifier else Modifier.artworkTintBackdrop(nowArt))
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .then(if (inSheet) Modifier else Modifier.glassRoot(queueGlass, isActive = { barFade > 0.01f })),
         ) {
-            if (!queueTitle.isNullOrBlank()) {
-                Text(
-                    text = queueTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
-                )
-            }
             if (count == 0) {
                 Text(
                     text = "Nothing queued yet. Pick a song on Home.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(24.dp).padding(top = if (inSheet) 0.dp else EchoDims.AppBar),
                 )
             } else {
-                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                 androidx.compose.runtime.LaunchedEffect(currentIndex) {
                     val header = if (currentIndex > 0) 1 + currentIndex else 0
                     listState.scrollToItem((header - 1).coerceAtLeast(0))
@@ -325,7 +306,17 @@ fun QueueScreen(
                         }
                     }
                 }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else EchoDims.AppBar, bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
+                    if (!queueTitle.isNullOrBlank()) {
+                        item(key = "h-title") {
+                            Text(
+                                text = queueTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
+                            )
+                        }
+                    }
                     if (currentIndex > 0) {
                         item(key = "h-prev") { Header("Previously played") }
                         items(count = currentIndex, key = { "p$it" }) { Box(Modifier.animateItem().entrance(it).graphicsLayer { applyPageRowEnter(pageProgress(), it) }) { QueueRow(it, dim = true) } }
@@ -374,5 +365,26 @@ fun QueueScreen(
                 }
             }
         }
+        if (!inSheet) {
+            // The pinned bar frosts only what the list recorded; it never records itself.
+            Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+                if (barFade > 0.01f) EchoGlassBackdrop(queueGlass, { barFade }, MaterialTheme.colorScheme.background, Modifier.matchParentSize())
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back from queue")
+                    }
+                    EchoTitleBar("Queue", titleShown, modifier = Modifier.weight(1f), restLabel = "Queue", trailing = {
+                        androidx.compose.material3.TextButton(
+                            onClick = { saving = true },
+                            enabled = count > 0,
+                        ) { Text(if (saved) "Saved" else "Save") }
+                        IconButton(onClick = onOpenPlayer, enabled = count > 0) {
+                            Icon(Icons.Filled.ExpandLess, "Open player")
+                        }
+                    })
+                }
+            }
+        }
     }
+}
 }
