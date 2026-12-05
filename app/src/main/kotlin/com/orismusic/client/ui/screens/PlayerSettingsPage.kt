@@ -61,6 +61,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Tapping a song", TapOpen.entries, PlayerSettings.tapOpen, { it.label }) { PlayerSettings.tapOpen = it; PlayerSettings.save() }
                 ToggleRow("Time left", "Show remaining time.", PlayerSettings.remaining) { PlayerSettings.remaining = it; PlayerSettings.save() }
                 ToggleRow("Vibration", "A short tick on controls.", PlayerSettings.haptics) { PlayerSettings.haptics = it; PlayerSettings.save() }
+                ToggleRow("Pause for other sounds", "Pause when another app plays sound, and resume right after it stops.", PlayerSettings.focusPause) { PlayerSettings.focusPause = it; PlayerSettings.save() }
             }
             SettingsFold("Vinyl record") { VinylOptionRows() }
             TextButton(onClick = { PlayerSettings.reset() }) { Text("Reset player") }

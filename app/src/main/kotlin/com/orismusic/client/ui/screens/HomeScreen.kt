@@ -170,6 +170,25 @@ fun HomeScreen(
     if (showDiagnostic) DiagnosticHistoryDialog { showDiagnostic = false }
     var refreshTick by remember { androidx.compose.runtime.mutableIntStateOf(feedGeneration) }
     var refreshing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Reload the feed when the phone comes back online, like a pull to refresh.
+    val netContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val cm = netContext.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        var wasOffline = cm.activeNetwork == null
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                if (wasOffline) {
+                    wasOffline = false
+                    feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration
+                }
+            }
+            override fun onLost(network: android.net.Network) {
+                if (cm.activeNetwork == null) wasOffline = true
+            }
+        }
+        cm.registerDefaultNetworkCallback(callback)
+        try { kotlinx.coroutines.awaitCancellation() } finally { cm.unregisterNetworkCallback(callback) }
+    }
     androidx.compose.runtime.LaunchedEffect(refreshing) { if (refreshing) { kotlinx.coroutines.delay(1400); refreshing = false } }
     val feed by produceState<HomeFeedState>(cachedFeed ?: HomeFeedState.Loading, refreshTick) {
         val session = feedSession()

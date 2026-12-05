@@ -367,6 +367,10 @@ fun LibraryScreen(
                 ) {
                     com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
                     com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
+                    val unsaved = shown.filter { s -> !s.isUnmatchedImport() && saved.none { it.id == s.id } }
+                    if (unsaved.isNotEmpty()) TextButton(onClick = {
+                        com.orismusic.client.playback.OfflineBatch.enqueue(appContext, unsaved)
+                    }) { Text("Save all for offline") }
                 }
                 if (playable.size < shown.size) {
                     Text(
@@ -438,6 +442,12 @@ fun LibraryScreen(
                 com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
                 com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                 Spacer(Modifier.weight(1f))
+                if (section == 0) {
+                    val unsaved = shown.filter { s -> !s.isUnmatchedImport() && saved.none { it.id == s.id } }
+                    if (unsaved.isNotEmpty()) TextButton(onClick = {
+                        com.orismusic.client.playback.OfflineBatch.enqueue(appContext, unsaved)
+                    }) { Text("Save all") }
+                }
                 if (section == 1) TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
