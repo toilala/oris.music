@@ -1150,18 +1150,25 @@ private fun SuggestedSongs(
                 Icon(Icons.Rounded.Refresh, contentDescription = "Refresh suggestions")
             }
         }
-        when {
-            loading -> Text(
+        val suggestState = when {
+            loading -> 0
+            suggestions.isEmpty() -> 1
+            else -> 2
+        }
+        androidx.compose.animation.Crossfade(targetState = suggestState, animationSpec = OrisMotion.quick(), label = "suggestions") { state ->
+        when (state) {
+            0 -> Text(
                 "Finding songs...", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
             )
-            suggestions.isEmpty() -> Text(
+            1 -> Text(
                 "No suggestions right now.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
             )
-            else -> suggestions.forEach { s ->
+            else -> Column {
+            suggestions.forEachIndexed { rowIndex, s ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(vertical = 8.dp).entrance(rowIndex),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Artwork(s.thumbnail, Modifier.size(48.dp), com.orismusic.client.ui.theme.OrisShapes.Thumb, px = 150)
@@ -1178,6 +1185,8 @@ private fun SuggestedSongs(
                     }
                 }
             }
+            }
+        }
         }
     }
 }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +31,7 @@ import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.playback.queues.ListQueue
 import com.orismusic.client.settings.HomeSettings
 import com.orismusic.client.ui.components.Artwork
+import com.orismusic.client.ui.components.entrance
 import com.orismusic.client.ui.theme.OrisIcons
 
 /**
@@ -47,8 +48,8 @@ fun HomeMixShelf(
     Column(modifier) {
         EchoTitle(title = "Made for you", subtitle = "Fresh every day")
         LazyRow {
-            items(mixes, key = { "mix-${it.id}" }) { mix ->
-                MixBanner(mix = mix, onPlay = {
+            itemsIndexed(mixes, key = { _, m -> "mix-${m.id}" }) { index, mix ->
+                MixBanner(mix = mix, modifier = Modifier.entrance(index), onPlay = {
                     if (mix.songs.isEmpty()) return@MixBanner
                     connection?.playQueue(ListQueue(
                         title = mix.title,
@@ -62,10 +63,10 @@ fun HomeMixShelf(
 }
 
 @Composable
-private fun MixBanner(mix: DailyMixes.DailyMix, onPlay: () -> Unit) {
+private fun MixBanner(mix: DailyMixes.DailyMix, modifier: Modifier = Modifier, onPlay: () -> Unit) {
     val shape = HomeSettings.corners.shape(20)
     Box(
-        Modifier
+        modifier
             .padding(end = 14.dp)
             .width(300.dp)
             .height(160.dp)
