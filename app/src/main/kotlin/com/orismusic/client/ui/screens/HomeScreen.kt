@@ -7,6 +7,7 @@
  */
 package com.orismusic.client.ui.screens
 
+import com.orismusic.client.ui.glass.glassRoot
 import com.orismusic.client.ui.launch.launchRise
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.theme.coverKey
@@ -255,23 +256,22 @@ fun HomeScreen(
     // Home wears a tint of the song that is playing (or the last one played), like the Library.
     val homeArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
         ?: history.firstOrNull()?.thumbnail
-    val feedLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
-    val barBlurSupported = com.orismusic.client.ui.components.glassSupported
-    val barBlur = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
+    val pageColor = MaterialTheme.colorScheme.background
     Scaffold(
-        modifier = modifier.background(MaterialTheme.colorScheme.background).artworkTintBackdrop(homeArt),
+        modifier = modifier,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { outerPadding ->
+        // The page colour and the song's tint are drawn inside the recorded layer, so the frosted bar reads exactly the page it sits on.
         Box(Modifier.fillMaxSize()
+                .glassRoot(homeGlass)
+                .background(pageColor)
+                .artworkTintBackdrop(homeArt)
                 .padding(PaddingValues(start = outerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = outerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), bottom = outerPadding.calculateBottomPadding()))) {
             androidx.compose.material3.pulltorefresh.PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { refreshing = true; feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
-                modifier = Modifier.fillMaxSize().drawWithContent {
-                    // A copy of the feed is kept so the pinned logo can frost whatever scrolls under it.
-                    if (barBlurSupported) feedLayer.record { this@drawWithContent.drawContent() }
-                    if (barBlurSupported) drawLayer(feedLayer) else drawContent()
-                },
+                modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
                     state = listState,
@@ -342,49 +342,44 @@ fun HomeScreen(
                     }
                 }
             }
-            // The logo stays pinned. A fade of the page colour grows behind it as the feed scrolls under.
-            val pageColor = MaterialTheme.colorScheme.background
+            // The logo stays pinned. The feed frosts under it as it scrolls, the way the stronger blur grows from the bar's lower edge.
             val barFade by androidx.compose.runtime.remember {
                 androidx.compose.runtime.derivedStateOf {
                     if (listState.firstVisibleItemIndex > 0) 1f
                     else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
                 }
             }
-            Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind {
-                    if (barBlurSupported && barFade > 0f) {
-                        val radius = 14.dp.toPx()
-                        barBlur.renderEffect = androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp)
-                        barBlur.record(size = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) {
-                            drawLayer(feedLayer)
-                        }
-                        // Fade the frosted strip out toward its lower edge so it has no hard line.
-                        drawIntoCanvas { canvas ->
-                            canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint())
-                            drawLayer(barBlur)
-                            drawRect(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    0f to androidx.compose.ui.graphics.Color.Black,
-                                    0.6f to androidx.compose.ui.graphics.Color.Black,
-                                    1f to androidx.compose.ui.graphics.Color.Transparent,
-                                ),
-                                alpha = barFade, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                            )
-                            canvas.restore()
-                        }
+            val titleShown by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
+            val barMask = androidx.compose.runtime.remember {
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to androidx.compose.ui.graphics.Color.Black,
+                    0.66f to androidx.compose.ui.graphics.Color.Black,
+                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                )
+            }
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                if (barFade > 0.01f) {
+                    Box(Modifier.matchParentSize().graphicsLayer { alpha = barFade }) {
+                        com.orismusic.client.ui.glass.GlassPillBackground(
+                            state = homeGlass,
+                            blurRadius = { 50f * barFade },
+                            foundationColor = pageColor,
+                            mask = barMask,
+                            progressive = if (android.os.Build.VERSION.SDK_INT >= 33) com.orismusic.client.ui.glass.BlurDirection.BottomToTop else null,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
-
-                    drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to pageColor.copy(alpha = 0.96f),
-                            0.7f to pageColor.copy(alpha = 0.82f),
-                            1f to androidx.compose.ui.graphics.Color.Transparent,
-                        ),
-                        alpha = barFade,
-                    )
-                },
-            ) {
-                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, modifier = Modifier.launchRise(0))
+                    Box(Modifier.matchParentSize().drawBehind {
+                        drawRect(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to pageColor.copy(alpha = 0.55f),
+                                1f to androidx.compose.ui.graphics.Color.Transparent,
+                            ),
+                            alpha = barFade,
+                        )
+                    })
+                }
+                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, titleShown = titleShown, modifier = Modifier.launchRise(0))
             }
         }
     }

@@ -361,6 +361,7 @@ class MainActivity : ComponentActivity() {
                                         Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = keepInset.coerceAtLeast(0.dp))) {
                                             Box(
                                                 Modifier
+                                                    .padding(bottom = 10.dp)
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
                                                     .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
                                             ) {
@@ -397,6 +398,7 @@ class MainActivity : ComponentActivity() {
                                             conn?.let {
                                                 Box(
                                                     Modifier
+                                                        .padding(bottom = 10.dp)
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
                                                         .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
                                                 ) {

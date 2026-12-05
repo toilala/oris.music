@@ -11,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -77,21 +78,50 @@ object EchoDims {
 }
 
 @Composable
-fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier) {
+fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier, titleShown: Boolean = false) {
     val haptic = LocalHapticFeedback.current
+    // the logo gives way to a plain "Home" once the feed scrolls under the bar; each side blurs out as the other comes in
+    val swap by androidx.compose.animation.core.animateFloatAsState(
+        if (titleShown) 1f else 0f, androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "bar swap",
+    )
+    val canBlur = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     Row(
         modifier.fillMaxWidth().stableStatusBarsPadding().height(EchoDims.AppBar).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLogoLongPress()
             }),
-            verticalAlignment = Alignment.CenterVertically,
+            contentAlignment = Alignment.CenterStart,
         ) {
-            OrisLogo(Modifier.size(28.dp).launchMarkTarget())
-            Spacer(Modifier.width(10.dp))
-            Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.graphicsLayer {
+                    alpha = 1f - swap
+                    val k = 1f - swap * 0.25f
+                    scaleX = k; scaleY = k
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    if (canBlur && swap > 0.02f) {
+                        val r = swap * 15.dp.toPx()
+                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                    }
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OrisLogo(Modifier.size(28.dp).launchMarkTarget())
+                Spacer(Modifier.width(10.dp))
+                Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                "Home", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer {
+                    alpha = swap
+                    if (canBlur && swap < 0.98f) {
+                        val r = (1f - swap) * 15.dp.toPx()
+                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                    }
+                },
+            )
         }
     }
 }

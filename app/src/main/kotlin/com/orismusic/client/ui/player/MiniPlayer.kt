@@ -148,8 +148,9 @@ fun MiniPlayer(
             // The resting rect, before any swipe translation: the player morph starts here.
             .onGloballyPositioned { onBounds(it.boundsInRoot()) }
             .graphicsLayer {
-                translationX = offX.value; translationY = offY.value
-                alpha = 1f - minOf(0.85f, abs(offX.value) / 700f + offY.value.coerceAtLeast(0f) / 350f)
+                // sideways swipes move what is inside the pill, not the pill; only vertical drags move it
+                translationY = offY.value
+                alpha = 1f - minOf(0.85f, offY.value.coerceAtLeast(0f) / 350f)
             }
             .pointerInput(connection, com.orismusic.client.settings.MotionSettings.miniGestures) {
                 if (!com.orismusic.client.settings.MotionSettings.miniGestures) return@pointerInput
@@ -167,8 +168,8 @@ fun MiniPlayer(
                             val flickLeft = velocity.x < -flingPx && x < -nudgePx && abs(velocity.x) > abs(velocity.y)
                             val flickUp = velocity.y < -flingPx && y < -nudgePx / 2 && abs(velocity.y) > abs(velocity.x)
                             when {
-                                x > skipThreshold || flickRight -> { offX.animateTo(900f, OrisMotion.micro()); connection.seekToPrevious(); offX.snapTo(-900f); offX.animateTo(0f, OrisMotion.soft()) }
-                                x < -skipThreshold || flickLeft -> { offX.animateTo(-900f, OrisMotion.micro()); connection.seekToNext(); offX.snapTo(900f); offX.animateTo(0f, OrisMotion.soft()) }
+                                x > skipThreshold || flickRight -> { offX.animateTo(360f, OrisMotion.micro()); connection.seekToPrevious(); offX.snapTo(-360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
+                                x < -skipThreshold || flickLeft -> { offX.animateTo(-360f, OrisMotion.micro()); connection.seekToNext(); offX.snapTo(360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
                                 y < -90f || flickUp -> { launch { offY.animateTo(0f, OrisMotion.soft()) }; onExpand() }
                                 y > 100f -> { offY.animateTo(500f, OrisMotion.micro()); connection.pause(); dismissed = true; offY.snapTo(0f) }
                                 else -> { launch { offX.animateTo(0f, OrisMotion.settle()) }; offY.animateTo(0f, OrisMotion.settle()) }
@@ -213,13 +214,27 @@ fun MiniPlayer(
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(40.dp).onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(CircleShape).border(1.dp, outline.copy(alpha = 0.3f), CircleShape),
+                    modifier = Modifier.size(40.dp).graphicsLayer {
+                        val d = offX.value
+                        translationX = d * 0.3f
+                        rotationZ = d * 0.12f
+                        val k = 1f - (abs(d) / 900f).coerceAtMost(0.25f)
+                        scaleX = k; scaleY = k
+                    }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(CircleShape).border(1.dp, outline.copy(alpha = 0.3f), CircleShape),
                 ) {
                     Artwork(artwork, Modifier.size(40.dp), CircleShape, metadata.title?.toString(), px = 200, share = true)
                 }
             }
             Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Column(
+                Modifier.weight(1f).graphicsLayer {
+                    // the song info slides with the finger, thins out and softens as it leaves, then the next one springs in
+                    val d = offX.value
+                    translationX = d * 0.55f
+                    alpha = (1f - abs(d) / 260f).coerceIn(0f, 1f)
+                },
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
                     metadata.title?.toString().orEmpty(),
                     color = onSurface,

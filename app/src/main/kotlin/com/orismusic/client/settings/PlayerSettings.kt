@@ -64,7 +64,7 @@ object PlayerSettings {
     var deckLyrics by mutableStateOf(true)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
     var lyricsStrictMatch by mutableStateOf(false)
-    var showFormatBadge by mutableStateOf(true)
+    var showFormatBadge by mutableStateOf(false)
     var showFormatSampleRate by mutableStateOf(true)
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
@@ -105,7 +105,7 @@ object PlayerSettings {
         deckLyrics = p.getBoolean("deck_lyrics", true)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
-        showFormatBadge = p.getBoolean("show_format_badge", true)
+        showFormatBadge = p.getBoolean("format_badge_on", false)
         showFormatSampleRate = p.getBoolean("show_format_rate", true)
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
@@ -139,7 +139,7 @@ object PlayerSettings {
             ?.putBoolean("deck_lyrics", deckLyrics)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
-            ?.putBoolean("show_format_badge", showFormatBadge)
+            ?.putBoolean("format_badge_on", showFormatBadge)
             ?.putBoolean("show_format_rate", showFormatSampleRate)
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
@@ -158,7 +158,7 @@ object PlayerSettings {
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
-        showFormatBadge = true; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
+        showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short
         save()
     }
