@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
@@ -427,7 +428,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The transport: the house chips in a stack on the right, clear of the record.
         Column(
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.18f),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.22f),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -449,16 +450,18 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
         }
 
-        // The volume fader at the right edge, opposite the title: a little console slider.
-        if (VinylSettings.knob) VolumeFader(
+        // A plain vertical volume slider just inside the button stack.
+        val sliderOn = VinylSettings.knob
+        if (sliderOn) VolumeSlider(
             state.player,
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterStart else Alignment.CenterEnd)
-                .padding(start = 14.dp, end = 14.dp).offset(y = maxHeight * 0.14f),
+            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(start = 56.dp, end = 56.dp).offset(y = maxHeight * 0.22f),
         )
 
         val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
-        val textStart = if (controlsLeft) 84.dp else 24.dp
-        val textEnd = if (controlsLeft) 24.dp else 84.dp
+        val railRoom = if (sliderOn) 116.dp else 84.dp
+        val textStart = if (controlsLeft) railRoom else 24.dp
+        val textEnd = if (controlsLeft) 24.dp else railRoom
         val lyricsLift = when (VinylSettings.lyricsPos) { VinylLyricsPos.Low -> (-22).dp; VinylLyricsPos.Regular -> 0.dp; VinylLyricsPos.High -> maxHeight * 0.08f }
         // The synced lines, in the clear space between the record and the title.
         if (VinylSettings.lyrics) FaceLyrics(
@@ -574,42 +577,37 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     )
 }
 
-/** A vertical studio fader for volume, at the record's right edge: a marked track and a handle that follows the drag. */
+/** A plain vertical volume slider: a track, the filled part below the thumb, and a thumb you drag or tap. */
 @Composable
-private fun VolumeFader(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
+private fun VolumeSlider(player: androidx.media3.common.Player?, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     val level = remember { mutableFloatStateOf(player?.volume ?: 0.8f) }
-    val track = PlayerTextButtonColor.copy(alpha = 0.22f)
-    val active = MaterialTheme.colorScheme.primary
-    val face = PlayerTextButtonColor
+    val track = PlayerTextButtonColor.copy(alpha = 0.25f)
+    val fill = PlayerTextButtonColor.copy(alpha = 0.9f)
+    fun set(y: Float, height: Float) {
+        val next = (1f - y / height).coerceIn(0f, 1f)
+        if ((next * 10).toInt() != (level.floatValue * 10).toInt()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        level.floatValue = next
+        player?.volume = next
+    }
     Canvas(
-        modifier.width(40.dp).height(140.dp).pointerInput(player) {
-            detectVerticalDragGestures(
-                onDragStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
-            ) { change, dragAmount ->
-                change.consume()
-                val next = (level.floatValue - dragAmount / 300f).coerceIn(0f, 1f)
-                if ((next * 20).toInt() != (level.floatValue * 20).toInt()) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                level.floatValue = next
-                player?.volume = next
-            }
-        },
+        modifier.width(28.dp).height(190.dp)
+            .pointerInput(player) { detectTapGestures { set(it.y, size.height.toFloat()) } }
+            .pointerInput(player) {
+                detectVerticalDragGestures { change, _ ->
+                    change.consume()
+                    set(change.position.y, size.height.toFloat())
+                }
+            },
     ) {
         val cx = size.width / 2f
-        val top = size.height * 0.06f
-        val bottom = size.height * 0.94f
-        val usable = bottom - top
-        drawLine(track, Offset(cx, top), Offset(cx, bottom), 3.dp.toPx(), StrokeCap.Round)
-        for (i in 0..10) {
-            val y = bottom - usable * i / 10f
-            val half = if (i % 5 == 0) 7.dp.toPx() else 4.dp.toPx()
-            drawLine(track, Offset(cx - half, y), Offset(cx + half, y), 1.5.dp.toPx(), StrokeCap.Round)
-        }
-        val hy = bottom - usable * level.floatValue
-        drawLine(active, Offset(cx, hy), Offset(cx, bottom), 3.5.dp.toPx(), StrokeCap.Round)
-        drawCircle(active.copy(alpha = 0.30f), 10.dp.toPx(), Offset(cx, hy))
-        drawCircle(face, 7.dp.toPx(), Offset(cx, hy))
-        drawLine(track, Offset(cx - 3.5.dp.toPx(), hy), Offset(cx + 3.5.dp.toPx(), hy), 1.6.dp.toPx(), StrokeCap.Round)
+        val pad = 10.dp.toPx()
+        val top = pad
+        val bottom = size.height - pad
+        val ty = bottom - (bottom - top) * level.floatValue
+        drawLine(track, Offset(cx, top), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
+        drawLine(fill, Offset(cx, ty), Offset(cx, bottom), 4.dp.toPx(), StrokeCap.Round)
+        drawCircle(fill, 8.dp.toPx(), Offset(cx, ty))
     }
 }
 
