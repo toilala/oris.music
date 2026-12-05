@@ -65,3 +65,7 @@ The APK ends up in `app/build/outputs/apk/foss/debug/`.
 ## Licence
 
 Oris is free software under the GNU General Public License v3. See [LICENSE](LICENSE).
+
+### Credits
+
+Parts of the library, settings and home structure follow Prism (https://github.com/Yigder/Prism, GPL-3.0), ported with its developer's blessing and adapted to Oris's own theme and data layer. Thanks to the Prism contributors.
