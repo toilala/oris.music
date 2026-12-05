@@ -51,6 +51,45 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+
+/** The last 30 days of the play log, rolled into one recap. Same recorded-since counting
+ *  rules as the rest of Replay: the log keeps the newest 1000 starts. */
+private data class Rewind(
+    val plays: Int,
+    val minutes: Int,
+    val topSong: SavedSong?,
+    val topSongPlays: Int,
+    val topArtist: String?,
+    val topArtistPlays: Int,
+    val busiestDay: String?,
+)
+
+private fun rewind(log: List<SavedSong>): Rewind? {
+    val cutoff = System.currentTimeMillis() - 30L * 86_400_000L
+    val recent = log.filter { it.addedAt >= cutoff }
+    if (recent.size < 5) return null
+    val songCounts = recent.groupingBy { it.id }.eachCount()
+    val topSongEntry = songCounts.maxByOrNull { it.value }
+    val topSong = topSongEntry?.let { (id, _) -> recent.firstOrNull { it.id == id } }
+    val artistCounts = linkedMapOf<String, Int>()
+    recent.forEach { song ->
+        song.artist.split(", ").map { it.trim() }.filter { it.isNotBlank() }
+            .forEach { name -> artistCounts[name] = (artistCounts[name] ?: 0) + 1 }
+    }
+    val topArtistEntry = artistCounts.maxByOrNull { it.value }
+    val dayFmt = SimpleDateFormat("EEEE", Locale.getDefault())
+    val busiest = recent.groupingBy { dayFmt.format(it.addedAt) }.eachCount().maxByOrNull { it.value }?.key
+    return Rewind(
+        plays = recent.size,
+        minutes = recent.sumOf { it.durationSec.coerceAtLeast(0) } / 60,
+        topSong = topSong,
+        topSongPlays = topSongEntry?.value ?: 0,
+        topArtist = topArtistEntry?.key,
+        topArtistPlays = topArtistEntry?.value ?: 0,
+        busiestDay = busiest,
+    )
+}
+
 /** Starts on each of the last 7 days, oldest first, from the history log's recorded times. */
 private fun weekBuckets(log: List<SavedSong>): List<Pair<String, Int>> {
     val day = 86_400_000L
@@ -84,6 +123,7 @@ fun ReplayScreen(
     val playlists by PlaylistStore.get(context).playlists.collectAsState()
     val stats = listeningStats(playCounts, history + liked + saved + playlists.flatMap { it.songs }, top = 50)
     val week = remember(log) { weekBuckets(log) }
+    val recap = remember(log) { rewind(log) }
 
     fun play(list: List<SavedSong>, start: Int) {
         val c = connection ?: return
@@ -108,6 +148,50 @@ fun ReplayScreen(
                         ReplayStat("Plays", stats.totalStarts.toString(), Modifier.weight(1f))
                         ReplayStat("Songs", stats.countedSongs.toString(), Modifier.weight(1f))
                         ReplayStat("Artists", stats.topArtists.size.toString(), Modifier.weight(1f))
+                    }
+                }
+                recap?.let { r ->
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
+                        ) {
+                            Text("Rewind", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.height(2.dp))
+                            Text("Your last 30 days", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ReplayStat("Plays", r.plays.toString(), Modifier.weight(1f))
+                                ReplayStat("Minutes", r.minutes.toString(), Modifier.weight(1f))
+                            }
+                            if (r.topSong != null) {
+                                Spacer(Modifier.height(12.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Artwork(r.topSong.thumbnail, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)), px = 120)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Most played", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(r.topSong.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(r.topSong.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text("${r.topSongPlays}x", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            if (r.topArtist != null) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    "Top artist: ${r.topArtist} (${r.topArtistPlays} ${if (r.topArtistPlays == 1) "play" else "plays"})",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (r.busiestDay != null) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "You listen most on ${r.busiestDay}s.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
                 val best = week.maxOf { it.second }.coerceAtLeast(1)
