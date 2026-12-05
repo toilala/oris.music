@@ -70,7 +70,8 @@ fun PlayerConnection.currentSavedSong(): SavedSong? {
 
 /** Liked songs and play history, saved on the phone. */
 class LibraryStore private constructor(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("oris-library", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences("oris-library", Context.MODE_PRIVATE)
     private val likedFlow = MutableStateFlow(read("liked"))
     private val historyFlow = MutableStateFlow(read("history"))
 
@@ -81,8 +82,12 @@ class LibraryStore private constructor(context: Context) {
     val history: StateFlow<List<SavedSong>> = historyFlow
 
     fun toggleLike(song: SavedSong) {
+        val nowLiked = likedFlow.value.none { it.id == song.id }
         likedFlow.value = likedFlow.value.toggled(song)
         write("liked", likedFlow.value)
+        if (nowLiked && com.orismusic.client.settings.OfflineSettings.autoSaveLiked) {
+            com.orismusic.client.playback.OfflineAudio.download(app, song)
+        }
     }
 
     fun recordPlay(song: SavedSong) {

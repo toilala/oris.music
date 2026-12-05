@@ -69,6 +69,8 @@ object PlayerSettings {
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
     var transportFade by mutableStateOf(FadeLength.Short)
+    /** Pause when another app takes the sound, and resume when it lets go. */
+    var focusPause by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -110,6 +112,7 @@ object PlayerSettings {
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
         transportFade = p.enum("transport_fade", FadeLength.Short)
+        focusPause = p.getBoolean("focus_pause", true)
         LyricTiming.init(context)
     }
 
@@ -144,6 +147,7 @@ object PlayerSettings {
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
             ?.putString("transport_fade", transportFade.name)
+            ?.putBoolean("focus_pause", focusPause)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -159,7 +163,7 @@ object PlayerSettings {
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
-        transportFade = FadeLength.Short
+        transportFade = FadeLength.Short; focusPause = true
         save()
     }
 }

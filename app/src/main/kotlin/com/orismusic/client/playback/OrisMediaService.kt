@@ -653,15 +653,15 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasAudioFocus = false
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
-                if (player.isPlaying) {
+                wasPlayingBeforeAudioFocusLoss = player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause
+                if (player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause) {
                     player.pause()
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
-                if (player.isPlaying) {
+                wasPlayingBeforeAudioFocusLoss = player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause
+                if (player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause) {
                     player.pause()
                 }
             }
