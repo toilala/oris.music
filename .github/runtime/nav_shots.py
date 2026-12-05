@@ -104,6 +104,24 @@ def seed_library():
     put('oris-library', head + f'<string name="liked">{body}</string><string name="history">{body}</string><string name="counts">{counts}</string></map>')
 
 
+def seed_mixes():
+    """A ready-made day's mixes in oris-mixes.xml, so Home shows the shelf without a build."""
+    import json, datetime
+    day = datetime.datetime.now().strftime('%Y-%m-%d')
+    thumbs = [th for _, _, _, th in SEED if th]
+    def songs(n):
+        out = []
+        for i in range(n):
+            r = SEED[i % len(SEED)]
+            out.append(dict(id='mix-%d' % i, title=r[1], artist=r[2], thumbnail=(thumbs[i % len(thumbs)] if thumbs else '')))
+        return out
+    mixes = [dict(id='mix-%d' % m, title='Daily mix %d' % (m + 1), songs=songs(10)) for m in range(3)]
+    def esc(o):
+        return json.dumps(json.dumps(o)).strip('"').replace('\\"', '&quot;')
+    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    put('oris-mixes', head + '<string name="day">%s</string><string name="mixes">%s</string><string name="served">{}</string></map>' % (day, esc(mixes)))
+
+
 def find_text(label):
     from playback_check import tree
     for n in tree().iter('node'):
@@ -117,7 +135,12 @@ def shots(theme, tag):
     prefs(theme, 0)
     adb('shell', 'am', 'force-stop', PKG)
     seed_library()
+    seed_mixes()
     launch_playing()
+    try:
+        wait_label('Made for you', seconds=20)
+    except AssertionError:
+        print('MIXES MISS: shelf never showed', flush=True)
     screen(f'nav_h_{tag}_top')
     adb('shell', 'input', 'swipe', '540', '1500', '540', '1250', '1500')
     time.sleep(2)
