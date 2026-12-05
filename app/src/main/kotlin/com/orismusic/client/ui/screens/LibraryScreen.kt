@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.QueueMusic
@@ -551,6 +552,13 @@ fun LibraryScreen(
                                 Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Remove from playlist")
                             }
                         }
+                    }
+                    item {
+                        SuggestedSongs(
+                            pool = shown.filter { !it.isUnmatchedImport() },
+                            onAdd = { playlistStore.add(opened.id, it) },
+                            onPlay = { play(listOf(it), 0) },
+                        )
                     }
                 }
             }
@@ -1094,5 +1102,82 @@ internal fun countAndLength(list: List<SavedSong>): String {
         known.isEmpty() -> ""
         known.size == list.size -> " \u00b7 $length"
         else -> " \u00b7 at least $length"
+    }
+}
+
+/** Suggested songs at the bottom of an open playlist, like the streaming apps do: seeded
+ *  from the playlist's own songs through the related-songs call; refresh rotates the seed.
+ *  Add drops the song into the playlist. Offline or an empty answer reads as no suggestions. */
+@Composable
+private fun SuggestedSongs(
+    pool: List<SavedSong>,
+    onAdd: (SavedSong) -> Unit,
+    onPlay: (SavedSong) -> Unit,
+) {
+    var refresh by remember { mutableIntStateOf(0) }
+    var suggestions by remember { mutableStateOf<List<SavedSong>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    val poolIds = pool.map { it.id }.toSet()
+    androidx.compose.runtime.LaunchedEffect(poolIds, refresh) {
+        if (pool.isEmpty()) { suggestions = emptyList(); return@LaunchedEffect }
+        loading = true
+        val seed = pool[refresh % pool.size]
+        suggestions = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                com.music.innertube.YouTube.next(com.music.innertube.models.WatchEndpoint(videoId = seed.id)).getOrThrow().items
+                    .asSequence()
+                    .filter { it.id !in poolIds }
+                    .distinctBy { it.id }
+                    .take(6)
+                    .map { s ->
+                        SavedSong(
+                            id = s.id, title = s.title,
+                            artist = s.artists.joinToString(", ") { it.name },
+                            thumbnail = s.thumbnail,
+                            durationSec = s.duration ?: 0,
+                            album = s.album?.name ?: "", albumId = s.album?.id,
+                            addedAt = System.currentTimeMillis(),
+                        )
+                    }.toList()
+            }.getOrElse { emptyList() }
+        }
+        loading = false
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Suggested songs", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { refresh++ }) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Refresh suggestions")
+            }
+        }
+        when {
+            loading -> Text(
+                "Finding songs...", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
+            )
+            suggestions.isEmpty() -> Text(
+                "No suggestions right now.", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp),
+            )
+            else -> suggestions.forEach { s ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(s.thumbnail, Modifier.size(48.dp), com.orismusic.client.ui.theme.OrisShapes.Thumb, px = 150)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(s.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            s.artist, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onAdd(s) }) {
+                        Icon(com.orismusic.client.ui.theme.LibraryIcons.Plus, contentDescription = "Add to playlist")
+                    }
+                }
+            }
+        }
     }
 }
