@@ -18,8 +18,10 @@ def seed():
     songs = [dict(id=i, title=t, artist=a, dur=190 + 17 * n, alb='Frame album %d' % (n // 2 + 1), at=now - n * 40_000_000, **({'thumb': th} if th else {})) for n, (i, t, a, th) in enumerate(SEED)]
     esc = lambda o: json.dumps(o).replace('&', '&amp;').replace('"', '&quot;')
     plist = [dict(id='pl-1', name='Frame mix', songs=songs[:5])]
+    counts = {s['id']: 6 - n for n, s in enumerate(songs)}
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     put('oris-library', head + f'<string name="liked">{esc(songs)}</string><string name="history">{esc(songs)}</string>'
+        f'<string name="playlog">{esc(songs)}</string><string name="counts">{esc(counts)}</string>'
         f'<string name="playlists">{esc(plist)}</string></map>')
 
 
@@ -30,6 +32,9 @@ adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 prefs('Dark', 0)
 head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
 put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
+import subprocess as _sp
+_sp.run(['adb', 'shell', 'pm', 'grant', PKG, 'android.permission.READ_MEDIA_AUDIO'], capture_output=True)
+_sp.run(['adb', 'shell', 'pm', 'grant', PKG, 'android.permission.READ_EXTERNAL_STORAGE'], capture_output=True)
 adb('shell', 'am', 'force-stop', PKG)
 seed()
 adb('shell', 'am', 'start', '-n', MAIN)
@@ -44,6 +49,7 @@ def library():
     tap('Playlists 1')
     time.sleep(1.5)
     screen('ui_library_playlists')
+    step('lib_local', lambda: (tap('Local files'), time.sleep(1.5), screen('ui_local_files'), back(), time.sleep(1)))
     tap('Frame mix')
     time.sleep(1.5)
     screen('ui_playlist_open')
@@ -81,8 +87,15 @@ def settings():
     screen('ui_settings_vinyl_rows')
 
 
+def replay():
+    tap('Replay')
+    time.sleep(2)
+    screen('ui_replay')
+
+
 step('library', library)
 step('search', search)
+step('replay', replay)
 step('settings', settings)
 adb('shell', 'am', 'force-stop', PKG)
 seed()
