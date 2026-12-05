@@ -79,6 +79,28 @@ import com.orismusic.client.ui.glass.setAgslUniform
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** A custom lyric colour nudged away from the backdrop when it would blend into it. */
+private fun readableLyricColour(custom: Color, backdrop: Color, fallback: Color): Color {
+    val dr = custom.red - backdrop.red
+    val dg = custom.green - backdrop.green
+    val db = custom.blue - backdrop.blue
+    val dist = kotlin.math.sqrt(dr * dr + dg * dg + db * db)
+    fun lum(c: Color) = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
+    return if (dist < 0.22f || kotlin.math.abs(lum(custom) - lum(backdrop)) < 0.12f) lerp(custom, fallback, 0.75f) else custom
+}
+
+/** The sung line's accent from the lyrics colour setting: plain, artwork-derived, or a guarded custom colour. */
+@Composable
+private fun lyricColourAccent(artworkGlow: Color): Color {
+    val mode = com.orismusic.client.settings.PlayerSettings.lyricsColourMode
+    return when (mode) {
+        com.orismusic.client.settings.LyricsColourMode.Off -> PlayerTextButtonColor
+        com.orismusic.client.settings.LyricsColourMode.FromTheCover -> artworkGlow
+        com.orismusic.client.settings.LyricsColourMode.Custom ->
+            readableLyricColour(Color(com.orismusic.client.settings.PlayerSettings.lyricsCustomColour), artworkGlow, PlayerTextButtonColor)
+    }
+}
+
 @Composable
 fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null) {
     val metadata by connection.currentMetadata.collectAsState()
@@ -279,7 +301,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val glow by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: MaterialTheme.colorScheme.surfaceContainerHigh,
         label = "lyrics glow")
-    val lyricAccent = lerp(glow, PlayerTextButtonColor, 0.55f)
+    val lyricAccent = lerp(lyricColourAccent(glow), PlayerTextButtonColor, 0.55f)
     val look = com.orismusic.client.settings.AppearanceSettings
     val wash = if (look.adaptiveBackground && look.backgroundMode != com.orismusic.client.settings.BackgroundMode.Solid) look.intensity else 0f
         val sourceMenu: @Composable (String) -> Unit = { label ->
@@ -971,7 +993,7 @@ private fun LyricRow(
             } else null
         }
         val cache = remember { WaveEffectCache() }
-        val wordInk = if (settings.lyricsTinted && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
+        val wordInk = if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1038,7 +1060,7 @@ private fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = (if (settings.lyricsTinted && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor).copy(alpha = alpha),
+            color = (if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor).copy(alpha = alpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1201,7 +1223,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val tint by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: Color(0xFFE9E4DC),
         animationSpec = OrisMotion.slow(), label = "lyrics accent")
-    val accent = lerp(tint, PlayerTextButtonColor, 0.55f)
+    val accent = lerp(lyricColourAccent(tint), PlayerTextButtonColor, 0.55f)
 
     // --- layout ---
     Column(Modifier.fillMaxSize()) {

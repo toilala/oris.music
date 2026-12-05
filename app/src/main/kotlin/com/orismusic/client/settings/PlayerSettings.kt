@@ -15,6 +15,9 @@ enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit
 enum class PlayerSeekBar(val label: String) { Slim("Slim line"), Thick("Thick line"), Wave("Wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
+
+/** Where the sung lyric line takes its colour. Custom never blends into the backdrop: the pane nudges it readable. */
+enum class LyricsColourMode(val label: String) { Off("Off"), FromTheCover("From the cover"), Custom("Custom") }
 enum class FadeLength(val label: String, val ms: Long) { Off("Off", 0), Short("Short", 400), Medium("Medium", 1200), Long("Long", 2500) }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
@@ -58,6 +61,8 @@ object PlayerSettings {
     var lyricsRomanize by mutableStateOf(false)
     var lyricsRomanizeAsMain by mutableStateOf(false)
     var lyricsTinted by mutableStateOf(false)
+    var lyricsColourMode by mutableStateOf(LyricsColourMode.Off)
+    var lyricsCustomColour by mutableStateOf(0xFFFFC857.toInt())
     var lyricsSourceChip by mutableStateOf(true)
     var lyricsImmersive by mutableStateOf(true)
     /** The live lyric line on the player card under the song, without opening the lyrics. */
@@ -102,6 +107,9 @@ object PlayerSettings {
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
+        // an old "tinted lyrics" toggle becomes From the cover once
+        lyricsColourMode = p.enum("lyrics_colour_mode", if (lyricsTinted) LyricsColourMode.FromTheCover else LyricsColourMode.Off)
+        lyricsCustomColour = p.getInt("lyrics_custom_colour", 0xFFFFC857.toInt())
         lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
         lyricsImmersive = p.getBoolean("lyrics_immersive", true)
         deckLyrics = p.getBoolean("deck_lyrics", true)
@@ -137,6 +145,8 @@ object PlayerSettings {
             ?.putBoolean("lyrics_romanize", lyricsRomanize)
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putBoolean("lyrics_tinted", lyricsTinted)
+            ?.putString("lyrics_colour_mode", lyricsColourMode.name)
+            ?.putInt("lyrics_custom_colour", lyricsCustomColour)
             ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
             ?.putBoolean("lyrics_immersive", lyricsImmersive)
             ?.putBoolean("deck_lyrics", deckLyrics)
@@ -161,7 +171,7 @@ object PlayerSettings {
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
-        lyricsTinted = false; lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
+        lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short; focusPause = true
         save()

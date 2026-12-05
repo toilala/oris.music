@@ -1,8 +1,11 @@
 package com.orismusic.client.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -50,7 +53,20 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Tap a line to seek", "Synced lyrics only.", PlayerSettings.lyricsTapSeek) { PlayerSettings.lyricsTapSeek = it; PlayerSettings.save() }
                 ToggleRow("Source button", "A small button on the lyrics page to pick where the lyrics come from.", PlayerSettings.lyricsSourceChip) { PlayerSettings.lyricsSourceChip = it; PlayerSettings.save() }
                 ToggleRow("Hide controls while reading", "Scrolling the lyrics slides the player controls away.", PlayerSettings.lyricsImmersive) { PlayerSettings.lyricsImmersive = it; PlayerSettings.save() }
-                ToggleRow("Tinted lyrics", "The sung line takes its colour from the artwork.", PlayerSettings.lyricsTinted) { PlayerSettings.lyricsTinted = it; PlayerSettings.save() }
+                ChoiceRow("Lyrics colours", com.orismusic.client.settings.LyricsColourMode.entries, PlayerSettings.lyricsColourMode, { it.label }) { PlayerSettings.lyricsColourMode = it; PlayerSettings.save() }
+                if (PlayerSettings.lyricsColourMode == com.orismusic.client.settings.LyricsColourMode.Custom) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(0xFFFFC857, 0xFFFF8A80, 0xFFB39DDB, 0xFF80D8FF, 0xFFA7FFEB, 0xFFB0FF57, 0xFFF8BBD0, 0xFFFFFFFF).forEach { swatch ->
+                            val picked = PlayerSettings.lyricsCustomColour == swatch.toInt()
+                            Box(
+                                Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(androidx.compose.ui.graphics.Color(swatch))
+                                    .then(if (picked) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape) else Modifier.border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape))
+                                    .clickable { PlayerSettings.lyricsCustomColour = swatch.toInt(); PlayerSettings.save() },
+                            )
+                        }
+                    }
+                }
                 ChoiceRow("Line animation", LyricAnim.entries, PlayerSettings.lyricsLineAnim, { it.label }) { PlayerSettings.lyricsLineAnim = it; PlayerSettings.save() }
                 ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
                 ToggleRow("Romanized lyrics", "Show a Latin-script reading under lines in other scripts. Downloads a small dictionary once per language.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
