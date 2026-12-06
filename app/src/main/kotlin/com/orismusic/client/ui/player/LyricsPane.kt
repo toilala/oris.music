@@ -324,6 +324,9 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         lines = lyricLines,
         positionProvider = positionProvider,
         sleepMinutes = com.orismusic.client.settings.PlayerSettings.blackoutSleepMinutes,
+        coverGlow = glow,
+        timed = document?.timed == true,
+        onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
         onClose = { blackout = false },
     )
     if (sourceSheet) LyricsSourceSheet(
@@ -840,10 +843,10 @@ private fun InterludeDotsRow(
 }
 
 // alpha/scale per line state, distance blur stages, the waiting-drop rise, word-by-word
-private const val LineActive = 0
-private const val LineUpcoming = 1
-private const val LinePast = 2
-private const val LineDefault = 3
+internal const val LineActive = 0
+internal const val LineUpcoming = 1
+internal const val LinePast = 2
+internal const val LineDefault = 3
 
 private val BlurStageRadii = floatArrayOf(0f, 5f, 12f)
 private val LyricsWaitingDrop = 3.dp
@@ -901,7 +904,7 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LyricRow(
+internal fun LyricRow(
     line: LyricLine,
     accent: Color,
     timed: Boolean,
@@ -910,6 +913,7 @@ private fun LyricRow(
     positionProvider: () -> Long,
     embedded: Boolean,
     alignment: Int = LineAlignStart,
+    lightsOut: Boolean = false,
     onSeek: (Long) -> Unit,
     selectionActive: Boolean = false,
     rowSelected: Boolean = false,
@@ -942,17 +946,28 @@ private fun LyricRow(
         label = "line rise",
     )
     val settings = com.orismusic.client.settings.PlayerSettings
+    val lightsAlpha = if (lightsOut) settings.blackoutLight.alpha else 1f
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
-    val lineStyle = lyricReadingStyle(embedded).copy(
+    val baseStyle = lyricReadingStyle(embedded)
+    val lightsScale = if (!lightsOut) 1f else when (settings.blackoutTextSize) {
+        com.orismusic.client.settings.LyricSize.Compact -> 0.85f
+        com.orismusic.client.settings.LyricSize.Regular -> 1f
+        com.orismusic.client.settings.LyricSize.Large -> 1.2f
+    }
+    val lineStyle = baseStyle.copy(
         textAlign = when (alignment) {
             LineAlignCenter -> TextAlign.Center
             LineAlignEnd -> TextAlign.End
             else -> TextAlign.Start
         },
+        fontSize = baseStyle.fontSize * lightsScale,
     )
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val blurDp = if (!timed || rowAnim != LyricAnim.Glow) 0.dp else with(density) { BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)].toDp() }
+    // The blur eases between stages instead of jumping as lines change distance.
+    val blurTarget = if (!timed || rowAnim != LyricAnim.Glow) 0f else BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)]
+    val blurRadius by animateFloatAsState(blurTarget, OrisMotion.standard(), label = "line blur")
+    val blurDp = with(density) { blurRadius.toDp() }
     val lineModifier = Modifier
         .fillMaxWidth()
         .then(if (blurDp > 0.dp) Modifier.blur(blurDp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded) else Modifier)
@@ -1000,13 +1015,13 @@ private fun LyricRow(
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
         val rowBounds = remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
         val headBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-        val shader = remember {
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
+        val shader = remember(lightsOut) {
+            if (!lightsOut && android.os.Build.VERSION.SDK_INT >= 33) {
                 sharedBloomShader ?: createAgslShader(BloomAgsl).also { sharedBloomShader = it }
             } else null
         }
         val cache = remember { WaveEffectCache() }
-        val wordInk = if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
+        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1052,7 +1067,7 @@ private fun LyricRow(
                 Text(
                     w.text,
                     style = lineStyle.copy(fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-                    color = wordInk.copy(alpha = if (sung) 1f else ActiveUnsungAlpha),
+                    color = wordInk.copy(alpha = (if (sung) 1f else ActiveUnsungAlpha) * lightsAlpha),
                     modifier = Modifier
                         .graphicsLayer { translationY = rise * LyricsWaitingDrop.toPx() }
                         .then(if (isCurrent) Modifier.onGloballyPositioned { headBounds.value = it.boundsInRoot() } else Modifier)
@@ -1073,7 +1088,7 @@ private fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = (if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor).copy(alpha = alpha),
+            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }

@@ -5,19 +5,22 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,9 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,22 +42,28 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.orismusic.client.lyrics.LyricLine
 import com.orismusic.client.lyrics.activeLyric
+import com.orismusic.client.settings.BlackoutBackground
+import com.orismusic.client.settings.PlayerSettings
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The lights-out lyrics view for an OLED screen in the dark: pure black, system bars
- * hidden so no static icons stay lit, only the sung line and its neighbours lit in dim
- * grey, and the whole block (clock included) wandering slowly across much of the screen
- * so no pixels stay lit in place, the screen dimmed, and a sleep timer that lets the
- * display turn off on its own. A tap or back exits.
+ * The lights-out lyrics view for an OLED screen in the dark: the same scrolling lyrics
+ * list and line animations as the normal page, on a pure black (or very dark cover tint)
+ * backdrop, system bars hidden so no static icons stay lit, brightness capped to dim
+ * greys, and the whole list and clock wandering slowly across much of the screen so no
+ * pixels stay lit in place. A sleep timer lets the display turn off on its own. A tap or
+ * back exits.
  */
 @Composable
 fun BlackLyrics(
     lines: List<LyricLine>,
     positionProvider: () -> Long,
     sleepMinutes: Int,
+    coverGlow: Color? = null,
+    timed: Boolean = true,
+    onSeek: (Long) -> Unit = {},
     onClose: () -> Unit,
 ) {
     Dialog(
@@ -100,20 +109,47 @@ fun BlackLyrics(
         }
         BackHandler { onClose() }
         // A slow smooth wander across a wide area: two out-of-phase waves, so the lit
-        // text keeps gliding and never sits on the same pixels for long. The motion is
-        // a few pixels a second - visible over a minute, not distracting line to line.
+        // text keeps gliding and never sits on the same pixels for long. The motion is a
+        // few pixels a second - visible over a minute, not distracting line to line.
+        val driftOn = PlayerSettings.blackoutShift
         var tick by remember { mutableLongStateOf(0L) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(driftOn) {
+            if (!driftOn) return@LaunchedEffect
             while (true) {
                 tick = System.currentTimeMillis()
                 delay(50L)
             }
         }
         val t = tick / 1000f
+        // Poll the playback clock a few times a second; enough to keep the sung line current.
+        var now by remember { mutableLongStateOf(0L) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                now = positionProvider()
+                delay(200L)
+            }
+        }
+        val backdrop = if (PlayerSettings.blackoutBackground == BlackoutBackground.CoverTint && coverGlow != null) {
+            // A very dark wash of the cover's colour; it lights more pixels than pure black,
+            // which the setting text says.
+            Color(androidx.core.graphics.ColorUtils.blendARGB(coverGlow.toArgb(), android.graphics.Color.BLACK, 0.92f))
+        } else Color.Black
+        val active = activeLyric(lines, now)
+        val listState = rememberLazyListState()
+        var viewportPx by remember { mutableIntStateOf(0) }
+        // Follow the song: the sung line glides to just above centre, like the normal page.
+        LaunchedEffect(active, lines) {
+            if (active !in lines.indices || viewportPx <= 0) return@LaunchedEffect
+            val resting = (viewportPx * 0.4f).toInt()
+            if (kotlin.math.abs(active - listState.firstVisibleItemIndex) > 8) {
+                listState.scrollToItem((active + if (active > listState.firstVisibleItemIndex) -4 else 4).coerceIn(0, (lines.size - 1).coerceAtLeast(0)), 0)
+            }
+            listState.animateScrollToItem(active, scrollOffset = -resting)
+        }
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(backdrop)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -121,61 +157,50 @@ fun BlackLyrics(
         ) {
             val maxW = constraints.maxWidth.toFloat()
             val maxH = constraints.maxHeight.toFloat()
-            val dx = maxW * 0.13f * sin(t / 30f)
-            val dy = maxH * 0.22f * cos(t / 43f)
-            val clockDx = -maxW * 0.20f * cos(t / 37f)
-            val clockDy = maxH * 0.05f * sin(t / 29f)
-            Text(
-                DateFormat.format("HH:mm", System.currentTimeMillis()).toString(),
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 64.dp)
-                    .offset { IntOffset(clockDx.toInt(), clockDy.toInt()) },
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.22f),
-            )
-            val active = activeLyric(lines, playbackNow(positionProvider))
-            val current = if (active >= 0) active else 0
-            Column(
-                Modifier
-                    .align(Alignment.Center)
+            val dx = if (driftOn) maxW * 0.13f * sin(t / 30f) else 0f
+            val dy = if (driftOn) maxH * 0.22f * cos(t / 43f) else 0f
+            val clockDx = if (driftOn) -maxW * 0.20f * cos(t / 37f) else 0f
+            val clockDy = if (driftOn) maxH * 0.05f * sin(t / 29f) else 0f
+            if (PlayerSettings.blackoutClock) {
+                Text(
+                    DateFormat.format("HH:mm", System.currentTimeMillis()).toString(),
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 64.dp)
+                        .offset { IntOffset(clockDx.toInt(), clockDy.toInt()) },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.22f),
+                )
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
                     .offset { IntOffset(dx.toInt(), dy.toInt()) }
-                    .padding(horizontal = 56.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .onSizeChanged { viewportPx = it.height },
+                contentPadding = PaddingValues(top = 300.dp, bottom = 500.dp),
             ) {
-                val dim = Color.White.copy(alpha = 0.16f)
-                val lit = Color.White.copy(alpha = 0.62f)
-                lines.getOrNull(current - 1)?.let {
-                    Text(it.text, style = MaterialTheme.typography.bodyLarge, color = dim, textAlign = TextAlign.Center)
-                }
-                lines.getOrNull(current)?.let {
-                    Text(
-                        it.text,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = lit,
-                        textAlign = TextAlign.Center,
+                itemsIndexed(lines, key = { index, _ -> index }) { index, line ->
+                    LyricRow(
+                        line = line,
+                        accent = Color.White,
+                        timed = timed,
+                        lineState = when {
+                            !timed -> LineActive
+                            index == active -> LineActive
+                            index < active -> LinePast
+                            index == active + 1 -> LineUpcoming
+                            else -> LineDefault
+                        },
+                        blurStage = when (if (!timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                        positionProvider = positionProvider,
+                        embedded = true,
+                        alignment = LineAlignCenter,
+                        lightsOut = true,
+                        onSeek = onSeek,
                     )
-                }
-                lines.getOrNull(current + 1)?.let {
-                    Text(it.text, style = MaterialTheme.typography.bodyLarge, color = dim, textAlign = TextAlign.Center)
                 }
             }
         }
     }
-}
-
-/** Poll the playback clock a few times a second; enough to keep the sung line current. */
-@Composable
-private fun playbackNow(positionProvider: () -> Long): Long {
-    var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = positionProvider()
-            delay(200L)
-        }
-    }
-    return now
 }
