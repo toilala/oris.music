@@ -32,13 +32,17 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val local = binder as OrisMediaService.MusicBinder
-            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
-                .setMediaMetadata(MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!").build()).build())
-            // The lights-out check captures the tint background by relaunching with an extra.
-            if (intent?.getStringExtra("blackout_background") == "CoverTint") {
+            // The lights-out check captures the tint background by relaunching with an extra;
+            // the probe cover gives the backdrop a real colour to pick up.
+            val tintProbe = intent?.getStringExtra("blackout_background") == "CoverTint"
+            if (tintProbe) {
                 com.orismusic.client.settings.PlayerSettings.blackoutBackground =
                     com.orismusic.client.settings.BlackoutBackground.CoverTint
             }
+            val songMeta = MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!")
+            if (tintProbe) songMeta.setArtworkUri(android.net.Uri.parse("android.resource://" + packageName + "/" + com.orismusic.client.R.drawable.tint_probe_cover))
+            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
+                .setMediaMetadata(songMeta.build()).build())
             val connection = PlayerConnection(this@EmbeddedLyricsCheckActivity, local, database, lifecycleScope)
             playerConnection = connection
             setContent {
