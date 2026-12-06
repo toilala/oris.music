@@ -336,17 +336,11 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                 sourceMenu(sourceName)
             }
             if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
-                androidx.compose.material3.Surface(
-                    onClick = { sourceSheet = true },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                    color = PlayerTextButtonColor.copy(alpha = 0.14f),
-                ) {
-                    Text(
-                        (document?.source ?: sourceName) + "  \u25BE",
-                        Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelLarge, color = PlayerTextButtonColor,
-                    )
-                }
+                Text(
+                    (document?.source ?: sourceName) + " \u25BE",
+                    Modifier.clickable { sourceSheet = true }.padding(horizontal = 6.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = 0.55f),
+                )
             }
             if (!embedded) {
             Text("Lyrics", Modifier.padding(horizontal=24.dp), style=MaterialTheme.typography.labelLarge,

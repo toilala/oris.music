@@ -25,7 +25,19 @@ class LyricsMatchingTest {
         val album = candidate(duration=126.0)
         assertEquals(album, chooseLyricsCandidate(listOf(candidate(album="1"),album), "Yesterday", "The Beatles", "Help!", 125))
     }
-    @Test fun blankArtistNeverAcceptsArbitraryResult() {
-        assertNull(chooseLyricsCandidate(listOf(candidate()), "Yesterday", "", "", 125))
+    @Test fun blankArtistAcceptsTitleWithNearDuration() {
+        // No artist on the playing item: the same title at almost the same running time is the match.
+        assertEquals(candidate(), chooseLyricsCandidate(listOf(candidate()), "Yesterday", "", "", 125))
+    }
+    @Test fun blankArtistStillRejectsWrongDuration() {
+        assertNull(chooseLyricsCandidate(listOf(candidate(duration=160.0)), "Yesterday", "", "", 125))
+    }
+    @Test fun channelCreditedUploadFallsBackToRunningTime() {
+        // Video uploads credit the channel, not the artist; a loose running-time match still finds it.
+        val upload = candidate(duration=138.0)
+        assertEquals(upload, chooseLyricsCandidate(listOf(upload), "Yesterday", "TheBeatlesVEVO", "", 125))
+    }
+    @Test fun channelCreditedUploadStillRejectsFarDuration() {
+        assertNull(chooseLyricsCandidate(listOf(candidate(duration=200.0)), "Yesterday", "TheBeatlesVEVO", "", 125))
     }
 }

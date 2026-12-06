@@ -427,10 +427,6 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Box(Modifier.size(44.dp).pressClickable(state.onCollapse, 0.9f), Alignment.Center) {
                 Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
             }
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
-                Icon(Icons.Rounded.MoreVert, "More", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
-            }
         }
 
         // The transport: the house chips in a stack on the right, clear of the record.
