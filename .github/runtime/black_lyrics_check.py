@@ -13,3 +13,7 @@ except Exception as error:
 tap('Lights out')
 time.sleep(2)
 screen('lyrics_blackout')
+# The drift is the claim: a second frame half a minute later must show the text block
+# somewhere else on the black field, and the status bar must be gone in both.
+time.sleep(35)
+screen('lyrics_blackout_drift')
