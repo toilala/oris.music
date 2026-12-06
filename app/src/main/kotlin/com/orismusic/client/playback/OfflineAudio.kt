@@ -58,9 +58,9 @@ fun createResolvingFactory(context: Context): DataSource.Factory {
             dataSpec
         } else {
             val data = runBlocking {
-                YTPlayerUtils.getPlaybackData(
+                YTPlayerUtils.getPlaybackDataKbps(
                     videoId,
-                    com.orismusic.client.constants.AudioQuality.AUTO,
+                    StreamQualityPicker.maxKbps(context, videoId),
                     context,
                 )
             }

@@ -134,13 +134,24 @@ object YTPlayerUtils {
         audioQuality: AudioQuality,
         context: android.content.Context,
         quiet: Boolean = false,
-    ): PlaybackData = withContext(IO) {
+    ): PlaybackData {
         val maxKbps = when (audioQuality) {
             AudioQuality.LOW -> 64
             AudioQuality.AUTO, AudioQuality.MEDIUM -> 128
             AudioQuality.HIGH -> 256
             else -> Int.MAX_VALUE
         }
+        return getPlaybackDataKbps(videoId, maxKbps, context, quiet)
+    }
+
+    /** Resolve at an explicit bitrate cap; the adaptive picker computes the cap from the
+     *  stream-quality setting, the measured connection speed and recent failures. */
+    suspend fun getPlaybackDataKbps(
+        videoId: String,
+        maxKbps: Int,
+        context: android.content.Context,
+        quiet: Boolean = false,
+    ): PlaybackData = withContext(IO) {
         val key = "$videoId|$maxKbps"
         resolved[key]?.let { (at, data) ->
             if (System.currentTimeMillis() - at < RESOLVED_TTL_MS) {

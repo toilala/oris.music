@@ -20,6 +20,10 @@ enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm
 /** Where the sung lyric line takes its colour. Custom never blends into the backdrop: the pane nudges it readable. */
 enum class LyricsColourMode(val label: String) { Off("Off"), FromTheCover("From the cover"), Custom("Custom") }
 enum class FadeLength(val label: String, val ms: Long) { Off("Off", 0), Short("Short", 400), Medium("Medium", 1200), Long("Long", 2500) }
+
+/** How big a stream a song may resolve at. Auto watches the measured connection speed and
+ * recent failures; Data saver stays on the smallest stream no matter the network. */
+enum class StreamQuality(val label: String) { Auto("Auto"), High("High"), Low("Low"), DataSaver("Data saver") }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
 /** Which buttons sit in the flagship transport row. */
@@ -81,6 +85,7 @@ object PlayerSettings {
     var songCrossfade by mutableStateOf(FadeLength.Off)
     /** Pause when another app takes the sound, and resume when it lets go. */
     var focusPause by mutableStateOf(true)
+    var streamQuality by mutableStateOf(StreamQuality.Auto)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -128,6 +133,7 @@ object PlayerSettings {
         transportFade = p.enum("transport_fade", FadeLength.Short)
         songCrossfade = p.enum("song_crossfade", FadeLength.Off)
         focusPause = p.getBoolean("focus_pause", true)
+        streamQuality = p.enum("stream_quality", StreamQuality.Auto)
         LyricTiming.init(context)
     }
 
@@ -173,6 +179,7 @@ object PlayerSettings {
             ?.putString("transport_fade", transportFade.name)
             ?.putString("song_crossfade", songCrossfade.name)
             ?.putBoolean("focus_pause", focusPause)
+            ?.putString("stream_quality", streamQuality.name)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -188,7 +195,7 @@ object PlayerSettings {
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
-        transportFade = FadeLength.Short; focusPause = true
+        transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto
         save()
     }
 }

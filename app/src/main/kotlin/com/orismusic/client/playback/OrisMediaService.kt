@@ -790,10 +790,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                     dataSpec
                 } else {
                     val data = runBlocking {
-                        YTPlayerUtils.getPlaybackData(
+                        YTPlayerUtils.getPlaybackDataKbps(
                             videoId,
-                            com.orismusic.client.constants.AudioQuality.AUTO,
-                            this@OrisMediaService
+                            StreamQualityPicker.maxKbps(this@OrisMediaService, videoId),
+                            this@OrisMediaService,
                         )
                     }
                     dataSpec.buildUpon()
@@ -1106,7 +1106,14 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val next = runCatching { player.getMediaItemAt(player.currentMediaItemIndex + 1) }.getOrNull()
         if (next != null && !resourcesReleased) {
             scope.launch {
-                YTPlayerUtils.prefetch(next.mediaId, com.orismusic.client.constants.AudioQuality.AUTO, this@OrisMediaService)
+                runCatching {
+                    YTPlayerUtils.getPlaybackDataKbps(
+                        next.mediaId,
+                        StreamQualityPicker.maxKbps(this@OrisMediaService, next.mediaId),
+                        this@OrisMediaService,
+                        quiet = true,
+                    )
+                }
             }
         }
         persistQueue()
@@ -1147,6 +1154,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (isPlaying) {
             com.orismusic.client.utils.PlaybackDiagnostic.reportStarted(player.currentMediaItem?.mediaId)
             skipWalkGuard.onPlaybackStarted()
+            player.currentMediaItem?.mediaId?.let { StreamQualityPicker.noteSuccess(it) }
         }
         if (!isPlaying) {
             positionPersistJob?.cancel()
