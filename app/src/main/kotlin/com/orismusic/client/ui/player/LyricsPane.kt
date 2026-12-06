@@ -102,7 +102,7 @@ private fun lyricColourAccent(artworkGlow: Color): Color {
 }
 
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, startBlackout: Boolean = false) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -136,6 +136,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     var expanded by remember { mutableStateOf(false) }
     var sourceSheet by remember { mutableStateOf(false) }
+    var blackout by remember { mutableStateOf(startBlackout) }
     val list = rememberLazyListState()
     // scroll, the player's controls slide away; an upward scroll brings them back. Programmatic
     // auto-scrolls are reference-counted out of the check.
@@ -319,6 +320,12 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     }
                 }
         }
+    if (blackout) BlackLyrics(
+        lines = lyricLines,
+        positionProvider = positionProvider,
+        sleepMinutes = com.orismusic.client.settings.PlayerSettings.blackoutSleepMinutes,
+        onClose = { blackout = false },
+    )
     if (sourceSheet) LyricsSourceSheet(
         songId = id, title = title, artist = artist, album = album, durationSeconds = durationSeconds,
         options = options, source = source,
@@ -331,11 +338,23 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             .then(if (embedded) Modifier else Modifier
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(glow.copy(alpha = 0.8f * wash), androidx.compose.ui.graphics.Color.Transparent)))
                 .stableStatusBarsPadding().navigationBarsPadding())) {
-            if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("Back to player") }
-                sourceMenu(sourceName)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
+                        Modifier.clickable { blackout = true }.padding(6.dp).size(20.dp),
+                        tint = PlayerTextButtonColor.copy(alpha = 0.7f),
+                    )
+                    sourceMenu(sourceName)
+                }
             }
-            if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
+            if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
+                    Modifier.clickable { blackout = true }.padding(horizontal = 6.dp, vertical = 2.dp).size(15.dp),
+                    tint = PlayerTextButtonColor.copy(alpha = 0.55f),
+                )
                 Text(
                     (document?.source ?: sourceName) + " \u25BE",
                     Modifier.clickable { sourceSheet = true }.padding(horizontal = 6.dp, vertical = 2.dp),

@@ -3,6 +3,7 @@ package com.orismusic.client.settings
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -65,6 +66,8 @@ object PlayerSettings {
     var lyricsCustomColour by mutableStateOf(0xFFFFC857.toInt())
     var lyricsSourceChip by mutableStateOf(true)
     var lyricsImmersive by mutableStateOf(true)
+    /** Minutes the lights-out lyrics keep the screen awake before letting it sleep; 0 means never sleep. */
+    var blackoutSleepMinutes by mutableIntStateOf(15)
     /** The live lyric line on the player card under the song, without opening the lyrics. */
     var deckLyrics by mutableStateOf(true)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
@@ -114,6 +117,7 @@ object PlayerSettings {
         lyricsCustomColour = p.getInt("lyrics_custom_colour", 0xFFFFC857.toInt())
         lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
         lyricsImmersive = p.getBoolean("lyrics_immersive", true)
+        blackoutSleepMinutes = p.getInt("blackout_sleep_minutes", 15)
         deckLyrics = p.getBoolean("deck_lyrics", true)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
@@ -158,6 +162,7 @@ object PlayerSettings {
             ?.putInt("lyrics_custom_colour", lyricsCustomColour)
             ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
             ?.putBoolean("lyrics_immersive", lyricsImmersive)
+            ?.putInt("blackout_sleep_minutes", blackoutSleepMinutes)
             ?.putBoolean("deck_lyrics", deckLyrics)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
