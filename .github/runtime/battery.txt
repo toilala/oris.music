@@ -5,3 +5,4 @@ home_mixes_check.py
 vinyl_slider_check.py
 lyrics_chip_check.py
 black_lyrics_check.py
+adaptive_quality_check.py

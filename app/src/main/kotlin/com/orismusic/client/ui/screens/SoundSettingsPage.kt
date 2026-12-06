@@ -54,6 +54,12 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 preferences.audioOffload = it
                 offload = it
             }
+            ChoiceRow("Stream quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }) { PlayerSettings.streamQuality = it; PlayerSettings.save() }
+            Text(
+                "Auto starts small so songs begin quickly, then steps up when the connection allows and drops a tier instead of stalling on weak data. Data saver stays on the smallest stream.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }) { PlayerSettings.transportFade = it; PlayerSettings.save() }
             val evScope = rememberCoroutineScope()
             val evenVolume by remember(context) {
