@@ -43,26 +43,15 @@ screen('lyrics_blackout')
 time.sleep(35)
 screen('lyrics_blackout_drift')
 
-# The dark cover tint background: flip the stored choice, reopen, frame it. Best effort:
-# a flake here warns instead of failing the battery.
+# The dark cover tint background: relaunch the check activity with the extra that
+# flips the stored choice in memory, reopen the mode, frame it. Best effort: a flake
+# here warns instead of failing the battery.
 try:
-    PREFS = '/data/data/' + PKG + '/shared_prefs/player_look.xml'
     adb('shell', 'input', 'tap', '540', '1200')
     time.sleep(2)
     adb('shell', 'am', 'force-stop', PKG)
-    xml = subprocess.run(['adb', 'shell', 'run-as', PKG, 'cat', PREFS],
-                         capture_output=True, text=True).stdout
-    if '<map>' not in xml:
-        xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
-    if 'blackout_background' in xml:
-        xml = re.sub(r'<string name="blackout_background">[^<]*</string>',
-                     '<string name="blackout_background">CoverTint</string>', xml)
-    else:
-        xml = xml.replace('</map>', '    <string name="blackout_background">CoverTint</string>\n</map>')
-    adb('shell', 'run-as', PKG, 'mkdir', '-p', '/data/data/' + PKG + '/shared_prefs')
-    subprocess.run(['adb', 'shell', 'run-as', PKG, 'sh', '-c', 'cat > ' + PREFS],
-                   input=xml.encode(), check=True)
-    adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity')
+    adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity',
+        '--es', 'blackout_background', 'CoverTint')
     time.sleep(8)
     try:
         wait_label('LRCLIB', 60)

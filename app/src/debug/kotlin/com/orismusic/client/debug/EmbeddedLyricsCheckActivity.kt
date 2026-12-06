@@ -34,6 +34,11 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
             val local = binder as OrisMediaService.MusicBinder
             local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
                 .setMediaMetadata(MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!").build()).build())
+            // The lights-out check captures the tint background by relaunching with an extra.
+            if (intent?.getStringExtra("blackout_background") == "CoverTint") {
+                com.orismusic.client.settings.PlayerSettings.blackoutBackground =
+                    com.orismusic.client.settings.BlackoutBackground.CoverTint
+            }
             val connection = PlayerConnection(this@EmbeddedLyricsCheckActivity, local, database, lifecycleScope)
             playerConnection = connection
             setContent {
