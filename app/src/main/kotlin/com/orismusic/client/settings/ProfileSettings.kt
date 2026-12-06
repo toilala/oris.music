@@ -105,11 +105,32 @@ object ProfileSettings {
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             val src = app.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, opts) }
                 ?: return false
-            val side = minOf(src.width, src.height)
-            val square = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+            // Cameras keep the shot's turn in the EXIF flags; bake it into the
+            // copy, or a front-camera selfie comes out mirrored.
+            val orientation = app.contentResolver.openInputStream(uri)?.use {
+                android.media.ExifInterface(it).getAttributeInt(
+                    android.media.ExifInterface.TAG_ORIENTATION,
+                    android.media.ExifInterface.ORIENTATION_NORMAL,
+                )
+            } ?: android.media.ExifInterface.ORIENTATION_NORMAL
+            val turn = android.graphics.Matrix().apply {
+                when (orientation) {
+                    android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
+                    android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
+                    android.media.ExifInterface.ORIENTATION_TRANSPOSE -> { setRotate(90f); postScale(-1f, 1f) }
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
+                    android.media.ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(-90f); postScale(-1f, 1f) }
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
+                }
+            }
+            val upright = if (turn.isIdentity) src else Bitmap.createBitmap(src, 0, 0, src.width, src.height, turn, true)
+            val side = minOf(upright.width, upright.height)
+            val square = Bitmap.createBitmap(upright, (upright.width - side) / 2, (upright.height - side) / 2, side, side)
             val out = Bitmap.createScaledBitmap(square, 512, 512, true)
             photoFile(app).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            if (src != square) src.recycle()
+            if (upright != src) src.recycle()
+            if (upright != square) upright.recycle()
             if (square != out) square.recycle()
             out.recycle()
             photoStamp = System.currentTimeMillis()
