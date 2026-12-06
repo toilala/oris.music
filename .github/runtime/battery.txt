@@ -2,3 +2,5 @@ ui_frames_check.py
 player_bg_check.py
 settings_pages_check.py
 home_mixes_check.py
+vinyl_slider_check.py
+lyrics_chip_check.py
