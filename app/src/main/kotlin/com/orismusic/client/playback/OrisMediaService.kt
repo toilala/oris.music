@@ -11,6 +11,7 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.AudioAttributes as AndroidAudioAttributes
 import android.net.ConnectivityManager
 import android.os.Binder
@@ -198,6 +199,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var reentrantFocusGain = false
     private var ducked = false
     private var mixWithOtherApps = false
+    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private var wasPlayingBeforeCall = false
     private var wasPlayingBeforeVolumeMute = false
     private var isPausedByVolumeMute = false
@@ -598,6 +600,32 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private fun setupAudioFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Some players (short-video apps) make noise without ever asking for audio
+            // focus, so no focus-loss callback arrives. Watch the system's active
+            // playback list as a fallback: another app's sound that outlasts a
+            // notification-length blip pauses us, the same as a real focus loss would.
+            val callback = object : AudioManager.AudioPlaybackCallback() {
+                override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+                    if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
+                    if (!player.isPlaying) return
+                Handler(Looper.getMainLooper()).postDelayed({
+                    if (!com.orismusic.client.settings.PlayerSettings.focusPause || !player.isPlaying) return@postDelayed
+                    if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
+                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return@postDelayed
+                    val others = audioManager.activePlaybackConfigurations.count {
+                        it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
+                            it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                    }
+                    if (others > 1) {
+                        wasPlayingBeforeAudioFocusLoss = true
+                        player.pause()
+                    }
+                }, 1500)
+                }
+            }
+            audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
+            playbackCallback = callback
             audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AndroidAudioAttributes.Builder()
@@ -926,6 +954,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            playbackCallback?.let { audioManager.unregisterAudioPlaybackCallback(it) }
+            playbackCallback = null
+        }
         getSharedPreferences("playback_behavior", MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(notifPrefsListener)
         releasePlaybackResources()
