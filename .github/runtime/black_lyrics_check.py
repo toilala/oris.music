@@ -5,6 +5,10 @@ import re
 import time
 from playback_check import adb, wait_label, tap, screen, PKG
 
+# The first immersive hide pops the system's full-screen hint over the frame; opt the
+# emulator out so the captures show the real view.
+adb('shell', 'settings', 'put', 'global', 'immersive_mode_confirmations', 'confirmed')
+
 adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity')
 time.sleep(8)
 try:

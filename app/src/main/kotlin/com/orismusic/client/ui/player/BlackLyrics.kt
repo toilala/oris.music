@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,15 +113,18 @@ fun BlackLyrics(
         // text keeps gliding and never sits on the same pixels for long. The motion is a
         // few pixels a second - visible over a minute, not distracting line to line.
         val driftOn = PlayerSettings.blackoutShift
-        var tick by remember { mutableLongStateOf(0L) }
+        var tick by remember { mutableFloatStateOf(0f) }
         LaunchedEffect(driftOn) {
             if (!driftOn) return@LaunchedEffect
+            val start = System.nanoTime()
             while (true) {
-                tick = System.currentTimeMillis()
+                // Elapsed seconds since the mode opened; a wall-clock millis / 1000f
+                // would lose all sub-minute precision in a Float and freeze the waves.
+                tick = (System.nanoTime() - start) / 1_000_000_000f
                 delay(50L)
             }
         }
-        val t = tick / 1000f
+        val t = tick
         // Poll the playback clock a few times a second; enough to keep the sung line current.
         var now by remember { mutableLongStateOf(0L) }
         LaunchedEffect(Unit) {
