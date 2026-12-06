@@ -36,6 +36,9 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
             // the probe cover gives the backdrop a real colour to pick up.
             val tintProbe = intent?.getStringExtra("blackout_background") == "CoverTint"
             if (tintProbe) {
+                // OrisTheme lazily runs PlayerSettings.init on first composition, which reloads
+                // the stored choice; init first so this probe assignment is the one that sticks.
+                com.orismusic.client.settings.PlayerSettings.init(this@EmbeddedLyricsCheckActivity)
                 com.orismusic.client.settings.PlayerSettings.blackoutBackground =
                     com.orismusic.client.settings.BlackoutBackground.CoverTint
             }
