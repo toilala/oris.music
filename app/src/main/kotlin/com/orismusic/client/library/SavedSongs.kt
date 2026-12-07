@@ -100,11 +100,15 @@ class LibraryStore private constructor(context: Context) {
     private val likedFlow = MutableStateFlow(read("liked"))
     private val historyFlow = MutableStateFlow(read("history"))
     private val logFlow = MutableStateFlow(read("playlog"))
+    private val accountLikedFlow = MutableStateFlow(read("accountLiked"))
+    private var likedSyncedAt = prefs.getLong("likedSyncAt", 0L)
 
     private val countsFlow = MutableStateFlow(readCounts())
     /** How many times each song was started on this phone. Songs played before counting began are not in here. */
     val playCounts: StateFlow<Map<String, Int>> = countsFlow
     val liked: StateFlow<List<SavedSong>> = likedFlow
+    /** Likes from the signed-in account, refreshed by syncAccountLikes. Shown merged with the local likes. */
+    val accountLiked: StateFlow<List<SavedSong>> = accountLikedFlow
     val history: StateFlow<List<SavedSong>> = historyFlow
     /** Every play with its time, newest first, repeats kept. History groups these under day headings. */
     val playLog: StateFlow<List<SavedSong>> = logFlow
@@ -116,6 +120,43 @@ class LibraryStore private constructor(context: Context) {
         if (nowLiked && com.orismusic.client.settings.OfflineSettings.autoSaveLiked) {
             com.orismusic.client.playback.OfflineAudio.download(app, song)
         }
+    }
+
+    /** Pulls the account's liked songs and stores them next to the local likes, at most every 10 minutes. */
+    suspend fun syncAccountLikes() {
+        if (!com.orismusic.client.settings.AccountSettings.signedIn) return
+        val now = System.currentTimeMillis()
+        if (now - likedSyncedAt < 10 * 60 * 1000L) return
+        val songs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val first = com.music.innertube.YouTube.playlist("LM").getOrThrow()
+                val all = first.songs.toMutableList()
+                var cont = first.songsContinuation
+                var pages = 1
+                while (cont != null && pages < 20) {
+                    val next = com.music.innertube.YouTube.playlistContinuation(cont).getOrThrow()
+                    all += next.songs
+                    cont = next.continuation
+                    pages++
+                }
+                all.map {
+                    SavedSong(
+                        id = it.id,
+                        title = it.title,
+                        artist = it.artists.joinToString(", ") { a -> a.name },
+                        thumbnail = it.thumbnail,
+                        durationSec = it.duration ?: 0,
+                        album = it.album?.name ?: "",
+                        albumId = it.album?.id,
+                        addedAt = System.currentTimeMillis(),
+                    )
+                }
+            }.getOrNull()
+        } ?: return
+        likedSyncedAt = now
+        prefs.edit().putLong("likedSyncAt", now).apply()
+        accountLikedFlow.value = songs
+        write("accountLiked", songs)
     }
 
     fun recordPlay(song: SavedSong) {

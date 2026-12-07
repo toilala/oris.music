@@ -112,9 +112,11 @@ fun LibraryScreen(
 ) {
     val store = LibraryStore.get(LocalContext.current)
     val liked by store.liked.collectAsState()
+    val accountLiked by store.accountLiked.collectAsState()
     val history by store.history.collectAsState()
     val appContext = LocalContext.current
     remember { OfflineAudio.load(appContext) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { store.syncAccountLikes() }
     val saved by OfflineAudio.downloaded.collectAsState()
     val offlineBusy by OfflineAudio.inProgress.collectAsState()
     val offlineFailed by OfflineAudio.failed.collectAsState()
@@ -178,11 +180,12 @@ fun LibraryScreen(
         return top.sortedBy { rank.indexOf(it.key) }.map { it.copy(pinned = true) } + rest
     }
     fun matchesQuery(text: String) = query.isBlank() || text.contains(query, ignoreCase = true)
+    val allLiked = (liked + accountLiked).distinctBy { it.id }
     val sortedLiked = when (songSort) {
-        "TITLE" -> liked.sortedBy { it.title.lowercase() }
-        "ARTIST" -> liked.sortedBy { it.artist.lowercase() }
-        "ALBUM" -> liked.sortedBy { it.album.lowercase() }
-        else -> liked
+        "TITLE" -> allLiked.sortedBy { it.title.lowercase() }
+        "ARTIST" -> allLiked.sortedBy { it.artist.lowercase() }
+        "ALBUM" -> allLiked.sortedBy { it.album.lowercase() }
+        else -> allLiked
     }
     val playlistItems = run {
         val base = playlists.map { p ->
@@ -580,6 +583,7 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        com.orismusic.client.ui.components.PlayPill(onClick = { play(playable.distinctBy { it.id }, 0) }, enabled = connection != null && playable.isNotEmpty())
                         com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable.distinctBy { it.id }, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
@@ -726,7 +730,7 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
-            LibraryTab("Songs", liked.size, section == 0) { pickTab(0) }
+            LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
             LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
             LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
             LibraryTab("History", history.size, section == 1) { pickTab(1) }

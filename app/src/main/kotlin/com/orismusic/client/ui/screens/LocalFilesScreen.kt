@@ -128,7 +128,12 @@ fun LocalFilesScreen(
         ScreenHeader(
             "Local files",
             leading = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
-            actions = { if (granted && shown.isNotEmpty()) TextButton(onClick = { play(shown, 0, shuffle = true) }) { Text("Shuffle") } },
+            actions = {
+                if (granted && shown.isNotEmpty()) {
+                    TextButton(onClick = { play(shown, 0) }) { Text("Play") }
+                    TextButton(onClick = { play(shown, 0, shuffle = true) }) { Text("Shuffle") }
+                }
+            },
         )
         when {
             !granted -> Column(Modifier.fillMaxWidth().padding(24.dp)) {
