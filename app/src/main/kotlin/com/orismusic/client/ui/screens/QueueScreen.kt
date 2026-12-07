@@ -136,6 +136,13 @@ fun QueueScreen(
                         onClick = { saving = true },
                         enabled = count > 0,
                     ) { Text(if (saved) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            try { connection?.clearQueue() } catch (e: Exception) { }
+                            version++
+                        },
+                        enabled = count > 0,
+                    ) { Text("Clear", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
                 }
             }
         },
