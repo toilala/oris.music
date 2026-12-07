@@ -29,6 +29,19 @@ fun List<UserPlaylist>.withoutSong(playlistId: String, songId: String): List<Use
 
 fun List<UserPlaylist>.without(playlistId: String): List<UserPlaylist> = filterNot { it.id == playlistId }
 
+fun List<UserPlaylist>.withRename(playlistId: String, name: String): List<UserPlaylist> {
+    val clean = name.trim()
+    if (clean.isEmpty()) return this
+    return map { p -> if (p.id == playlistId) p.copy(name = clean) else p }
+}
+
+/** Moves the song at [from] to [to] inside the playlist. Out-of-range indexes are ignored. */
+fun List<UserPlaylist>.withMove(playlistId: String, from: Int, to: Int): List<UserPlaylist> =
+    map { p ->
+        if (p.id != playlistId || from == to || from !in p.songs.indices || to !in p.songs.indices) p
+        else p.copy(songs = p.songs.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
 class PlaylistStore private constructor(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("oris-library", Context.MODE_PRIVATE)
     private val flow = MutableStateFlow(read())
@@ -43,6 +56,8 @@ class PlaylistStore private constructor(context: Context) {
     fun add(playlistId: String, song: SavedSong) = update(flow.value.withSong(playlistId, song))
     fun remove(playlistId: String, songId: String) = update(flow.value.withoutSong(playlistId, songId))
     fun delete(playlistId: String) = update(flow.value.without(playlistId))
+    fun rename(playlistId: String, name: String) = update(flow.value.withRename(playlistId, name))
+    fun move(playlistId: String, from: Int, to: Int) = update(flow.value.withMove(playlistId, from, to))
 
     /** A song's length turned up (it played, or arrived with one): fill it in wherever it is listed without one. */
     fun learnDuration(songId: String, seconds: Int) {

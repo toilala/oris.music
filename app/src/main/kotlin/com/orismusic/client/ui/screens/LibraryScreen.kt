@@ -47,6 +47,11 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
@@ -109,14 +114,16 @@ fun LibraryScreen(
     onQueue: () -> Unit = {},
     onSettings: () -> Unit = {},
     onReplay: () -> Unit = {},
+    onOpen: (com.orismusic.client.ui.screens.DetailTarget) -> Unit = {},
 ) {
     val store = LibraryStore.get(LocalContext.current)
     val liked by store.liked.collectAsState()
     val accountLiked by store.accountLiked.collectAsState()
+    val accountArtists by store.accountArtists.collectAsState()
     val history by store.history.collectAsState()
     val appContext = LocalContext.current
     remember { OfflineAudio.load(appContext) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { store.syncAccountLikes() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { store.syncAccountLikes(); store.syncAccountArtists() }
     val saved by OfflineAudio.downloaded.collectAsState()
     val offlineBusy by OfflineAudio.inProgress.collectAsState()
     val offlineFailed by OfflineAudio.failed.collectAsState()
@@ -215,7 +222,10 @@ fun LibraryScreen(
         pinnedFirst(5, sorted.filter { (matchesQuery(it.title) || matchesQuery(it.artist)) && (5 !in dlOnly || it.downloaded > 0) })
     }
     val artistItems = run {
-        val base = artistGroups.map { (name, list) -> LibItem(name, name, plural(list.size), list.first().thumbnail, list.size) }
+        val local = artistGroups.map { (name, list) -> LibItem(name, name, plural(list.size), list.first().thumbnail, list.size) }
+        val remote = accountArtists.filter { a -> local.none { it.title.equals(a.name, ignoreCase = true) } }
+            .map { LibItem("@artist:" + it.id, it.name, "Subscribed", it.thumbnail) }
+        val base = local + remote
         val sorted = when (artistSort) {
             "NAME" -> base.sortedBy { it.title.lowercase() }
             "MOST" -> base.sortedByDescending { it.count }
@@ -408,7 +418,9 @@ fun LibraryScreen(
                         "@import" -> importing = true
                         "@local" -> localOpen = true
                         "@replay" -> onReplay()
-                        else -> if (section == 2) openPlaylist = it.key else { openGroup = it.key; query = ""; searching = false }
+                        else -> if (section == 2) openPlaylist = it.key
+                            else if (it.key.startsWith("@artist:")) onOpen(com.orismusic.client.ui.screens.DetailTarget("artist", it.key.removePrefix("@artist:"), it.title, it.thumb))
+                            else { openGroup = it.key; query = ""; searching = false }
                     }
                 },
                 onPin = { pin(section, it.key) },
@@ -446,6 +458,26 @@ fun LibraryScreen(
                 },
             )
         } else if (section == 2 && opened != null) {
+            var renaming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            var renameText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            val view = androidx.compose.ui.platform.LocalView.current
+            if (renaming) {
+                AlertDialog(
+                    onDismissRequest = { renaming = false },
+                    title = { Text("Rename playlist") },
+                    text = {
+                        OutlinedTextField(value = renameText, onValueChange = { renameText = it }, singleLine = true,
+                            label = { Text("Name") })
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = { playlistStore.rename(opened.id, renameText); renaming = false },
+                            enabled = renameText.isNotBlank(),
+                        ) { Text("Rename") }
+                    },
+                    dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+                )
+            }
             val shown = songs
             val playable = shown.matchedForPlayback()
             val known = shown.filter { it.durationSec > 0 }
@@ -464,6 +496,9 @@ fun LibraryScreen(
                         }
                         Text(opened.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { renameText = opened.name; renaming = true }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Rename playlist")
+                        }
                         IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
                         }
@@ -530,8 +565,11 @@ fun LibraryScreen(
                     }
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                         val playableIndex = playable.indexOfFirst { it.id == song.id }
+                        var dragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                        val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
                         Row(
                             modifier = Modifier.animateItem().fillMaxWidth().entrance(index)
+                                .graphicsLayer { translationY = dragY }
                                 .clickable(enabled = playableIndex >= 0) { play(playable, playableIndex) }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -550,6 +588,22 @@ fun LibraryScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis)
+                            }
+                            Box(
+                                Modifier.size(44.dp).pointerInput(index) {
+                                    detectDragGestures(
+                                        onDragStart = { if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
+                                        onDragEnd = {
+                                            val target = (index + (dragY / rowPx).roundToInt()).coerceIn(0, shown.size - 1)
+                                            dragY = 0f
+                                            if (target != index) playlistStore.move(opened.id, index, target)
+                                        },
+                                        onDragCancel = { dragY = 0f },
+                                    ) { change, amount -> change.consume(); dragY += amount.y }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, contentDescription = "Move song", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { playlistStore.remove(opened.id, song.id) }) {
                                 Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Remove from playlist")

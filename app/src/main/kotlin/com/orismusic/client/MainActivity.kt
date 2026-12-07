@@ -485,6 +485,7 @@ class MainActivity : ComponentActivity() {
                                     onQueue = { navigation = navigation.select(MainTab.Queue.ordinal) },
                                     onSettings = { settingsOpen = true },
                                     onReplay = { navigation = navigation.select(MainTab.Replay.ordinal) },
+                                    onOpen = { t -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(t, connection) { detail = it; detailBack = null } } },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                                 MainTab.Replay -> com.orismusic.client.ui.screens.ReplayScreen(

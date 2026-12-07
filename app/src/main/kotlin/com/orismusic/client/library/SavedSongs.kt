@@ -86,6 +86,19 @@ fun MediaItem.toSavedSong(): SavedSong? {
     )
 }
 
+/** An artist the account subscribes to, kept small so it can live in plain preferences. */
+data class AccountArtist(
+    val id: String,
+    val name: String,
+    val thumbnail: String?,
+)
+
+private fun accountArtistFromJson(o: JSONObject): AccountArtist = AccountArtist(
+    id = o.getString("id"),
+    name = o.getString("name"),
+    thumbnail = if (o.has("thumb")) o.getString("thumb") else null,
+)
+
 fun PlayerConnection.currentSavedSong(): SavedSong? {
     val song = runCatching { player.currentMediaItem }.getOrNull()?.toSavedSong() ?: return null
     if (song.durationSec > 0) return song
@@ -101,7 +114,9 @@ class LibraryStore private constructor(context: Context) {
     private val historyFlow = MutableStateFlow(read("history"))
     private val logFlow = MutableStateFlow(read("playlog"))
     private val accountLikedFlow = MutableStateFlow(read("accountLiked"))
+    private val accountArtistsFlow = MutableStateFlow(readArtists())
     private var likedSyncedAt = prefs.getLong("likedSyncAt", 0L)
+    private var artistsSyncedAt = prefs.getLong("artistsSyncAt", 0L)
 
     private val countsFlow = MutableStateFlow(readCounts())
     /** How many times each song was started on this phone. Songs played before counting began are not in here. */
@@ -109,6 +124,8 @@ class LibraryStore private constructor(context: Context) {
     val liked: StateFlow<List<SavedSong>> = likedFlow
     /** Likes from the signed-in account, refreshed by syncAccountLikes. Shown merged with the local likes. */
     val accountLiked: StateFlow<List<SavedSong>> = accountLikedFlow
+    /** Subscribed artists from the signed-in account, refreshed by syncAccountArtists. Shown merged with the local artists. */
+    val accountArtists: StateFlow<List<AccountArtist>> = accountArtistsFlow
     val history: StateFlow<List<SavedSong>> = historyFlow
     /** Every play with its time, newest first, repeats kept. History groups these under day headings. */
     val playLog: StateFlow<List<SavedSong>> = logFlow
@@ -158,6 +175,41 @@ class LibraryStore private constructor(context: Context) {
         accountLikedFlow.value = songs
         write("accountLiked", songs)
     }
+
+    /** Pulls the account's subscribed artists and stores them next to the local artists, at most every 10 minutes. */
+    suspend fun syncAccountArtists() {
+        if (!com.orismusic.client.settings.AccountSettings.signedIn) return
+        val now = System.currentTimeMillis()
+        if (now - artistsSyncedAt < 10 * 60 * 1000L) return
+        val artists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val first = com.music.innertube.YouTube.library("FEmusic_library_corpus_artists").getOrThrow()
+                val all = first.items.filterIsInstance<com.music.innertube.models.ArtistItem>().toMutableList()
+                var cont = first.continuation
+                var pages = 1
+                while (cont != null && pages < 20) {
+                    val next = com.music.innertube.YouTube.libraryContinuation(cont).getOrThrow()
+                    all += next.items.filterIsInstance<com.music.innertube.models.ArtistItem>()
+                    cont = next.continuation
+                    pages++
+                }
+                all.map { AccountArtist(id = it.id, name = it.title, thumbnail = it.thumbnail) }
+            }.getOrNull()
+        } ?: return
+        artistsSyncedAt = now
+        prefs.edit().putLong("artistsSyncAt", now).apply()
+        accountArtistsFlow.value = artists
+        val array = JSONArray()
+        artists.forEach { a ->
+            array.put(JSONObject().put("id", a.id).put("name", a.name).apply { a.thumbnail?.let { put("thumb", it) } })
+        }
+        prefs.edit().putString("accountArtists", array.toString()).apply()
+    }
+
+    private fun readArtists(): List<AccountArtist> = runCatching {
+        val array = JSONArray(prefs.getString("accountArtists", "[]"))
+        (0 until array.length()).map { i -> accountArtistFromJson(array.getJSONObject(i)) }
+    }.getOrDefault(emptyList())
 
     fun recordPlay(song: SavedSong) {
         if (historyFlow.value.firstOrNull()?.id == song.id) return
