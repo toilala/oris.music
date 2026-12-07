@@ -77,6 +77,9 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             ToggleRow("YouTube Music shelves", "The shelves from YouTube Music below your own.", HomeSettings.youtube) {
                 HomeSettings.youtube = it; HomeSettings.save()
             }
+            ToggleRow("Podcasts", "Show podcasts on Home. Off hides them everywhere in the feed.", HomeSettings.podcasts) {
+                HomeSettings.podcasts = it; HomeSettings.save()
+            }
             Text("Sections", style = MaterialTheme.typography.titleMedium)
             Text("Switch a section off, or move it up and down.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

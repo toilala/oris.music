@@ -327,7 +327,7 @@ fun HomeScreen(
                     item(key = "chips") {
                         EchoChips(
                             chips = (feed as? HomeFeedState.Ready)?.page?.chips.orEmpty()
-                                .filter { !it.title.contains("podcast", ignoreCase = true) }.map { it to it.title },
+                                .filter { HomeSettings.podcasts || !it.title.contains("podcast", ignoreCase = true) }.map { it to it.title },
                             current = selectedChip,
                             onUpdate = { selectedChip = if (selectedChip == it) null else it },
                             modifier = Modifier.animateItem().launchRise(1),
