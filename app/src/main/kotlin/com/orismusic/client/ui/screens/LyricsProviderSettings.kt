@@ -53,6 +53,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Tap a line to seek", "Synced lyrics only.", PlayerSettings.lyricsTapSeek) { PlayerSettings.lyricsTapSeek = it; PlayerSettings.save() }
                 ToggleRow("Source button", "A small button on the lyrics page to pick where the lyrics come from.", PlayerSettings.lyricsSourceChip) { PlayerSettings.lyricsSourceChip = it; PlayerSettings.save() }
                 ToggleRow("Hide controls while reading", "Scrolling the lyrics slides the player controls away.", PlayerSettings.lyricsImmersive) { PlayerSettings.lyricsImmersive = it; PlayerSettings.save() }
+                if (com.orismusic.client.ui.player.LIGHTS_OUT_AVAILABLE) {
                 ChoiceRow("Lights-out sleep", listOf(5, 15, 30, 60, 0), PlayerSettings.blackoutSleepMinutes, { if (it == 0) "Never" else "$it min" }) { PlayerSettings.blackoutSleepMinutes = it; PlayerSettings.save() }
                 ChoiceRow("Lights-out background", BlackoutBackground.entries, PlayerSettings.blackoutBackground, { it.label }) { PlayerSettings.blackoutBackground = it; PlayerSettings.save() }
                 if (PlayerSettings.blackoutBackground == BlackoutBackground.CoverTint) {
@@ -62,6 +63,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ChoiceRow("Lights-out text size", LyricSize.entries, PlayerSettings.blackoutTextSize, { it.label }) { PlayerSettings.blackoutTextSize = it; PlayerSettings.save() }
                 ToggleRow("Lights-out clock", "A small dim clock at the top.", PlayerSettings.blackoutClock) { PlayerSettings.blackoutClock = it; PlayerSettings.save() }
                 ToggleRow("Lights-out drift", "The text wanders slowly across the screen so no pixels stay lit in place.", PlayerSettings.blackoutShift) { PlayerSettings.blackoutShift = it; PlayerSettings.save() }
+                }
                 ChoiceRow("Lyrics colours", com.orismusic.client.settings.LyricsColourMode.entries, PlayerSettings.lyricsColourMode, { it.label }) { PlayerSettings.lyricsColourMode = it; PlayerSettings.save() }
                 if (PlayerSettings.lyricsColourMode == com.orismusic.client.settings.LyricsColourMode.Custom) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

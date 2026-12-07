@@ -102,7 +102,7 @@ private fun lyricColourAccent(artworkGlow: Color): Color {
 }
 
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, startBlackout: Boolean = false) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, startBlackout: Boolean = false, debugPositionMs: Long? = null) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -209,7 +209,14 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val posState = rememberUpdatedState(position + lyricOffset)
     // Frame-accurate, so the sung-word sweep and the gap dots glide at the display's rate
     // instead of stepping with the 500ms position poller.
-    val positionProvider = remember(id) { PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() } }
+    val positionProvider = remember(id) {
+        // The debug check can pin a mid-song position so frames reproduce a real open.
+        if (debugPositionMs != null) {
+            val startNanos = android.os.SystemClock.elapsedRealtimeNanos()
+            val provider: () -> Long = { debugPositionMs + (android.os.SystemClock.elapsedRealtimeNanos() - startNanos) / 1_000_000L }
+            provider
+        } else PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() }
+    }
     // What the card is showing: the page's copy of it (a line, or the dots of a gap) is what the card grows into.
     val cardSlot = tickerSlot(lyricLines, position + lyricOffset)
     val cardLine = if (cardSlot.kind == TickerSlot.LINE) cardSlot.index else -1
@@ -344,7 +351,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("Back to player") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
+                    if (LIGHTS_OUT_AVAILABLE) Icon(
                         com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
                         Modifier.clickable { blackout = true }.padding(6.dp).size(20.dp),
                         tint = PlayerTextButtonColor.copy(alpha = 0.7f),
@@ -353,7 +360,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                 }
             }
             if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                if (LIGHTS_OUT_AVAILABLE) Icon(
                     com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
                     Modifier.clickable { blackout = true }.padding(horizontal = 6.dp, vertical = 2.dp).size(15.dp),
                     tint = PlayerTextButtonColor.copy(alpha = 0.55f),

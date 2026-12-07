@@ -19,22 +19,18 @@ def dismiss_immersive_hint():
             points = list(map(int, re.findall(r'\d+', node.get('bounds'))))
             adb('shell', 'input', 'tap', str((points[0]+points[2])//2), str((points[1]+points[3])//2))
             time.sleep(1)
-            try:
-                wait_label('Lights out', 3, pkg=PKG)
-            except AssertionError:
-                break
-            tap('Lights out')
-            time.sleep(2)
             break
 
 
-adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity')
+# A fake mid-song position, advancing in real time, so the sung line is deep in the
+# list when the mode opens - the case that must keep it on screen.
+adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity',
+    '--ez', 'start_blackout', 'true', '--el', 'fake_position_ms', '75000')
 time.sleep(8)
 try:
     wait_label('LRCLIB', 60)
 except Exception as error:
     print('BLACK_LYRICS_WARN', error, flush=True)
-tap('Lights out')
 time.sleep(2)
 dismiss_immersive_hint()
 screen('lyrics_blackout')
@@ -51,13 +47,12 @@ try:
     time.sleep(2)
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', PKG+'/com.orismusic.client.debug.EmbeddedLyricsCheckActivity',
-        '--es', 'blackout_background', 'CoverTint')
+        '--es', 'blackout_background', 'CoverTint', '--ez', 'start_blackout', 'true', '--el', 'fake_position_ms', '75000')
     time.sleep(8)
     try:
         wait_label('LRCLIB', 60)
     except Exception as error:
         print('BLACK_LYRICS_WARN', error, flush=True)
-    tap('Lights out')
     time.sleep(2)
     dismiss_immersive_hint()
     screen('lyrics_blackout_tint')

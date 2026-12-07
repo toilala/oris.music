@@ -49,6 +49,11 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 
+
+/** Lights-out is hidden from the app for now; the check activity still opens it
+ * directly. Flip to true to bring the button and its settings rows back. */
+internal const val LIGHTS_OUT_AVAILABLE: Boolean = false
+
 /**
  * The lights-out lyrics view for an OLED screen in the dark: the same scrolling lyrics
  * list and line animations as the normal page, on a pure black (or very dark cover tint)
@@ -173,12 +178,18 @@ fun BlackLyrics(
             // The sung line must never leave the screen: bound the vertical wander to
             // the active row's measured position - wide, but always inside with margin.
             val activeInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }
-            val dy = if (activeInfo != null) {
-                val margin = maxH * 0.03f
-                val lo = margin - activeInfo.offset.toFloat()
-                val hi = maxH - margin - activeInfo.offset.toFloat() - activeInfo.size.toFloat()
-                rawDy.coerceIn(minOf(lo, hi), maxOf(lo, hi))
-            } else rawDy
+            val dy = when {
+                activeInfo != null -> {
+                    val margin = maxH * 0.03f
+                    val lo = margin - activeInfo.offset.toFloat()
+                    val hi = maxH - margin - activeInfo.offset.toFloat() - activeInfo.size.toFloat()
+                    rawDy.coerceIn(minOf(lo, hi), maxOf(lo, hi))
+                }
+                // The sung line exists but is not laid out yet (opening, or a far jump):
+                // pause the vertical wander until it is measured, never guess a shift.
+                active in lines.indices -> 0f
+                else -> rawDy
+            }
             val clockDx = if (driftOn) -maxW * 0.20f * cos(t / 37f) else 0f
             val clockDy = if (driftOn) maxH * 0.05f * sin(t / 29f) else 0f
             if (PlayerSettings.blackoutClock) {
