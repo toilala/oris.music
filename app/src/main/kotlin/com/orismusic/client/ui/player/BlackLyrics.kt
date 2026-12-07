@@ -142,13 +142,20 @@ fun BlackLyrics(
         val listState = rememberLazyListState()
         var viewportPx by remember { mutableIntStateOf(0) }
         // Follow the song: the sung line glides to just above centre, like the normal page.
-        LaunchedEffect(active, lines) {
+        // The landing is then corrected against the row's measured position, so the
+        // anchor holds whatever the list's offset semantics; the drift clamp below
+        // keeps it on screen between line changes.
+        LaunchedEffect(active, lines.size, viewportPx > 0) {
             if (active !in lines.indices || viewportPx <= 0) return@LaunchedEffect
             val resting = (viewportPx * 0.4f).toInt()
             if (kotlin.math.abs(active - listState.firstVisibleItemIndex) > 8) {
-                listState.scrollToItem((active + if (active > listState.firstVisibleItemIndex) -4 else 4).coerceIn(0, (lines.size - 1).coerceAtLeast(0)), 0)
+                listState.scrollToItem((active - 3).coerceAtLeast(0), 0)
             }
             listState.animateScrollToItem(active, scrollOffset = -resting)
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }?.let { info ->
+                val error = info.offset - resting
+                if (kotlin.math.abs(error) > 24) listState.scroll { scrollBy(error.toFloat()) }
+            }
         }
         BoxWithConstraints(
             Modifier
@@ -162,7 +169,16 @@ fun BlackLyrics(
             val maxW = constraints.maxWidth.toFloat()
             val maxH = constraints.maxHeight.toFloat()
             val dx = if (driftOn) maxW * 0.13f * sin(t / 30f) else 0f
-            val dy = if (driftOn) maxH * 0.22f * cos(t / 43f) else 0f
+            val rawDy = if (driftOn) maxH * 0.22f * cos(t / 43f) else 0f
+            // The sung line must never leave the screen: bound the vertical wander to
+            // the active row's measured position - wide, but always inside with margin.
+            val activeInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }
+            val dy = if (activeInfo != null) {
+                val margin = maxH * 0.03f
+                val lo = margin - activeInfo.offset.toFloat()
+                val hi = maxH - margin - activeInfo.offset.toFloat() - activeInfo.size.toFloat()
+                rawDy.coerceIn(minOf(lo, hi), maxOf(lo, hi))
+            } else rawDy
             val clockDx = if (driftOn) -maxW * 0.20f * cos(t / 37f) else 0f
             val clockDy = if (driftOn) maxH * 0.05f * sin(t / 29f) else 0f
             if (PlayerSettings.blackoutClock) {
