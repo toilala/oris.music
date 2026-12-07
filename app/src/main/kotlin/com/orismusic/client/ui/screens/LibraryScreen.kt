@@ -702,6 +702,8 @@ fun LibraryScreen(
                         onSaveOffline = { OfflineAudio.download(appContext, song) },
                         onCancelOffline = { OfflineAudio.cancel(appContext, song.id) },
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
+                        onPlayNext = connection?.let { c -> { c.playNext(song.toPlayableItem()) } },
+                        onAddToQueue = connection?.let { c -> { c.addToQueue(song.toPlayableItem()) } },
                     )
                     }
                 }
@@ -983,6 +985,8 @@ private fun SavedSongRow(
     onSaveOffline: () -> Unit = {},
     onCancelOffline: () -> Unit = {},
     onRemoveOffline: () -> Unit = {},
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
@@ -1014,6 +1018,10 @@ private fun SavedSongRow(
         }
         if (menu) {
             val actions = mutableListOf<com.orismusic.client.ui.components.SongAction>()
+            if (!unmatched) {
+                if (onPlayNext != null) actions += com.orismusic.client.ui.components.SongAction("Play next") { onPlayNext(); menu = false }
+                if (onAddToQueue != null) actions += com.orismusic.client.ui.components.SongAction("Add to queue") { onAddToQueue(); menu = false }
+            }
             if (!unmatched) when (offline) {
                 com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
                     actions += com.orismusic.client.ui.components.SongAction("Cancel download") { onCancelOffline(); menu = false }
