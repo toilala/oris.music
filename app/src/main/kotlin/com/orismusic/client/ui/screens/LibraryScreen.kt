@@ -120,10 +120,11 @@ fun LibraryScreen(
     val liked by store.liked.collectAsState()
     val accountLiked by store.accountLiked.collectAsState()
     val accountArtists by store.accountArtists.collectAsState()
+    val accountAlbums by store.accountAlbums.collectAsState()
     val history by store.history.collectAsState()
     val appContext = LocalContext.current
     remember { OfflineAudio.load(appContext) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { store.syncAccountLikes(); store.syncAccountArtists() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { store.syncAccountLikes(); store.syncAccountArtists(); store.syncAccountAlbums() }
     val saved by OfflineAudio.downloaded.collectAsState()
     val offlineBusy by OfflineAudio.inProgress.collectAsState()
     val offlineFailed by OfflineAudio.failed.collectAsState()
@@ -207,10 +208,13 @@ fun LibraryScreen(
         pinnedFirst(2, sorted.filter { matchesQuery(it.title) && (2 !in dlOnly || (it.count > 0 && it.downloaded == it.count)) })
     }
     val albumItems = run {
-        val base = albumGroups.map { (key, list) ->
+        val local = albumGroups.map { (key, list) ->
             LibItem(key, list.first().album, firstArtist(list.first()) + " \u00b7 " + plural(list.size), list.first().thumbnail,
                 list.size, list.maxOf { it.addedAt }, list.count { it.id in savedIds }, firstArtist(list.first()))
         }
+        val remote = accountAlbums.filter { a -> albumGroups[a.id] == null && local.none { it.title.equals(a.title, ignoreCase = true) && it.artist.equals(a.artist.split(",").first().trim(), ignoreCase = true) } }
+            .map { LibItem("@album:" + it.id, it.title, it.artist + " \u00b7 Saved", it.thumbnail, artist = it.artist) }
+        val base = local + remote
         val sorted = when (albumSort) {
             "DOWNLOADED" -> base.sortedByDescending { it.downloaded }
             "MOST" -> base.sortedByDescending { it.count }
@@ -420,6 +424,7 @@ fun LibraryScreen(
                         "@replay" -> onReplay()
                         else -> if (section == 2) openPlaylist = it.key
                             else if (it.key.startsWith("@artist:")) onOpen(com.orismusic.client.ui.screens.DetailTarget("artist", it.key.removePrefix("@artist:"), it.title, it.thumb))
+                            else if (it.key.startsWith("@album:")) onOpen(com.orismusic.client.ui.screens.DetailTarget("album", it.key.removePrefix("@album:"), it.title, it.thumb))
                             else { openGroup = it.key; query = ""; searching = false }
                     }
                 },
