@@ -242,9 +242,9 @@ fun LibraryScreen(
         viewPrefs.edit().putInt("tab", i).apply()
     }
     val entries = if (section == 2 && query.isBlank() && 2 !in dlOnly) listOf(
-        LibItem("@liked", "Liked songs", plural(liked.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Favorite),
-        LibItem("@downloads", "Downloads", plural(saved.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Download),
-        LibItem("@local", "Local files", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
+        LibItem("@liked", "Liked", plural(liked.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Favorite),
+        LibItem("@downloads", "Downloaded", plural(saved.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Download),
+        LibItem("@local", "Local", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
         LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
@@ -869,6 +869,41 @@ private fun historyRows(entries: List<SavedSong>): List<HistoryRow> {
     return out
 }
 
+/** An Echo-style library shortcut: a tonal pill card with an icon and a bold label, two across. */
+@Composable
+private fun ShortcutCard(item: LibItem, modifier: Modifier = Modifier, onOpen: (LibItem) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val icon = item.icon ?: return
+    Row(
+        modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .background(scheme.secondaryContainer)
+            .clickable { onOpen(item) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSecondaryContainer)
+        Spacer(Modifier.width(10.dp))
+        Text(item.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = scheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The shortcut cards as two columns, so the lead entries read as tiles instead of rows. */
+@Composable
+private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        lead.chunked(2).forEachIndexed { row, pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { i, e ->
+                    Box(Modifier.weight(1f).entrance(row * 2 + i)) { ShortcutCard(e, Modifier.fillMaxWidth(), onOpen) }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 @Composable
 private fun EntryTile(item: LibItem, index: Int, grid: Boolean, onOpen: (LibItem) -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -933,7 +968,7 @@ private fun CollectionView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
-            gridItemsIndexed(lead, key = { _, it -> it.key }) { i, e -> EntryTile(e, i, true, onOpen) }
+            if (lead.isNotEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { ShortcutGrid(lead, onOpen) }
             if (items.isEmpty() && lead.isEmpty()) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { empty() }
             gridItemsIndexed(items, key = { _, it -> it.key }) { i, item ->
                 var menu by remember { mutableStateOf(false) }
@@ -960,7 +995,7 @@ private fun CollectionView(
     } else {
         LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = listState, contentPadding = pad) {
             item { header() }
-            itemsIndexed(lead, key = { _, it -> it.key }) { i, e -> Box(Modifier.animateItem().entrance(i)) { EntryTile(e, i, false, onOpen) } }
+            if (lead.isNotEmpty()) item(key = "lead") { ShortcutGrid(lead, onOpen) }
             if (items.isEmpty() && lead.isEmpty()) item { empty() }
             itemsIndexed(items, key = { _, it -> it.key }) { i, item ->
                 var menu by remember { mutableStateOf(false) }
