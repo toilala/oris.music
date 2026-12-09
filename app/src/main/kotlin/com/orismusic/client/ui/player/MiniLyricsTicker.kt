@@ -1,7 +1,6 @@
 // a new line rolls up as the last one leaves, a line too long for the card slides left as it is
-// sung, and an instrumental gap reads as the three dots. Scoped port: the card-sized karaoke sweep
-// is not ported (it needs the letter-motion stack), so a word-synced line renders as plain text and
-// the sideways slide follows the clock for every line.
+// sung, and an instrumental gap reads as the three dots. A word-synced line carries the same
+// karaoke sweep as the lyrics page: each word rises and brightens as it is sung.
 
 package com.orismusic.client.ui.player
 
@@ -9,7 +8,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -27,8 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -125,14 +129,14 @@ internal fun MiniLyricsTicker(
                 .togetherWith(slideOutVertically(LineChangeSpring) { -it } + fadeOut(LineFadeSpring))
                 .using(SizeTransform(clip = false))
         },
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
         label = "miniLyricsLine",
         modifier = modifier,
     ) { current ->
         when (current.kind) {
             TickerSlot.LINE -> lines.getOrNull(current.index)?.let { entry ->
                 TickerLine(
-                    text = entry.text,
+                    line = entry,
                     spanStartMs = entry.timeMs ?: 0L,
                     spanEndMs = tickerLineEndMs(lines, current.index),
                     positionProvider = positionProvider,
@@ -156,19 +160,29 @@ private fun TickerDots(progress: Float) {
 
 @Composable
 private fun TickerLine(
-    text: String,
+    line: LyricLine,
     spanStartMs: Long,
     spanEndMs: Long,
     positionProvider: () -> Long,
     playingProvider: () -> Boolean,
     morph: CardMorphState?,
 ) {
+    val words = line.words
     val textWidth = remember { mutableFloatStateOf(0f) }
     val viewport = remember { mutableFloatStateOf(0f) }
-    val scroll = remember(text) { mutableFloatStateOf(0f) }
+    val scroll = remember(line.text) { mutableFloatStateOf(0f) }
+    // The sung-word clock ticks at the display's rate while playing, like the lyrics page.
+    val clockPos = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(line.text, playingProvider) {
+        clockPos.longValue = positionProvider()
+        while (true) {
+            withFrameMillis { clockPos.longValue = positionProvider() }
+            if (!playingProvider()) kotlinx.coroutines.delay(180L)
+        }
+    }
 
     // The sideways slide follows the clock. A critically damped follow, so a jump (a seek) still glides.
-    LaunchedEffect(text) {
+    LaunchedEffect(line.text) {
         var value = 0f
         var velocity = 0f
         var lastMs = -1L
@@ -211,7 +225,7 @@ private fun TickerLine(
     }
 
     Box(
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { viewport.floatValue = it.width.toFloat() }
@@ -239,19 +253,52 @@ private fun TickerLine(
     ) {
         Box(
             modifier = Modifier
-                .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                // a line that fits sits centred; a line that runs long still starts at the
+                // left edge so the sweep and the edge fade keep their reference point
+                .wrapContentWidth(
+                    align = if (textWidth.floatValue <= viewport.floatValue) Alignment.CenterHorizontally else Alignment.Start,
+                    unbounded = true,
+                )
+                .onSizeChanged { textWidth.floatValue = it.width.toFloat() }
                 .graphicsLayer { translationX = -scroll.floatValue },
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight),
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                onTextLayout = { textWidth.floatValue = it.size.width.toFloat() },
-            )
+            if (words.isNullOrEmpty()) {
+                Text(
+                    text = line.text,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                )
+            } else {
+                // The karaoke sweep: sung words rise and brighten one by one.
+                Row {
+                    words.forEachIndexed { wi, w ->
+                        val sung = clockPos.longValue >= w.startMs
+                        val rise by animateFloatAsState(
+                            if (sung) 0f else 1f,
+                            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
+                            label = "ticker word rise",
+                        )
+                        val ink by animateFloatAsState(if (sung) 1f else 0.45f, tween(220), label = "ticker word ink")
+                        Text(
+                            text = w.text,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White.copy(alpha = ink),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier.graphicsLayer { translationY = rise * 5.dp.toPx() },
+                        )
+                        if (wi < words.lastIndex) {
+                            Text(" ", style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
         }
     }
 }
