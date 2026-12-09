@@ -109,6 +109,13 @@ def queue_screen():
     screen('ui_queue')
 
 
+def home_scroll():
+    adb('shell', 'input', 'swipe', '540', '1600', '540', '700', '350')
+    time.sleep(0.3)
+    screen('ui_home_scroll_mid')
+    time.sleep(1.5)
+    screen('ui_home_scrolled')
+step('home_scroll', home_scroll)
 step('library', library)
 step('search', search)
 step('replay', replay)
