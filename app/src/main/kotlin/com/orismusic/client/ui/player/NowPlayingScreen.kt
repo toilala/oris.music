@@ -905,6 +905,31 @@ private fun ArtworkCarousel(
     val index by connection.currentMediaItemIndex.collectAsState()
     val pagerState = rememberPagerState(initialPage = 1) { 3 }
 
+    // An automix blend hands the next song over mid-flow; its cover fades in from a soft
+    // blur over ~2.4s instead of snapping, keyed off the moment the blend handed over.
+    val blendReveal = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(index) {
+        val swapAt = com.orismusic.client.playback.BlendSignals.swapAtMs.value
+        if (swapAt > 0L && android.os.SystemClock.elapsedRealtime() - swapAt < 900L) {
+            blendReveal.snapTo(0f)
+            blendReveal.animateTo(1f, tween(2400, easing = { p ->
+                val sm = p * p * (3f - 2f * p)
+                sm + (p - sm) * 0.25f
+            }))
+        } else {
+            blendReveal.snapTo(1f)
+        }
+    }
+    // The letterbox crop a still needs (4/3 on a 16:9-in-4:3 frame) lets the parallax
+    // overscan give the same margin back, so a video cover is not zoomed past its bars.
+    val artZoomByPage = remember { androidx.compose.runtime.mutableStateMapOf<Int, Float>() }
+    val blendBlurDp by remember {
+        derivedStateOf {
+            val left = (1f - (blendReveal.value / 0.85f).coerceIn(0f, 1f)) * 22f
+            (left / 2f).roundToInt() * 2f
+        }
+    }
+
     LaunchedEffect(pagerState.settledPage) {
         when (pagerState.settledPage) {
             0 -> if (index > 0 || player.hasPreviousMediaItem()) connection.seekToPrevious()
@@ -956,6 +981,7 @@ private fun ArtworkCarousel(
                     val s = if (full) zoom() else lerp(0.85f, 1f, t)
                     scaleX = s; scaleY = s
                     alpha = if (full) t else lerp(0.3f, 1f, t)
+                    if (full && page == pagerState.currentPage) alpha *= 0.15f + 0.85f * blendReveal.value
                     // A colour filter forces this layer offscreen every frame; only keep one while
                     // the cover is (or is turning) grey, the playing matrix is the identity anyway.
                     val sat = saturation()
@@ -988,10 +1014,12 @@ private fun ArtworkCarousel(
                     alpha = alphaOf()
                     // one shared row of pictures drifting slower than the pages: overscanned so
                     // the cover still spans the page edge to edge at any point in the drift
-                    scaleX = 1.3f; scaleY = 1.3f
+                    val over = (1.3f / (artZoomByPage[page] ?: 1f)).coerceAtLeast(1.02f)
+                    scaleX = over; scaleY = over
                     translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f
-                },
+                }.then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
                 androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (page == pagerState.currentPage) onResolved else null,
+                onZoom = { z -> artZoomByPage[page] = z },
             ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
