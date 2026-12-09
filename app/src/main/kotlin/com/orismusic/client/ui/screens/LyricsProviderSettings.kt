@@ -78,6 +78,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                         }
                     }
                 }
+                ToggleRow("Dark lyrics backdrop", "Deepen the shade behind the words. Off lets the artwork glow carry the page.", PlayerSettings.lyricsDarkTreatment) { PlayerSettings.lyricsDarkTreatment = it; PlayerSettings.save() }
                 ChoiceRow("Line animation", LyricAnim.entries, PlayerSettings.lyricsLineAnim, { it.label }) { PlayerSettings.lyricsLineAnim = it; PlayerSettings.save() }
                 ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
                 ToggleRow("Romanized lyrics", "Show a Latin-script reading under lines in other scripts. Downloads a small dictionary once per language.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }

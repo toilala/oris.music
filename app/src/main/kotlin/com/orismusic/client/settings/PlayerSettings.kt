@@ -74,6 +74,7 @@ object PlayerSettings {
     var lyricsRomanizeAsMain by mutableStateOf(false)
     var lyricsTinted by mutableStateOf(false)
     var lyricsColourMode by mutableStateOf(LyricsColourMode.Off)
+    var lyricsDarkTreatment by mutableStateOf(false)
     var lyricsCustomColour by mutableStateOf(0xFFFFC857.toInt())
     var lyricsSourceChip by mutableStateOf(true)
     var lyricsImmersive by mutableStateOf(true)
@@ -131,6 +132,7 @@ object PlayerSettings {
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
         // an old "tinted lyrics" toggle becomes From the cover once
         lyricsColourMode = p.enum("lyrics_colour_mode", if (lyricsTinted) LyricsColourMode.FromTheCover else LyricsColourMode.Off)
+        lyricsDarkTreatment = p.getBoolean("lyrics_dark_treatment", false)
         lyricsCustomColour = p.getInt("lyrics_custom_colour", 0xFFFFC857.toInt())
         lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
         lyricsImmersive = p.getBoolean("lyrics_immersive", true)
@@ -184,6 +186,7 @@ object PlayerSettings {
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putString("lyrics_colour_mode", lyricsColourMode.name)
+            ?.putBoolean("lyrics_dark_treatment", lyricsDarkTreatment)
             ?.putInt("lyrics_custom_colour", lyricsCustomColour)
             ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
             ?.putBoolean("lyrics_immersive", lyricsImmersive)

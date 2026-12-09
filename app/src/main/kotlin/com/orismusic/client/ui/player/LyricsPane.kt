@@ -866,11 +866,15 @@ private const val BloomLagChars = 1.6f
 private const val BloomSpanChars = 3.5f
 private const val WaveHeadStepPx = 0.5f
 
-private fun restingAlphaOf(state: Int): Float = when (state) {
-    LineActive -> 1f
-    LineUpcoming -> 0.5f
-    LinePast -> 0.24f
-    else -> 0.38f
+private fun restingAlphaOf(state: Int): Float {
+    // The lighter backdrop keeps unsung lines brighter so they stay readable over the artwork glow.
+    val dark = com.orismusic.client.settings.PlayerSettings.lyricsDarkTreatment
+    return when (state) {
+        LineActive -> 1f
+        LineUpcoming -> if (dark) 0.5f else 0.62f
+        LinePast -> if (dark) 0.24f else 0.38f
+        else -> if (dark) 0.38f else 0.5f
+    }
 }
 
 private fun restingScaleOf(state: Int): Float = when (state) {
@@ -1218,6 +1222,8 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val source = "automatic"
     val context = LocalContext.current
     val scrim = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.Black else MaterialTheme.colorScheme.background
+    val darkBackdrop = com.orismusic.client.settings.PlayerSettings.lyricsDarkTreatment
+    val fadeScrim = if (darkBackdrop) 0.55f else 0.28f
     val options = remember(context) { LyricsPreferences(context).read() }
     var retry by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
@@ -1343,9 +1349,9 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                     }
                     // The words melt away before they reach the header or the bottom bar.
                     Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(40.dp)
-                        .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.55f), Color.Transparent))))
+                        .background(Brush.verticalGradient(listOf(scrim.copy(alpha = fadeScrim), Color.Transparent))))
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = 0.55f)))))
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, scrim.copy(alpha = fadeScrim)))))
                     if (shareSelection.isActive) {
                         LyricsSelectionBar(
                             shareSelection,
@@ -1360,7 +1366,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
         // Pinned controls: the same seek bar and transport as the player, on their own scrim.
         Column(
             Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.35f), scrim.copy(alpha = 0.62f))))
+                .background(Brush.verticalGradient(listOf(scrim.copy(alpha = if (darkBackdrop) 0.35f else 0.18f), scrim.copy(alpha = if (darkBackdrop) 0.62f else 0.4f))))
                 .navigationBarsPadding()
                 .padding(horizontal = 22.dp),
         ) {
