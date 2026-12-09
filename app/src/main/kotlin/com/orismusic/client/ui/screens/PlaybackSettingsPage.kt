@@ -108,10 +108,23 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                         indication = null,
                         interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     ) {
+                        // land on the exact channel the player card posts on; some skins flip
+                        // channel switches on their own, and the app page hides that one level down
                         context.startActivity(
-                            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            (
+                                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                    android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        .putExtra(
+                                            android.provider.Settings.EXTRA_CHANNEL_ID,
+                                            if (playbackNotification) com.orismusic.client.playback.OrisMediaService.CHANNEL_ID
+                                            else com.orismusic.client.playback.OrisMediaService.CHANNEL_ID_MIN,
+                                        )
+                                } else {
+                                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     },
                 ) {
@@ -129,7 +142,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             }
             ToggleRow(
                 "Playback notification",
-                "Android still shows a minimized one while music plays.",
+                "Android still shows a quiet one while music plays.",
                 playbackNotification,
             ) {
                 preferences.playbackNotification = it

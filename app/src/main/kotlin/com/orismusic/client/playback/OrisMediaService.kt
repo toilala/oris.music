@@ -195,6 +195,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var legacyFocusListener: AudioManager.OnAudioFocusChangeListener? = null
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
     private var wasPlayingBeforeAudioFocusLoss = false
+    private var pausedByForeignSound = false
     private var hasAudioFocus = false
     private var reentrantFocusGain = false
     private var ducked = false
@@ -488,9 +489,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                     NotificationChannel(
                         CHANNEL_ID_MIN,
                         getString(R.string.music_player),
-                        NotificationManager.IMPORTANCE_MIN
+                        NotificationManager.IMPORTANCE_LOW
                     )
                 )
+                // the old minimized channel sat at IMPORTANCE_MIN, which OriginOS and friends
+                // hide from the shade entirely; it is frozen at that importance, so retire it
+                nm?.deleteNotificationChannel("media_playback_min")
             }
             // Enter foreground immediately with a placeholder so the media notification
             // always has a live record to update. Without this, Media3's deferred first
@@ -608,21 +612,44 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             val callback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
                     if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
-                    if (!player.isPlaying) return
-                Handler(Looper.getMainLooper()).postDelayed({
-                    if (!com.orismusic.client.settings.PlayerSettings.focusPause || !player.isPlaying) return@postDelayed
                     if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
                         lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return@postDelayed
-                    val others = audioManager.activePlaybackConfigurations.count {
-                        it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
-                            it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return
+                    if (player.isPlaying) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            if (!com.orismusic.client.settings.PlayerSettings.focusPause || !player.isPlaying) return@postDelayed
+                            // the crossfade aux is a second configuration of our own; a blend
+                            // is not a foreign app making noise
+                            if (crossfadeEngine?.blending == true) return@postDelayed
+                            if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
+                                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return@postDelayed
+                            val others = audioManager.activePlaybackConfigurations.count {
+                                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
+                                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                            }
+                            if (others > 1) {
+                                pausedByForeignSound = true
+                                player.pause()
+                            }
+                        }, 1500)
+                    } else if (pausedByForeignSound) {
+                        // The foreign sound stopped. Reels and friends flicker between clips,
+                        // so wait a beat; if it stays quiet, pick the song back up the way a
+                        // focus regain would have.
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            if (!pausedByForeignSound || player.isPlaying) return@postDelayed
+                            if (!com.orismusic.client.settings.PlayerSettings.focusPause) return@postDelayed
+                            val others = audioManager.activePlaybackConfigurations.count {
+                                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
+                                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                            }
+                            if (others <= 1) {
+                                pausedByForeignSound = false
+                                player.play()
+                            }
+                        }, 900)
                     }
-                    if (others > 1) {
-                        wasPlayingBeforeAudioFocusLoss = true
-                        player.pause()
-                    }
-                }, 1500)
                 }
             }
             audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
@@ -936,6 +963,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var notifPrefsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private var crossfadeEngine: CrossfadeEngine? = null
+        // read by the foreign-sound watcher, written on the player thread
 
     private var mediaNotificationProvider: OrisMediaNotificationProvider? = null
 
@@ -1184,6 +1212,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         OrisWidget.State.playing = isPlaying
         OrisWidget.pushUpdate(this)
         if (isPlaying) {
+            pausedByForeignSound = false
             com.orismusic.client.utils.PlaybackDiagnostic.reportStarted(player.currentMediaItem?.mediaId)
             skipWalkGuard.onPlaybackStarted()
             player.currentMediaItem?.mediaId?.let { StreamQualityPicker.noteSuccess(it) }
@@ -1435,7 +1464,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // at LOW/MIN, which some phones hide from the shade. New ids give every install the
         // default-visible importance.
         const val CHANNEL_ID = "media_playback_v2"
-        const val CHANNEL_ID_MIN = "media_playback_min"
+        // kept the field name, but this is now a LOW channel: quiet, yet visible on phones
+        // that hide IMPORTANCE_MIN from the shade and the lock screen (vivo, some others)
+        const val CHANNEL_ID_MIN = "media_playback_low"
         const val NOTIFICATION_ID = 1
         var isRunning = false
     }

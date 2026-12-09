@@ -43,6 +43,9 @@ class CrossfadeEngine(
     private var firedForId: String? = null
     private var inBlend = false
 
+    /** True while the aux player sounds: its playback configuration is our own, not noise. */
+    internal val blending: Boolean get() = inBlend
+
     private val mainListener = object : Player.Listener {
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
@@ -113,7 +116,10 @@ class CrossfadeEngine(
         }
         if (remaining in 1..ms && firedForId != current.mediaId) {
             firedForId = current.mediaId
-            beginBlend(next, ms)
+            // Ramp over the time actually left, not the full setting: a tick that lands at
+            // 3s remaining on an 8s blend must hand over exactly at the natural end, or the
+            // main player auto-advances mid-blend and the handover skips or replays songs.
+            beginBlend(next, remaining)
         }
     }
 
@@ -173,9 +179,16 @@ class CrossfadeEngine(
         val reached = a.currentPosition.coerceAtLeast(0L)
         runCatching { a.pause() }
         inBlend = false
-        main.seekToNextMediaItem()
+        if (main.currentMediaItem?.mediaId == next.mediaId) {
+            // The natural end beat the ramp: main is already on the next song, so only
+            // catch it up to where the blend reached. A blind seekToNextMediaItem here
+            // would skip a whole song.
+            if (reached > 0L) main.seekTo(reached)
+        } else {
+            main.seekToNextMediaItem()
+            if (reached > 0L) main.seekTo(reached)
+        }
         main.playWhenReady = true
-        if (reached > 0L) main.seekTo(reached)
         main.volume = EvenVolume.gainFor(next.mediaId)
         preparedForId = null
         releaseAux()

@@ -12,9 +12,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.app.NotificationManager
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +68,34 @@ fun DiagnosticHistoryDialog(onDismiss: () -> Unit) {
         title = { Text("Playback diagnostic") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                // Notification status first: on phones that hide quiet channels (vivo and friends)
+                // this block is the fastest way to see why no player card shows.
+                val context = LocalContext.current
+                val notifStatus = remember {
+                    buildList {
+                        val enabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+                        add(if (enabled) "Notifications: allowed" else "Notifications: blocked in system settings")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            val nm = context.getSystemService(NotificationManager::class.java)
+                            fun channelLine(id: String, what: String) {
+                                val ch = nm?.getNotificationChannel(id) ?: return
+                                val state = when (ch.importance) {
+                                    NotificationManager.IMPORTANCE_NONE -> "blocked"
+                                    NotificationManager.IMPORTANCE_MIN -> "hidden by the system (minimum)"
+                                    NotificationManager.IMPORTANCE_LOW -> "quiet"
+                                    else -> "shown"
+                                }
+                                add("$what: $state")
+                            }
+                            channelLine(com.orismusic.client.playback.OrisMediaService.CHANNEL_ID, "Player channel")
+                            channelLine(com.orismusic.client.playback.OrisMediaService.CHANNEL_ID_MIN, "Quiet player channel")
+                        }
+                    }
+                }
+                notifStatus.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Text("", modifier = Modifier.padding(bottom = 4.dp))
                 if (history.isEmpty()) Text("Tap a song to test anonymous playback.")
                 // Retry loops flood the log with repeats; show each distinct event once,
                 // newest first, with its count so the evidence is preserved.

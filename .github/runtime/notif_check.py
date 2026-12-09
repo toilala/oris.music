@@ -89,6 +89,40 @@ assert 'Runtime local tone' in shade_xml, 'steady-state shade does not render th
 assert 'Oris test' in shade_xml, 'steady-state shade does not render the track artist'
 print('NOTIF: steady-state shade renders the track title and artist', flush=True)
 
+# Quiet mode ("Playback notification" off): the card moves to the low channel. The old
+# minimum channel was hidden outright on some phones; the low one must still post a live
+# record and render on the shade.
+def put_quiet(on):
+    cur = subprocess.run(['adb', 'shell', 'run-as ' + PKG + ' cat shared_prefs/playback_behavior.xml'],
+                         capture_output=True).stdout.decode()
+    if '<map>' not in cur:
+        cur = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>"
+    cur = re.sub(r'<boolean name="playback_notification" value="(true|false)" />', '', cur)
+    cur = cur.replace('</map>', '<boolean name="playback_notification" value="' + ('true' if on else 'false') + '" /></map>')
+    subprocess.run(['adb', 'shell', "run-as " + PKG + " sh -c 'mkdir -p shared_prefs && cat > shared_prefs/playback_behavior.xml'"],
+                   input=cur.encode(), check=True)
+
+put_quiet(False)
+adb('shell', 'am', 'force-stop', PKG)
+adb('shell', 'am', 'start', '-n', COMPONENT, '-f', '0x10008000')
+wait_label('Local audio playing', seconds=30)
+time.sleep(4)
+quiet_dump = adb('shell', 'dumpsys', 'notification').decode()
+open(OUT + '/dumpsys-notification-quiet.txt', 'w').write(quiet_dump)
+quiet_records = [line for line in quiet_dump.splitlines() if 'NotificationRecord(' in line and PKG in line]
+assert quiet_records, 'quiet mode: no Oris notification record while playing'
+assert 'media_playback_low' in quiet_dump, 'quiet mode: notification channel missing or stale'
+adb('shell', 'cmd', 'statusbar', 'expand-notifications')
+time.sleep(2)
+screen('notification_shade_quiet')
+adb('shell', 'cmd', 'statusbar', 'collapse')
+time.sleep(1)
+put_quiet(True)
+adb('shell', 'am', 'force-stop', PKG)
+adb('shell', 'am', 'start', '-n', COMPONENT, '-f', '0x10008000')
+wait_label('Local audio playing', seconds=30)
+print('NOTIF: quiet mode still posts a live media notification on the low channel', flush=True)
+
 # Photograph the player screen with the tone playing: real title, artist, seek bar
 # and controls, so layout changes are judged on pixels, not intentions.
 adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
