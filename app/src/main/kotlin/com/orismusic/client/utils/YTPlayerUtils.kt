@@ -111,6 +111,19 @@ object YTPlayerUtils {
         resolved.keys.removeIf { it.startsWith("$videoId|") }
     }
 
+    /** A stream that got refused at fetch time (416, cut body) usually means that client
+     *  family is being throttled, so a fresh URL of the same kind will likely fail too.
+     *  Remember briefly; the next resolve tries another client family instead. */
+    private val directFetchFailedAt = ConcurrentHashMap<String, Long>()
+    private const val DIRECT_FETCH_FAILURE_TTL_MS = 10 * 60 * 1000L
+    fun markFetchFailed(videoId: String) {
+        if (directFetchFailedAt.size > 128) directFetchFailedAt.clear()
+        directFetchFailedAt[videoId] = System.currentTimeMillis()
+        // A refused stream can also mean the visitor token itself is being throttled, so the
+        // next resolve bootstraps a fresh one instead of reusing a poisoned token.
+        YouTube.visitorData = null
+    }
+
     /** Forget a resolved stream by its minted media address, for example after the
      *  media fetch was refused. Covers both minting stages. */
     internal fun evictUrl(url: String) {
@@ -221,7 +234,11 @@ object YTPlayerUtils {
         // catalog is the supported fallback for a challenged one (innertubex classifies
         // LOGIN_REQUIRED as a per-client token failure, not a stop signal).
         var guestRefusal: GuestAccessRefused? = null
-        try {
+        val directFailedAt = directFetchFailedAt[videoId]
+        val directThrottled = directFailedAt != null && System.currentTimeMillis() - directFailedAt < DIRECT_FETCH_FAILURE_TTL_MS
+        if (directThrottled) {
+            if (!quiet) PlaybackDiagnostic.report("The direct stream was refused mid-play earlier; trying the catalog instead.")
+        } else try {
             directStage(videoId, maxKbps, quiet)?.let {
                 PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
                 if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")

@@ -1091,6 +1091,14 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             // Drop the cached stream so the retry resolves a fresh one.
             if (id != null) YTPlayerUtils.evict(id)
         }
+        // A 416 or a cut body is the stream URL being throttled, not the resolve: after the
+        // second one, the next resolve goes to another client family instead of hammering
+        // the same kind of URL.
+        if (id != null && errorRetries >= 2 &&
+            (error.errorCodeName == "ERROR_CODE_IO_BAD_HTTP_STATUS" || error.errorCodeName == "ERROR_CODE_IO_UNSPECIFIED")
+        ) {
+            YTPlayerUtils.markFetchFailed(id)
+        }
         scope.launch {
             if (errorRetries <= maxRetries) {
                 delay((500L * errorRetries).coerceAtMost(2000L))
