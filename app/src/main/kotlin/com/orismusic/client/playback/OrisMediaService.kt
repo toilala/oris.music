@@ -526,6 +526,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             }.also(player::addListener)
         }
         EqualizerController.watch(this, player, player)
+        crossfadeEngine = CrossfadeEngine(this, player, scope).also { it.start() }
         playerInitialized.value = true
         Timber.d("OrisMediaService created")
 
@@ -751,6 +752,33 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             }
     }
 
+    /**
+     * The second decoder a real crossfade blends on. It resolves streams exactly like
+     * the main player, but it never takes audio focus, the wake lock or the noisy
+     * receiver: it only sounds for the seconds of a blend, then it is released.
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    internal fun newAuxPlayer(): ExoPlayer {
+        val renderersFactory = DefaultRenderersFactory(this)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+        return ExoPlayer.Builder(this, renderersFactory)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                false,
+            )
+            .setMediaSourceFactory(DefaultMediaSourceFactory(createDataSourceFactory())
+                .setLoadErrorHandlingPolicy(OrisLoadErrorPolicy()))
+            .build()
+            .apply {
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .build()
+            }
+    }
+
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun createDataSourceFactory(): DataSource.Factory {
         val resolving = createResolvingFactory(this)
@@ -887,6 +915,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         isRunning = false
         playerInitialized.value = false
         queueGeneration++
+        crossfadeEngine?.release()
+        crossfadeEngine = null
         scope.cancel()
         if (::player.isInitialized) {
             player.removeListener(this)
@@ -904,6 +934,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     private var notifPrefsListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    private var crossfadeEngine: CrossfadeEngine? = null
 
     private var mediaNotificationProvider: OrisMediaNotificationProvider? = null
 

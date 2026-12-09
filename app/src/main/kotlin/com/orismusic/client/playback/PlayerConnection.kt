@@ -54,8 +54,6 @@ class PlayerConnection(
 
     val service = binder.service
     private var fadeJob: Job? = null
-    private var crossfadeWatchJob: Job? = null
-    private var tailFadedForId: String? = null
 
     /** The steady-state volume for the song that is on: 1, or its even-volume gain. */
     private fun norm(): Float = EvenVolume.gainFor(player.currentMediaItem?.mediaId)
@@ -379,56 +377,6 @@ class PlayerConnection(
         }
     }
 
-    /** Fade the incoming song in after an automatic track change. */
-    private fun crossfadeInHead(ms: Long) {
-        fadeJob?.cancel()
-        fadeJob = scope.launch {
-            val target = norm()
-            player.volume = 0f
-            val steps = (ms / 24L).coerceAtLeast(1)
-            var i = 0L
-            while (i < steps) {
-                delay(24)
-                i++
-                player.volume = (i.toFloat() / steps).coerceAtMost(1f) * target
-            }
-            player.volume = target
-        }
-    }
-
-    /** Watch the playhead: fade the tail out so an automatic track change lands on silence. */
-    private fun startCrossfadeWatch() {
-        if (crossfadeWatchJob?.isActive == true) return
-        crossfadeWatchJob = scope.launch {
-            while (true) {
-                delay(250)
-                val ms = PlayerSettings.songCrossfade.ms
-                if (ms <= 0L) continue
-                if (!isPlaying.value) continue
-                val duration = player.duration
-                if (duration <= 0L || duration == androidx.media3.common.C.TIME_UNSET) continue
-                if (!player.hasNextMediaItem()) continue
-                val remaining = duration - player.currentPosition
-                val id = player.currentMediaItem?.mediaId
-                if (remaining in 1..ms && id != null && tailFadedForId != id) {
-                    tailFadedForId = id
-                    fadeJob?.cancel()
-                    fadeJob = scope.launch {
-                        val from = player.volume
-                        val steps = (remaining / 24L).coerceAtLeast(1)
-                        var i = 0L
-                        while (i < steps) {
-                            delay(24)
-                            i++
-                            if (!isPlaying.value) break
-                            player.volume = ((1f - i.toFloat() / steps) * from).coerceAtLeast(from * 0.05f)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     fun togglePlayPause() {
         try {
             val castHandler = service.castConnectionHandler
@@ -594,7 +542,6 @@ class PlayerConnection(
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         actualPlaying.value = isPlaying
-        if (isPlaying && PlayerSettings.songCrossfade.ms > 0) startCrossfadeWatch()
     }
 
     override fun onPlaybackStateChanged(state: Int) {
@@ -633,10 +580,7 @@ class PlayerConnection(
         currentWindowIndex.value = player.currentMediaItemIndex
         updateCanSkipPreviousAndNext()
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-            tailFadedForId = null
-            val ms = PlayerSettings.songCrossfade.ms
-            if (ms > 0 && player.playWhenReady) crossfadeInHead(ms)
-            else if (fadeJob?.isActive != true) player.volume = norm()
+            if (fadeJob?.isActive != true) player.volume = norm()
         }
     }
 

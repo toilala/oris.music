@@ -74,7 +74,26 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 evScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.AudioNormalizationKey] = v } }
                 com.orismusic.client.playback.EvenVolume.enabled = v
             }
-            ChoiceRow("Crossfade between songs", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.songCrossfade, { it.label }) { PlayerSettings.songCrossfade = it; PlayerSettings.save() }
+            Column {
+                Text("Crossfade between songs", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (PlayerSettings.songCrossfadeMs <= 0) "Off: each song ends, then the next begins."
+                    else "${(PlayerSettings.songCrossfadeMs / 100f).toInt() / 10f}s: the next song starts inside the end of this one, both audible through the blend.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.Slider(
+                    value = PlayerSettings.songCrossfadeMs / 1000f,
+                    onValueChange = { PlayerSettings.songCrossfadeMs = (it * 2).toInt() * 500; PlayerSettings.save() },
+                    valueRange = 0f..12f,
+                    steps = 23,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Crossfade between songs"
+                        stateDescription = if (PlayerSettings.songCrossfadeMs <= 0) "Off" else "${PlayerSettings.songCrossfadeMs / 1000f} seconds"
+                    },
+                )
+            }
             val eq by com.orismusic.client.playback.EqualizerController.state.collectAsState()
             if (!eq.available) {
                 Column {

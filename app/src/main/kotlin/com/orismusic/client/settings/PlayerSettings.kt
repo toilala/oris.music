@@ -88,8 +88,8 @@ object PlayerSettings {
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
     var transportFade by mutableStateOf(FadeLength.Short)
-    /** Fade the last moments of a song into the start of the next when one follows it. */
-    var songCrossfade by mutableStateOf(FadeLength.Off)
+    /** Milliseconds one song blends into the next when one follows it; 0 is off. */
+    var songCrossfadeMs by mutableIntStateOf(0)
     /** Pause when another app takes the sound, and resume when it lets go. */
     var focusPause by mutableStateOf(true)
     var streamQuality by mutableStateOf(StreamQuality.Auto)
@@ -143,7 +143,9 @@ object PlayerSettings {
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
         transportFade = p.enum("transport_fade", FadeLength.Short)
-        songCrossfade = p.enum("song_crossfade", FadeLength.Off)
+        songCrossfadeMs =
+            if (p.contains("song_crossfade_ms")) p.getInt("song_crossfade_ms", 0)
+            else p.enum("song_crossfade", FadeLength.Off).ms.toInt()
         focusPause = p.getBoolean("focus_pause", true)
         streamQuality = p.enum("stream_quality", StreamQuality.Auto)
         blackoutBackground = p.enum("blackout_background", BlackoutBackground.Black)
@@ -194,7 +196,7 @@ object PlayerSettings {
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
             ?.putString("transport_fade", transportFade.name)
-            ?.putString("song_crossfade", songCrossfade.name)
+            ?.putInt("song_crossfade_ms", songCrossfadeMs)
             ?.putBoolean("focus_pause", focusPause)
             ?.putString("stream_quality", streamQuality.name)
             ?.putString("blackout_background", blackoutBackground.name)
@@ -217,7 +219,7 @@ object PlayerSettings {
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
-        transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto
+        transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto; songCrossfadeMs = 0
         blackoutBackground = BlackoutBackground.Black; blackoutClock = true; blackoutShift = true
         blackoutLight = BlackoutLight.Medium; blackoutTextSize = LyricSize.Regular
         save()
