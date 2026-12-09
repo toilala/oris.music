@@ -110,7 +110,7 @@ fun OrisDock(
     // still shapes how wide the lens sits in its tab. Embedded in the dock cluster the
     // tabs instead share the cluster's full width, so the nav edges align with the
     // mini player above them.
-    val tabW = (if (showLabels) 76 else if (wide) 68 else 60).dp + (NavSettings.size.extra / 2).dp
+    val tabW = (if (showLabels) 76 else if (wide) 68 else 60).dp + (NavSettings.size.extra / 2).dp + NavSettings.width.extra.dp
     val density = androidx.compose.ui.platform.LocalDensity.current
     var measuredW by remember { mutableStateOf(0.dp) }
     val shared = embedded
@@ -122,7 +122,7 @@ fun OrisDock(
                 else Modifier,
             ),
     ) {
-        val lensInset = if (wide) 8.dp else (12 - NavSettings.width.extra / 4).dp
+        val lensInset = if (wide) 8.dp else 12.dp
         val left by animateDpAsState(effTabW * sel, spring(0.6f, if (stretch && right) 220f else if (stretch) 1000f else 420f), label = "lens left")
         val end by animateDpAsState(effTabW * (sel + 1), spring(0.6f, if (stretch && right) 1000f else if (stretch) 220f else 420f), label = "lens right")
     Box(
