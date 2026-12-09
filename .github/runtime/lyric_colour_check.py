@@ -15,7 +15,7 @@ def wait_text(fragment, seconds=90):
         for node in tree().iter('node'):
             if fragment in (node.get('text') or ''):
                 return True
-        time.sleep(1)
+        time.sleep(2)
     raise AssertionError('missing ' + fragment)
 
 
@@ -41,9 +41,9 @@ def put(mode, colour=None):
 def shot(name, mode, colour=None):
     put(mode, colour)
     adb('shell', 'am', 'force-stop', PKG)
-    adb('shell', 'am', 'start', '-n', ACT, '--el', 'fake_position_ms', '27000')
+    adb('shell', 'am', 'start', '-n', ACT, '--el', 'fake_position_ms', '9000')
     wait_text('troubles seemed so far away')
-    time.sleep(1)
+    time.sleep(2)
     screen(name)
 
 

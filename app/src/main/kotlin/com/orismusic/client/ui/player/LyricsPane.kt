@@ -212,8 +212,8 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val positionProvider = remember(id) {
         // The debug check can pin a mid-song position so frames reproduce a real open.
         if (debugPositionMs != null) {
-            val startNanos = android.os.SystemClock.elapsedRealtimeNanos()
-            val provider: () -> Long = { debugPositionMs + (android.os.SystemClock.elapsedRealtimeNanos() - startNanos) / 1_000_000L }
+            // Pinned, not advancing: frame captures reproduce the same sung state every run.
+            val provider: () -> Long = { debugPositionMs }
             provider
         } else PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() }
     }
