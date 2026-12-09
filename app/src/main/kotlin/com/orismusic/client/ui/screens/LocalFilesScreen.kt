@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import com.orismusic.client.ui.components.entrance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -153,7 +154,7 @@ fun LocalFilesScreen(
                 LazyColumn(contentPadding = PaddingValues(bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding() + 96.dp)) {
                     itemsIndexed(shown, key = { _, s -> s.id }) { i, s ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { play(shown, i) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().animateItem().entrance(i).clickable { play(shown, i) }.padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Artwork(s.thumbnail, Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)), px = 120)

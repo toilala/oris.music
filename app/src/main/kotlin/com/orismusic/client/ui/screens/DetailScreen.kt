@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.semantics
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.theme.coverKey
 import com.orismusic.client.ui.theme.sharedCover
+import com.orismusic.client.ui.components.entrance
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.shadow
 import com.orismusic.client.ui.components.shimmer
@@ -359,7 +360,7 @@ internal fun DetailPage(
                             modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp))
                     }
                     itemsIndexed(content.songs, key = { index, song -> "song-$index-${song.id}" }) { index, song ->
-                        Box(Modifier.animateItem()) {
+                        Box(Modifier.animateItem().entrance(index)) {
                         DetailRow(
                             title = song.title,
                             subtitle = song.artists.joinToString { it.name },

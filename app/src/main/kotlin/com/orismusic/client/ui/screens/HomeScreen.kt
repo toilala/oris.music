@@ -489,8 +489,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
     itemsIndexed(
         items = page.sections.filter { it.items.isNotEmpty() && it.title != skipTitle && !(!HomeSettings.minimal && newAlbums.isNotEmpty() && it.title.trim().equals("New releases", ignoreCase = true)) }.take(if (HomeSettings.minimal) 1 else Int.MAX_VALUE),
         key = { i, it -> "$i-${it.title}" },
-    ) { _, section ->
-        Column(Modifier.animateItem()) {
+    ) { sectionIndex, section ->
+        Column(Modifier.animateItem().entrance(sectionIndex)) {
             val songs = MusicCandidates.select(section.items.filterIsInstance<SongItem>())
             val play: (SongItem) -> Unit = { item ->
                 playerConnection?.let { connection ->
