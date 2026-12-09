@@ -56,7 +56,7 @@ fun SoundSettingsPage(onBack: () -> Unit) {
             }
             ChoiceRow("Stream quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }) { PlayerSettings.streamQuality = it; PlayerSettings.save() }
             Text(
-                "Auto starts small so songs begin quickly, then steps up when the connection allows and drops a tier instead of stalling on weak data. Data saver stays on the smallest stream.",
+                "Auto steps quality up or down with the connection.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -67,8 +67,7 @@ fun SoundSettingsPage(onBack: () -> Unit) {
             }.collectAsState(initial = false)
             ToggleRow(
                 "Even volume",
-                if (evenVolume) "On: every song plays at the same loudness."
-                else "Off: songs keep their own loudness.",
+                "Songs play at the same loudness.",
                 evenVolume,
             ) { v ->
                 evScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.AudioNormalizationKey] = v } }
@@ -78,8 +77,8 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 Text("Crossfade between songs", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (PlayerSettings.songCrossfadeMs <= 0) "Off: each song ends, then the next begins."
-                    else "${(PlayerSettings.songCrossfadeMs / 100f).toInt() / 10f}s: the next song starts inside the end of this one, both audible through the blend.",
+                    if (PlayerSettings.songCrossfadeMs <= 0) "Off"
+                    else "${(PlayerSettings.songCrossfadeMs / 100f).toInt() / 10f}s blend",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -116,9 +115,8 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                     "Equalizer",
                     // Stale means the shown values are the last verified ones and the
                     // platform could not be read back: never presented as confirmed.
-                    if (eq.stale) "Unknown: the equalizer state could not be confirmed on this output."
-                    else if (eq.enabled) "On: shaping the sound of the current output."
-                    else "Off: sound passes through unchanged.",
+                    if (eq.stale) "State could not be confirmed on this output."
+                    else "",
                     eq.enabled,
                 ) { com.orismusic.client.playback.EqualizerController.setEnabled(it) }
                 if (eq.enabled) {

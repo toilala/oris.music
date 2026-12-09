@@ -64,9 +64,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
         ) {
             SettingsGroup("Background") {
             ToggleRow(
-                "Keep playing after app is removed from recents",
-                if (keepPlaying) "On: music can continue after you swipe the app away."
-                else "Off: swiping the app away stops playback and removes the player notification.",
+                "Background play",
+                "Music keeps going after you swipe the app away.",
                 keepPlaying,
             ) {
                 preferences.keepPlayingAfterTaskRemoval = it
@@ -74,8 +73,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             }
             ToggleRow(
                 "Swipe away stops only when paused",
-                if (stopOnlyWhenPaused) "On: swiping the app away stops music only if it is already paused."
-                else "Off: swiping the app away always stops playback.",
+                "",
                 stopOnlyWhenPaused,
             ) {
                 preferences.stopOnlyWhenPaused = it
@@ -93,8 +91,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text("Unrestricted battery use", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (batteryExempt) "On: Android will not limit the app in the background."
-                        else "Off: some phones stop music in the background to save battery. Tap to allow unrestricted background use.",
+                        if (batteryExempt) "Allowed."
+                        else "Not allowed. Tap to allow unrestricted background use.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -120,8 +118,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     Text("Player controls in notifications", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (notifGranted) "On: Android lets the app show the player notification."
-                        else "Off: the player notification is blocked, which makes background playback fragile. Tap to allow it.",
+                        if (notifGranted) "Allowed."
+                        else "Blocked. Tap to allow it.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -131,8 +129,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             }
             ToggleRow(
                 "Playback notification",
-                if (playbackNotification) "On: the player controls show in your notifications."
-                else "Off: minimized, tucked at the bottom of the shade. Android still needs it while music plays. Applies on the next play or skip.",
+                "Android still shows a minimized one while music plays.",
                 playbackNotification,
             ) {
                 preferences.playbackNotification = it
@@ -142,17 +139,15 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             SettingsGroup("Queue") {
             ToggleRow(
                 "Remember the queue",
-                if (persistentQueue) "On: reopening the app brings back your last queue, paused where you left it."
-                else "Off: the app starts empty every time.",
+                "Reopen where you left off.",
                 persistentQueue,
             ) {
                 preferences.persistentQueue = it
                 persistentQueue = it
             }
             ToggleRow(
-                "Keep playing similar songs",
-                if (keepSimilar) "On: when your queue ends, similar songs are added instead of stopping."
-                else "Off: playback stops when the queue ends.",
+                "Autoplay similar songs",
+                "When the queue ends.",
                 keepSimilar,
             ) {
                 preferences.keepPlayingSimilar = it
@@ -164,8 +159,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             }.collectAsState(initial = true)
             ToggleRow(
                 "Remember shuffle and repeat",
-                if (rememberModes) "On: a restored queue comes back with the same shuffle and repeat."
-                else "Off: a restored queue always starts with shuffle and repeat off.",
+                "",
                 rememberModes,
             ) { v ->
                 modesScope.launch { com.orismusic.client.playback.ShuffleRepeatMemory.setRemember(context, v) }
@@ -189,9 +183,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 btScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.ResumeOnBluetoothConnectKey] = v } }
             }
             ToggleRow(
-                "Sleep timer",
-                if (com.orismusic.client.settings.AppearanceSettings.sleepTimerButton) "On: the player shows a sleep timer button."
-                else "Off: no sleep timer button on the player.",
+                "Sleep timer button",
+                "Show a sleep timer on the player.",
                 com.orismusic.client.settings.AppearanceSettings.sleepTimerButton,
             ) {
                 com.orismusic.client.settings.AppearanceSettings.sleepTimerButton = it
