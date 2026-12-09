@@ -1179,6 +1179,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
         persistQueue()
         fillUpcomingMusic()
+        refreshAutomixPreview()
         refreshMediaNotification()
     }
 
@@ -1311,7 +1312,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             } catch (failure: Exception) {
                 Timber.e(failure, "Could not load selected queue")
             } finally {
-                if (generation == queueGeneration) { initialQueueLoading = false; fillUpcomingMusic() }
+                if (generation == queueGeneration) { initialQueueLoading = false; fillUpcomingMusic(); refreshAutomixPreview() }
             }
         }
     }
@@ -1332,6 +1333,54 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         currentQueue = com.orismusic.client.playback.queues.MusicRadioQueue(
             queueTitle ?: "Radio", emptyList(), last, seedId = last, knownIds = known,
         )
+        fillUpcomingMusic()
+    }
+
+    private var automixPreviewJob: Job? = null
+    private var automixPreviewSeed: String? = null
+
+    /** A quiet look at what autoplay would serve next, so the queue page can show suggestions
+     *  instead of dead space. Gated on the same keep-playing-similar setting as autoplay itself. */
+    fun refreshAutomixPreview() {
+        if (resourcesReleased) return
+        if (!com.orismusic.client.settings.PlaybackPreferences(this).keepPlayingSimilar) {
+            automixItems.value = emptyList()
+            return
+        }
+        val seed = player.currentMediaItem?.mediaId ?: return
+        if (seed.isBlank() || seed.startsWith("addon_")) { automixItems.value = emptyList(); return }
+        if (seed == automixPreviewSeed && automixItems.value.isNotEmpty()) return
+        if (System.currentTimeMillis() < autoplayPreviewRetryAt) return
+        automixPreviewSeed = seed
+        automixPreviewJob?.cancel()
+        automixPreviewJob = scope.launch(Dispatchers.IO) {
+            try {
+                val endpoint = com.music.innertube.models.WatchEndpoint(videoId = seed, playlistId = "RDAMVM$seed")
+                val page = com.music.innertube.YouTube.next(endpoint).getOrThrow()
+                val known = (0 until player.mediaItemCount).mapNotNull {
+                    runCatching { player.getMediaItemAt(it).mediaId }.getOrNull()
+                }.toSet()
+                val picks = page.items.filter { it.id != seed && it.id !in known }
+                    .map { it.toMediaItem() }
+                if (picks.isNotEmpty() && automixPreviewSeed == seed) automixItems.value = picks
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Timber.w(failure, "Automix preview failed; the queue page simply shows no suggestions")
+                autoplayPreviewRetryAt = System.currentTimeMillis() + 60_000L
+            }
+        }
+    }
+
+    /** A suggestion the listener tapped in the queue: it joins the queue and starts right away. */
+    fun playAutomixItem(item: MediaItem) {
+        if (resourcesReleased) return
+        skipWalkGuard.onUserAction()
+        automixItems.value = automixItems.value.filter { it.mediaId != item.mediaId }
+        player.addMediaItem(item)
+        player.seekTo(player.mediaItemCount - 1, 0L)
+        if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) player.prepare()
+        player.playWhenReady = true
         fillUpcomingMusic()
     }
 

@@ -113,6 +113,9 @@ fun QueueScreen(
     }
     val player = connection?.player
     var version by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val automix by androidx.compose.runtime.remember(connection) {
+        connection?.service?.automixItems ?: kotlinx.coroutines.flow.flowOf(emptyList<androidx.media3.common.MediaItem>())
+    }.collectAsState(initial = emptyList())
     val count = try { version.let { player?.mediaItemCount ?: 0 } } catch (e: Exception) { 0 }
     Scaffold(
         modifier = modifier,
@@ -374,6 +377,22 @@ fun QueueScreen(
                                         if (!flew) applyPageRowEnter(e, songIndex)
                                     },
                             ) { QueueRow(songIndex, dim = false) }
+                        }
+                    }
+                    if (automix.isNotEmpty()) {
+                        item(key = "h-automix") { Header("Autoplay picks") }
+                        items(count = automix.size, key = { "a$it" }) { i ->
+                            val item = automix[i]
+                            Box(Modifier.animateItem().entrance(i).graphicsLayer { applyPageRowEnter(pageProgress(), count + i) }) {
+                                com.orismusic.client.ui.components.SongRow(
+                                    title = item.mediaMetadata.title?.toString().orEmpty(),
+                                    subtitle = item.mediaMetadata.artist?.toString().orEmpty(),
+                                    thumbnail = item.mediaMetadata.artworkUri?.toString(),
+                                    onClick = { connection.service.playAutomixItem(item) },
+                                    titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else null,
+                                    subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else null,
+                                )
+                            }
                         }
                     }
                 }
