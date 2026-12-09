@@ -34,7 +34,17 @@ fun readLrc(value: String): List<LyricLine> {
         } else stamps.forEach { match ->
             val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
             val millis = match.groupValues[1].toLong()*60000 + match.groupValues[2].toLong()*1000 + fraction
-            output += LyricLine((millis + offset).coerceAtLeast(0), text, agent = agent, isBackground = isBackground)
+            // Enhanced LRC word timing: <mm:ss.xx> before each sung word, on the same clock as line tags
+            val wordTag = Regex("<(\\d+):(\\d{2})(?:[.:](\\d{1,3}))?>")
+            val tagRuns = wordTag.findAll(raw.replace(clock, "")).toList()
+            val words = if (tagRuns.isEmpty()) null else tagRuns.mapIndexed { wi, wm ->
+                val wf = wm.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+                val wStart = wm.groupValues[1].toLong()*60000 + wm.groupValues[2].toLong()*1000 + wf
+                val wEnd = if (wi + 1 < tagRuns.size) tagRuns[wi + 1].range.first else raw.replace(clock, "").length
+                val wText = raw.replace(clock, "").substring(wm.range.last + 1, wEnd).replace(Regex("\\{agent:[^}]+}"), "").replace(Regex("\\{bg\\}"), "").trim()
+                LyricWord((wStart + offset).coerceAtLeast(0), wText)
+            }.filter { it.text.isNotBlank() }.ifEmpty { null }
+            output += LyricLine((millis + offset).coerceAtLeast(0), text, words = words, agent = agent, isBackground = isBackground)
         }
     }
     return if (output.any { it.timeMs != null }) output.filter { it.timeMs != null }.sortedBy { it.timeMs } else output
