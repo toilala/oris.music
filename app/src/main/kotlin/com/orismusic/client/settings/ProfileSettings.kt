@@ -49,7 +49,7 @@ object ProfileSettings {
         val prefs = context.applicationContext.getSharedPreferences("profile", Context.MODE_PRIVATE)
         store = prefs
         name = prefs.getString("name", "").orEmpty()
-        discStyle = prefs.getString("disc_style", "vinyl").orEmpty().ifBlank { "vinyl" }
+        discStyle = prefs.getString("disc_style", "account").orEmpty().ifBlank { "account" }
         ringStyle = prefs.getString("ring_style", "none").orEmpty().ifBlank { "none" }
         spin = prefs.getBoolean("spin", true)
         showStats = prefs.getBoolean("show_stats", true)

@@ -237,6 +237,14 @@ fun ProfileBadge(name: String, size: Dp, modifier: Modifier = Modifier, spinning
                 contentScale = ContentScale.Crop,
             )
         } else when (ProfileSettings.discStyle) {
+            "account" -> {
+                val avatar = com.orismusic.client.settings.AccountSettings.avatarUrl
+                if (com.orismusic.client.settings.AccountSettings.signedIn && avatar.isNotBlank()) {
+                    Artwork(avatar, Modifier.fillMaxSize(), CircleShape, name, px = 150)
+                } else {
+                    InitialDisc(name, size, Modifier.fillMaxSize())
+                }
+            }
             "rings" -> RingsDisc(name, size, Modifier.fillMaxSize())
             "gradient" -> GradientDisc(name, size, Modifier.fillMaxSize())
             "initial" -> InitialDisc(name, size, Modifier.fillMaxSize())
@@ -470,6 +478,14 @@ private fun PictureDialog(name: String, onClose: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DiscChoice("account", "Account") {
+                        val avatar = com.orismusic.client.settings.AccountSettings.avatarUrl
+                        if (com.orismusic.client.settings.AccountSettings.signedIn && avatar.isNotBlank()) {
+                            Artwork(avatar, Modifier.size(46.dp).clip(CircleShape), CircleShape, name, px = 150)
+                        } else {
+                            InitialDisc(name, 46.dp)
+                        }
+                    }
                     DiscChoice("vinyl", "Vinyl") { ProfileDisc(name, 46.dp) }
                     DiscChoice("rings", "Rings") { RingsDisc(name, 46.dp) }
                     DiscChoice("gradient", "Fade") { GradientDisc(name, 46.dp) }
