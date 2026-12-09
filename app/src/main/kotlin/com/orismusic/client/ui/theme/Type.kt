@@ -74,6 +74,20 @@ val InterFontFamily: FontFamily get() = LookFont.family
 
 val DisplaySerif: FontFamily get() = InterFontFamily
 
+/** The heavy display face for big page titles: the bundled variable font pulled heavy and a touch condensed. */
+@OptIn(ExperimentalTextApi::class)
+val DisplayHeavy: FontFamily = FontFamily(
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(800),
+            FontVariation.width(80f),
+            FontVariation.Setting("ROND", 100f),
+        ),
+    ),
+)
+
 fun appTypography(font: FontFamily) = Typography(
     displayLarge = TextStyle(fontFamily = font, fontWeight = FontWeight.Normal, fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-0.25).sp),
     displayMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.Normal, fontSize = 45.sp, lineHeight = 52.sp, letterSpacing = 0.sp),

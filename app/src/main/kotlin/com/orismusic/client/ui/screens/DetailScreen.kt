@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -211,9 +214,6 @@ internal fun DetailPage(
             else androidx.compose.ui.graphics.Brush.verticalGradient(
                 listOf(tint.copy(alpha = 0.65f), MaterialTheme.colorScheme.background), endY = 1400f)),
     ) {
-        if (!isArtist) IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-        }
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
             if (isArtist) item(key = "hero") {
                 ArtistHero(
@@ -228,34 +228,60 @@ internal fun DetailPage(
                 )
             }
             item(key = "header") {
+                if (!isArtist) {
+                    // Full-bleed banner: the cover runs edge to edge and melts into the page,
+                    // with the kind label, a heavy display title and the play pills over its foot.
+                    Box(Modifier.fillMaxWidth().height(400.dp)) {
+                        if (coverUrl != null) com.orismusic.client.ui.components.Artwork(
+                            url = coverUrl,
+                            shape = androidx.compose.ui.graphics.RectangleShape,
+                            px = 1000,
+                            modifier = Modifier.fillMaxSize().sharedCover(coverKey(target)).testTag("detail-cover"),
+                        ) else Box(Modifier.fillMaxSize().shimmer())
+                        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f),
+                            0.35f to androidx.compose.ui.graphics.Color.Transparent,
+                            1f to MaterialTheme.colorScheme.background,
+                        )))
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp).size(40.dp)
+                                .clip(CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f)),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = androidx.compose.ui.graphics.Color.White)
+                        }
+                        if (ready != null) {
+                            Column(
+                                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(if (target.kind == "playlist") "Playlist" else "Album",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(2.dp))
+                                Text(ready.title, style = MaterialTheme.typography.displaySmall,
+                                    fontWeight = FontWeight.Bold, fontFamily = com.orismusic.client.ui.theme.DisplayHeavy,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                ready.subtitle?.let {
+                                    Text(it, style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                if (ready.songs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    com.orismusic.client.ui.components.PlayPill(onClick = { play(ready, 0) }, enabled = connection != null)
+                                    com.orismusic.client.ui.components.ShufflePill(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null)
+                                }
+                            }
+                        }
+                    }
+                }
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (isArtist) Unit
-                    else if (coverUrl != null) com.orismusic.client.ui.components.Artwork(
-                        url = coverUrl,
-                        shape = coverShape,
-                        modifier = Modifier.sharedCover(coverKey(target)).testTag("detail-cover").size(220.dp)
-                            .shadow(20.dp, coverShape),
-                    )
-                    else Box(Modifier.size(220.dp).clip(coverShape).shimmer())
                     if (ready != null) {
-                        if (!isArtist) {
-                            Spacer(Modifier.height(12.dp))
-                            Text(ready.title, style = MaterialTheme.typography.headlineSmall,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            ready.subtitle?.let {
-                                Text(it, style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Spacer(Modifier.height(12.dp))
-                        }
                         if (ready.songs.isNotEmpty()) {
-                            if (!isArtist) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                com.orismusic.client.ui.components.PlayPill(onClick = { play(ready, 0) }, enabled = connection != null)
-                                com.orismusic.client.ui.components.ShufflePill(onClick = { play(ready, 0, shuffle = true) }, enabled = connection != null)
-                            }
                             val statuses = ready.songs.map { statusOf(it) }
                             val total = statuses.size
                             val done = statuses.count { it == com.orismusic.client.playback.OfflineStatus.READY }

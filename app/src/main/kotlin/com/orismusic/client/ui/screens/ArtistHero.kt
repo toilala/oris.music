@@ -132,6 +132,7 @@ internal fun ArtistHero(
                 title,
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
+                fontFamily = com.orismusic.client.ui.theme.DisplayHeavy,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
