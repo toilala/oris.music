@@ -12,6 +12,11 @@ enum class NavSize(val label: String, val icon: Int, val extra: Int) { Small("Sm
 enum class NavWidth(val label: String, val extra: Int) { Compact("Compact", 0), Roomy("Roomy", 20) }
 enum class NavLift(val label: String, val bottom: Int) { Snug("Snug", 2), Normal("Normal", 8), Raised("Raised", 22) }
 
+/** Mini player looks. Tinted wears the artwork's colour; Solid is the plain surface; Clear floats on the page. */
+enum class MiniStyle(val label: String) { Tinted("Tinted"), Solid("Solid"), Clear("Clear") }
+enum class MiniShape(val label: String, val radius: Int) { Pill("Pill", 50), Rounded("Rounded", 22), Square("Square", 10) }
+enum class MiniHeight(val label: String, val height: Int) { Slim("Slim", 52), Comfy("Comfy", 64) }
+
 /**
  * Bottom bar options. Compose state, saved in their own preferences file. To add an option:
  * add a field here, read and write it below, then add a row on the Navigation settings page.
@@ -30,6 +35,11 @@ object NavSettings {
     var hideOnScroll by mutableStateOf(false)
     var haptics by mutableStateOf(false)
     var glassDebug = 0
+
+    var miniStyle by mutableStateOf(MiniStyle.Tinted)
+    var miniShape by mutableStateOf(MiniShape.Pill)
+    var miniHeight by mutableStateOf(MiniHeight.Comfy)
+    var miniSkipBack by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -50,6 +60,10 @@ object NavSettings {
         hideOnScroll = prefs.getBoolean("hide_on_scroll", false)
         haptics = prefs.getBoolean("haptics", false)
         glassDebug = prefs.getInt("glass_debug", 0)
+        miniStyle = prefs.enum("mini_style", MiniStyle.Tinted)
+        miniShape = prefs.enum("mini_shape", MiniShape.Pill)
+        miniHeight = prefs.enum("mini_height", MiniHeight.Comfy)
+        miniSkipBack = prefs.getBoolean("mini_skip_back", true)
     }
 
     fun save() {
@@ -63,6 +77,11 @@ object NavSettings {
             ?.putString("lift", lift.name)
             ?.putBoolean("hide_on_scroll", hideOnScroll)
             ?.putBoolean("haptics", haptics)
+            ?.putInt("glass_debug", glassDebug)
+            ?.putString("mini_style", miniStyle.name)
+            ?.putString("mini_shape", miniShape.name)
+            ?.putString("mini_height", miniHeight.name)
+            ?.putBoolean("mini_skip_back", miniSkipBack)
             ?.apply()
     }
 

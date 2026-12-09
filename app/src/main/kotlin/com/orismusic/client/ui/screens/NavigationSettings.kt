@@ -76,6 +76,14 @@ fun NavigationSettings(onBack: () -> Unit) {
             ToggleRow("Hide while scrolling", "The bar slides away when you scroll down and returns when you scroll up.", NavSettings.hideOnScroll) {
                 NavSettings.hideOnScroll = it; NavSettings.save()
             }
+            SettingsGroup("Mini player") {
+                ChoiceRow("Style", com.orismusic.client.settings.MiniStyle.entries, NavSettings.miniStyle, { it.label }) { NavSettings.miniStyle = it; NavSettings.save() }
+                ChoiceRow("Shape", com.orismusic.client.settings.MiniShape.entries, NavSettings.miniShape, { it.label }) { NavSettings.miniShape = it; NavSettings.save() }
+                ChoiceRow("Height", com.orismusic.client.settings.MiniHeight.entries, NavSettings.miniHeight, { it.label }) { NavSettings.miniHeight = it; NavSettings.save() }
+                ToggleRow("Back button", "Show the previous-song button next to play.", NavSettings.miniSkipBack) {
+                    NavSettings.miniSkipBack = it; NavSettings.save()
+                }
+            }
             ToggleRow("Tap feedback", "A short vibration when you switch tabs.", NavSettings.haptics) {
                 NavSettings.haptics = it; NavSettings.save()
             }

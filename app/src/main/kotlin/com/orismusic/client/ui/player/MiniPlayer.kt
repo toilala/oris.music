@@ -140,7 +140,8 @@ fun MiniPlayer(
         animationSpec = OrisMotion.slow(), label = "mini ring colour",
     )
 
-    val pillShape = RoundedCornerShape(50)
+    val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
+    val pillShape = RoundedCornerShape(com.orismusic.client.settings.NavSettings.miniShape.radius)
     Box(
         modifier = modifier
             .then(if (embedded || wide) Modifier.fillMaxWidth() else Modifier.widthIn(max = 340.dp))
@@ -187,12 +188,18 @@ fun MiniPlayer(
                     },
                 )
             }
-            .heightIn(min = if (wide) 56.dp else 64.dp)
+            .heightIn(min = if (wide) 56.dp else com.orismusic.client.settings.NavSettings.miniHeight.height.dp)
             .then(
                 if (embedded) Modifier
-                else Modifier
-                    .glassBody(pillShape, pillColor.copy(alpha = 0.5f), pillColor)
-                    .border(1.dp, outline.copy(alpha = 0.3f), pillShape),
+                else when (miniStyle) {
+                    com.orismusic.client.settings.MiniStyle.Tinted -> Modifier
+                        .glassBody(pillShape, pillColor.copy(alpha = 0.5f), pillColor)
+                        .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
+                    com.orismusic.client.settings.MiniStyle.Solid -> Modifier
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, pillShape)
+                        .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
+                    com.orismusic.client.settings.MiniStyle.Clear -> Modifier
+                },
             )
             .pressClickable(onExpand, 0.985f),
     ) {
@@ -268,7 +275,7 @@ fun MiniPlayer(
             Spacer(Modifier.width(4.dp))
             val canSkipPrevious by connection.canSkipPrevious.collectAsState()
             val canSkipNext by connection.canSkipNext.collectAsState()
-            if (!wide) {
+            if (!wide && com.orismusic.client.settings.NavSettings.miniSkipBack) {
             IconButton(
                 enabled = canSkipPrevious,
                 onClick = { connection.seekToPrevious() },
