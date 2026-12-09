@@ -190,6 +190,7 @@ class CrossfadeEngine(
         }
         main.playWhenReady = true
         main.volume = EvenVolume.gainFor(next.mediaId)
+        BlendSignals.swapAtMs.value = SystemClock.elapsedRealtime()
         preparedForId = null
         releaseAux()
     }
@@ -213,4 +214,9 @@ class CrossfadeEngine(
         private const val TAG = "Crossfade"
         private const val PREPARE_MS = 4_000L
     }
+}
+
+/** The moment the blend last handed the next song to the main player; the player art reveals with it. */
+object BlendSignals {
+    val swapAtMs = kotlinx.coroutines.flow.MutableStateFlow(0L)
 }

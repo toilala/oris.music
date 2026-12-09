@@ -272,6 +272,7 @@ fun Artwork(
     share: Boolean = false,
     deletterbox: Boolean = false,
     onResolved: ((String?) -> Unit)? = null,
+    onZoom: ((Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val request = remember(url, px, fade) {
@@ -338,6 +339,7 @@ fun Artwork(
                 val ih = it.result.image.height
                 val aspect = if (ih > 0) it.result.image.width.toFloat() / ih else 0f
                 if (aspect in 1.28f..1.42f) zoom = 4f / 3f
+                onZoom?.invoke(zoom)
             }
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
