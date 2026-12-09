@@ -124,11 +124,15 @@ class LikeBurstState {
 
     internal fun homeTarget(): Offset? = buttonBounds[slotProvider()]?.center
 
-    /** A like button tapped. Liking sends a heart up out of the button; unliking is quiet. */
+    /** A like button tapped. The chosen celebration: a heart flies, a pop, or nothing. */
     fun likeFromButton(slot: LikeSlot, liked: Boolean, toggleLike: () -> Unit) {
         if (!liked) {
-            buttonBounds[slot]?.let { launch(it.center, fromButton = true) }
-            likeCount++
+            when (com.orismusic.client.settings.PlayerSettings.likeAnimation) {
+                "calm" -> { }
+                "pop" -> pop()
+                else -> buttonBounds[slot]?.let { launch(it.center, fromButton = true) }
+            }
+            if (com.orismusic.client.settings.PlayerSettings.likeAnimation != "calm") likeCount++
         }
         toggleLike()
     }
@@ -138,10 +142,25 @@ class LikeBurstState {
      * that's already liked, it just doesn't toggle anything.
      */
     fun likeFromDoubleTap(rootPosition: Offset, liked: Boolean, toggleLike: () -> Unit) {
-        launch(rootPosition, fromButton = false)
+        when (com.orismusic.client.settings.PlayerSettings.likeAnimation) {
+            "calm" -> { }
+            "pop" -> pop()
+            else -> launch(rootPosition, fromButton = false)
+        }
         if (!liked) {
-            likeCount++
+            if (com.orismusic.client.settings.PlayerSettings.likeAnimation != "calm") likeCount++
             toggleLike()
+        }
+    }
+
+    /** The button's scale bounce on its own, for the Pop celebration. */
+    internal var popScope: kotlinx.coroutines.CoroutineScope? = null
+    internal fun pop() {
+        val s = popScope ?: return
+        s.launch {
+            landing.snapTo(1f)
+            landing.animateTo(1.35f, tween(110, easing = LinearOutSlowInEasing))
+            landing.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 520f))
         }
     }
 
@@ -173,12 +192,14 @@ fun Modifier.likeButtonTarget(state: LikeBurstState?, slot: LikeSlot): Modifier 
     }
 
 /** Draws the hearts in flight. Full screen, above the player, and never takes a touch. */
+
 @Composable
 fun LikeBurstOverlay(state: LikeBurstState, modifier: Modifier = Modifier) {
     // The bounce outlives the heart that started it, so it runs here, not in the flight - and
     // this is remembered ahead of the early return, so it isn't cancelled with the last heart.
     val scope = rememberCoroutineScope()
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
+    androidx.compose.runtime.SideEffect { state.popScope = scope }
     if (state.flights.isEmpty()) return
     val heart = painterResource(R.drawable.flagship_heart)
     // A second painter for the burst: a vector painter caches one size, and the particles are
