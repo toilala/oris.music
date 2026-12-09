@@ -275,7 +275,17 @@ fun Artwork(
 ) {
     val context = LocalContext.current
     val request = remember(url, px, fade) {
-        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply { if (px <= 200) size(px) }.crossfade(if (fade) 300 else 0).build()
+        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply {
+            if (px <= 200) {
+                size(px)
+                // One stable key per song, so bigger placements can reuse this decode as their placeholder.
+                memoryCacheKey(url?.let { "oris-cover-thumb:$it" })
+            } else {
+                // The list thumbnail (same song, small decode) stands in instantly while the
+                // full-size frame loads, so opening the player never shows a blank cover.
+                placeholderMemoryCacheKey(url?.let { "oris-cover-thumb:$it" })
+            }
+        }.crossfade(if (fade) 300 else 0).build()
     }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }

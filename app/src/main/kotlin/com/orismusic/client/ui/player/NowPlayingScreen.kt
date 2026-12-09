@@ -915,6 +915,18 @@ private fun ArtworkCarousel(
         if (pagerState.currentPage != 1) pagerState.scrollToPage(1)
     }
 
+    // Warm the full-size art for the next couple of songs, so the next open lands on pixels.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(index) {
+        val loader = coil3.SingletonImageLoader.get(appContext)
+        for (ahead in 1..2) {
+            val art = runCatching {
+                if (index + ahead in 0 until player.mediaItemCount) player.getMediaItemAt(index + ahead).mediaMetadata.artworkUri?.toString() else null
+            }.getOrNull() ?: continue
+            loader.enqueue(coil3.request.ImageRequest.Builder(appContext).data(com.orismusic.client.ui.components.upscaleCover(art, 1200)).build())
+        }
+    }
+
     fun itemAt(page: Int): androidx.media3.common.MediaItem? {
         val target = index + (page - 1)
         return runCatching { if (target in 0 until player.mediaItemCount) player.getMediaItemAt(target) else null }.getOrNull()
