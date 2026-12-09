@@ -57,10 +57,12 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
     when (skin) {
         PlayerSkin.Oris -> null
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
+        PlayerSkin.Poster -> { s, m -> PosterFace(s, m) }
     }
 
 /** A short line about the look, shown under its name in the chooser. */
 fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Oris -> "The Oris face you know"
     PlayerSkin.Label -> "The whole face is the record label"
+    PlayerSkin.Poster -> "Big words over the artwork"
 }

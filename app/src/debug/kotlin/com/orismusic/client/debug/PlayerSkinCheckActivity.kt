@@ -37,6 +37,11 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                         onOpenTray = {}, onOpenChooser = {},
                         previewArt = covers[0],
                         previewArtNext = covers[1],
+                        lyricLines = listOf(
+                            com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
+                            com.orismusic.client.lyrics.LyricLine(66_000L, "round the corners of the sun"),
+                            com.orismusic.client.lyrics.LyricLine(78_000L, "and the windows all stay dark"),
+                        ),
                     )
                 }
                 faceOrNull(skin)?.invoke(faceState, Modifier.fillMaxSize())
