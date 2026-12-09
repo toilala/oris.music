@@ -132,8 +132,8 @@ object PlayerSettings {
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
-        // an old "tinted lyrics" toggle becomes From the cover once
-        lyricsColourMode = p.enum("lyrics_colour_mode", if (lyricsTinted) LyricsColourMode.FromTheCover else LyricsColourMode.Off)
+        // lyrics default to plain white; artwork tint is opt-in in Lyrics settings
+        lyricsColourMode = p.enum("lyrics_colour_mode", LyricsColourMode.Off)
         lyricsDarkTreatment = p.getBoolean("lyrics_dark_treatment", false)
         lyricsFont = p.getString("lyrics_font", "default").orEmpty().ifBlank { "default" }
         likeAnimation = p.getString("like_animation", "burst").orEmpty().ifBlank { "burst" }
