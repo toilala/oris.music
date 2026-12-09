@@ -88,6 +88,7 @@ import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.YTItem
+import com.music.innertube.pages.MoodAndGenres
 import com.music.innertube.pages.SearchSummary
 import com.music.innertube.pages.SearchSummaryPage
 import com.orismusic.client.music.MusicCandidates
@@ -202,6 +203,9 @@ fun SearchScreen(
             },
             onDismiss = { creatingFor = null },
         )
+    }
+    val moods by produceState<List<MoodAndGenres.Item>>(emptyList()) {
+        value = YouTube.explore().getOrNull()?.moodAndGenres.orEmpty()
     }
     var recent by remember {
         mutableStateOf(runCatching {
@@ -399,17 +403,55 @@ fun SearchScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Search YouTube Music",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Lo-fi beats", "Workout", "Nepali hits", "Chill", "Focus").forEach { tag ->
-                            PillTab(tag, false) { submit(tag) }
+                    val yourArtists = remember(liked) {
+                        liked.groupingBy { it.artist }.eachCount().entries
+                            .filter { it.key.isNotBlank() }
+                            .sortedByDescending { it.value }
+                            .take(6)
+                    }
+                    if (yourArtists.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        Text("Your artists", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        yourArtists.forEach { (artist, _) ->
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(OrisShapes.Row)
+                                    .clickable { submit(artist) }
+                                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Artwork(liked.firstOrNull { it.artist == artist }?.thumbnail, Modifier.size(36.dp), CircleShape, artist, px = 200)
+                                Spacer(Modifier.width(14.dp))
+                                Text(artist, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
+                    }
+                    if (moods.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        Text("Moods & genres", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(10.dp))
+                        moods.take(8).chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { mood ->
+                                    Row(
+                                        Modifier.weight(1f).padding(vertical = 5.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                            .clickable { submit(mood.title) }
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(Modifier.width(5.dp).height(22.dp).clip(RoundedCornerShape(3.dp))
+                                            .background(Color(mood.stripeColor or 0xFF000000L)))
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(mood.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 SearchState.Loading -> Column(Modifier.fillMaxWidth().padding(top = searchTop + 12.dp, start = 20.dp, end = 20.dp)) {
@@ -553,12 +595,14 @@ fun SearchScreen(
                 ),
             )
 
-            if (submittedQuery.isNotBlank()) Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchTab.entries.forEach { option ->
-                    PillTab(option.label, tab == option) { tab = option }
+            androidx.compose.animation.AnimatedVisibility(visible = submittedQuery.isNotBlank() && barFade < 0.5f) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SearchTab.entries.forEach { option ->
+                        PillTab(option.label, tab == option) { tab = option }
+                    }
                 }
             }
             Spacer(Modifier.height(4.dp))
