@@ -65,6 +65,9 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
             ChoiceRow("App theme", com.orismusic.client.settings.ThemeMode.entries.toList(), look.themeMode, { it.label }) {
                 look.themeMode = it; look.save()
             }
+            ChoiceRow("App font", com.orismusic.client.ui.theme.AppFonts.keys, look.appFont, { com.orismusic.client.ui.theme.AppFonts.labelFor(it) }) {
+                look.appFont = it; look.save()
+            }
             Spacer(Modifier.height(6.dp))
             GroupLabel("Colours")
             if (android.os.Build.VERSION.SDK_INT >= 31) {

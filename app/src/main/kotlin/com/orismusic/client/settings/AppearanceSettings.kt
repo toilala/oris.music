@@ -57,6 +57,7 @@ object AppearanceSettings {
     var themeMode by mutableStateOf(ThemeMode.System)
     /** Use the Android wallpaper (Material You) colours instead of the Oris palette. */
     var dynamicColor by mutableStateOf(false)
+    var appFont by mutableStateOf("default")
     var amoled by mutableStateOf(false)
     var adaptiveBackground by mutableStateOf(true)
     var backgroundMode by mutableStateOf(BackgroundMode.Gradient)
@@ -77,6 +78,7 @@ object AppearanceSettings {
         store = prefs
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", "") } ?: ThemeMode.System
         dynamicColor = prefs.getBoolean("dynamic", false)
+        appFont = prefs.getString("app_font", "default").orEmpty().ifBlank { "default" }
         amoled = prefs.getBoolean("amoled", false)
         adaptiveBackground = prefs.getBoolean("adaptive", true)
         backgroundMode = BackgroundMode.entries.firstOrNull { it.name == prefs.getString("mode", "") } ?: BackgroundMode.Gradient
@@ -106,6 +108,7 @@ object AppearanceSettings {
         store?.edit()
             ?.putString("theme", themeMode.name)
             ?.putBoolean("dynamic", dynamicColor)
+            ?.putString("app_font", appFont)
             ?.putBoolean("amoled", amoled)
             ?.putBoolean("adaptive", adaptiveBackground)
             ?.putString("mode", backgroundMode.name)

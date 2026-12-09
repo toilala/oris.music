@@ -50,8 +50,27 @@ object LookFont {
     var family: FontFamily? by mutableStateOf(null)
 }
 
+/** The fonts the app and lyrics pickers offer: the bundled Google Sans, then the system families. */
+object AppFonts {
+    val keys = listOf("default", "sans", "serif", "mono")
+    fun familyFor(key: String): FontFamily? = when (key) {
+        "sans" -> FontFamily.SansSerif
+        "serif" -> FontFamily.Serif
+        "mono" -> FontFamily.Monospace
+        else -> null
+    }
+    fun labelFor(key: String): String = when (key) {
+        "sans" -> "System sans"
+        "serif" -> "Serif"
+        "mono" -> "Monospace"
+        else -> "Google Sans"
+    }
+}
+
 // read through a state, so text set in it follows a look's font turning on or off
-val InterFontFamily: FontFamily get() = LookFont.family ?: Inter
+val InterFontFamily: FontFamily get() = LookFont.family
+    ?: AppFonts.familyFor(com.orismusic.client.settings.AppearanceSettings.appFont)
+    ?: Inter
 
 val DisplaySerif: FontFamily get() = InterFontFamily
 
