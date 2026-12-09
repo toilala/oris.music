@@ -49,9 +49,11 @@ object PreviewCovers {
         drawCircle(Color(0xFFE8B4A0), 150f, Offset(430f, 250f))
         drawCircle(Color(0xFF1B2A4A), 132f, Offset(468f, 228f))
         drawCircle(Color(0x66E9E4DC), 210f, Offset(430f, 250f), style = Stroke(2.5f))
-        drawRect(Color(0xCC0E1220), topLeft = Offset(0f, 480f), size = androidx.compose.ui.geometry.Size(640f, 160f))
-        drawRect(Color(0xFFE9E4DC), topLeft = Offset(64f, 528f), size = androidx.compose.ui.geometry.Size(220f, 14f))
-        drawRect(Color(0x88E9E4DC), topLeft = Offset(64f, 560f), size = androidx.compose.ui.geometry.Size(140f, 10f))
+        drawCircle(Color(0x14E8B4A0), 300f, Offset(430f, 250f))
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 1f to Color(0x590E1220), startY = 340f, endY = 640f),
+            size = androidx.compose.ui.geometry.Size(640f, 640f),
+        )
     }
 
     private fun ember() = cover {

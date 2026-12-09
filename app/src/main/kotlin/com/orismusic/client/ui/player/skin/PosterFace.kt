@@ -108,8 +108,9 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Brush.verticalGradient(
                     0f to Color.Black.copy(alpha = 0.42f),
                     0.22f to Color.Transparent,
-                    0.55f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.78f),
+                    0.5f to Color.Black.copy(alpha = 0.16f),
+                    0.78f to Color.Black.copy(alpha = 0.52f),
+                    1f to Color.Black.copy(alpha = 0.84f),
                 ),
             ),
         )
