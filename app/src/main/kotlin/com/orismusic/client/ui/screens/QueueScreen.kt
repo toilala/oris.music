@@ -205,8 +205,11 @@ fun QueueScreen(
                 )
             } else {
                 androidx.compose.runtime.LaunchedEffect(currentIndex) {
-                    val header = if (currentIndex > 0) 1 + currentIndex else 0
-                    listState.scrollToItem((header - 1).coerceAtLeast(0))
+                    // Land on the "Now playing" section header itself (it carries its own top
+                    // padding), so the current song sits fully below the bar and nothing clips.
+                    val titleShift = if (!queueTitle.isNullOrBlank()) 1 else 0
+                    val header = titleShift + if (currentIndex > 0) 1 + currentIndex else 0
+                    listState.scrollToItem(header)
                 }
                 // scrolling back up restores them. Read off the list's nested scroll, which
                 // programmatic scrolls don't go through.
