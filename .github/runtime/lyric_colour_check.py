@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Lyrics colour modes on the player's own embedded lyrics pane, one frame each."""
+import re
+import subprocess
+import time
+from playback_check import adb, tree, screen, PKG
+
+ACT = PKG + '/com.orismusic.client.debug.EmbeddedLyricsCheckActivity'
+HEAD = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+
+
+def wait_text(fragment, seconds=90):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for node in tree().iter('node'):
+            if fragment in (node.get('text') or ''):
+                return True
+        time.sleep(1)
+    raise AssertionError('missing ' + fragment)
+
+
+def signed(colour):
+    return colour - 0x100000000 if colour >= 0x80000000 else colour
+
+
+def put(mode, colour=None):
+    cur = subprocess.run(['adb', 'shell', 'run-as ' + PKG + ' cat shared_prefs/player_look.xml'],
+                         capture_output=True).stdout.decode()
+    if '<map>' not in cur:
+        cur = HEAD + '</map>'
+    cur = re.sub(r'<string name="lyrics_colour_mode">[^<]*</string>', '', cur)
+    cur = re.sub(r'<int name="lyrics_custom_colour" value="-?\d+" />', '', cur)
+    add = '<string name="lyrics_colour_mode">' + mode + '</string>'
+    if colour is not None:
+        add += '<int name="lyrics_custom_colour" value="' + str(signed(colour)) + '" />'
+    cur = cur.replace('</map>', add + '</map>')
+    subprocess.run(['adb', 'shell', "run-as " + PKG + " sh -c 'mkdir -p shared_prefs && cat > shared_prefs/player_look.xml'"],
+                   input=cur.encode(), check=True)
+
+
+def shot(name, mode, colour=None):
+    put(mode, colour)
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', ACT, '--el', 'fake_position_ms', '27000')
+    wait_text('troubles seemed so far away')
+    time.sleep(1)
+    screen(name)
+
+
+shot('lyric_colour_off', 'Off')
+shot('lyric_colour_cover', 'FromTheCover')
+shot('lyric_colour_custom_gold', 'Custom', 0xFFFFC857)
+shot('lyric_colour_custom_sky', 'Custom', 0xFF80D8FF)
+print('lyric colour frames captured')

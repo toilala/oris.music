@@ -309,7 +309,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val glow by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: MaterialTheme.colorScheme.surfaceContainerHigh,
         label = "lyrics glow")
-    val lyricAccent = lerp(lyricColourAccent(glow), PlayerTextButtonColor, 0.55f)
+    val lyricAccent = lyricColourAccent(glow)
     val look = com.orismusic.client.settings.AppearanceSettings
     val wash = if (look.adaptiveBackground && look.backgroundMode != com.orismusic.client.settings.BackgroundMode.Solid) look.intensity else 0f
         val sourceMenu: @Composable (String) -> Unit = { label ->
@@ -1028,7 +1028,7 @@ internal fun LyricRow(
             } else null
         }
         val cache = remember { WaveEffectCache() }
-        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else PlayerTextButtonColor
+        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) accent else PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1095,7 +1095,7 @@ internal fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) lerp(PlayerTextButtonColor, accent, 0.55f) else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
+            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) accent else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1258,7 +1258,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val tint by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: Color(0xFFE9E4DC),
         animationSpec = OrisMotion.slow(), label = "lyrics accent")
-    val accent = lerp(lyricColourAccent(tint), PlayerTextButtonColor, 0.55f)
+    val accent = lyricColourAccent(tint)
 
     // --- layout ---
     Column(Modifier.fillMaxSize()) {
