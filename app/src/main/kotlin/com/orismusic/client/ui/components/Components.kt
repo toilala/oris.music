@@ -365,6 +365,8 @@ fun SongRow(
     modifier: Modifier = Modifier,
     highlight: Boolean = false,
     thumbModifier: Modifier = Modifier,
+    titleColor: Color? = null,
+    subtitleColor: Color? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -383,11 +385,11 @@ fun SongRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = titleColor ?: if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         trailing()

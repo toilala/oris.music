@@ -200,7 +200,7 @@ fun QueueScreen(
                 Text(
                     text = "Nothing queued yet. Pick a song on Home.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(24.dp).padding(top = if (inSheet) 0.dp else EchoDims.AppBar),
                 )
             } else {
@@ -286,6 +286,10 @@ fun QueueScreen(
                                     thumbnail = item.mediaMetadata.artworkUri?.toString(),
                                     onClick = { connection.seekToIndex(index) },
                                     highlight = isNow && !inSheet,
+                                    // In the player sheet the backdrop is the artwork wash, never the app
+                                    // theme: the rows wear the player's white like every other player page.
+                                    titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White else null,
+                                    subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else null,
                                     trailing = {
                                         // Drag the handle to move an upcoming song; it lands where the finger lets go.
                                         if (index > currentIndex) Box(
@@ -305,7 +309,7 @@ fun QueueScreen(
                                             },
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
                                 )
