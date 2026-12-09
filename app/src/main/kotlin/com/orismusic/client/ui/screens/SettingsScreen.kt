@@ -219,6 +219,7 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Backup, "Restore from a backup"),
     SettingEntry(SettingsFolder.Backup, "Source code"),
     SettingEntry(SettingsFolder.Backup, "Credits"),
+    SettingEntry(SettingsFolder.Backup, "Playback diagnostics"),
     SettingEntry(SettingsFolder.Backup, "Version"),
     SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
     SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
@@ -387,6 +388,12 @@ private fun BackupAboutSettingsPage(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
+            var diagnosticOpen by remember { mutableStateOf(false) }
+            val failureActive by com.orismusic.client.utils.PlaybackDiagnostic.activeFailure.collectAsState()
+            OutlinedButton(onClick = { diagnosticOpen = true }) {
+                Text(if (failureActive != null) "Playback diagnostics - issue found" else "Playback diagnostics")
+            }
+            if (diagnosticOpen) com.orismusic.client.ui.components.DiagnosticHistoryDialog { diagnosticOpen = false }
             val versionName = remember(context) {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
             }
