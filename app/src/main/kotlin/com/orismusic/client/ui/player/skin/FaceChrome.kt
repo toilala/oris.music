@@ -119,7 +119,7 @@ internal fun SkinExtrasRow(state: PlayerFaceState, modifier: Modifier = Modifier
     ) {
         ClusterButton(state.onToggleLike,
             if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
-            PlayerChipShape, active = state.liked)
+            PlayerChipShape, active = state.liked, modifier = state.likeTargetModifier)
         ClusterButton(state.onOpenLyrics, Icons.Rounded.Lyrics, "Lyrics", PlayerChipShape)
         ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Queue", PlayerChipShape)
     }

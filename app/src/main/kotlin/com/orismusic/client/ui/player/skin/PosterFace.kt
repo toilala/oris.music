@@ -219,7 +219,7 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f), Alignment.Center) {
+                    Box(state.likeTargetModifier.then(Modifier.size(44.dp).pressClickable(state.onToggleLike, 0.88f)), Alignment.Center) {
                         Icon(
                             if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder,
                             if (state.liked) "Unlike" else "Like",

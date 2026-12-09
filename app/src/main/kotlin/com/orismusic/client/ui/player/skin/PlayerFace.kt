@@ -30,6 +30,8 @@ class PlayerFaceState(
     val onPrevious: () -> Unit,
     val onSeekTo: (Long) -> Unit,
     val onToggleLike: () -> Unit,
+    // Marks the face's like button as the heart's home; the default player owns the overlay.
+    val likeTargetModifier: Modifier = Modifier,
     val onCollapse: () -> Unit,
     val onOpenQueue: () -> Unit,
     val onOpenLyrics: () -> Unit,

@@ -437,7 +437,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         ) {
             ClusterButton(state.onToggleLike,
                 if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
-                PlayerChipShape, active = state.liked)
+                PlayerChipShape, active = state.liked, modifier = state.likeTargetModifier)
             ClusterButton(state.onPrevious, OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = state.canPrevious)
             ClusterButton(state.onPlayPause,
                 if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
