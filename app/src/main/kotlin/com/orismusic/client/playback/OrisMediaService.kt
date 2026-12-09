@@ -542,6 +542,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
         mediaSession =
             MediaLibrarySession.Builder(this, player, mediaLibrarySessionCallback)
+                .setBitmapLoader(CoilBitmapLoader(this, scope))
                 .setSessionActivity(
                     PendingIntent.getActivity(
                         this,

@@ -50,5 +50,4 @@ def shot(name, mode, colour=None):
 shot('lyric_colour_off', 'Off')
 shot('lyric_colour_cover', 'FromTheCover')
 shot('lyric_colour_custom_gold', 'Custom', 0xFFFFC857)
-shot('lyric_colour_custom_sky', 'Custom', 0xFF80D8FF)
 print('lyric colour frames captured')
