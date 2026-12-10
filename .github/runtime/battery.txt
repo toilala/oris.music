@@ -1,1 +1,3 @@
 settings_pages_check.py
+lyrics_check.py
+lyrics_scroll_check.py
