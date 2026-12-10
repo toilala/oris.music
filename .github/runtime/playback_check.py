@@ -312,9 +312,24 @@ def stop_app():
         time.sleep(0.5)
 
 
+def wait_installed(seconds=90):
+    """The install lands asynchronously after the APK is pushed, and a start before it
+    finishes gives 'Activity class does not exist' followed by a launcher screen. Wait
+    for the package to be visible first, so a run never fails on the install race."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        out = adb('shell', 'pm', 'list', 'packages', PKG).decode(errors='replace')
+        if PKG in out:
+            time.sleep(3)
+            return True
+        time.sleep(2)
+    return False
+
+
 def restart_app(label='Home', seconds=60):
     """Stop fully, start, and retry the start once when the label does not show
     promptly: a dropped start leaves the launcher on screen, not a crash."""
+    wait_installed()
     stop_app()
     adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
     end = time.monotonic() + 15
