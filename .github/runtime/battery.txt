@@ -1,13 +1,2 @@
-ui_frames_check.py
-lyric_colour_check.py
-notif_check.py
-focus_resume_check.py
-player_bg_check.py
-home_mixes_check.py
-vinyl_slider_check.py
-lyrics_chip_check.py
-black_lyrics_check.py
-adaptive_quality_check.py
-skins_frames_check.py
-nav_width_check.py
-settings_pages_check.py
+skins_picker_check.py
+artwork_session_check.py

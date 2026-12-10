@@ -238,16 +238,23 @@ object YTPlayerUtils {
         val directThrottled = directFailedAt != null && System.currentTimeMillis() - directFailedAt < DIRECT_FETCH_FAILURE_TTL_MS
         if (directThrottled) {
             if (!quiet) PlaybackDiagnostic.report("The direct stream was refused mid-play earlier; trying the catalog instead.")
-        } else try {
-            directStage(videoId, maxKbps, quiet)?.let {
-                PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
-                if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
-                return it
+        } else {
+            val directStarted = System.nanoTime()
+            try {
+                directStage(videoId, maxKbps, quiet)?.let {
+                    Timber.tag(TAG).i("stage direct ok in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
+                    PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
+                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
+                    return it
+                }
+                Timber.tag(TAG).i("stage direct empty in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
+            } catch (refused: GuestAccessRefused) {
+                Timber.tag(TAG).i("stage direct refused in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
+                guestRefusal = refused
+                if (!quiet) PlaybackDiagnostic.report("Direct guest playback refused; trying the catalog.")
             }
-        } catch (refused: GuestAccessRefused) {
-            guestRefusal = refused
-            if (!quiet) PlaybackDiagnostic.report("Direct guest playback refused; trying the catalog.")
         }
+        val catalogStarted = System.nanoTime()
         val extracted = try {
             extractStage(videoId, maxKbps)
                 ?: run {
@@ -260,6 +267,7 @@ object YTPlayerUtils {
             }
             throw cancelled
         } catch (failure: StreamResolveException) {
+            Timber.tag(TAG).i("stage catalog failed in ${(System.nanoTime() - catalogStarted) / 1_000_000}ms for $videoId: ${failure.reason}")
             PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: ${failure.reason}")
             if (!quiet) PlaybackDiagnostic.reportFailure(guestRefusal?.message ?: "No playable stream came back. ${failure.reason}", videoId)
             Timber.tag(TAG).w("Extraction failed for $videoId: ${failure.reason}")
@@ -278,6 +286,7 @@ object YTPlayerUtils {
             guestRefusal?.let(failure::addSuppressed)
             throw failure
         }
+        Timber.tag(TAG).i("stage catalog ok via ${extracted.clientName} in ${(System.nanoTime() - catalogStarted) / 1_000_000}ms for $videoId")
         PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok ${extracted.clientName}")
         Timber.tag(TAG).d("Resolved $videoId via ${extracted.clientName} (${extracted.kbps}kbps ${extracted.mimeType})")
         if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${extracted.clientName}. Listen and check that playback time advances.")

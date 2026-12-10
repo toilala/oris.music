@@ -36,7 +36,9 @@ import com.orismusic.client.settings.PlayerSkin
 import com.orismusic.client.ui.components.pressClickable
 import kotlin.math.absoluteValue
 
-private val Scrim = Color(0xF20B0B0D)
+// Solid, not a scrim: the page behind the studio must not read through and collide with the
+// face name and tagline.
+private val StudioBackdrop = Color(0xFF0B0B0D)
 private val Ink = Color(0xFFF2EFE9)
 private val Warm = Color(0xFFE8B4A0)
 
@@ -60,7 +62,7 @@ fun SkinChooser(
         pageCount = { skins.size },
     )
 
-    Box(modifier.fillMaxSize().background(Scrim)) {
+    Box(modifier.fillMaxSize().background(StudioBackdrop)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {

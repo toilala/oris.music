@@ -15,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -92,12 +93,44 @@ internal fun CoverReflection(
 
 // The whole backdrop is the cover under a heavy blur: the same small off-thread blur the
 // mirror uses, stretched over the screen with a dark wash so the controls stay readable.
+/** How bright a picture is, sampled coarsely: only decides how hard its wash has to be. */
+private fun averageLuma(bitmap: Bitmap): Float {
+    val stepX = (bitmap.width / 24).coerceAtLeast(1)
+    val stepY = (bitmap.height / 24).coerceAtLeast(1)
+    var sum = 0f
+    var n = 0
+    var y = 0
+    while (y < bitmap.height) {
+        var x = 0
+        while (x < bitmap.width) {
+            val c = bitmap.getPixel(x, y)
+            sum += (0.2126f * android.graphics.Color.red(c) + 0.7152f * android.graphics.Color.green(c) + 0.0722f * android.graphics.Color.blue(c)) / 255f
+            n++
+            x += stepX
+        }
+        y += stepY
+    }
+    return if (n == 0) 0f else sum / n
+}
+
+/**
+ * The artwork wash behind a face. A cover that is missing or still loading used to leave the face
+ * with no backdrop at all, so the player's always-white ink could land on the app background; a
+ * [preview] bitmap gives the style picker the same wash the player gets, and a bright picture is
+ * washed harder so the ink stays readable on it either way.
+ */
 @Composable
-internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier, dim: Float = 0.45f, glare: () -> Float = { 0f }) {
-    if (url == null) return
+internal fun CoverBlurBackdrop(
+    url: String?,
+    modifier: Modifier = Modifier,
+    dim: Float = 0.45f,
+    glare: () -> Float = { 0f },
+    preview: androidx.compose.ui.graphics.ImageBitmap? = null,
+) {
+    if (url == null && preview == null) return
     val context = LocalContext.current
     val request = remember(context, url) {
-        ImageRequest.Builder(context)
+        if (url == null) null else ImageRequest.Builder(context)
             .data(url.resize(ReflectionPx, ReflectionPx))
             .allowHardware(false)
             .transformations(BackdropBlurTransformation(radiusPx = ReflectionBlurPx))
@@ -105,21 +138,41 @@ internal fun CoverBlurBackdrop(url: String?, modifier: Modifier = Modifier, dim:
             .size(CoilSize(ReflectionPx, ReflectionPx))
             .build()
     }
-    val picture by produceState<Bitmap?>(null, request) {
-        value = runCatching { context.imageLoader.execute(request).image?.toBitmap() }.getOrNull()
+    val picture by produceState<Pair<Bitmap, Float>?>(null, request) {
+        val req = request ?: return@produceState
+        value = runCatching {
+            val bmp = context.imageLoader.execute(req).image?.toBitmap() ?: return@runCatching null
+            bmp to averageLuma(bmp)
+        }.getOrNull()
     }
+    val previewLuma = remember(preview) { preview?.let { averageLuma(it.asAndroidBitmap()) } }
     Spacer(modifier.drawBehind {
-        val bitmap = picture ?: return@drawBehind
-        val scale = max(size.width / bitmap.width, size.height / bitmap.height)
-        val w = bitmap.width * scale
-        val h = bitmap.height * scale
-        val left = (size.width - w) / 2f
-        val top = (size.height - h) / 2f
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + w, top + h), null)
+        val loaded = picture?.first
+        val luma = if (loaded != null) picture?.second ?: 0f else previewLuma ?: 0f
+        if (loaded != null) {
+            val scale = max(size.width / loaded.width, size.height / loaded.height)
+            val w = loaded.width * scale
+            val h = loaded.height * scale
+            val left = (size.width - w) / 2f
+            val top = (size.height - h) / 2f
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.drawBitmap(loaded, null, android.graphics.RectF(left, top, left + w, top + h), null)
+            }
+        } else {
+            val art = preview ?: return@drawBehind
+            val bmp = art.asAndroidBitmap()
+            val scale = max(size.width / bmp.width, size.height / bmp.height)
+            val w = bmp.width * scale
+            val h = bmp.height * scale
+            val left = (size.width - w) / 2f
+            val top = (size.height - h) / 2f
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.drawBitmap(bmp, null, android.graphics.RectF(left, top, left + w, top + h), null)
+            }
         }
         // bright covers get a little more wash so the controls stay readable
-        drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = (dim + 0.2f * glare()).coerceIn(0f, 0.7f)))
+        val wash = (dim + 0.2f * glare() + (luma - 0.5f).coerceIn(0f, 0.4f)).coerceIn(0f, 0.85f)
+        drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = wash))
     })
 }
 

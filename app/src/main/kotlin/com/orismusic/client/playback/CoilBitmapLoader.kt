@@ -15,6 +15,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Feeds session and notification artwork through Coil, so any cover the app itself can
@@ -48,6 +49,9 @@ class CoilBitmapLoader(
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
         val future = SettableFuture.create<Bitmap>()
+        // The session and the notification both get their art from here, and a silent failure
+        // here is a lockscreen with no cover and nothing in the log to say why.
+        val startedAt = System.currentTimeMillis()
         scope.launch {
             try {
                 val request = ImageRequest.Builder(context)
@@ -58,8 +62,10 @@ class CoilBitmapLoader(
                 val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)
                     ?.image?.toBitmap()
                     ?: throw IllegalStateException("no artwork for $uri")
+                Timber.tag(TAG).i("session art ok ${bitmap.width}x${bitmap.height} in ${System.currentTimeMillis() - startedAt}ms: $uri")
                 future.set(bitmap)
             } catch (t: Throwable) {
+                Timber.tag(TAG).w(t, "session art failed in ${System.currentTimeMillis() - startedAt}ms: $uri")
                 future.setException(t)
             }
         }
@@ -67,6 +73,7 @@ class CoilBitmapLoader(
     }
 
     private companion object {
+        const val TAG = "CoilBitmapLoader"
         // Big enough for the shade, lockscreen and car head units without shipping the
         // full-res cover through the session binder on every song.
         const val SESSION_ART_PIXELS = 512

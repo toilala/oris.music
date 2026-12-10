@@ -178,10 +178,12 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer {
+    // The paper face sits on a dark base: the wash may be missing (no cover yet) and the ink is
+    // always white, so the app background must never be what shows through.
+    BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFF0B0B0D)).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
-        com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
+        com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize(), preview = state.previewArt)
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
         val span = VinylSettings.size.k
