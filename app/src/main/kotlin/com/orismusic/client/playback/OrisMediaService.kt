@@ -1189,7 +1189,19 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         var depth = 0
         while (cause != null && httpRefusal == null && depth < 8) {
             if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
-                httpRefusal = "HTTP " + cause.responseCode + " from " + cause.dataSpec.uri.host
+                // Enough of the refused request to tell a stale URL from a refused range: where in the
+                // file it asked, whether the URL carries its own range, which client minted it, and
+                // how long before its own expiry the refusal came. No token or signature is logged.
+                val refused = cause.dataSpec
+                val q = refused.uri
+                val expiresIn = q.getQueryParameter("expire")?.toLongOrNull()
+                    ?.let { it - System.currentTimeMillis() / 1000L }
+                httpRefusal = "HTTP " + cause.responseCode + " from " + refused.uri.host +
+                    " pos=" + refused.position + " len=" + refused.length +
+                    " urlRange=" + (q.getQueryParameter("range") != null) +
+                    " client=" + q.getQueryParameter("c") +
+                    " expiresInS=" + expiresIn +
+                    " playerPosMs=" + player.currentPosition
             } else if (cause is androidx.media3.datasource.HttpDataSource.HttpDataSourceException) {
                 httpRefusal = "fetch failed (" + cause.type + ") from " + cause.dataSpec.uri.host
             }
