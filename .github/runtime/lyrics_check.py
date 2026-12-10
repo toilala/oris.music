@@ -45,10 +45,13 @@ tap('Automatic')
 wait_text('Synced lyrics')
 tap('Automatic')
 tap('Provider settings')
-# The provider page has no "Lyrics" label of its own; the next tap waits for its first fold.
 time.sleep(2)
+# The provider page is long: Sources and priority sits below the first screen of rows.
+for _ in range(3):
+    adb('shell', 'input', 'swipe', '540', '1800', '540', '600', '300')
+    time.sleep(0.4)
+time.sleep(1)
 tap('Sources and priority', bottom=False)
-adb('shell', 'input', 'swipe', '540', '1700', '540', '650', '350')
 time.sleep(1)
 tap('LRCLIB', bottom=False)
 wait_label('Move LRCLIB down')
