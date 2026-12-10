@@ -43,7 +43,8 @@ internal object SessionArtCache {
     var onArtworkReady: ((String) -> Unit)? = null
 
     /** Keeps a decoded cover under [url], with the compressed bytes the session can carry. */
-    fun remember(url: String?, bitmap: Bitmap) {
+    fun remember(rawUrl: String?, bitmap: Bitmap) {
+        val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
         if (url.isNullOrBlank()) return
         val scaled =
             if (bitmap.width > MAX_SIDE || bitmap.height > MAX_SIDE) {
@@ -66,10 +67,16 @@ internal object SessionArtCache {
         onArtworkReady?.invoke(url)
     }
 
-    fun bitmap(url: String?): Bitmap? = url?.let { synchronized(bitmaps) { bitmaps[it] } }
+    fun bitmap(rawUrl: String?): Bitmap? {
+        val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
+        return url?.let { synchronized(bitmaps) { bitmaps[it] } }
+    }
 
     /** Artwork bytes for MediaMetadata.artworkData, when this cover has already been decoded. */
-    fun bytes(url: String?): ByteArray? = url?.let { synchronized(artworkData) { artworkData[it] } }
+    fun bytes(rawUrl: String?): ByteArray? {
+        val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
+        return url?.let { synchronized(artworkData) { artworkData[it] } }
+    }
 
     /** Bytes decoded straight from a stored blob, for an item that carries artworkData. */
     fun decode(data: ByteArray): Bitmap? = runCatching { BitmapFactory.decodeByteArray(data, 0, data.size) }.getOrNull()

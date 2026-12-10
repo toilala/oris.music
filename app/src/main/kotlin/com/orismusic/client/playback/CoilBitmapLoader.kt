@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import coil3.SingletonImageLoader
@@ -48,6 +49,9 @@ class CoilBitmapLoader(
     }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+        // The session advertises the app's own content uri for the cover; the picture itself
+        // still comes from the network, and every cache here stays keyed by that picture url.
+        val uri = MediaArtworkProvider.httpUrl(uri.toString())?.toUri() ?: uri
         // A cover the app has already shown is an instant hit here, which lets Media3 set the
         // notification large icon and the platform card art on its first pass instead of
         // rebuilding the notification when the load finishes.
@@ -111,7 +115,8 @@ class CoilBitmapLoader(
          * first built, so the large icon usually exists by the time the card is posted. When it
          * lands late, SessionArtCache tells the service and the card is reposted with the art.
          */
-        fun prefetch(context: Context, scope: CoroutineScope, url: String?) {
+        fun prefetch(context: Context, scope: CoroutineScope, rawUrl: String?) {
+            val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
             if (url.isNullOrBlank()) return
             if (SessionArtCache.bitmap(url) != null) return
             scope.launch {

@@ -194,6 +194,14 @@
             </intent-filter>
         </service>
 
+        <!-- Serves the current cover over a local uri, so the system media card fetches art
+             from the app instead of the network. Only YouTube thumbnail hosts are served. -->
+        <provider
+            android:name=".playback.MediaArtworkProvider"
+            android:authorities="${applicationId}.media-artwork"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

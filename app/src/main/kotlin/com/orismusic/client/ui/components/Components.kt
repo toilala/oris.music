@@ -275,6 +275,10 @@ fun Artwork(
     onZoom: ((Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    // The session advertises a content uri so the system card can fetch the cover from the app.
+    // Every image the UI draws still loads the picture url itself, so decoding and the cache
+    // keys stay exactly what they were.
+    val url = com.orismusic.client.playback.MediaArtworkProvider.httpUrl(url) ?: url
     val request = remember(url, px, fade) {
         ImageRequest.Builder(context).data(upscaleCover(url, px)).apply {
             if (px <= 200) {
