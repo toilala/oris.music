@@ -117,6 +117,18 @@ private sealed interface SearchState {
     data class Empty(val query: String) : SearchState
 }
 
+/**
+ * The last page a search produced, kept outside the screen. The query itself survives in
+ * saved state, but the results only ever lived inside the screen's composition, so coming
+ * back re-ran the whole search and made the user wait for what they had already seen.
+ */
+private object SearchMemory {
+    var key: String = ""
+    var state: SearchState = SearchState.Idle
+}
+
+private fun searchKey(query: String, tab: SearchTab) = query + "|" + tab.name
+
 private enum class SearchTab(val label: String) {
     All("All"), Songs("Songs"), Albums("Albums"), Artists("Artists"), Playlists("Playlists"),
 }
@@ -229,6 +241,8 @@ fun SearchScreen(
         query = clean
         submittedQuery = clean
         attempts++
+        // A new query or a retry must actually fetch; only a return to an unchanged query reuses the page.
+        SearchMemory.key = ""
         suggestions = emptyList()
         recent = rememberQuery(recent, clean)
         preferences.edit().putString("recent", JSONArray(recent).toString()).apply()
@@ -257,9 +271,16 @@ fun SearchScreen(
         if (handoff != null) { SearchRequest.pending = null; submit(handoff) }
     }
 
-    val results by produceState<SearchState>(SearchState.Idle, submittedQuery, attempts, tab) {
+    val results by produceState<SearchState>(
+        if (submittedQuery.isNotBlank() && SearchMemory.key == searchKey(submittedQuery, tab)) SearchMemory.state else SearchState.Idle,
+        submittedQuery, attempts, tab,
+    ) {
         if (submittedQuery.isBlank()) {
             value = SearchState.Idle
+        } else if (SearchMemory.key == searchKey(submittedQuery, tab) &&
+            (SearchMemory.state is SearchState.Ready || SearchMemory.state is SearchState.Empty)) {
+            // Already have this page: show it at once instead of loading it again.
+            value = SearchMemory.state
         } else {
             value = SearchState.Loading
             val response: Result<SearchSummaryPage> = coroutineScope {
@@ -320,6 +341,11 @@ fun SearchScreen(
                     SearchState.Failed("Search could not load. Check your connection and try again.")
                 },
             )
+            val settled = value
+            if (settled is SearchState.Ready || settled is SearchState.Empty) {
+                SearchMemory.key = searchKey(submittedQuery, tab)
+                SearchMemory.state = settled
+            }
         }
     }
 
