@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
@@ -196,6 +197,10 @@
 
         <!-- Serves the current cover over a local uri, so the system media card fetches art
              from the app instead of the network. Only YouTube thumbnail hosts are served. -->
+        <receiver
+            android:name=".utils.InstallResultReceiver"
+            android:exported="false" />
+
         <provider
             android:name=".playback.MediaArtworkProvider"
             android:authorities="${applicationId}.media-artwork"

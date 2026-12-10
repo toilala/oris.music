@@ -394,6 +394,72 @@ private fun BackupAboutSettingsPage(onBack: () -> Unit) {
                 Text(if (failureActive != null) "Playback diagnostics - issue found" else "Playback diagnostics")
             }
             if (diagnosticOpen) com.orismusic.client.ui.components.DiagnosticHistoryDialog { diagnosticOpen = false }
+            // Updates come from our own releases page, so nobody has to hunt for the APK.
+            var updateState by remember { mutableStateOf<com.orismusic.client.utils.OrisUpdater.State>(com.orismusic.client.utils.OrisUpdater.State.Idle) }
+            var updateSheet by remember { mutableStateOf<com.orismusic.client.utils.OrisUpdater.Release?>(null) }
+            var updateProgress by remember { mutableStateOf<Int?>(null) }
+            var updateNote by remember { mutableStateOf<String?>(null) }
+            val updateScope = rememberCoroutineScope()
+            OutlinedButton(
+                enabled = updateState !is com.orismusic.client.utils.OrisUpdater.State.Checking,
+                onClick = {
+                    updateScope.launch {
+                        updateState = com.orismusic.client.utils.OrisUpdater.State.Checking
+                        updateState = com.orismusic.client.utils.OrisUpdater.check(context)
+                        (updateState as? com.orismusic.client.utils.OrisUpdater.State.Newer)?.let { updateSheet = it.release }
+                    }
+                },
+            ) {
+                val label = (updateState as? com.orismusic.client.utils.OrisUpdater.State.Newer)?.let { "Update to ${it.release.version}" }
+                Text(label ?: "Check for updates")
+            }
+            when (val s = updateState) {
+                is com.orismusic.client.utils.OrisUpdater.State.Newer ->
+                    Text("Version ${s.release.version} is available.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is com.orismusic.client.utils.OrisUpdater.State.Current ->
+                    Text("You are on the latest version.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is com.orismusic.client.utils.OrisUpdater.State.Failed ->
+                    Text("Could not check for updates: ${s.reason}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> Unit
+            }
+            updateNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            updateSheet?.let { release ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { updateSheet = null },
+                    title = { Text("Oris ${release.version}") },
+                    text = {
+                        Column {
+                            release.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            updateProgress?.let { Text("Downloading... $it%", style = MaterialTheme.typography.bodySmall) }
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            enabled = updateProgress == null,
+                            onClick = {
+                                updateScope.launch {
+                                    updateProgress = 0
+                                    val file = runCatching {
+                                        com.orismusic.client.utils.OrisUpdater.download(context, release) { updateProgress = it }
+                                    }.getOrNull()
+                                    updateProgress = null
+                                    when {
+                                        file == null -> updateNote = "The download failed. Try again later."
+                                        !com.orismusic.client.utils.OrisUpdater.canInstall(context) -> {
+                                            updateNote = "Android needs your permission to install apps from Oris. Allow it on the page that just opened, then tap Update again."
+                                            com.orismusic.client.utils.OrisUpdater.openInstallPermission(context)
+                                        }
+                                        !com.orismusic.client.utils.OrisUpdater.install(context, file) ->
+                                            updateNote = "That file is not newer than the version you have, so it was not installed."
+                                        else -> updateNote = "The system installer will ask you to confirm."
+                                    }
+                                }
+                            },
+                        ) { Text(if (updateProgress == null) "Download and install" else "Downloading") }
+                    },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { updateSheet = null }) { Text("Not now") } },
+                )
+            }
             val versionName = remember(context) {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
             }
