@@ -84,7 +84,26 @@ def codec_probe():
 
 def report_session():
     session = dump('media_session', ['dumpsys', 'media_session'], 400)
-    print('ARTWORK_IN_SESSION ' + str('icon=Bitmap' in session or 'artwork' in session.lower()), flush=True)
+    # The platform metadata line is the one the lockscreen and the OEM media card read. A
+    # session that carries only a uri prints no icon here, which is exactly the generic
+    # note icon some phones show forever.
+    meta = [l.strip() for l in session.splitlines() if 'metadata:' in l or 'icon=' in l]
+    for line in meta[:6]:
+        print('SESSION_META ' + line[:300], flush=True)
+    print('ARTWORK_IN_SESSION ' + str(any('icon=Bitmap' in l for l in meta)), flush=True)
+    notes = adb('shell', 'dumpsys', 'notification', '--noredact').decode(errors='replace')
+    block = []
+    for line in notes.splitlines():
+        if PKG in line:
+            block = [line]
+        elif block:
+            block.append(line)
+            if 'largeIcon' in line or 'android.largeIcon' in line:
+                print('NOTIF_LARGE_ICON ' + line.strip()[:200], flush=True)
+                break
+            if len(block) > 60:
+                block = []
+    print('NOTIF_LARGE_ICON_FOUND ' + str(any('largeIcon' in l for l in block)), flush=True)
 
 
 def report_logs(note=''):

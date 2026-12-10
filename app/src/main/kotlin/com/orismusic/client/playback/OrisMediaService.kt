@@ -957,6 +957,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (::audioManager.isInitialized && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         }
+        SessionArtCache.onArtworkReady = null
         com.orismusic.client.utils.InnerTubeXResolver.stopBackgroundWork()
         Timber.i("Playback resources released; service work cancelled")
     }
@@ -1012,6 +1013,54 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             ).apply { setSmallIcon(R.drawable.ic_notification) }
         )
         setMediaNotificationProvider(checkNotNull(mediaNotificationProvider))
+        // The cover often lands after the first post, and vivo keeps whatever the card was born
+        // with. Repost as soon as the bytes for the current song exist instead of trusting
+        // media3's own late update to redraw it.
+        SessionArtCache.onArtworkReady = { url ->
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching {
+                    attachArtworkData(url)
+                    refreshMediaNotification()
+                }
+            }
+        }
+    }
+
+    /**
+     * Puts the cover on the current item's metadata once its bytes exist. The notification large
+     * icon and the platform session's album art both come from here: a session that only carries
+     * an artwork uri leaves OriginOS and other OEM cards with the generic note icon, because the
+     * framework media metadata never gets a bitmap. ExoPlayer updates a same-url item in place,
+     * so playback continues while the metadata changes.
+     */
+    private fun attachArtworkData(url: String) {
+        if (resourcesReleased || !::player.isInitialized) return
+        val index = player.currentMediaItemIndex
+        val item = runCatching { player.getMediaItemAt(index) }.getOrNull() ?: return
+        val metadata = item.mediaMetadata
+        if (metadata.artworkUri?.toString() != url) return
+        if (metadata.artworkData != null) return
+        val bytes = SessionArtCache.bytes(url) ?: return
+        if (!player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return
+        val updated =
+            item.buildUpon()
+                .setMediaMetadata(
+                    metadata.buildUpon()
+                        .setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                        .build(),
+                )
+                .build()
+        runCatching { player.replaceMediaItem(index, updated) }
+            .onSuccess { Timber.tag("OrisMediaService").i("cover attached to session metadata ${bytes.size}B") }
+            .onFailure { Timber.tag("OrisMediaService").w(it, "cover attach failed") }
+    }
+
+    /** Starts the cover load before the notification for this song is built. */
+    private fun warmCoverArt(mediaItem: MediaItem?) {
+        if (resourcesReleased) return
+        val url = mediaItem?.mediaMetadata?.artworkUri?.toString()
+        if (url.isNullOrBlank()) return
+        CoilBitmapLoader.prefetch(this, scope, url)
     }
 
     override fun onDestroy() {
@@ -1237,10 +1286,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         persistQueue()
         fillUpcomingMusic()
         refreshAutomixPreview()
+        warmCoverArt(mediaItem)
         refreshMediaNotification()
     }
 
     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+        warmCoverArt(player.currentMediaItem)
         refreshMediaNotification()
         OrisWidget.State.title = mediaMetadata.title?.toString().orEmpty()
         OrisWidget.State.artist = (mediaMetadata.artist ?: mediaMetadata.albumArtist)?.toString().orEmpty()

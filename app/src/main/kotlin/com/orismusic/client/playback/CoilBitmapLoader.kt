@@ -63,9 +63,11 @@ class CoilBitmapLoader(
         val startedAt = System.currentTimeMillis()
         scope.launch {
             try {
+                // No explicit size: the open-source players ask Coil for the cover the same way
+                // their UI does, so the session hits Coil's own cache instead of starting a second
+                // fetch that lands after the notification is already posted.
                 val request = ImageRequest.Builder(context)
                     .data(uri.toString())
-                    .size(SESSION_ART_PIXELS)
                     .allowHardware(false)
                     .build()
                 val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)
@@ -89,7 +91,7 @@ class CoilBitmapLoader(
         return future
     }
 
-    private companion object {
+    companion object {
         const val TAG = "CoilBitmapLoader"
         const val REMEMBERED = 4
         // Small on purpose: the session asks for the same cover repeatedly (card, shade, car),
@@ -103,8 +105,28 @@ class CoilBitmapLoader(
         }
 
         private fun remembered(uri: Uri): Bitmap? = synchronized(remembered) { remembered[uri.toString()] }
-        // Big enough for the shade, lockscreen and car head units without shipping the
-        // full-res cover through the session binder on every song.
-        const val SESSION_ART_PIXELS = 512
+
+        /**
+         * Starts the cover load the moment a song becomes current, before the notification is
+         * first built, so the large icon usually exists by the time the card is posted. When it
+         * lands late, SessionArtCache tells the service and the card is reposted with the art.
+         */
+        fun prefetch(context: Context, scope: CoroutineScope, url: String?) {
+            if (url.isNullOrBlank()) return
+            if (SessionArtCache.bitmap(url) != null) return
+            scope.launch {
+                runCatching {
+                    val request = ImageRequest.Builder(context)
+                        .data(url)
+                        .allowHardware(false)
+                        .build()
+                    val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)
+                        ?.image?.toBitmap()
+                        ?: throw IllegalStateException("no artwork for $url")
+                    SessionArtCache.remember(url, bitmap)
+                    Timber.tag(TAG).i("session art prefetched ${bitmap.width}x${bitmap.height}: $url")
+                }.onFailure { Timber.tag(TAG).w(it, "session art prefetch failed: $url") }
+            }
+        }
     }
 }

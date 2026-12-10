@@ -80,6 +80,9 @@ internal class OrisMediaNotificationProvider(
                 Util.shouldShowPlayButton(player, mediaSession.showPlayButtonIfPlaybackIsSuppressed),
                 player.isPlaying,
                 chronometer,
+                // Artwork that landed after the first post must invalidate the cached
+                // notification, or the card stays icon-less for the whole song.
+                SessionArtCache.artVersion(),
             )
         latestCallback = onNotificationChangedCallback
         if (cachedKey == key && notificationClockUnchanged(cachedStartTimeMs, startTimeMs)) {

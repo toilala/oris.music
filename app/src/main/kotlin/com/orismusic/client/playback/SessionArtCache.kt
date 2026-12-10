@@ -28,6 +28,20 @@ internal object SessionArtCache {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>) = size > MAX_ENTRIES
         }
 
+    /**
+     * Bumped every time a cover lands. The media notification's cache key includes it, so a
+     * rebuild after the art arrives really rebuilds instead of handing back the icon-less
+     * notification that was posted first.
+     */
+    @Volatile
+    private var version = 0L
+
+    fun artVersion(): Long = version
+
+    /** Told the url whenever a cover lands, so the service can repost the card for that song. */
+    @Volatile
+    var onArtworkReady: ((String) -> Unit)? = null
+
     /** Keeps a decoded cover under [url], with the compressed bytes the session can carry. */
     fun remember(url: String?, bitmap: Bitmap) {
         if (url.isNullOrBlank()) return
@@ -48,6 +62,8 @@ internal object SessionArtCache {
             bitmaps[url] = scaled
             bytes?.let { artworkData[url] = it }
         }
+        version++
+        onArtworkReady?.invoke(url)
     }
 
     fun bitmap(url: String?): Bitmap? = url?.let { synchronized(bitmaps) { bitmaps[it] } }
@@ -60,5 +76,6 @@ internal object SessionArtCache {
 
     fun clear() {
         synchronized(bitmaps) { bitmaps.clear(); artworkData.clear() }
+        version++
     }
 }
