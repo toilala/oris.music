@@ -25,8 +25,19 @@ class LyricsCheckActivity : ComponentActivity() {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val local = binder as OrisMediaService.MusicBinder
-            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
-                .setMediaMetadata(MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!").build()).build())
+            // --ez plain true serves a long untimed document from the fixture map, so the runtime
+            // check can exercise plain-lyrics scrolling without waiting on a provider that
+            // happens to return unsynced lyrics for one song today.
+            val plain = intent.getBooleanExtra("plain", false)
+            if (plain) {
+                com.orismusic.client.lyrics.LyricsRepository.fixtures[PLAIN_ID] = plainFixture()
+            }
+            val mediaId = if (plain) PLAIN_ID else "wXTJBr9tt8Q"
+            val title = if (plain) "Runtime plain lyrics" else "Yesterday"
+            val artist = if (plain) "Fixture Artist" else "The Beatles"
+            val album = if (plain) "Fixture" else "Help!"
+            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId(mediaId)
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album).build()).build())
             val connection = PlayerConnection(this@LyricsCheckActivity, local, database, lifecycleScope)
             playerConnection = connection
             setContent { OrisTheme { LyricsPane(connection, onClose = { finishAndRemoveTask() }) } }
@@ -47,5 +58,25 @@ class LyricsCheckActivity : ComponentActivity() {
         playerConnection?.dispose()
         if (bound) unbindService(connection)
         super.onDestroy()
+    }
+
+    private companion object {
+        const val PLAIN_ID = "runtime-plain-lyrics"
+
+        /** Sixty untimed lines: long enough to scroll well past one screen, and every line
+         *  says which one it is so a screenshot proves which part of the list is showing. */
+        fun plainFixture(): com.orismusic.client.lyrics.LyricsDocument {
+            val lines = (1..60).map { n ->
+                com.orismusic.client.lyrics.LyricLine(
+                    null,
+                    "Plain line $n of sixty, written long enough to wrap on a phone screen so the list has real height.",
+                )
+            }
+            return com.orismusic.client.lyrics.LyricsDocument(
+                "Fixture",
+                lines,
+                listOf(com.orismusic.client.lyrics.LyricCredit("Untimed layout fixture, not live lyrics", "")),
+            )
+        }
     }
 }
