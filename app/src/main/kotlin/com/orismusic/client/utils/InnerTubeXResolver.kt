@@ -268,6 +268,34 @@ object InnerTubeXResolver {
   /** What each minted URL was, so its fetch can be dressed and its refusal attributed. */
   private val minted = ConcurrentHashMap<String, Extracted>()
 
+  /**
+   * The client family that last produced a stream for this session. The catalog sweep costs
+   * seconds (measured: 4.8s against 0.1-0.9s for a single client), and it only has to be paid
+   * once per session: the winner is tried alone from then on, and any refusal falls back to the
+   * full sweep so a stale preference can never cost a song.
+   */
+  @Volatile private var preferredProfile: String? = null
+  @Volatile private var preferredClient: String? = null
+  private val seenProfiles = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+  /** Records the client that just produced a stream, and the family it belongs to. */
+  fun rememberWinner(clientName: String?, profileId: String?) {
+    if (profileId.isNullOrBlank()) return
+    seenProfiles.add(profileId)
+    preferredProfile = profileId
+    preferredClient = clientName
+  }
+
+  /** Records every client family a sweep tried, so a later resolve can narrow to the winner. */
+  fun rememberTried(profileIds: Collection<String>) {
+    profileIds.forEach { if (it.isNotBlank()) seenProfiles.add(it) }
+  }
+
+  fun forgetPreferred() {
+    preferredProfile = null
+    preferredClient = null
+  }
+
   /** Clients refused a track mid-playback, by videoId, and until when. */
   private val excluded = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
 
@@ -289,22 +317,61 @@ object InnerTubeXResolver {
     innerTube.cookie = com.music.innertube.YouTube.cookie
     innerTube.visitorData = com.music.innertube.YouTube.visitorData
     innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
+    val quality =
+      when {
+        requireM4a -> AudioQuality.MP4
+        maxKbps <= LOW_KBPS -> AudioQuality.LOW
+        maxKbps > 160 -> AudioQuality.HIGH
+        else -> AudioQuality.AUTO
+      }
+    val hints =
+      ContentHints()
+        .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true, allowProgressive = true)
+    // Narrow to the session's winner first; the sweep is the fallback, not the default.
+    val winner = preferredProfile
+    val narrow =
+      if (winner != null && seenProfiles.size > 1) seenProfiles.filter { it != winner }.toSet() else emptySet()
+    val narrowStarted = System.nanoTime()
     val stream =
-      extractor.extract(
-        videoId = videoId,
-        hints =
-          ContentHints()
-            .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true, allowProgressive = true),
-        excludedClients = excludedFor(videoId) + skipClients,
-        audioQuality =
-          when {
-            requireM4a -> AudioQuality.MP4
-            maxKbps <= LOW_KBPS -> AudioQuality.LOW
-            maxKbps > 160 -> AudioQuality.HIGH
-            else -> AudioQuality.AUTO
-          },
-        clientPlaybackNonce = generateClientPlaybackNonce(),
-      ) ?: return null
+      if (narrow.isNotEmpty()) {
+        val narrowStream =
+          runCatching {
+            extractor.extract(
+              videoId = videoId,
+              hints = hints,
+              excludedClients = excludedFor(videoId) + skipClients + narrow,
+              audioQuality = quality,
+              clientPlaybackNonce = generateClientPlaybackNonce(),
+            )
+          }.onFailure { failure ->
+            Timber.tag(TAG).i(
+              "InnerTubeX: preferred ${preferredClient ?: winner} did not answer in ${(System.nanoTime() - narrowStarted) / 1_000_000}ms ($failure); sweeping",
+            )
+          }.getOrNull()
+        if (narrowStream == null) {
+          Timber.tag(TAG).i("InnerTubeX: preferred ${preferredClient ?: winner} gave no stream; sweeping the catalog")
+          val sweepStarted = System.nanoTime()
+          extractor.extract(
+            videoId = videoId,
+            hints = hints,
+            excludedClients = excludedFor(videoId) + skipClients,
+            audioQuality = quality,
+            clientPlaybackNonce = generateClientPlaybackNonce(),
+          ).also { Timber.tag(TAG).i("InnerTubeX: sweep answered in ${(System.nanoTime() - sweepStarted) / 1_000_000}ms") }
+        } else {
+          Timber.tag(TAG).i("InnerTubeX: preferred ${preferredClient ?: winner} answered in ${(System.nanoTime() - narrowStarted) / 1_000_000}ms")
+          narrowStream
+        }
+      } else {
+        extractor.extract(
+          videoId = videoId,
+          hints = hints,
+          excludedClients = excludedFor(videoId) + skipClients,
+          audioQuality = quality,
+          clientPlaybackNonce = generateClientPlaybackNonce(),
+        )
+      }
+    stream ?: return null
     check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
     val mime = stream.mimeType.orEmpty()
     val extracted =
@@ -324,6 +391,7 @@ object InnerTubeXResolver {
         sampleRate = stream.sampleRate,
         contentLength = stream.contentLengthBytes,
       )
+    rememberWinner(stream.clientName, stream.profileId)
     com.orismusic.client.playback.EvenVolume.remember(videoId, stream.loudnessDb, stream.perceptualLoudnessDb)
     if (minted.size >= MAX_REMEMBERED) minted.clear()
     minted[extracted.url] = extracted
@@ -368,6 +436,7 @@ object InnerTubeXResolver {
   fun onSessionChanged() {
     excluded.clear()
     minted.clear()
+    forgetPreferred()
     // A new cookie or visitor means a new player config and PoToken binding.
     if (prefs != null) warm(0)
   }

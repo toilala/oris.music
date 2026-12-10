@@ -106,6 +106,11 @@ object YTPlayerUtils {
     // Var (not const) so unit tests can shrink it; production leaves the default.
     internal var resolveTimeoutMs = 30_000L
 
+    /** The format of the last stream handed to the player. A playback error can then be read
+     *  against the format it failed on instead of guessing from the error alone. */
+    @Volatile
+    var lastResolvedMime: String? = null
+
     /** Forget a resolved stream, for example after it failed to play. */
     fun evict(videoId: String) {
         resolved.keys.removeIf { it.startsWith("$videoId|") }
@@ -243,6 +248,7 @@ object YTPlayerUtils {
             try {
                 directStage(videoId, maxKbps, quiet)?.let {
                     Timber.tag(TAG).i("stage direct ok in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
+                    lastResolvedMime = it.mimeType
                     PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
                     if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
                     return it
@@ -276,6 +282,11 @@ object YTPlayerUtils {
                     "Client ${attempt.clientName}/${attempt.profileId}: ${attempt.outcome}",
                 )
             }
+            // The sweep just told us which client families exist; a later resolve can narrow to
+            // the one that works instead of paying the whole sweep again.
+            InnerTubeXResolver.rememberTried(
+                failure.diagnostics?.attempts?.mapNotNull { it.profileId }.orEmpty(),
+            )
             // ExoPlayer's loading contract expects IOException for a normal
             // network/extraction failure, not an unexpected runtime exception.
             throw IOException("Cannot resolve $videoId: ${failure.reason}", failure).also { io ->
@@ -286,6 +297,7 @@ object YTPlayerUtils {
             guestRefusal?.let(failure::addSuppressed)
             throw failure
         }
+        lastResolvedMime = extracted.mimeType
         Timber.tag(TAG).i("stage catalog ok via ${extracted.clientName} in ${(System.nanoTime() - catalogStarted) / 1_000_000}ms for $videoId")
         PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok ${extracted.clientName}")
         Timber.tag(TAG).d("Resolved $videoId via ${extracted.clientName} (${extracted.kbps}kbps ${extracted.mimeType})")
