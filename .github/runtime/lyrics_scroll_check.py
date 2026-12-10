@@ -36,6 +36,7 @@ def wait_plain(seconds=60):
     raise AssertionError('Plain lyrics did not appear')
 
 
+# Swipe distance is about 1000px, a little over half the screen, so one swipe must move the list.
 def swipe(direction):
     if direction == 'up':
         adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '350')
