@@ -194,6 +194,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var audioFocusRequest: AudioFocusRequest? = null
     private var legacyFocusListener: AudioManager.OnAudioFocusChangeListener? = null
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
+    // One place decides whether a pause caused by another app may be undone, so a reel
+    // that flickers between clips produces one pause and one resume instead of a loop.
+    private var focusResumeToken = 0
+    private var resumedRecently = 0L
+    private var resumeGiveUps = 0
+    private var pausedByUser = false
     private var wasPlayingBeforeAudioFocusLoss = false
     private var pausedByForeignSound = false
     private var hasAudioFocus = false
@@ -635,21 +641,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                             }
                         }, 1500)
                     } else if (pausedByForeignSound) {
-                        // The foreign sound stopped. Reels and friends flicker between clips,
-                        // so wait a beat; if it stays quiet, pick the song back up the way a
-                        // focus regain would have.
-                        Handler(Looper.getMainLooper()).postDelayed({
-                            if (!pausedByForeignSound || player.isPlaying) return@postDelayed
-                            if (!com.orismusic.client.settings.PlayerSettings.focusPause) return@postDelayed
-                            val others = audioManager.activePlaybackConfigurations.count {
-                                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
-                                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
-                            }
-                            if (others <= 1) {
-                                pausedByForeignSound = false
-                                player.play()
-                            }
-                        }, 900)
+                        // The foreign sound stopped, but reels flicker between clips, so the
+                        // resume waits for a settle and re-checks before it plays anything.
+                        scheduleForeignResume("foreign sound ended")
                     }
                 }
             }
@@ -694,6 +688,17 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private fun onAudioFocusChange(focusChange: Int) {
         lastAudioFocusState = focusChange
+        Timber.tag("OrisFocus").i(
+            "focus %s while playing=%s foreignPause=%s userPaused=%s",
+            when (focusChange) {
+                AudioManager.AUDIOFOCUS_GAIN -> "GAIN"
+                AudioManager.AUDIOFOCUS_LOSS -> "LOSS"
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "LOSS_TRANSIENT"
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> "LOSS_DUCK"
+                else -> focusChange.toString()
+            },
+            player.isPlaying, pausedByForeignSound, pausedByUser,
+        )
         when (focusChange) {
             AudioManager.AUDIOFOCUS_GAIN -> {
                 hasAudioFocus = true
@@ -704,7 +709,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (wasPlayingBeforeAudioFocusLoss) {
                     wasPlayingBeforeAudioFocusLoss = false
                     if (!reentrantFocusGain) {
-                        player.play()
+                        scheduleForeignResume("focus regained")
                     }
                 }
                 reentrantFocusGain = false
@@ -729,6 +734,52 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (!isMuted.value) player.volume = (if (::playerVolume.isInitialized) playerVolume.value else 1f) * 0.2f
             }
         }
+    }
+
+    /**
+     * One resume path for every way another app can take the sound. It waits for the focus
+     * loss to actually end rather than on our own timer, re-checks at the end of the settle,
+     * never undoes a pause the user made, and gives up instead of flapping when a resume is
+     * immediately followed by another loss.
+     */
+    private fun scheduleForeignResume(reason: String) {
+        if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
+        if (pausedByUser) {
+            Timber.tag("OrisFocus").i("resume skipped: the user paused this themselves")
+            return
+        }
+        if (resumeGiveUps >= 2) {
+            Timber.tag("OrisFocus").i("resume skipped: gave up after %d flapping resumes", resumeGiveUps)
+            return
+        }
+        val token = ++focusResumeToken
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (token != focusResumeToken) return@postDelayed
+            if (player.isPlaying) return@postDelayed
+            if (pausedByUser) return@postDelayed
+            if (!com.orismusic.client.settings.PlayerSettings.focusPause) return@postDelayed
+            if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
+                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+            ) {
+                Timber.tag("OrisFocus").i("resume held: focus is still %d", lastAudioFocusState)
+                return@postDelayed
+            }
+            val others = audioManager.activePlaybackConfigurations.count {
+                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
+                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+            }
+            if (others > 1) {
+                Timber.tag("OrisFocus").i("resume held: %d other playbacks are still active", others - 1)
+                return@postDelayed
+            }
+            val now = System.currentTimeMillis()
+            if (now - resumedRecently < FLAP_WINDOW_MS) resumeGiveUps++
+            resumedRecently = now
+            pausedByForeignSound = false
+            Timber.tag("OrisFocus").i("resume (%s)", reason)
+            player.play()
+        }, FOCUS_SETTLE_MS)
     }
 
     private fun createExoPlayer(): ExoPlayer {
@@ -1320,6 +1371,19 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        // A pause that we did not cause and that no foreign app asked for is the user's own
+        // decision, and no focus change may undo it.
+        if (!isPlaying && !pausedByForeignSound &&
+            lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS &&
+            lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        ) {
+            // Nothing took the sound away, so this pause is the user's own and stands.
+            pausedByUser = true
+        }
+        if (isPlaying) {
+            pausedByUser = false
+            if (System.currentTimeMillis() - resumedRecently > FLAP_WINDOW_MS) resumeGiveUps = 0
+        }
         pokeScrobbler()
         refreshMediaNotification()
         OrisWidget.State.playing = isPlaying
@@ -1628,6 +1692,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // kept the field name, but this is now a LOW channel: quiet, yet visible on phones
         // that hide IMPORTANCE_MIN from the shade and the lock screen (vivo, some others)
         const val CHANNEL_ID_MIN = "media_playback_low"
+        // Long enough that a reel changing clip inside the same app reads as one event.
+        const val FOCUS_SETTLE_MS = 1_800L
+        // Two resumes this close together mean we are fighting the other app, not sharing.
+        const val FLAP_WINDOW_MS = 12_000L
         const val NOTIFICATION_ID = 1
         var isRunning = false
     }
