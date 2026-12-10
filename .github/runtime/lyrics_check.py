@@ -3,6 +3,7 @@
 from playback_check import adb, tap, wait_label, tree, screen, PKG
 import time
 
+# Polls the accessibility tree once a second until the text shows or the budget runs out.
 def wait_text(fragment, seconds=100):
     end = time.monotonic()+seconds
     while time.monotonic() < end:
