@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 
-from playback_check import adb, wait_label, screen, tap, back, PKG, tree
+from playback_check import adb, wait_label, screen, tap, back, PKG, tree, wait_installed
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 PAGES = ['Looks', 'Theme & colors', 'Text & icons', 'Player', 'Lyrics & sing',
@@ -83,6 +83,9 @@ def sweep(tag, ends, theme=None):
 
 
 original_font = adb('shell', 'settings', 'get', 'system', 'font_scale').decode().strip()
+# The install lands asynchronously; run-as before it finishes gives "unknown package" and the
+# whole sweep fails on the launch rather than on a page.
+wait_installed()
 try:
     sweep('', True)
     sweep('dark_', False, 'Dark')
