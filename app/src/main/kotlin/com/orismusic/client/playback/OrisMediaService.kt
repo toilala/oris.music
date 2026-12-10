@@ -1063,15 +1063,18 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             cause = cause.cause
             depth++
         }
+        val summary = describeError(error)
         Timber.tag("OrisPlayback").w(
             "playback error: %s | stream=%s | opusDecoder=%s | fetch=%s",
-            describeCauses(error),
+            summary,
             mime,
             opus,
             httpRefusal ?: "no http refusal in the chain",
         )
         httpRefusal?.let { com.orismusic.client.utils.PlaybackDiagnostic.note("stream fetch: $it") }
-        com.orismusic.client.utils.PlaybackDiagnostic.note("playback error: stream=" + (mime ?: "?") + " opusDecoder=" + opus)
+        com.orismusic.client.utils.PlaybackDiagnostic.note(
+            "playback error: " + summary.take(220) + " | stream=" + (mime ?: "?") + " opusDecoder=" + opus,
+        )
         handlePlaybackError(error)
     }
 
@@ -1096,6 +1099,21 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             depth++
         }
         return if (parts.isEmpty()) error.message.orEmpty().take(160) else parts.joinToString(" <- ")
+    }
+
+    /** The whole error in one line, top level first. Causes alone hid the real failure behind
+     *  the retry that followed it, so the code the player itself reported leads the line. */
+    private fun describeError(error: PlaybackException): String {
+        val head = error.errorCodeName + "(" + error.errorCode + "): " + error.message.orEmpty().take(160)
+        val parts = mutableListOf(head)
+        var cause: Throwable? = error.cause
+        var depth = 0
+        while (cause != null && depth < 8) {
+            parts += "${cause::class.simpleName}: ${cause.message.orEmpty().take(140)}"
+            cause = cause.cause
+            depth++
+        }
+        return parts.joinToString(" <- ")
     }
 
     /** A stream that fails to load used to leave the player idle, so the user had to tap play again. Retry, then skip. */
