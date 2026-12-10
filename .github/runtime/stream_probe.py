@@ -12,7 +12,7 @@ from playback_check import adb, tree, wait_label, screen, restart_app, PKG, OUT
 
 FAIL_FRAGMENTS = ['refused', 'not a bot', 'No playable stream', 'TIMED OUT', 'NETWORK', 'no connection']
 KEEP = ('OrisDiag', 'YTPlayerUtils', 'BitChord', 'InnerTube', 'PoToken', 'poToken', 'BotGuard',
-        'AndroidRuntime', 'ExoPlayer', 'MediaCodec', 'HttpDataSource', 'OrisPlayer', 'PlaybackException', 'Player', 'visitor', 'ITX', 'OrisHarness')
+        'AndroidRuntime', 'ExoPlayer', 'MediaCodec', 'HttpDataSource', 'OrisPlayer', 'OrisPlayback', 'PlaybackException', 'Player', 'visitor', 'ITX', 'OrisHarness')
 
 def sessions():
     # One entry per app media session: title as the session reports it, state and position.
@@ -82,7 +82,7 @@ print('PROBE ui-state=' + state + (' fragment=' + frag if frag else ''), flush=T
 print('PROBE positions p1=' + str(p1) + ' p2=' + str(p2), flush=True)
 print('PROBE sessions=' + repr(sessions()), flush=True)
 for l in lines:
-    if 'Guest refusal ended' in l or 'Player error' in l:
+    if 'Guest refusal ended' in l or 'Player error' in l or 'playback error' in l:
         print('PROBE err ' + l[-300:], flush=True)
     if 'OrisDiag' in l and 'resolve r' in l:
         print('PROBE ' + l.split('OrisDiag:')[1].strip(), flush=True)
