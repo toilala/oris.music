@@ -438,6 +438,13 @@ if __name__ == '__main__':
     try:
         if not os.path.exists('.github/runtime/skip_main.txt'):
             main()
+        else:
+            # main() is also what installs the APK. Skipping it for a focused run left the
+            # emulator with no app at all, so every check failed waiting for Home.
+            adb('wait-for-device')
+            adb('shell', 'input', 'keyevent', '82')
+            adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+            print('INSTALLED apk for a skip_main run', flush=True)
     except BaseException:
         failure = traceback.format_exc()
         print(failure, flush=True)
