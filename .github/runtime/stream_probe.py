@@ -78,10 +78,13 @@ lines = [l for l in raw.splitlines() if any(k in l for k in KEEP)]
 # prints only the tail, and resolve-phase lines were lost when it truncated.
 with open(f'{OUT}/stream-probe-logcat.txt', 'w') as f:
     f.write('\n'.join(lines) + '\n')
-print('PROBE ui-state=' + state + (' fragment=' + frag if frag else ''), flush=True)
+print('PROBE tap-to-audio=' + str(round(time.monotonic() - t0, 1)) + 's state=' + state
+      + (' fragment=' + frag if frag else ''), flush=True)
 print('PROBE positions p1=' + str(p1) + ' p2=' + str(p2), flush=True)
 print('PROBE sessions=' + repr(sessions()), flush=True)
 for l in lines:
+    if 'stage direct' in l or 'stage catalog' in l or 'gave up after' in l:
+        print('PROBE stage ' + l[-220:], flush=True)
     if 'Guest refusal ended' in l or 'Player error' in l or 'playback error' in l:
         print('PROBE err ' + l[-300:], flush=True)
     if 'OrisDiag' in l and 'resolve r' in l:
