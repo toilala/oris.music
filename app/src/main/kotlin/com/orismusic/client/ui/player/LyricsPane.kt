@@ -200,6 +200,12 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         } catch (cancelled: CancellationException) { throw cancelled }
         finally { loading = false }
     }
+    // A plain-text answer that is upgraded to timed lyrics while the panel is open, with no reload.
+    LaunchedEffect(id, source, options) {
+        com.orismusic.client.lyrics.LyricsRepository.upgrades.collectLatest { (key, upgraded) ->
+            if (key == com.orismusic.client.lyrics.LyricsRepository.keyOf(id, source, options)) document = upgraded
+        }
+    }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
     val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
@@ -387,7 +393,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        if (id.isBlank()) "Choose a song to see its lyrics." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
+                        if (id.isBlank()) "Choose a song to see its lyrics." else if (com.orismusic.client.lyrics.LyricsRepository.failed(com.orismusic.client.lyrics.LyricsRepository.keyOf(id, source, options))) "Could not reach the lyrics sources. Check the connection and try again." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
                         color = PlayerTextButtonColor.copy(alpha = 0.75f), textAlign = TextAlign.Center,
                     )
                     if (source == "better" || source == "kugou") Text("Better Lyrics may only serve songs already in its public cache. Source access and coverage can vary.", Modifier.padding(top=12.dp), style=MaterialTheme.typography.bodySmall, color = PlayerTextButtonColor.copy(alpha = 0.5f), textAlign = TextAlign.Center)
@@ -1244,6 +1250,12 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
         } catch (cancelled: CancellationException) { throw cancelled }
         finally { loading = false }
     }
+    // A plain-text answer that is upgraded to timed lyrics while the panel is open, with no reload.
+    LaunchedEffect(id, source, options) {
+        com.orismusic.client.lyrics.LyricsRepository.upgrades.collectLatest { (key, upgraded) ->
+            if (key == com.orismusic.client.lyrics.LyricsRepository.keyOf(id, source, options)) document = upgraded
+        }
+    }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
     val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
@@ -1298,7 +1310,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        if (id.isBlank()) "Choose a song to see its lyrics." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
+                        if (id.isBlank()) "Choose a song to see its lyrics." else if (com.orismusic.client.lyrics.LyricsRepository.failed(com.orismusic.client.lyrics.LyricsRepository.keyOf(id, source, options))) "Could not reach the lyrics sources. Check the connection and try again." else if (source == "automatic") "No lyrics found for this song." else "Lyrics unavailable from this source. Try Automatic or another source.",
                         color = PlayerTextButtonColor.copy(alpha = 0.75f), textAlign = TextAlign.Center,
                     )
                     if (id.isNotBlank()) TextButton(onClick = { retry++ }) { Text("Try again", color = accent) }

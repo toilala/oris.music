@@ -32,6 +32,7 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.orismusic.client.lyrics.LyricsRepository.init(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
