@@ -11,6 +11,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -34,20 +35,28 @@ class CoilBitmapLoader(
     }
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
-        val future = SettableFuture.create<Bitmap>()
-        scope.launch {
-            try {
-                val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
-                    ?: throw IllegalArgumentException("undecodable artwork bytes")
-                future.set(bitmap)
-            } catch (t: Throwable) {
-                future.setException(t)
-            }
+        // Artwork bytes already in hand decode locally in a few milliseconds. Media3 only takes
+        // the fast path when the future is done the moment it asks, so decode inline instead of
+        // handing back a future that lands a frame too late for the notification and the card.
+        return try {
+            val bitmap = SessionArtCache.decode(data)
+                ?: throw IllegalArgumentException("undecodable artwork bytes")
+            Futures.immediateFuture(bitmap)
+        } catch (t: Throwable) {
+            Futures.immediateFailedFuture(t)
         }
-        return future
     }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
+        // A cover the app has already shown is an instant hit here, which lets Media3 set the
+        // notification large icon and the platform card art on its first pass instead of
+        // rebuilding the notification when the load finishes.
+        // A cover the player screen already shows is an instant hit: no fetch at publish time.
+        SessionArtCache.bitmap(uri.toString())?.let {
+            Timber.tag(TAG).i("session art from memory ${it.width}x${it.height}: $uri")
+            com.orismusic.client.utils.PlaybackDiagnostic.note("cover art: from memory ${it.width}x${it.height}")
+            return Futures.immediateFuture(it)
+        }
         val future = SettableFuture.create<Bitmap>()
         // The session and the notification both get their art from here, and a silent failure
         // here is a lockscreen with no cover and nothing in the log to say why.
@@ -62,10 +71,18 @@ class CoilBitmapLoader(
                 val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)
                     ?.image?.toBitmap()
                     ?: throw IllegalStateException("no artwork for $uri")
-                Timber.tag(TAG).i("session art ok ${bitmap.width}x${bitmap.height} in ${System.currentTimeMillis() - startedAt}ms: $uri")
+                val took = System.currentTimeMillis() - startedAt
+                Timber.tag(TAG).i("session art ok ${bitmap.width}x${bitmap.height} in ${took}ms: $uri")
+                com.orismusic.client.utils.PlaybackDiagnostic.note("cover art: fetched ${bitmap.width}x${bitmap.height} in ${took}ms")
+                SessionArtCache.remember(uri.toString(), bitmap)
                 future.set(bitmap)
             } catch (t: Throwable) {
                 Timber.tag(TAG).w(t, "session art failed in ${System.currentTimeMillis() - startedAt}ms: $uri")
+                // The card shows nothing when this fails, so the on-device diagnostic says so
+                // instead of leaving a bare lockscreen as the only evidence.
+                com.orismusic.client.utils.PlaybackDiagnostic.note(
+                    "cover art: failed " + (t.message ?: t.javaClass.simpleName)
+                )
                 future.setException(t)
             }
         }
@@ -74,6 +91,18 @@ class CoilBitmapLoader(
 
     private companion object {
         const val TAG = "CoilBitmapLoader"
+        const val REMEMBERED = 4
+        // Small on purpose: the session asks for the same cover repeatedly (card, shade, car),
+        // and four entries cover the current song plus the artwork shown just before it.
+        private val remembered = object : LinkedHashMap<String, Bitmap>(REMEMBERED, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>) = size > REMEMBERED
+        }
+
+        private fun remember(uri: Uri, bitmap: Bitmap) {
+            synchronized(remembered) { remembered[uri.toString()] = bitmap }
+        }
+
+        private fun remembered(uri: Uri): Bitmap? = synchronized(remembered) { remembered[uri.toString()] }
         // Big enough for the shade, lockscreen and car head units without shipping the
         // full-res cover through the session binder on every song.
         const val SESSION_ART_PIXELS = 512

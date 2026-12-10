@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.toBitmap
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
@@ -74,6 +75,18 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
             }
             crossfade(300)
             allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            // Every cover the app decodes is kept for the media session too: the card and the
+            // notification then answer from memory instead of fetching the thumbnail again.
+            eventListener(
+                object : coil3.EventListener() {
+                    override fun onSuccess(request: coil3.request.ImageRequest, result: coil3.request.SuccessResult) {
+                        val url = request.data as? String ?: return
+                        if (!url.startsWith("http")) return
+                        val bitmap = runCatching { result.image.toBitmap() }.getOrNull() ?: return
+                        com.orismusic.client.playback.SessionArtCache.remember(url, bitmap)
+                    }
+                }
+            )
 
             memoryCache {
                 MemoryCache.Builder()

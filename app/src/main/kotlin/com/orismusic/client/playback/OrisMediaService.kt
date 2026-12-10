@@ -1041,6 +1041,22 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     override fun onPlayerError(error: PlaybackException) {
         Timber.e(error, "Player error")
+        // A resolved stream that will not play is the failure the user actually hears, so the
+        // format it was resolved to, and whether this device can decode it at all, go to the log
+        // and the on-device diagnostic together with the error.
+        val mime = com.orismusic.client.utils.YTPlayerUtils.lastResolvedMime
+        val opus = runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { it.equals("audio/opus", ignoreCase = true) }
+            }
+        }.getOrNull()
+        Timber.tag("OrisPlayback").w(
+            "playback error: %s | stream=%s | opusDecoder=%s",
+            describeCauses(error),
+            mime,
+            opus,
+        )
+        com.orismusic.client.utils.PlaybackDiagnostic.note("playback error: stream=" + (mime ?: "?") + " opusDecoder=" + opus)
         handlePlaybackError(error)
     }
 

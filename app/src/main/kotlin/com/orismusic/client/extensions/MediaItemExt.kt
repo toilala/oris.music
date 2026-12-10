@@ -57,6 +57,7 @@ fun MediaMetadata.toMediaItem() =
         .setSubtitle(artists.joinToString { it.name })
         .setArtist(artists.joinToString { it.name })
         .setArtworkUri(thumbnailUrl?.toUri())
+        .apply { com.orismusic.client.playback.SessionArtCache.bytes(thumbnailUrl)?.let { setArtworkData(it, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER) } }
         .setAlbumTitle(album?.title)
         .setAlbumArtist(artists.firstOrNull()?.name)
         .setDisplayTitle(title)
@@ -80,6 +81,12 @@ fun SongItem.toMediaItem() =
         .setSubtitle(artists.joinToString { it.name })
         .setArtist(artists.joinToString { it.name })
         .setArtworkUri(thumbnail.resize(1200, 1200).toUri())
+        .apply {
+          val bytes =
+            com.orismusic.client.playback.SessionArtCache.bytes(thumbnail.resize(1200, 1200))
+              ?: com.orismusic.client.playback.SessionArtCache.bytes(thumbnail)
+          bytes?.let { setArtworkData(it, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+        }
         .setAlbumTitle(album?.name)
         .setAlbumArtist(artists.firstOrNull()?.name)
         .setDisplayTitle(title)

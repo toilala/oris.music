@@ -40,6 +40,18 @@ object PlaybackDiagnostic {
         }
     }
 
+    /** Records a supporting line in the history and logcat without replacing the headline
+     *  message the player shows, so a cover-art result cannot hide a playback failure. */
+    fun note(text: String) {
+        val clean = sanitize(text)
+        Timber.tag(LOG_TAG).i(clean)
+        synchronized(ring) {
+            ring.addLast(clean)
+            while (ring.size > HISTORY) ring.removeFirst()
+            _history.value = ring.toList()
+        }
+    }
+
     fun reportFailure(text: String, mediaId: String? = null) {
         report(text)
         Timber.tag(LOG_TAG).w("failure active: %s", sanitize(text))

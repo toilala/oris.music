@@ -1,0 +1,64 @@
+/*
+ * The cover the app has already decoded, kept where the media session can reach it.
+ *
+ * The session and the notification ask for artwork through CoilBitmapLoader, which used to mean
+ * a fresh network fetch at publish time: a slow or refused thumbnail left the card with no cover
+ * even though the player screen was showing the same picture. Every cover the UI decodes lands
+ * here instead, so the session answers from memory, and the item can carry the same bytes as
+ * MediaMetadata.artworkData so the card never depends on a fetch at all.
+ */
+
+package com.orismusic.client.playback
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.ByteArrayOutputStream
+
+internal object SessionArtCache {
+    private const val MAX_ENTRIES = 6
+    private const val MAX_SIDE = 512
+    private const val JPEG_QUALITY = 85
+
+    private val bitmaps =
+        object : LinkedHashMap<String, Bitmap>(MAX_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>) = size > MAX_ENTRIES
+        }
+    private val artworkData =
+        object : LinkedHashMap<String, ByteArray>(MAX_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>) = size > MAX_ENTRIES
+        }
+
+    /** Keeps a decoded cover under [url], with the compressed bytes the session can carry. */
+    fun remember(url: String?, bitmap: Bitmap) {
+        if (url.isNullOrBlank()) return
+        val scaled =
+            if (bitmap.width > MAX_SIDE || bitmap.height > MAX_SIDE) {
+                val ratio = MAX_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height)
+                Bitmap.createScaledBitmap(bitmap, (bitmap.width * ratio).toInt(), (bitmap.height * ratio).toInt(), true)
+            } else {
+                bitmap
+            }
+        val bytes = runCatching {
+            ByteArrayOutputStream().use { out ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                out.toByteArray()
+            }
+        }.getOrNull()
+        synchronized(bitmaps) {
+            bitmaps[url] = scaled
+            bytes?.let { artworkData[url] = it }
+        }
+    }
+
+    fun bitmap(url: String?): Bitmap? = url?.let { synchronized(bitmaps) { bitmaps[it] } }
+
+    /** Artwork bytes for MediaMetadata.artworkData, when this cover has already been decoded. */
+    fun bytes(url: String?): ByteArray? = url?.let { synchronized(artworkData) { artworkData[it] } }
+
+    /** Bytes decoded straight from a stored blob, for an item that carries artworkData. */
+    fun decode(data: ByteArray): Bitmap? = runCatching { BitmapFactory.decodeByteArray(data, 0, data.size) }.getOrNull()
+
+    fun clear() {
+        synchronized(bitmaps) { bitmaps.clear(); artworkData.clear() }
+    }
+}

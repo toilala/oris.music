@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Where the session artwork and the resolve time actually go. Plays one real song, then
-prints the platform session's metadata (does it carry a bitmap?), our own artwork-loader and
-resolver stage logs, and the shade. Evidence only: no assertions about playback working."""
+"""Where the session artwork, the resolve stages and a resolved-but-unplayable stream actually
+go. Plays two real songs (so the second resolve shows whether the client-family memory works),
+prints the platform session's metadata, our own artwork-loader and resolver logs, the codec
+probe, and the shade. Evidence only: no assertions about playback working."""
 import glob
 import json
 import re
@@ -12,9 +13,15 @@ import traceback
 from playback_check import adb, screen_small, tap, wait_label, tree, PKG
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
-SONG_ID = 'aAkMkVFwAoo'
-THUMB = 'https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg'
-TITLE = 'Artwork probe'
+SONGS = [
+    ('aAkMkVFwAoo', 'Artwork probe'),
+    ('dQw4w9WgXcQ', 'Resolve probe'),
+]
+TAGS = (
+    'YTPlayerUtils:*', 'CoilBitmapLoader:*', 'OrisPlayback:*', 'OrisDiag:*',
+    'MediaSessionService:*', 'ExoPlayerImplInternal:*', 'MediaCodecRenderer:*',
+    'AudioTrack:*', 'MediaCodec:*',
+)
 
 
 def put(name, xml):
@@ -26,17 +33,22 @@ def put(name, xml):
                        input=xml.encode(), capture_output=True)
     assert r.returncode == 0, 'fixture write failed for ' + path + ': ' + r.stderr.decode(errors='replace')
     back = subprocess.run(['adb', 'shell', 'run-as', PKG, 'cat', path], capture_output=True)
-    assert back.stdout == xml.encode(), path + ' read-back mismatch' 
+    assert back.stdout == xml.encode(), path + ' read-back mismatch'
 
 
 def seed():
     now = int(time.time() * 1000)
-    songs = [dict(id=SONG_ID, title=TITLE, artist='Probe', dur=200, alb='Probe', at=now, thumb=THUMB)]
+    songs = [
+        dict(id=sid, title=title, artist='Probe', dur=200, alb='Probe', at=now - i * 1000,
+             thumb=f'https://i.ytimg.com/vi/{sid}/hqdefault.jpg')
+        for i, (sid, title) in enumerate(SONGS)
+    ]
     esc = lambda o: json.dumps(o).replace('&', '&amp;').replace('"', '&quot;')
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    counts = {sid: 1 for sid, _ in SONGS}
     put('oris-library', head + f'<string name="liked">{esc(songs)}</string>'
         f'<string name="history">{esc(songs)}</string>'
-        f'<string name="counts">{esc({SONG_ID: 1})}</string></map>')
+        f'<string name="counts">{esc(counts)}</string></map>')
 
 
 def tap_prefix(prefix, seconds=25):
@@ -61,16 +73,28 @@ def dump(label, args, limit=260):
     return out
 
 
+def codec_probe():
+    """Whether this device has an Opus decoder at all. A resolved webm/opus stream that will
+    not play is a codec question before it is an app question."""
+    out = adb('shell', 'dumpsys', 'media.codec').decode(errors='replace').lower()
+    opus = 'opus' in out
+    print('OPUS_DECODER ' + str(opus), flush=True)
+    return opus
+
+
 def report_session():
     session = dump('media_session', ['dumpsys', 'media_session'], 400)
     print('ARTWORK_IN_SESSION ' + str('icon=Bitmap' in session or 'artwork' in session.lower()), flush=True)
 
 
-def report_logs():
-    logs = adb('logcat', '-d', '-s', 'YTPlayerUtils:*', 'CoilBitmapLoader:*', 'MediaSessionService:*', 'MediaSessionCompat:*')
+def report_logs(note=''):
+    logs = adb('logcat', '-d', '-s', *TAGS)
     text = logs.decode(errors='replace')
-    print('==== logcat ====', flush=True)
-    print('\n'.join(text.splitlines()[-120:]), flush=True)
+    print('==== logcat ' + note + ' ====', flush=True)
+    print('\n'.join(text.splitlines()[-140:]), flush=True)
+    play = [l for l in text.splitlines() if 'Resolved ' in l and ' in ' in l]
+    for line in play:
+        print('RESOLVE_LINE ' + line.strip(), flush=True)
 
 
 def main():
@@ -83,24 +107,34 @@ def main():
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=60)
     time.sleep(3)
+    codec_probe()
 
     tap('Library')
     time.sleep(1.5)
     if not tap_prefix('Liked'):
         print('ARTWORK_SEED_MISSING no Liked row on the Library page', flush=True)
         report_session()
-        report_logs()
+        report_logs('seed-missing')
         return
     time.sleep(2)
-    if not tap_prefix(TITLE):
+    if not tap_prefix(SONGS[0][1]):
         print('ARTWORK_SEED_MISSING seeded song row not listed', flush=True)
         report_session()
-        report_logs()
+        report_logs('seed-missing')
         return
-    time.sleep(10)
+    time.sleep(12)
     screen_small('art_player')
     report_session()
-    report_logs()
+    report_logs('first-song')
+
+    # Second song: the same code path, and the resolve that should now skip the sweep.
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(2)
+    if tap_prefix(SONGS[1][1]):
+        time.sleep(12)
+        report_session()
+        report_logs('second-song')
+        screen_small('art_second_song')
 
     adb('shell', 'cmd', 'statusbar', 'expand-notifications')
     time.sleep(3)
