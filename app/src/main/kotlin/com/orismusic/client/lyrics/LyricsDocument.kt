@@ -25,8 +25,8 @@ fun readLrc(value: String): List<LyricLine> {
     value.lineSequence().forEach { raw ->
         val stamps = clock.findAll(raw).toList()
         val stripped = raw.replace(clock, "").replace(Regex("<\\d+:\\d{2}(?:[.:]\\d{1,3})?>"), "")
-        val agent = Regex("\\{agent:([^}]+)}").find(stripped)?.groupValues?.get(1)
-        val withoutAgent = stripped.replace(Regex("\\{agent:[^}]+}"), "")
+        val agent = Regex("\\{agent:([^}]+)\\}").find(stripped)?.groupValues?.get(1)
+        val withoutAgent = stripped.replace(Regex("\\{agent:[^}]+\\}"), "")
         val isBackground = withoutAgent.trimStart().startsWith("{bg}")
         val text = withoutAgent.replace(Regex("\\{bg\\}"), "").trim()
         if (stamps.isEmpty()) {
@@ -41,7 +41,7 @@ fun readLrc(value: String): List<LyricLine> {
                 val wf = wm.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
                 val wStart = wm.groupValues[1].toLong()*60000 + wm.groupValues[2].toLong()*1000 + wf
                 val wEnd = if (wi + 1 < tagRuns.size) tagRuns[wi + 1].range.first else raw.replace(clock, "").length
-                val wText = raw.replace(clock, "").substring(wm.range.last + 1, wEnd).replace(Regex("\\{agent:[^}]+}"), "").replace(Regex("\\{bg\\}"), "").trim()
+                val wText = raw.replace(clock, "").substring(wm.range.last + 1, wEnd).replace(Regex("\\{agent:[^}]+\\}"), "").replace(Regex("\\{bg\\}"), "").trim()
                 LyricWord((wStart + offset).coerceAtLeast(0), wText)
             }.filter { it.text.isNotBlank() }.ifEmpty { null }
             output += LyricLine((millis + offset).coerceAtLeast(0), text, words = words, agent = agent, isBackground = isBackground)
