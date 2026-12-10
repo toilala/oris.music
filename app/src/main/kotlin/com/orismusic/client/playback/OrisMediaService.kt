@@ -1050,12 +1050,27 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 !info.isEncoder && info.supportedTypes.any { it.equals("audio/opus", ignoreCase = true) }
             }
         }.getOrNull()
+        // Whether the minted URL itself was refused, and how much of it arrived before that.
+        var httpRefusal: String? = null
+        var cause: Throwable? = error.cause
+        var depth = 0
+        while (cause != null && httpRefusal == null && depth < 8) {
+            if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+                httpRefusal = "HTTP " + cause.responseCode + " from " + cause.dataSpec.uri.host
+            } else if (cause is androidx.media3.datasource.HttpDataSource.HttpDataSourceException) {
+                httpRefusal = "fetch failed (" + cause.type + ") from " + cause.dataSpec.uri.host
+            }
+            cause = cause.cause
+            depth++
+        }
         Timber.tag("OrisPlayback").w(
-            "playback error: %s | stream=%s | opusDecoder=%s",
+            "playback error: %s | stream=%s | opusDecoder=%s | fetch=%s",
             describeCauses(error),
             mime,
             opus,
+            httpRefusal ?: "no http refusal in the chain",
         )
+        httpRefusal?.let { com.orismusic.client.utils.PlaybackDiagnostic.note("stream fetch: $it") }
         com.orismusic.client.utils.PlaybackDiagnostic.note("playback error: stream=" + (mime ?: "?") + " opusDecoder=" + opus)
         handlePlaybackError(error)
     }

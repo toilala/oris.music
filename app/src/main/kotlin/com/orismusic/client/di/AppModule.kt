@@ -31,6 +31,40 @@ object AppModule {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(20000)
             .setReadTimeoutMs(20000)
+            // A stream that will not play is either refused at the fetch or refused later; the
+            // host and the transfer's start and end say which, without logging any URL.
+            .setTransferListener(
+                object : androidx.media3.datasource.TransferListener {
+                    override fun onTransferInitializing(
+                        source: androidx.media3.datasource.DataSource,
+                        dataSpec: androidx.media3.datasource.DataSpec,
+                        isNetwork: Boolean,
+                    ) = Unit
+
+                    override fun onTransferStart(
+                        source: androidx.media3.datasource.DataSource,
+                        dataSpec: androidx.media3.datasource.DataSpec,
+                        isNetwork: Boolean,
+                    ) {
+                        timber.log.Timber.tag("OrisFetch").i("fetch start host=%s", dataSpec.uri.host)
+                    }
+
+                    override fun onBytesTransferred(
+                        source: androidx.media3.datasource.DataSource,
+                        dataSpec: androidx.media3.datasource.DataSpec,
+                        isNetwork: Boolean,
+                        bytesTransferred: Int,
+                    ) = Unit
+
+                    override fun onTransferEnd(
+                        source: androidx.media3.datasource.DataSource,
+                        dataSpec: androidx.media3.datasource.DataSpec,
+                        isNetwork: Boolean,
+                    ) {
+                        timber.log.Timber.tag("OrisFetch").i("fetch end host=%s", dataSpec.uri.host)
+                    }
+                }
+            )
     }
 
     @Provides

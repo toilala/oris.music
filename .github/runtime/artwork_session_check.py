@@ -20,7 +20,7 @@ SONGS = [
 TAGS = (
     'YTPlayerUtils:*', 'CoilBitmapLoader:*', 'OrisPlayback:*', 'OrisDiag:*',
     'MediaSessionService:*', 'ExoPlayerImplInternal:*', 'MediaCodecRenderer:*',
-    'AudioTrack:*', 'MediaCodec:*',
+    'AudioTrack:*', 'MediaCodec:*', 'OrisFetch:*', 'BitChord:*',
 )
 
 
