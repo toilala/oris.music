@@ -1038,7 +1038,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val index = player.currentMediaItemIndex
         val item = runCatching { player.getMediaItemAt(index) }.getOrNull() ?: return
         val metadata = item.mediaMetadata
-        if (metadata.artworkUri?.toString() != url) return
+        // The session advertises the app's content uri, the cache is keyed by the picture url.
+        val advertised = metadata.artworkUri?.toString()
+        val picture = MediaArtworkProvider.httpUrl(advertised) ?: advertised
+        if (picture != url) return
         if (metadata.artworkData != null) return
         val bytes = SessionArtCache.bytes(url) ?: return
         if (!player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return
