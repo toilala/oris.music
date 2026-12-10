@@ -277,7 +277,9 @@ fun NowPlayingScreen(
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onCoverVisible(true) } }
 
     // The wash follows the app theme: charcoal (or black in AMOLED) in dark, warm paper in light.
-    val playerBase = MaterialTheme.colorScheme.background
+    // Player ink is always white, so with no cover to wash there is nothing to darken the light
+    // theme's paper: the base stays dark instead, and the controls stay readable either way.
+    val playerBase = if (art == null) Color(0xFF0B0B0D) else MaterialTheme.colorScheme.background
     Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
         if (activeFace == null) {
         val ambient = rememberAmbientColors()

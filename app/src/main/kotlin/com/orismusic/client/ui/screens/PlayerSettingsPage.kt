@@ -82,15 +82,15 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
 internal fun PlayerLookPreview() {
     var playing by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(.38f) }
-    val bg = MaterialTheme.colorScheme.background
-    val lightMode = bg.luminance() >= 0.5f
-    // The preview mirrors the real wash: dark in dark mode, washed into the paper in light.
+    // The preview mirrors the real wash, not the app theme: the player's ink is always white and
+    // the wash follows the artwork, so a preview washed into the light theme's paper showed white
+    // text on cream. Same rule as the player: dark base, cover wash, white ink.
     val gradient = when(PlayerSettings.backgroundStyle) {
         PlayerBackgroundStyle.Gradient -> listOf(Color(0xFF4C3835), Color(0xFF20272F), Color(0xFF151515))
         PlayerBackgroundStyle.Blur -> listOf(Color(0xFF635B4B), Color(0xFF3B4549), Color(0xFF161E22))
         PlayerBackgroundStyle.Solid -> listOf(Color.Black, Color.Black)
-    }.let { stops -> if (lightMode) stops.mapIndexed { i, c -> if (i == stops.lastIndex) bg else lerp(c, bg, 0.55f + 0.18f * i) } else stops }
-    Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).padding(16.dp),
+    }
+    Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.32f)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         StyledArtwork(null, "Artwork preview", Modifier.size(142.dp), sample = true)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
