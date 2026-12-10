@@ -5,9 +5,11 @@ resolver stage logs, and the shade. Evidence only: no assertions about playback 
 import glob
 import json
 import re
+import subprocess
 import time
+import traceback
 
-from playback_check import adb, screen, tap, wait_label, tree, PKG
+from playback_check import adb, screen_small, tap, wait_label, tree, PKG
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 SONG_ID = 'aAkMkVFwAoo'
@@ -16,7 +18,15 @@ TITLE = 'Artwork probe'
 
 
 def put(name, xml):
-    adb('shell', f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/{name}.xml'", input=xml.encode())
+    """Prefs fixture through the app sandbox: run-as plus tee, which takes the XML on stdin.
+    Read back afterwards, so a fixture that silently did not land cannot look like an app bug."""
+    path = f'shared_prefs/{name}.xml'
+    adb('shell', 'run-as', PKG, 'mkdir', '-p', 'shared_prefs')
+    r = subprocess.run(['adb', 'shell', 'run-as', PKG, 'tee', path],
+                       input=xml.encode(), capture_output=True)
+    assert r.returncode == 0, 'fixture write failed for ' + path + ': ' + r.stderr.decode(errors='replace')
+    back = subprocess.run(['adb', 'shell', 'run-as', PKG, 'cat', path], capture_output=True)
+    assert back.stdout == xml.encode(), path + ' read-back mismatch' 
 
 
 def seed():
@@ -51,36 +61,60 @@ def dump(label, args, limit=260):
     return out
 
 
-adb('wait-for-device')
-adb('shell', 'input', 'keyevent', '82')
-adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
-seed()
-adb('shell', 'am', 'force-stop', PKG)
-adb('shell', 'logcat', '-c')
-adb('shell', 'am', 'start', '-n', MAIN)
-wait_label('Home', seconds=60)
-time.sleep(3)
+def report_session():
+    session = dump('media_session', ['dumpsys', 'media_session'], 400)
+    print('ARTWORK_IN_SESSION ' + str('icon=Bitmap' in session or 'artwork' in session.lower()), flush=True)
 
-tap('Library')
-time.sleep(1.5)
-tap_prefix('Liked')
-time.sleep(2)
-screen('art_library')
-tap(TITLE)
-time.sleep(10)
-screen('art_player')
 
-session = dump('media_session', ['dumpsys', 'media_session'], 400)
-print('ARTWORK_IN_SESSION ' + str('icon=Bitmap' in session or 'artwork' in session.lower()), flush=True)
+def report_logs():
+    logs = adb('logcat', '-d', '-s', 'YTPlayerUtils:*', 'CoilBitmapLoader:*', 'MediaSessionService:*', 'MediaSessionCompat:*')
+    text = logs.decode(errors='replace')
+    print('==== logcat ====', flush=True)
+    print('\n'.join(text.splitlines()[-120:]), flush=True)
 
-logs = adb('logcat', '-d', '-s', 'YTPlayerUtils:*', 'CoilBitmapLoader:*', 'MediaSessionService:*', 'MediaSessionCompat:*')
-text = logs.decode(errors='replace')
-print('==== logcat ====', flush=True)
-print('\n'.join(text.splitlines()[-120:]), flush=True)
 
-adb('shell', 'cmd', 'statusbar', 'expand-notifications')
-time.sleep(3)
-screen('art_shade_open')
-adb('shell', 'cmd', 'statusbar', 'collapse')
-time.sleep(1)
-print('ARTWORK_CHECK_DONE', flush=True)
+def main():
+    adb('wait-for-device')
+    adb('shell', 'input', 'keyevent', '82')
+    adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+    seed()
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'logcat', '-c')
+    adb('shell', 'am', 'start', '-n', MAIN)
+    wait_label('Home', seconds=60)
+    time.sleep(3)
+
+    tap('Library')
+    time.sleep(1.5)
+    if not tap_prefix('Liked'):
+        print('ARTWORK_SEED_MISSING no Liked row on the Library page', flush=True)
+        report_session()
+        report_logs()
+        return
+    time.sleep(2)
+    if not tap_prefix(TITLE):
+        print('ARTWORK_SEED_MISSING seeded song row not listed', flush=True)
+        report_session()
+        report_logs()
+        return
+    time.sleep(10)
+    screen_small('art_player')
+    report_session()
+    report_logs()
+
+    adb('shell', 'cmd', 'statusbar', 'expand-notifications')
+    time.sleep(3)
+    screen_small('art_shade_open')
+    adb('shell', 'cmd', 'statusbar', 'collapse')
+    time.sleep(1)
+
+
+if __name__ == '__main__':
+    # Evidence only. A probe that throws would fail the whole runtime run over a fixture
+    # that did not land, so anything unexpected is printed and the run stays green.
+    try:
+        main()
+    except Exception:
+        print('ARTWORK_CHECK_ERROR', flush=True)
+        traceback.print_exc()
+    print('ARTWORK_CHECK_DONE', flush=True)

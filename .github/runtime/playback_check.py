@@ -27,6 +27,22 @@ def screen(name):
     open(f'{OUT}/{name}.png', 'wb').write(data)
     emit_image(name, data)
 
+def screen_small(name, width=380):
+    """A frame small enough that several fit inside one rendered log window. A full-res PNG
+    costs ~90KB of log each, and the log page only renders a slice of a long step, so the
+    picker checks were losing every frame but the last."""
+    raw = adb('exec-out', 'screencap', '-p')
+    src = f'{OUT}/{name}.png'
+    open(src, 'wb').write(raw)
+    if ensure_ffmpeg():
+        small = f'{OUT}/{name}.jpg'
+        r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src,
+                            '-vf', f'scale={width}:-1', '-q:v', '7', small], capture_output=True)
+        if r.returncode == 0 and os.path.exists(small):
+            emit_image(name, open(small, 'rb').read())
+            return
+    emit_image(name, raw)
+
 def ensure_ffmpeg():
     """The runner image has no ffmpeg; install it once per job so recorded transitions
     can be read as frames. Best-effort: frame emission stays warn-only if apt fails."""
