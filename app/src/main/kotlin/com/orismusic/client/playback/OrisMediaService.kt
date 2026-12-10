@@ -76,6 +76,8 @@ import com.orismusic.client.constants.SkipSilenceInstantKey
 import com.orismusic.client.constants.SkipSilenceKey
 import com.orismusic.client.constants.StopPlaybackOnTaskRemovedKey
 import com.orismusic.client.constants.IpVersionKey
+import com.orismusic.client.lyrics.LyricsRepository
+import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.di.AudioFxService
 import com.orismusic.client.di.AudioLabStore
 import com.orismusic.client.di.AudioSpectrum
@@ -1109,6 +1111,34 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             .onFailure { Timber.tag("OrisMediaService").w(it, "cover attach failed") }
     }
 
+    /**
+     * Fetches lyrics while the song plays, so opening the panel shows them instead of waiting on
+     * the network. The lookup is shared with the panel through LyricsRepository, so a panel opened
+     * mid-fetch joins this one rather than starting a second.
+     */
+    private fun warmLyrics(mediaItem: MediaItem?) {
+        if (resourcesReleased || mediaItem == null) return
+        val id = mediaItem.mediaId
+        if (id.isBlank()) return
+        val meta = mediaItem.mediaMetadata
+        val title = meta.title?.toString().orEmpty()
+        if (title.isBlank()) return
+        LyricsRepository.init(this)
+        scope.launch {
+            runCatching {
+                LyricsRepository.load(
+                    id,
+                    title,
+                    meta.artist?.toString().orEmpty(),
+                    meta.albumTitle?.toString().orEmpty(),
+                    ((meta.durationMs ?: 0L).coerceAtLeast(0L) / 1000).toInt(),
+                    "automatic",
+                    LyricsPreferences(this@OrisMediaService).read(),
+                )
+            }
+        }
+    }
+
     /** Starts the cover load before the notification for this song is built. */
     private fun warmCoverArt(mediaItem: MediaItem?) {
         if (resourcesReleased) return
@@ -1326,6 +1356,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // Warm the next song's stream while this one plays, so skip costs no wait.
         val next = runCatching { player.getMediaItemAt(player.currentMediaItemIndex + 1) }.getOrNull()
         if (next != null && !resourcesReleased) {
+            warmLyrics(next)
             scope.launch {
                 runCatching {
                     YTPlayerUtils.getPlaybackDataKbps(
@@ -1341,6 +1372,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         fillUpcomingMusic()
         refreshAutomixPreview()
         warmCoverArt(mediaItem)
+        warmLyrics(mediaItem)
         refreshMediaNotification()
     }
 
