@@ -1281,6 +1281,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         ) {
             YTPlayerUtils.markFetchFailed(id)
         }
+        // A 403 on the media host is the minted URL being refused outright, and the next resolve
+        // of the same kind gets the same answer. Do not spend the first retries finding that out:
+        // go to the other route on the very next resolve.
+        if (id != null && com.orismusic.client.utils.refusedMediaUrl(error) != null) {
+            YTPlayerUtils.markFetchFailed(id)
+        }
         scope.launch {
             if (errorRetries <= maxRetries) {
                 delay((500L * errorRetries).coerceAtMost(2000L))
