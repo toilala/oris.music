@@ -445,12 +445,20 @@ if __name__ == '__main__':
     # offline_check stays last when present: it cuts the radios and keeps them cut as evidence.
     # battery.txt overrides the default set so a focused evidence run can skip the rest.
     default_battery = ['recents_check.py', 'lyrics_check.py', 'lyrics_scroll_check.py', 'ui_shots.py', 'playlist_journey_check.py', 'notif_check.py', 'home_picks_check.py', 'eq_check.py', 'large_text_check.py', 'morph_gesture_check.py', 'morph_cancel_check.py', 'motion_record.py', 'light_dock_check.py', 'offline_check.py']
+    # A single check per run: one check's hiccup must not take the others with it.
+    single = os.environ.get('ORIS_CHECK', '').strip()
+    if single:
+        battery = [single]
+        print('BATTERY single check from ORIS_CHECK: ' + single, flush=True)
     battery_file = '.github/runtime/battery.txt'
-    if os.path.exists(battery_file):
+    if single:
+        pass
+    elif os.path.exists(battery_file):
         battery = [line.strip() for line in open(battery_file) if line.strip()]
         print('BATTERY from battery.txt: ' + ', '.join(battery), flush=True)
     else:
         battery = default_battery
+    print('BATTERY will run: ' + ', '.join(battery), flush=True)
     for check in battery:
         # A check may leave the radio off (offline_check disables it on purpose):
         # every check starts from a known-connected emulator.
