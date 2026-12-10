@@ -760,12 +760,14 @@ fun NowPlayingScreen(
                 audioPosition = { player.currentPosition },
                 connection = connection,
                 onFailed = { videoMode = false },
-                modifier = Modifier.fillMaxSize(),
+                // Below the status bar, so the picture and its close button never sit under it.
+                modifier = Modifier.fillMaxSize().stableStatusBarsPadding(),
             )
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 48.dp, end = 14.dp)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 14.dp)
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.5f))

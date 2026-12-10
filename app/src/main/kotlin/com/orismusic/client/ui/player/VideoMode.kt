@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.player
 
+import android.graphics.Matrix
 import android.view.TextureView
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -32,6 +33,26 @@ import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import kotlin.math.abs
 
+// The picture keeps its own shape: fit it inside the view and let the black backdrop fill
+// the rest, so a 16:9 video is letterboxed on a tall screen instead of stretched to it.
+private fun fitPictureInsideView(texture: TextureView, videoWidth: Int, videoHeight: Int) {
+    val viewWidth = texture.width
+    val viewHeight = texture.height
+    if (viewWidth <= 0 || viewHeight <= 0 || videoWidth <= 0 || videoHeight <= 0) return
+    val viewRatio = viewWidth.toFloat() / viewHeight
+    val videoRatio = videoWidth.toFloat() / videoHeight
+    var scaleX = 1f
+    var scaleY = 1f
+    if (viewRatio > videoRatio) {
+        scaleX = videoRatio / viewRatio
+    } else {
+        scaleY = viewRatio / videoRatio
+    }
+    val matrix = Matrix()
+    matrix.setScale(scaleX, scaleY, viewWidth / 2f, viewHeight / 2f)
+    texture.setTransform(matrix)
+}
+
 // How far the picture may drift from the music before it is pulled back onto it.
 private const val MaxDriftMs = 350L
 
@@ -54,6 +75,8 @@ fun VideoModeSurface(
     val context = LocalContext.current
     var ready by remember(videoId) { mutableStateOf(false) }
     var failed by remember(videoId) { mutableStateOf(false) }
+    val pictureSize = remember(videoId) { mutableStateOf(0 to 0) }
+    val textureViewRef = remember(videoId) { mutableStateOf<TextureView?>(null) }
 
     val okHttpClient = remember {
         OkHttpClient.Builder()
@@ -139,6 +162,10 @@ fun VideoModeSurface(
                 ready = true
             }
 
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                pictureSize.value = videoSize.width to videoSize.height
+            }
+
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (!failed) {
                     failed = true
@@ -152,6 +179,13 @@ fun VideoModeSurface(
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
+    }
+
+    // Re-fit whenever the picture size arrives or the view is laid out again.
+    LaunchedEffect(pictureSize.value, textureViewRef.value) {
+        val texture = textureViewRef.value ?: return@LaunchedEffect
+        val (videoWidth, videoHeight) = pictureSize.value
+        fitPictureInsideView(texture, videoWidth, videoHeight)
     }
 
     val alpha by animateFloatAsState(
@@ -171,6 +205,11 @@ fun VideoModeSurface(
                 }
                 addView(textureView)
                 exoPlayer.setVideoTextureView(textureView)
+                textureViewRef.value = textureView
+                textureView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    val (videoWidth, videoHeight) = pictureSize.value
+                    fitPictureInsideView(textureView, videoWidth, videoHeight)
+                }
             }
         },
         modifier = modifier.alpha(alpha),
