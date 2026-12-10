@@ -5,6 +5,9 @@ on:
       api:
         description: Emulator API level
         default: '29'
+      check:
+        description: One runtime check file to run (blank runs the committed battery)
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -38,6 +41,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run emulator playback check
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ORIS_CHECK: ${{ inputs.check }}
         with:
           api-level: ${{ inputs.api || '29' }}
           arch: x86_64
