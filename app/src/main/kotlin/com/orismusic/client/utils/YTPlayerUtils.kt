@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import com.metrolist.innertubex.extraction.StreamResolveException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
 import timber.log.Timber
 
@@ -105,6 +106,12 @@ object YTPlayerUtils {
      *  even when the OS still shows a network but packets go nowhere. */
     // Var (not const) so unit tests can shrink it; production leaves the default.
     internal var resolveTimeoutMs = 30_000L
+
+    /** Budget for the direct guest route on its own. It is the fast path when it works and the
+     *  slow one when it is being throttled, so it gets a short leash: past this the catalog
+     *  takes over instead of the listener waiting out the whole resolve budget on a route that
+     *  is not going to answer. */
+    internal var directStageBudgetMs = 4_000L
 
     /** The format of the last stream handed to the player. A playback error can then be read
      *  against the format it failed on instead of guessing from the error alone. */
@@ -246,14 +253,21 @@ object YTPlayerUtils {
         } else {
             val directStarted = System.nanoTime()
             try {
-                directStage(videoId, maxKbps, quiet)?.let {
+                val direct = withTimeoutOrNull(directStageBudgetMs) { directStage(videoId, maxKbps, quiet) }
+                if (direct != null) {
                     Timber.tag(TAG).i("stage direct ok in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
-                    lastResolvedMime = it.mimeType
+                    lastResolvedMime = direct.mimeType
                     PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
                     if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
-                    return it
+                    return direct
                 }
-                Timber.tag(TAG).i("stage direct empty in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
+                val directElapsedMs = (System.nanoTime() - directStarted) / 1_000_000
+                if (directElapsedMs >= directStageBudgetMs) {
+                    Timber.tag(TAG).i("stage direct gave up after ${directElapsedMs}ms (budget ${directStageBudgetMs}ms) for $videoId; handing over to the catalog")
+                    if (!quiet) PlaybackDiagnostic.report("The direct stream did not answer in time; trying the catalog.")
+                } else {
+                    Timber.tag(TAG).i("stage direct empty in ${directElapsedMs}ms for $videoId")
+                }
             } catch (refused: GuestAccessRefused) {
                 Timber.tag(TAG).i("stage direct refused in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
                 guestRefusal = refused

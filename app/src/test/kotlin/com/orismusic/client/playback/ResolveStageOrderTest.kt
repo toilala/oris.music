@@ -37,6 +37,7 @@ class ResolveStageOrderTest {
 
     private fun restoreDefaults() {
         YTPlayerUtils.resolveTimeoutMs = 30_000L
+        YTPlayerUtils.directStageBudgetMs = 4_000L
         YTPlayerUtils.networkOnline = { true }
         YTPlayerUtils.directStage = YTPlayerUtils.defaultDirectStage
         YTPlayerUtils.extractStage = YTPlayerUtils.defaultExtractStage
@@ -107,6 +108,21 @@ class ResolveStageOrderTest {
             assertTrue(e.message.orEmpty().contains("Cannot resolve"))
             assertTrue("final error must carry the refusal", hasGuestRefusal(e))
         }
+    }
+
+    @Test
+    fun `a direct stage that will not answer hands over to the catalog`() = runTest {
+        YTPlayerUtils.directStageBudgetMs = 100L
+        YTPlayerUtils.directStage = { _, _, _ ->
+            kotlinx.coroutines.delay(30_000)
+            null
+        }
+        YTPlayerUtils.extractStage = { _, _ -> extracted("https://catalog/after-budget") }
+        val started = System.currentTimeMillis()
+        val data = YTPlayerUtils.getPlaybackData("vid-slow-direct", AudioQuality.AUTO, ctx)
+        val elapsed = System.currentTimeMillis() - started
+        assertEquals("https://catalog/after-budget", data.streamUrl)
+        assertTrue("handover must not wait out the slow route (took ${elapsed}ms)", elapsed < 5_000)
     }
 
     @Test
