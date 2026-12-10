@@ -1,3 +1,14 @@
-settings_pages_check.py
+recents_check.py
 lyrics_check.py
 lyrics_scroll_check.py
+ui_shots.py
+playlist_journey_check.py
+notif_check.py
+home_picks_check.py
+eq_check.py
+large_text_check.py
+morph_gesture_check.py
+morph_cancel_check.py
+motion_record.py
+light_dock_check.py
+offline_check.py
