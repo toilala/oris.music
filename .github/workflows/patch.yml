@@ -10,6 +10,11 @@ on:
         required: true
 permissions:
   contents: write
+# One patch at a time. Two patches building against the same main race on the push, and the
+# loser wastes a full build (runs 934 and 935 both died that way). Queued, not cancelled.
+concurrency:
+  group: verified-patch
+  cancel-in-progress: false
 jobs:
   patch:
     runs-on: ubuntu-latest
@@ -51,7 +56,13 @@ jobs:
           git config user.email 129511137+toilala@users.noreply.github.com
           git add -A
           git commit -m "${{ inputs.commit_message }}"
-          git push
+          # A patch built a few minutes ago can be behind main by the time it pushes. Rebase
+          # onto what landed meanwhile and retry, instead of throwing away a verified build.
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --autostash origin main || exit 1
+          done
+          exit 1
       - name: Upload APK
         if: always()
         uses: actions/upload-artifact@v4
