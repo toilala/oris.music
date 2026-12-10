@@ -22,8 +22,17 @@ def set_theme(name):
                '<string name="theme">' + name + '</string></map>')
         cmd = "mkdir -p shared_prefs && cat > shared_prefs/appearance.xml"
     else:
-        xml, cmd = '', 'rm -f shared_prefs/appearance.xml'
-    subprocess.run(['adb', 'shell', "run-as %s sh -c '%s'" % (PKG, cmd)], input=xml.encode(), check=True)
+        # Restoring the default theme is cleanup, and a run-as that refuses here (a data dir
+        # that is not there yet, a force-stopped process) must not fail a sweep that already
+        # walked every page. It is reported loudly instead of swallowed.
+        xml, cmd = '', 'mkdir -p shared_prefs && rm -f shared_prefs/appearance.xml'
+    done = subprocess.run(['adb', 'shell', "run-as %s sh -c '%s'" % (PKG, cmd)],
+                          input=xml.encode(), capture_output=True)
+    if done.returncode:
+        print('SET_THEME ' + (name or 'default') + ' rc=' + str(done.returncode) + ' '
+              + done.stderr.decode().strip(), flush=True)
+        if name:
+            done.check_returncode()
 
 
 def visible(label):
