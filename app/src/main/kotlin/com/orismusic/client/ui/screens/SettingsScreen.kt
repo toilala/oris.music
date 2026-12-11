@@ -105,12 +105,24 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (settingsQuery.isNotBlank()) {
-                val matches = settingsIndex.filter {
-                    it.title.contains(settingsQuery, true) ||
-                        it.keywords.contains(settingsQuery, true) ||
-                        it.folder.title.contains(settingsQuery, true) ||
-                        it.folder.detail.contains(settingsQuery, true)
-                }
+                // Ranked, not index order: a row whose own name matches comes before one that
+                // only matched a keyword, and rows that match the same way read alphabetically.
+                val query = settingsQuery.trim()
+                val matches = settingsIndex
+                    .mapNotNull { entry ->
+                        val score = when {
+                            entry.title.startsWith(query, true) -> 0
+                            entry.title.contains(query, true) -> 1
+                            entry.keywords.split(' ').any { it.startsWith(query, true) } -> 2
+                            entry.keywords.contains(query, true) -> 3
+                            entry.folder.title.contains(query, true) -> 4
+                            entry.folder.detail.contains(query, true) -> 5
+                            else -> return@mapNotNull null
+                        }
+                        score to entry
+                    }
+                    .sortedWith(compareBy({ it.first }, { it.second.title.lowercase() }))
+                    .map { it.second }
                 if (matches.isEmpty()) {
                     Text("Nothing matches.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
