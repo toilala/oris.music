@@ -12,6 +12,11 @@
 
 Get the latest APK from [Releases](https://github.com/toilala/oris.music/releases/latest) and open it on your phone. Needs Android 8.0 or newer.
 
+## Credits
+
+Parts of Oris started from other open-source music players, all GPL-3.0 like this project.
+See [CREDITS.md](CREDITS.md) for what came from where and what changed.
+
 ## Build
 
 You need JDK 17 and the Android SDK.
