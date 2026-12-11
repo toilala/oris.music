@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.orismusic.client.library.LibraryStore
 import com.orismusic.client.library.PlaylistStore
+import com.orismusic.client.library.folders
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.ImportPreview
 import com.orismusic.client.library.isUnmatchedImport
@@ -208,9 +209,19 @@ fun LibraryScreen(
         value = if (saved.isEmpty()) 0L else OfflineAudio.bytesOnDisk(appContext, saved.map { it.id })
     }
     var confirmingClear by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Playlist folders double as a filter over the playlists tab; a folder that no longer
+    // holds anything drops back to All rather than leaving an empty list behind.
+    var folderFilter by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val playlistFolders = playlists.folders()
+    val activeFolder = folderFilter?.takeIf { it in playlistFolders }
     val playlistItems = run {
-        val base = playlists.map { p ->
-            LibItem(p.id, p.name, plural(p.songs.size), p.songs.firstOrNull()?.thumbnail, p.songs.size,
+        val base = playlists.filter { activeFolder == null || it.folder == activeFolder }.map { p ->
+            val line = buildString {
+                append(plural(p.songs.size))
+                p.folder?.let { append(" \u00b7 "); append(it) }
+                if (p.tags.isNotEmpty()) { append(" \u00b7 #"); append(p.tags.joinToString(" #")) }
+            }
+            LibItem(p.id, p.name, line, p.songs.firstOrNull()?.thumbnail, p.songs.size,
                 downloaded = p.songs.count { it.id in savedIds })
         }
         val sorted = when (playlistSort) {
@@ -460,12 +471,29 @@ fun LibraryScreen(
                 header = {
                     Column {
                         when (section) {
-                            2 -> LibraryTools(
-                                sortLabel = mapOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title")[playlistSort],
-                                options = listOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title"),
-                                onPick = { playlistSort = it; viewPrefs.edit().putString("sort_playlists", it).apply() },
-                                searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
-                                downloaded = 2 in dlOnly, onDownloaded = { toggleDownloaded(2) })
+                            2 -> Column {
+                                LibraryTools(
+                                    sortLabel = mapOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title")[playlistSort],
+                                    options = listOf("YOURS" to "Your order", "RECENT" to "Recent activity", "TITLE" to "Title"),
+                                    onPick = { playlistSort = it; viewPrefs.edit().putString("sort_playlists", it).apply() },
+                                    searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
+                                    downloaded = 2 in dlOnly, onDownloaded = { toggleDownloaded(2) })
+                                if (playlistFolders.isNotEmpty()) {
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        PillTab("All ${playlists.size}", activeFolder == null) { folderFilter = null }
+                                        playlistFolders.forEach { folder ->
+                                            PillTab(folder, activeFolder == folder) {
+                                                folderFilter = if (activeFolder == folder) null else folder
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             5 -> LibraryTools(
                                 sortLabel = mapOf("LIBRARY" to "Library order", "DOWNLOADED" to "Downloaded", "MOST" to "Most songs",
                                     "TITLE" to "Title", "ARTIST" to "Artist", "RECENT" to "Recently added")[albumSort],
@@ -492,6 +520,9 @@ fun LibraryScreen(
             )
         } else if (section == 2 && opened != null) {
             var renaming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            var organizing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            var folderText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            var tagText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
             var renameText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
             val view = androidx.compose.ui.platform.LocalView.current
             if (renaming) {
@@ -509,6 +540,29 @@ fun LibraryScreen(
                         ) { Text("Rename") }
                     },
                     dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+                )
+            }
+            if (organizing) {
+                AlertDialog(
+                    onDismissRequest = { organizing = false },
+                    title = { Text("Folder and tags") },
+                    text = {
+                        Column {
+                            OutlinedTextField(value = folderText, onValueChange = { folderText = it }, singleLine = true,
+                                label = { Text("Folder") }, placeholder = { Text("None") })
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(value = tagText, onValueChange = { tagText = it }, singleLine = true,
+                                label = { Text("Tags") }, placeholder = { Text("road trip, night") })
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            playlistStore.setFolder(opened.id, folderText)
+                            playlistStore.setTags(opened.id, tagText.split(","))
+                            organizing = false
+                        }) { Text("Save") }
+                    },
+                    dismissButton = { TextButton(onClick = { organizing = false }) { Text("Cancel") } },
                 )
             }
             val shown = songs
@@ -535,6 +589,24 @@ fun LibraryScreen(
                         IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
                         }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            buildString {
+                                append(opened.folder ?: "No folder")
+                                if (opened.tags.isNotEmpty()) { append(" \u00b7 #"); append(opened.tags.joinToString(" #")) }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextButton(onClick = {
+                            folderText = opened.folder ?: ""
+                            tagText = opened.tags.joinToString(", ")
+                            organizing = true
+                        }) { Text("Organize") }
                     }
                 }
                 if (songs.isEmpty()) {

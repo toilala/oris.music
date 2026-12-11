@@ -12,6 +12,10 @@ data class UserPlaylist(
     val id: String,
     val name: String,
     val songs: List<SavedSong>,
+    /** The folder this playlist sits in; null keeps it at the top level. */
+    val folder: String? = null,
+    /** Free labels for the playlist, shown beside its folder. */
+    val tags: List<String> = emptyList(),
 )
 
 fun List<UserPlaylist>.withNew(id: String, name: String): List<UserPlaylist> {
@@ -28,6 +32,22 @@ fun List<UserPlaylist>.withoutSong(playlistId: String, songId: String): List<Use
     map { p -> if (p.id == playlistId) p.copy(songs = p.songs.filterNot { it.id == songId }) else p }
 
 fun List<UserPlaylist>.without(playlistId: String): List<UserPlaylist> = filterNot { it.id == playlistId }
+
+/** Files the playlist under [folder]; a blank name puts it back at the top level. */
+fun List<UserPlaylist>.withFolder(playlistId: String, folder: String?): List<UserPlaylist> {
+    val clean = folder?.trim()?.takeIf { it.isNotEmpty() }
+    return map { p -> if (p.id == playlistId) p.copy(folder = clean) else p }
+}
+
+/** Replaces the playlist's tags: trimmed, blanks dropped, duplicates gone. */
+fun List<UserPlaylist>.withTags(playlistId: String, tags: List<String>): List<UserPlaylist> {
+    val clean = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    return map { p -> if (p.id == playlistId) p.copy(tags = clean) else p }
+}
+
+/** Every folder that actually holds a playlist, in name order. */
+fun List<UserPlaylist>.folders(): List<String> =
+    mapNotNull { it.folder }.distinct().sortedBy { it.lowercase() }
 
 fun List<UserPlaylist>.withRename(playlistId: String, name: String): List<UserPlaylist> {
     val clean = name.trim()
@@ -58,6 +78,8 @@ class PlaylistStore private constructor(context: Context) {
     fun delete(playlistId: String) = update(flow.value.without(playlistId))
     fun rename(playlistId: String, name: String) = update(flow.value.withRename(playlistId, name))
     fun move(playlistId: String, from: Int, to: Int) = update(flow.value.withMove(playlistId, from, to))
+    fun setFolder(playlistId: String, folder: String?) = update(flow.value.withFolder(playlistId, folder))
+    fun setTags(playlistId: String, tags: List<String>) = update(flow.value.withTags(playlistId, tags))
 
     /** A song's length turned up (it played, or arrived with one): fill it in wherever it is listed without one. */
     fun learnDuration(songId: String, seconds: Int) {
@@ -77,7 +99,10 @@ class PlaylistStore private constructor(context: Context) {
             p.songs.forEach { s ->
                 songs.put(s.toJson())
             }
-            array.put(JSONObject().put("id", p.id).put("name", p.name).put("songs", songs))
+            array.put(JSONObject().put("id", p.id).put("name", p.name).put("songs", songs).apply {
+                p.folder?.let { put("folder", it) }
+                if (p.tags.isNotEmpty()) put("tags", JSONArray(p.tags))
+            })
         }
         prefs.edit().putString("playlists", array.toString()).apply()
     }
@@ -93,6 +118,9 @@ class PlaylistStore private constructor(context: Context) {
                 songs = (0 until songs.length()).map { j ->
                     savedSongFromJson(songs.getJSONObject(j))
                 },
+                folder = o.optString("folder", "").takeIf { it.isNotBlank() },
+                tags = o.optJSONArray("tags")?.let { t -> (0 until t.length()).map { t.getString(it) } }
+                    ?: emptyList(),
             )
         }
     }.getOrDefault(emptyList())
