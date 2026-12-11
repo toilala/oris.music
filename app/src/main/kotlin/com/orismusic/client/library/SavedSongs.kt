@@ -195,6 +195,12 @@ class LibraryStore private constructor(context: Context) {
         write("accountLiked", songs)
     }
 
+    /** Forget when the artist list was last pulled, so subscribing from an artist page shows up
+     *  in the library at once instead of after the ten minute window. */
+    fun invalidateAccountArtists() {
+        artistsSyncedAt = 0L
+    }
+
     /** Pulls the account's subscribed artists and stores them next to the local artists, at most every 10 minutes. */
     suspend fun syncAccountArtists() {
         if (!com.orismusic.client.settings.AccountSettings.signedIn) return

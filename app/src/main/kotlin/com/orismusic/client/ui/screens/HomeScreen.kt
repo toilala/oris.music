@@ -207,6 +207,7 @@ fun HomeScreen(
     }
     val context = androidx.compose.ui.platform.LocalContext.current
     val store = LibraryStore.get(context)
+    val subscribedArtists by store.accountArtists.collectAsState()
     val history = store.history.collectAsState().value
     val liked = store.liked.collectAsState().value
     val counts = store.playCounts.collectAsState().value
@@ -338,7 +339,7 @@ fun HomeScreen(
                     if (selectedChip != null) {
                         val page = chipPage
                         if (page == null) item(key = "chip-loading") { HomeSkeleton() }
-                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null)
+                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
                         return@LazyColumn
                     }
                     if (heroSongs.isNotEmpty()) item(key = "hero") {
@@ -383,7 +384,7 @@ fun HomeScreen(
                     }
                     listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
-                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second)
+                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second, subscribedArtists.map { it.name })
                     }
                     // community playlists close the page, under every other section
                     if (feed is HomeFeedState.Ready && HomeSettings.youtube && community.isNotEmpty()) {
@@ -470,7 +471,30 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
     onOpen: (DetailTarget) -> Unit,
     scope: kotlinx.coroutines.CoroutineScope,
     skipTitle: String? = null,
+    subscribedArtists: List<String> = emptyList(),
 ) {
+    // Albums from the artists he follows, taken from the release feed already in hand: no extra
+    // fetch, and no row at all when none of them are in it. Year is all the feed knows, so the row
+    // shows no date of any kind.
+    val fromMine = if (subscribedArtists.isEmpty()) emptyList() else newAlbums.filter { album ->
+        album.artists?.any { a -> subscribedArtists.any { it.equals(a.name, ignoreCase = true) } } == true
+    }
+    if (fromMine.isNotEmpty() && !HomeSettings.minimal) item(key = "from-artists") {
+        Column(Modifier.animateItem()) {
+            EchoTitle(title = "From your artists")
+            LazyRow {
+                items(fromMine, key = { "fa-${it.browseId}" }) { album ->
+                    EchoGridItem(
+                        title = album.title,
+                        subtitle = album.artists?.joinToString { it.name }.orEmpty(),
+                        thumbnail = album.thumbnail,
+                        thumbModifier = Modifier.sharedCover(album.toDetailTarget()?.let { coverKey(it) }),
+                        onClick = { album.toDetailTarget()?.let(onOpen) },
+                    )
+                }
+            }
+        }
+    }
     if (newAlbums.isNotEmpty() && !HomeSettings.minimal) item(key = "new-releases") {
         Column(Modifier.animateItem()) {
             EchoTitle(title = "New releases")

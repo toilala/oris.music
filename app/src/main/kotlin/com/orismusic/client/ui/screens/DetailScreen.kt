@@ -72,6 +72,7 @@ import com.music.innertube.models.YTItem
 import com.orismusic.client.extensions.toMediaItem
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.playback.queues.ListQueue
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
 /** What a detail page is about. Serializable so it survives rotation. */
@@ -95,6 +96,8 @@ internal class DetailContent(
     val thumbnail: String?,
     val songs: List<SongItem>,
     val more: List<Pair<String, List<YTItem>>>,
+    /** whether the signed-in account follows this artist; null when the page does not say */
+    val subscribed: Boolean? = null,
 )
 
 internal sealed interface DetailState {
@@ -137,6 +140,7 @@ fun DetailScreen(
                     more = page.sections.filter { it !== songSection }
                         .map { section -> section.title to section.items.filter { it.toDetailTarget() != null } }
                         .filter { it.second.isNotEmpty() },
+                    subscribed = page.subscribed,
                 )
             }
             else -> YouTube.playlist(target.id).map { page ->
@@ -174,6 +178,13 @@ internal fun DetailPage(
     modifier: Modifier = Modifier,
 ) {
     val ready = (state as? DetailState.Ready)?.content
+    // The control mirrors the account: the page says whether he follows this artist, the toggle
+    // writes through to the endpoint the app already uses, and the library list is refreshed so
+    // the two cannot drift apart.
+    val subscribeScope = androidx.compose.runtime.rememberCoroutineScope()
+    var subscribeOverride by androidx.compose.runtime.remember(target) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    var subscribeBusy by androidx.compose.runtime.remember(target) { androidx.compose.runtime.mutableStateOf(false) }
+    val subscribedNow = subscribeOverride ?: ready?.subscribed
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     remember { com.orismusic.client.playback.OfflineAudio.load(appContext) }
     val savedOffline by com.orismusic.client.playback.OfflineAudio.downloaded.collectAsState()
@@ -226,6 +237,24 @@ internal fun DetailPage(
                     onBack = onBack,
                     onPlay = { ready?.let { play(it, 0) } },
                     onShuffle = { ready?.let { play(it, 0, shuffle = true) } },
+                    subscribed = subscribedNow,
+                    subscribeBusy = subscribeBusy,
+                    onToggleSubscribe = if (subscribedNow == null) null else {
+                        {
+                            val want = !subscribedNow
+                            subscribeBusy = true
+                            subscribeScope.launch {
+                                val ok = YouTube.subscribeChannel(target.id, want).isSuccess
+                                if (ok) {
+                                    subscribeOverride = want
+                                    val store = com.orismusic.client.library.LibraryStore.get(appContext)
+                                    store.invalidateAccountArtists()
+                                    store.syncAccountArtists()
+                                }
+                                subscribeBusy = false
+                            }
+                        }
+                    },
                 )
             }
             item(key = "header") {

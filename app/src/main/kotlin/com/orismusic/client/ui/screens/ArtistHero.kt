@@ -69,6 +69,10 @@ internal fun ArtistHero(
     onBack: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    /** null while the account's follow state is unknown, so the control never guesses */
+    subscribed: Boolean? = null,
+    subscribeBusy: Boolean = false,
+    onToggleSubscribe: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -142,6 +146,14 @@ internal fun ArtistHero(
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (subscribed != null && onToggleSubscribe != null) {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = onToggleSubscribe,
+                        enabled = !subscribeBusy,
+                    ) {
+                        Text(if (subscribed) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
                 FilledTonalIconButton(onClick = onShuffle, enabled = connection != null, modifier = Modifier.size(48.dp)) {
                     Icon(OrisIcons.Shuffle, contentDescription = "Shuffle")
                 }
