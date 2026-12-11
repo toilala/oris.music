@@ -195,6 +195,18 @@ fun LibraryScreen(
         "ALBUM" -> allLiked.sortedBy { it.album.lowercase() }
         else -> allLiked
     }
+    // Downloads sort the same way songs do, so the tab behaves like a library and not a dump.
+    val sortedSaved = when (songSort) {
+        "TITLE" -> saved.sortedBy { it.title.lowercase() }
+        "ARTIST" -> saved.sortedBy { it.artist.lowercase() }
+        "ALBUM" -> saved.sortedBy { it.album.lowercase() }
+        else -> saved
+    }
+    // What the downloads really occupy on disk, re-read whenever the downloaded list changes.
+    val downloadsBytes by androidx.compose.runtime.produceState(0L, saved) {
+        value = if (saved.isEmpty()) 0L else OfflineAudio.bytesOnDisk(appContext, saved.map { it.id })
+    }
+    var confirmingClear by remember { androidx.compose.runtime.mutableStateOf(false) }
     val playlistItems = run {
         val base = playlists.map { p ->
             LibItem(p.id, p.name, plural(p.songs.size), p.songs.firstOrNull()?.thumbnail, p.songs.size,
@@ -254,7 +266,7 @@ fun LibraryScreen(
         section == 4 -> openGroup?.let { artistGroups[it] }.orEmpty()
         section == 5 -> openGroup?.let { albumGroups[it] }.orEmpty()
         section == 1 -> history
-        section == 3 -> saved
+        section == 3 -> sortedSaved
         else -> opened?.songs.orEmpty()
     }
     val title = when {
@@ -302,6 +314,21 @@ fun LibraryScreen(
                 ) { Text("Create") }
             },
             dismissButton = { TextButton(onClick = { creating = false; newName = "" }) { Text("Cancel") } },
+        )
+    }
+
+    if (confirmingClear) {
+        AlertDialog(
+            onDismissRequest = { confirmingClear = false },
+            title = { Text("Clear downloads?") },
+            text = { Text("This removes the audio for ${plural(saved.size)} from this phone. The songs stay in your library and play again when you have a connection.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingClear = false
+                    com.orismusic.client.playback.OfflineAudio.removeAll(appContext)
+                }) { Text("Clear") }
+            },
+            dismissButton = { TextButton(onClick = { confirmingClear = false }) { Text("Keep") } },
         )
     }
 
@@ -701,7 +728,7 @@ fun LibraryScreen(
                 }
                 item {
                     LibraryTools(
-                        sortLabel = if (section == 0) mapOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album")[songSort] else null,
+                        sortLabel = if (section == 0 || section == 3) mapOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album")[songSort] else null,
                         options = listOf("RECENT" to "Recently liked", "TITLE" to "Title", "ARTIST" to "Artist", "ALBUM" to "Album"),
                         onPick = { songSort = it; viewPrefs.edit().putString("sort_songs", it).apply() },
                         searching = searching, onSearching = { searching = it }, query = query, onQuery = { query = it },
@@ -718,7 +745,9 @@ fun LibraryScreen(
                 } else {
                     item {
                         Text(
-                            text = "$title  \u00b7  ${countAndLength(shown)}",
+                            text = if (section == 3) {
+                                "$title  \u00b7  ${countAndLength(shown)}  \u00b7  ${com.orismusic.client.playback.formatBytes(downloadsBytes)} on this phone"
+                            } else "$title  \u00b7  ${countAndLength(shown)}",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -740,6 +769,7 @@ fun LibraryScreen(
                     }) { Text("Save all") }
                 }
                 if (section == 1) TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
+                if (section == 3 && saved.isNotEmpty()) TextButton(onClick = { confirmingClear = true }) { Text("Clear downloads") }
                         }
                     }
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->

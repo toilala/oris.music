@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -270,6 +271,32 @@ object OfflineAudio {
         registry(context.applicationContext).evict(songId)
     }
 
+    /** How many bytes the downloaded songs really occupy, read from the cache spans themselves
+     *  rather than from a stored number that can drift. Only the songs in the download list are
+     *  counted, so a streamed song's temporary cache never shows up as download storage. */
+    @OptIn(UnstableApi::class)
+    suspend fun bytesOnDisk(context: Context, ids: List<String>): Long = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext 0L
+        runCatching {
+            val cache = EntryPointAccessors.fromApplication(
+                context.applicationContext, OfflineCacheEntryPoint::class.java,
+            ).downloadCache()
+            ids.sumOf { id ->
+                val length = androidx.media3.datasource.cache.ContentMetadata.getContentLength(
+                    cache.getContentMetadata(id))
+                if (length > 0L) cache.getCachedBytes(id, 0L, length) else 0L
+            }
+        }.getOrDefault(0L)
+    }
+
+    /** Drop every download. Each removal goes through the registry's own eviction, so the list,
+     *  the status, the saved record and the cache spans move together song by song. */
+    fun removeAll(context: Context) {
+        val app = context.applicationContext
+        load(app)
+        doneFlow.value.map { it.id }.forEach { id -> runCatching { remove(app, id) } }
+    }
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("oris-offline", Context.MODE_PRIVATE)
 
@@ -281,4 +308,12 @@ object OfflineAudio {
         }
         prefs(context).edit().putString("songs", array.toString()).apply()
     }
+}
+
+/** "0 MB", "48 MB", "1.2 GB": download storage in the unit a person reads. */
+fun formatBytes(bytes: Long): String = when {
+    bytes <= 0L -> "0 MB"
+    bytes >= 1_000_000_000L -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
+    bytes >= 1_000_000L -> "${bytes / 1_000_000L} MB"
+    else -> "${(bytes / 1000L).coerceAtLeast(1L)} KB"
 }
