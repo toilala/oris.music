@@ -66,8 +66,6 @@ object AppearanceSettings {
     var intensity by mutableFloatStateOf(0.75f)
     /** Hide the Android status bar; a swipe from the top edge shows it briefly. */
     var hideStatusBar by mutableStateOf(false)
-    /** Show the tab names under the bottom bar icons. */
-    var navLabels by mutableStateOf(true)
     var accent by mutableStateOf(AccentSeed.Rose)
     /** Accent colours follow the cover of the song that is playing. On by default. */
     var artworkColor by mutableStateOf(true)
@@ -117,7 +115,6 @@ object AppearanceSettings {
             ?.putBoolean("hide_status", hideStatusBar)
             ?.putString("accent", accent.name)
             ?.putBoolean("artwork_color", artworkColor)
-            ?.putBoolean("nav_labels", navLabels)
             ?.apply()
     }
 }

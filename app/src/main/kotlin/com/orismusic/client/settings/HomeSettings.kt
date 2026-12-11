@@ -23,9 +23,6 @@ enum class JumpStyle(val label: String) { Tiles("Tiles"), Strip("Strip") }
 /** What the Continue listening tiles are made from. */
 enum class QuickPicksSource(val label: String) { Recent("Last played"), Most("Most played") }
 
-/** How much entrance and swipe motion Home shows. */
-enum class HomeMotion(val label: String) { Calm("Calm"), Lively("Lively") }
-
 /** Home sections that can be hidden or moved. The YouTube shelves always come last. */
 enum class HomeSection(val id: String, val title: String) {
     Jump("jump", "Continue listening"),
@@ -58,7 +55,6 @@ object HomeSettings {
     var corners by mutableStateOf(HomeCorners.Soft)
     var coverSize by mutableStateOf(HomeCoverSize.Medium)
     var jumpStyle by mutableStateOf(JumpStyle.Tiles)
-    var motion by mutableStateOf(HomeMotion.Lively)
     var becauseCount by mutableStateOf(3)
     var quickPicks by mutableStateOf(QuickPicksSource.Recent)
     var randomOrder by mutableStateOf(false)
@@ -86,7 +82,6 @@ object HomeSettings {
         corners = p.enum("corners", HomeCorners.Soft)
         coverSize = p.enum("cover_size", HomeCoverSize.Medium)
         jumpStyle = p.enum("jump_style", JumpStyle.Tiles)
-        motion = p.enum("motion", HomeMotion.Lively)
         becauseCount = p.getInt("because_count", 3).coerceIn(1, 5)
         quickPicks = p.enum("quick_picks", QuickPicksSource.Recent)
         randomOrder = p.getBoolean("random_order", false)
@@ -132,7 +127,6 @@ object HomeSettings {
             ?.putString("corners", corners.name)
             ?.putString("cover_size", coverSize.name)
             ?.putString("jump_style", jumpStyle.name)
-            ?.putString("motion", motion.name)
             ?.putInt("because_count", becauseCount)
             ?.putString("quick_picks", quickPicks.name)
             ?.putBoolean("random_order", randomOrder)
@@ -145,7 +139,7 @@ object HomeSettings {
         minimal = false
         logo = true
         shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
-        coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; motion = HomeMotion.Lively; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
+        coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()
         store?.edit()?.remove("hero_style_chosen")?.apply()
         save()

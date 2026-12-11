@@ -136,9 +136,17 @@ fun LazyListScope.listeningShelves(
         if (older.isNotEmpty()) item(key = "recent") {
             Column {
                 EchoTitle(title = "Recently played")
-                LazyRow {
-                    items(older, key = { "rp-${it.id}" }) { s ->
-                        EchoGridItem(s.title, s.artist, s.thumbnail, onClick = { playHistory(connection, "Recently played", older, s) })
+                val scatter = HomeSettings.shelfStyle == ShelfStyle.Scatter
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(if (scatter) (-8).dp else 0.dp)) {
+                    itemsIndexed(older, key = { _, s -> "rp-${s.id}" }) { i, s ->
+                        EchoGridItem(
+                            s.title, s.artist, s.thumbnail,
+                            modifier = if (!scatter) Modifier else Modifier.graphicsLayer {
+                                rotationZ = if (i % 2 == 0) -3.5f else 3f
+                                translationY = if (i % 2 == 1) 6f.dp.toPx() else 0f
+                            },
+                            onClick = { playHistory(connection, "Recently played", older, s) },
+                        )
                     }
                 }
             }

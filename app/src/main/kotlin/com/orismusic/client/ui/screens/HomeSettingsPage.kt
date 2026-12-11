@@ -73,7 +73,6 @@ fun HomeSettingsPage(onBack: () -> Unit) {
             ToggleRow("Top banner", "The big artwork banner at the top. Off gives a plain header.", HomeSettings.bannerOn) {
                 HomeSettings.hero = it; if (it) HomeSettings.minimalBanner = true; HomeSettings.save()
             }
-            ChoiceRow("Banner style", HeroStyle.entries, HomeSettings.heroStyle, { it.label }) { HomeSettings.chooseHero(it) }
             ToggleRow("YouTube Music shelves", "The shelves from YouTube Music below your own.", HomeSettings.youtube) {
                 HomeSettings.youtube = it; HomeSettings.save()
             }
@@ -88,7 +87,6 @@ fun HomeSettingsPage(onBack: () -> Unit) {
                 HomeSettings.randomOrder = it; HomeSettings.save()
             }
             ChoiceRow("Spacing", HomeDensity.entries, HomeSettings.density, { it.label }) { HomeSettings.density = it; HomeSettings.save() }
-            ChoiceRow("Motion", com.orismusic.client.settings.HomeMotion.entries, HomeSettings.motion, { it.label }) { HomeSettings.motion = it; HomeSettings.save() }
             ChoiceRow("Cover size", HomeCoverSize.entries, HomeSettings.coverSize, { it.label }) { HomeSettings.coverSize = it; HomeSettings.save() }
             ChoiceRow("Cover corners", HomeCorners.entries, HomeSettings.corners, { it.label }) { HomeSettings.corners = it; HomeSettings.save() }
             ChoiceRow("Recently played style", ShelfStyle.entries, HomeSettings.shelfStyle, { it.label }) { HomeSettings.shelfStyle = it; HomeSettings.save() }

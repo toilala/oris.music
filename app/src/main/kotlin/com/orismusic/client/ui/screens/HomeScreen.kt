@@ -322,6 +322,7 @@ fun HomeScreen(
                         // recording stops with the bar, so a long feed holds no stale snapshot
                         .glassRoot(homeGlass, isActive = { barFade > 0.01f }),
                     contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
+                    verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
                     item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
                     item(key = "chips") {

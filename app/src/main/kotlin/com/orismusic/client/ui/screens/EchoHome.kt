@@ -110,8 +110,10 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OrisLogo(Modifier.size(28.dp).launchMarkTarget())
-                Spacer(Modifier.width(10.dp))
+                if (com.orismusic.client.settings.HomeSettings.logo) {
+                    OrisLogo(Modifier.size(28.dp).launchMarkTarget())
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text(
@@ -260,14 +262,15 @@ fun EchoGridItem(
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val cover = com.orismusic.client.settings.HomeSettings.coverSize.dp(EchoDims.Grid.value.toInt())
     Column(
         modifier.combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
-        ).padding(12.dp).width(EchoDims.Grid),
+        ).padding(12.dp).width(cover),
     ) {
         Artwork(
-            thumbnail, thumbModifier.size(EchoDims.Grid),
+            thumbnail, thumbModifier.size(cover),
             if (circle) CircleShape else RoundedCornerShape(EchoDims.Thumb), title, px = 400,
         )
         Spacer(Modifier.height(6.dp))
@@ -429,8 +432,10 @@ fun EchoTitleBar(
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OrisLogo(Modifier.size(28.dp).launchMarkTarget())
-                Spacer(Modifier.width(10.dp))
+                if (com.orismusic.client.settings.HomeSettings.logo) {
+                    OrisLogo(Modifier.size(28.dp).launchMarkTarget())
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text(restLabel, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text(

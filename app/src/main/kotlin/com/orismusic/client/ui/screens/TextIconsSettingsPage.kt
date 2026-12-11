@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.AppIcons
-import com.orismusic.client.settings.AppearanceSettings
 
 @Composable
 private fun GroupLabel(text: String) {
@@ -58,8 +57,8 @@ fun TextIconsSettingsPage(onBack: () -> Unit) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ToggleRow("Navigation labels", "Names under the icons in the bottom bar.", AppearanceSettings.navLabels) {
-                AppearanceSettings.navLabels = it; AppearanceSettings.save()
+            ToggleRow("Navigation labels", "Names under the icons in the bottom bar.", com.orismusic.client.settings.NavSettings.labels) {
+                com.orismusic.client.settings.NavSettings.labels = it; com.orismusic.client.settings.NavSettings.save()
             }
             GroupLabel("App icon")
             val context = LocalContext.current
