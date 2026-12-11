@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.VolumeBarSettings
+import com.orismusic.client.settings.VolumeBarThumb
+import com.orismusic.client.settings.VolumeBarWeight
 import com.orismusic.client.ui.theme.OrisMotion
 
 /**
@@ -65,6 +67,18 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
     remember(context) { VolumeBarSettings.init(context) }
     val accent = PlayerTextButtonColor
     val track = accent.copy(alpha = 0.28f)
+    // Regular is the seek bar's own 5dp track and 5dp by 22dp thumb; the rows only leave the
+    // family when he asks them to.
+    val strokeDp = when (VolumeBarSettings.weight) {
+        VolumeBarWeight.Thin -> 3f
+        VolumeBarWeight.Regular -> 5f
+        VolumeBarWeight.Bold -> 7.5f
+    }
+    val thumbDp = when (VolumeBarSettings.thumb) {
+        VolumeBarThumb.Small -> 18f to 4f
+        VolumeBarThumb.Regular -> 22f to 5f
+        VolumeBarThumb.Large -> 28f to 6f
+    }
     // The finger is the truth while it is down; the fill eases after it instead of snapping.
     val shown by animateFloatAsState(
         level.floatValue,
@@ -109,28 +123,32 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
             val w = size.width
             val cy = size.height / 2f
             val x = shown.coerceIn(0f, 1f) * w
-            val strokeW = 5.dp.toPx()
+            val strokeW = strokeDp.dp.toPx()
             drawLine(track, Offset(0f, cy), Offset(w, cy), strokeW, StrokeCap.Round)
             drawLine(accent, Offset(0f, cy), Offset(x, cy), strokeW, StrokeCap.Round)
             // The halo is the thumb's shadow while it is held, nothing at rest.
             if (press > 0.01f) {
                 drawCircle(accent.copy(alpha = 0.16f * press), (11f + 3f * press).dp.toPx(), Offset(x, cy))
             }
-            val th = (22f + 12f * press).dp.toPx()
+            val th = (thumbDp.first + 12f * press).dp.toPx()
+            val tw = thumbDp.second.dp.toPx()
             drawRoundRect(
                 accent,
-                topLeft = Offset(x - 2.5.dp.toPx(), cy - th / 2f),
-                size = Size(5.dp.toPx(), th),
-                cornerRadius = CornerRadius(2.5.dp.toPx()),
+                topLeft = Offset(x - tw / 2f, cy - th / 2f),
+                size = Size(tw, th),
+                cornerRadius = CornerRadius(tw / 2f, tw / 2f),
             )
         }
-        Text(
-            "${Math.round(level.floatValue * 100)}%",
-            color = PlayerTextButtonColor.copy(alpha = 0.85f * press),
-            style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(34.dp),
-        )
+        if (VolumeBarSettings.percent) {
+            // Under the finger and gone when he lets go, unless he switches the number off.
+            Text(
+                "${Math.round(level.floatValue * 100)}%",
+                color = PlayerTextButtonColor.copy(alpha = 0.85f * press),
+                style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(34.dp),
+            )
+        }
     }
 }
 
