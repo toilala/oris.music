@@ -1,8 +1,15 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -17,13 +24,40 @@ import com.orismusic.client.ui.components.Artwork
  * The face's cover: the real artwork in the player, the generated preview cover in the chooser.
  * One seam so a face never cares which it is drawing.
  */
+/**
+ * The play/pause response is adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music,
+ * GPL-3.0), `ui/player/MorphingCover.kt` at commit bea4090: their pauseScale and pauseSaturation
+ * pair, a 400ms FastOutSlowIn ease that answers the play button.
+ * Changed 2026-12-11 for Oris: the cover settles inward on pause rather than growing past its own
+ * bounds, because a cover is never cropped here, and the saturation drop rides this layer instead
+ * of a cached filter object.
+ */
 @Composable
 fun FaceArtwork(state: PlayerFaceState, shape: Shape, modifier: Modifier, px: Int = 1200) {
+    val settle by animateFloatAsState(
+        targetValue = if (state.playing) 1f else 0.94f,
+        animationSpec = tween(400, easing = FastOutSlowInEasing),
+        label = "cover settle",
+    )
+    val saturation by animateFloatAsState(
+        targetValue = if (state.playing) 1f else 0.80f,
+        animationSpec = tween(400, easing = FastOutSlowInEasing),
+        label = "cover saturation",
+    )
+    val response = Modifier.graphicsLayer {
+        scaleX = settle
+        scaleY = settle
+        colorFilter = if (saturation < 0.999f) {
+            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+        } else {
+            null
+        }
+    }
     val preview = state.previewArt
     if (preview != null) {
-        Image(preview, state.title, modifier.clip(shape), contentScale = ContentScale.Crop)
+        Image(preview, state.title, modifier.then(response).clip(shape), contentScale = ContentScale.Crop)
     } else {
-        Artwork(state.artUrl, modifier, shape, state.title, px = px, uncropped = true)
+        Artwork(state.artUrl, modifier.then(response), shape, state.title, px = px, uncropped = true)
     }
 }
 
