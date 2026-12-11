@@ -49,7 +49,7 @@ jobs:
               print('wrote', p, p.stat().st_size, 'bytes')
           PY
       - name: Build FOSS debug APK (verification gate)
-        run: ./gradlew :app:assembleFossDebug --console=plain --warning-mode summary
+        run: ./gradlew :app:assembleFossDebug :app:testFossDebugUnitTest --console=plain --warning-mode summary
       - name: Commit and push the verified patch
         run: |
           git config user.name toilala
