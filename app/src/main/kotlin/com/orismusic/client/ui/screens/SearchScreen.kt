@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -259,10 +260,9 @@ fun SearchScreen(
         response.exceptionOrNull()?.let { if (it is CancellationException) throw it }
         // A search submitted while this request was in flight must not get stale suggestions laid over its results.
         if (!suggestionsStillWanted(clean, query, submittedQuery)) return@LaunchedEffect
-        suggestions = response.getOrNull()?.queries.orEmpty().take(5)
-        // Hands-free search: a short pause after typing runs the query on its own.
-        delay(400)
-        if (query.trim() == clean && clean != submittedQuery) submit(clean)
+        // The list stays while he is choosing; the search itself runs when he picks a row or
+        // presses search, not on a timer that would replace the suggestions under his finger.
+        suggestions = response.getOrNull()?.queries.orEmpty().take(6)
     }
 
     // Mood chips on Home hand their search over through here.
@@ -385,18 +385,49 @@ fun SearchScreen(
             if (suggestions.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxSize(), state = suggestState,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(top = searchTop, bottom = searchBottom)) {
+                    item(key = "sug-head") {
+                        Text(
+                            "Suggestions",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+                        )
+                    }
                     items(suggestions.size, key = { "sug-$it" }) { i ->
                         val suggestion = suggestions[i]
                         Row(
                             Modifier.fillMaxWidth()
                                 .entrance(i)
-                                .clickable { submit(suggestion) }
-                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                                .clickable {
+                                    // A row opens the song it names; if the catalogue has nothing
+                                    // for it, the same text still runs as a search.
+                                    scope.launch {
+                                        val songs = YouTube.search(suggestion, YouTube.SearchFilter.FILTER_SONG)
+                                            .getOrNull()?.items?.filterIsInstance<SongItem>().orEmpty()
+                                        val first = songs.firstOrNull()
+                                        if (first != null) playSong("Suggestions", songs, first) else submit(suggestion)
+                                    }
+                                }
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(16.dp))
-                            Text(suggestion, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                suggestion,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Icon(
+                                Icons.Rounded.NorthEast,
+                                contentDescription = "Open",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
