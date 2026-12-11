@@ -129,6 +129,7 @@ fun LibraryScreen(
     val offlineBusy by OfflineAudio.inProgress.collectAsState()
     val offlineFailed by OfflineAudio.failed.collectAsState()
     val offlineStatus by OfflineAudio.status.collectAsState()
+    val offlineQuality by OfflineAudio.quality.collectAsState()
     val playlistStore = PlaylistStore.get(LocalContext.current)
     val playlists by playlistStore.playlists.collectAsState()
     val viewPrefs = remember { appContext.getSharedPreferences("library_view", android.content.Context.MODE_PRIVATE) }
@@ -699,6 +700,8 @@ fun LibraryScreen(
                                 onSaveOffline = { OfflineAudio.download(appContext, song) },
                                 onCancelOffline = { OfflineAudio.cancel(appContext, song.id) },
                                 onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
+                                quality = offlineQuality[song.id],
+                                onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
                             )
                         }
                     }
@@ -791,6 +794,8 @@ fun LibraryScreen(
                         onSaveOffline = { OfflineAudio.download(appContext, song) },
                         onCancelOffline = { OfflineAudio.cancel(appContext, song.id) },
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
+                        quality = offlineQuality[song.id],
+                        onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
                         onPlayNext = connection?.let { c -> { c.playNext(song.toPlayableItem()) } },
                         onAddToQueue = connection?.let { c -> { c.addToQueue(song.toPlayableItem()) } },
                     )
@@ -1109,6 +1114,8 @@ private fun SavedSongRow(
     onSaveOffline: () -> Unit = {},
     onCancelOffline: () -> Unit = {},
     onRemoveOffline: () -> Unit = {},
+    quality: com.orismusic.client.settings.StreamQuality? = null,
+    onQuality: (com.orismusic.client.settings.StreamQuality?) -> Unit = {},
     onPlayNext: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
 ) {
@@ -1162,6 +1169,21 @@ private fun SavedSongRow(
                 }
                 null ->
                     actions += com.orismusic.client.ui.components.SongAction("Save for offline") { onSaveOffline(); menu = false }
+            }
+            // A saved song can hold its own download quality; the chosen tier is marked, and
+            // picking another fetches the audio again at that tier.
+            if (!unmatched && (offline == com.orismusic.client.playback.OfflineStatus.READY ||
+                    offline == com.orismusic.client.playback.OfflineStatus.PARTIAL)) {
+                fun qualityLabel(q: com.orismusic.client.settings.StreamQuality?, text: String) =
+                    if (quality == q) "$text  \u2713" else text
+                actions += com.orismusic.client.ui.components.SongAction(
+                    qualityLabel(null, "Download quality: follow streaming")) { onQuality(null); menu = false }
+                actions += com.orismusic.client.ui.components.SongAction(
+                    qualityLabel(com.orismusic.client.settings.StreamQuality.High, "Download quality: high")) {
+                    onQuality(com.orismusic.client.settings.StreamQuality.High); menu = false }
+                actions += com.orismusic.client.ui.components.SongAction(
+                    qualityLabel(com.orismusic.client.settings.StreamQuality.DataSaver, "Download quality: data saver")) {
+                    onQuality(com.orismusic.client.settings.StreamQuality.DataSaver); menu = false }
             }
             actions += com.orismusic.client.ui.components.SongAction("New playlist") { creating = true }
             playlists.forEach { (id, name) ->

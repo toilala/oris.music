@@ -45,6 +45,14 @@ object StreamQualityPicker {
         failures.remove(videoId)
     }
 
+    /** The bitrate cap a chosen download quality resolves at; 0 means let the network decide. */
+    fun capForTier(quality: StreamQuality): Int = when (quality) {
+        StreamQuality.High -> HIGH_CAP
+        StreamQuality.Low -> LOW_CAP
+        StreamQuality.DataSaver -> SAVER_CAP
+        StreamQuality.Auto -> 0
+    }
+
     /** The bitrate cap (kbps) a fresh resolve for [videoId] should use right now. */
     fun maxKbps(context: Context, videoId: String): Int {
         val steps = failures[videoId]

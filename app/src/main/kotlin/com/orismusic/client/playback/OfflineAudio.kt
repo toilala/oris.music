@@ -15,6 +15,7 @@ import androidx.media3.datasource.cache.CacheWriter
 import com.orismusic.client.di.DownloadCache
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.isUnmatchedImport
+import com.orismusic.client.settings.StreamQuality
 import com.orismusic.client.utils.YTPlayerUtils
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -41,8 +42,15 @@ interface OfflineCacheEntryPoint {
 }
 
 /** Turns a YouTube watch address into the real stream address when the data is first read. */
+fun createResolvingFactory(context: Context): DataSource.Factory =
+    resolvingFactory(context) { videoId -> StreamQualityPicker.maxKbps(context, videoId) }
+
+/** The same resolve, pinned to one bitrate tier: what a download at a chosen quality uses. */
+fun createDownloadResolvingFactory(context: Context, capKbps: Int): DataSource.Factory =
+    resolvingFactory(context) { capKbps }
+
 @OptIn(UnstableApi::class)
-fun createResolvingFactory(context: Context): DataSource.Factory {
+private fun resolvingFactory(context: Context, capFor: (String) -> Int): DataSource.Factory {
     val http = DefaultHttpDataSource.Factory()
         .setDefaultRequestProperties(mapOf("User-Agent" to "OrisMusic/1.0"))
         .setAllowCrossProtocolRedirects(true)
@@ -61,7 +69,7 @@ fun createResolvingFactory(context: Context): DataSource.Factory {
             val data = runBlocking {
                 YTPlayerUtils.getPlaybackDataKbps(
                     videoId,
-                    StreamQualityPicker.maxKbps(context, videoId),
+                    capFor(videoId),
                     context,
                 )
             }
@@ -106,6 +114,7 @@ object OfflineAudio {
     private val busyFlow = MutableStateFlow<Set<String>>(emptySet())
     private val failedFlow = MutableStateFlow<Set<String>>(emptySet())
     private val statusFlow = MutableStateFlow<Map<String, OfflineStatus>>(emptyMap())
+    private val qualityFlow = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
     private val gate = OfflineRefreshGate(statusFlow, busyFlow)
     private var registryInstance: DownloadRegistry<String, SavedSong>? = null
     @Volatile private var loaded = false
@@ -122,6 +131,12 @@ object OfflineAudio {
     val failed: StateFlow<Set<String>> = failedFlow
     /** Per-song truth about what is cached, re-derived from the cache itself, never persisted. */
     val status: StateFlow<Map<String, OfflineStatus>> = statusFlow
+
+    /** Per-song download quality overrides, keyed by song id. Absent means follow streaming. */
+    val quality: StateFlow<Map<String, StreamQuality>> = qualityFlow
+
+    /** The download quality chosen for a song; null means the streaming quality decides. */
+    fun qualityOf(songId: String): StreamQuality? = qualityFlow.value[songId]
 
     @OptIn(UnstableApi::class)
     private fun registry(app: Context): DownloadRegistry<String, SavedSong> =
@@ -179,6 +194,12 @@ object OfflineAudio {
             // Saved-membership load is a mutation in the refresh ordering: version
             // and edit land together (OfflineAudio monitor > gate lock).
             gate.mutate {
+            qualityFlow.value = runCatching {
+                val o = JSONObject(prefs(context).getString("quality", "{}"))
+                o.keys().asSequence().mapNotNull { id ->
+                    runCatching { id to StreamQuality.valueOf(o.getString(id)) }.getOrNull()
+                }.toMap()
+            }.getOrDefault(emptyMap())
             doneFlow.value = runCatching {
                 val array = JSONArray(prefs(context).getString("songs", "[]"))
                 (0 until array.length()).map { i ->
@@ -240,9 +261,17 @@ object OfflineAudio {
         // previous download's cleanup window, so two writers never share a cache key.
         registry(app).start(song.id, song) {
             val cache: Cache = EntryPointAccessors.fromApplication(app, OfflineCacheEntryPoint::class.java).downloadCache()
+            // A song with its own download quality resolves at that tier; the rest follow the
+            // streaming choice, so nothing changes for songs he never picked a quality for.
+            val tier = qualityFlow.value[song.id]
+            val upstream = if (tier != null) {
+                createDownloadResolvingFactory(app, StreamQualityPicker.capForTier(tier))
+            } else {
+                createResolvingFactory(app)
+            }
             val factory = CacheDataSource.Factory()
                 .setCache(cache)
-                .setUpstreamDataSourceFactory(createResolvingFactory(app))
+                .setUpstreamDataSourceFactory(upstream)
             val uri = fixtureUri
                 ?: ("https://music.youtube.com/watch?v=" + Uri.encode(song.id))
             val spec = DataSpec.Builder()
@@ -289,6 +318,18 @@ object OfflineAudio {
         }.getOrDefault(0L)
     }
 
+    /** Choose this song's download quality, or null to follow the streaming quality again. A
+     *  downloaded song is fetched again at the new tier, because the tier lives in the audio. */
+    fun setQuality(context: Context, songId: String, quality: StreamQuality?) {
+        val app = context.applicationContext
+        load(app)
+        qualityFlow.update { m -> if (quality == null) m - songId else m + (songId to quality) }
+        save(app)
+        val song = doneFlow.value.firstOrNull { it.id == songId } ?: return
+        remove(app, songId)
+        download(app, song)
+    }
+
     /** Drop every download. Each removal goes through the registry's own eviction, so the list,
      *  the status, the saved record and the cache spans move together song by song. */
     fun removeAll(context: Context) {
@@ -306,7 +347,12 @@ object OfflineAudio {
             array.put(JSONObject().put("id", it.id).put("title", it.title).put("artist", it.artist)
                 .apply { it.thumbnail?.let { t -> put("thumb", t) } })
         }
-        prefs(context).edit().putString("songs", array.toString()).apply()
+        val quality = JSONObject()
+        qualityFlow.value.forEach { (id, q) -> quality.put(id, q.name) }
+        prefs(context).edit()
+            .putString("songs", array.toString())
+            .putString("quality", quality.toString())
+            .apply()
     }
 }
 
