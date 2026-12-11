@@ -133,7 +133,7 @@ private class Snapshot<K, V> {
     fun peek(k: K): V? = if (key == k) value else null
     fun store(k: K, v: V) { key = k; value = v }
 }
-private val quickSnapshot = Snapshot<List<Any?>, Pair<List<SongItem>, String>?>()
+private val quickSnapshot = Snapshot<List<Any?>, QuickPicks?>()
 private val shelvesSnapshot = Snapshot<List<Any?>, List<ArtistShelf>>()
 private val communitySnapshot = Snapshot<List<Any?>, List<com.music.innertube.models.PlaylistItem>>()
 
@@ -270,7 +270,7 @@ fun HomeScreen(
         if (communityArtists.isNotEmpty() && refreshTick == feedGeneration) communitySnapshot.store(communityKey, value)
     }
     val hero = remember(heroOn, phase, feedSongs, quickResult, history) {
-        chooseHero(heroOn, phase, feedSongs, quickResult != null, quickPicks?.first, history)
+        chooseHero(heroOn, phase, feedSongs, quickResult != null, quickPicks?.songs, history)
     }
     val heroSongs = (hero as? HeroPick.Ready)?.songs.orEmpty()
     entranceSeen.enter(feedSession())
@@ -369,14 +369,15 @@ fun HomeScreen(
                             if (dailyMixes.isNotEmpty()) item(key = "daily-mixes") {
                                 HomeMixShelf(dailyMixes, playerConnection, Modifier.animateItem())
                             }
-                            quickPicks?.let { (picks, _) ->
+                            quickPicks?.let { picks ->
                                 item(key = "quick-picks") {
                                     QuickPicksSection(
-                                        picks, playerConnection, scope,
+                                        picks.songs, playerConnection, scope,
                                         onHide = { s -> filterStore.hide(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
                                         onDislike = { s -> filterStore.dislike(FilteredSong(s.id, s.title, s.artists.joinToString { it.name })) },
                                         onBlockArtist = { name -> filterStore.blockArtist(name) },
                                         modifier = Modifier.animateItem(),
+                                        thin = picks.thin,
                                     )
                                 }
                             }
@@ -384,7 +385,7 @@ fun HomeScreen(
                     }
                     listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
-                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.second, subscribedArtists.map { it.name })
+                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name })
                     }
                     // community playlists close the page, under every other section
                     if (feed is HomeFeedState.Ready && HomeSettings.youtube && community.isNotEmpty()) {
@@ -548,7 +549,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
     }
 }
 
-private class QuickResult(val picks: Pair<List<SongItem>, String>?)
+private class QuickResult(val picks: QuickPicks?)
 
 /** Offline route: when the feed cannot load, the songs that are really on this phone are right here. */
 @Composable

@@ -60,7 +60,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** What the phone knows about the listener: ranked songs and artists, from real plays and likes. */
-class Taste(val mostPlayed: List<Pair<SavedSong, Int>>, val artists: List<String>) {
+class Taste(
+    val mostPlayed: List<Pair<SavedSong, Int>>,
+    val artists: List<String>,
+    /** Every song the phone knows, ranked by plays then by recency, for picks that must not invent songs. */
+    val own: List<Pair<SavedSong, Int>> = mostPlayed,
+    /** The songs he liked, which outrank plain plays when a pick is chosen. */
+    val likedIds: Set<String> = emptySet(),
+    /** Recently played ids, most recent first. */
+    val recentIds: List<String> = emptyList(),
+) {
     companion object {
         fun from(history: List<SavedSong>, liked: List<SavedSong>, counts: Map<String, Int>): Taste {
             val known = (history + liked).distinctBy { it.id }
@@ -79,7 +88,13 @@ class Taste(val mostPlayed: List<Pair<SavedSong, Int>>, val artists: List<String
                     }
             }
             val artists = weight.entries.sortedByDescending { it.value }.map { shown.getValue(it.key) }.take(8)
-            return Taste(ranked.take(5), artists)
+            return Taste(
+                mostPlayed = ranked.take(5),
+                artists = artists,
+                own = ranked.take(60),
+                likedIds = liked.map { it.id }.toSet(),
+                recentIds = history.map { it.id },
+            )
         }
     }
 }

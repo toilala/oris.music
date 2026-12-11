@@ -43,12 +43,15 @@ import com.music.innertube.models.SongItem
 import com.music.innertube.pages.HomePage
 import com.orismusic.client.extensions.toMediaItem
 import com.orismusic.client.library.DiscoveryFilters
+import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.rankedByTaste
 import com.orismusic.client.library.withoutFiltered
 import com.orismusic.client.music.MusicCandidates
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.playback.queues.ListQueue
 import com.orismusic.client.playback.queues.MusicRadioQueue
+import com.orismusic.client.settings.HomeSettings
+import com.orismusic.client.settings.QuickPicksSource
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.SectionHeader
 import com.orismusic.client.ui.components.entrance
@@ -66,6 +69,48 @@ import kotlinx.coroutines.launch
 
 private const val ROWS_PER_PAGE = 4
 private const val PICKS_PER_PAGE = 6
+
+// How a pick is weighed, taken from Echo Music's Quick picks (GetQuickPicksUseCase at HEAD): a like
+// is worth 50 points and listening is worth 2 points per unit up to 60 units. Their unit is minutes
+// played; ours is plays, because the phone counts plays and not minutes, so the shape is theirs and
+// the unit is ours. Nothing unheard ever enters the row: their pool is only liked and recently
+// played songs, which is what stops a pick he has never played from appearing.
+private const val LIKE_BONUS = 50.0
+private const val PLAY_WEIGHT = 2.0
+private const val PLAYS_CAP = 60
+
+/** A row of picks plus the shelf it came from, so that shelf is not repeated as cards below. */
+class QuickPicks(
+    val songs: List<SongItem>,
+    val consumedShelf: String,
+    /** True when his own history barely fills the row: the section says so instead of padding it. */
+    val thin: Boolean = false,
+)
+
+/** Picks from his own songs only, the way Echo builds them: liked songs first, then the ones he
+ *  plays most, then the ones he played most recently. No related-song expansion, so a pick is
+ *  always something he has actually listened to. */
+private fun picksFromHistory(taste: Taste, filters: DiscoveryFilters): List<SongItem> {
+    if (taste.own.isEmpty()) return emptyList()
+    val recentRank = taste.recentIds.withIndex().associate { it.value to it.index }
+    val byMost = HomeSettings.quickPicks == QuickPicksSource.Most
+    val scored = taste.own.map { (song: SavedSong, plays: Int) ->
+        val liked = if (song.id in taste.likedIds) LIKE_BONUS else 0.0
+        val heard = minOf(plays, PLAYS_CAP) * PLAY_WEIGHT
+        ScoredPick(song, liked + heard, recentRank[song.id] ?: Int.MAX_VALUE)
+    }
+    val ordered = if (byMost) {
+        scored.sortedWith(compareByDescending<ScoredPick> { it.score }.thenBy { it.recent })
+    } else {
+        scored.sortedWith(compareBy<ScoredPick> { it.recent }.thenByDescending { it.score })
+    }
+    return ordered
+        .map { it.song.asSongItem() }
+        .withoutFiltered(filters, { it.id }, { s -> s.artists.map { it.name } })
+        .take(ROWS_PER_PAGE * 6)
+}
+
+private class ScoredPick(val song: SavedSong, val score: Double, val recent: Int)
 
 /** The home feed's own song shelf to show as the Quick picks list: the shelf the feed
  * labels for quick listening when it carries one, else its strongest song shelf.
@@ -85,36 +130,14 @@ fun chooseQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtists: Li
     return picks to chosen.title
 }
 
-/** Quick picks from the listener's own history: the related-songs call on his most
- *  played songs, music-only, deduped, artists he plays ranked first - the approach
- *  he liked in his old player. Anonymous feeds fall back to the strongest song shelf. */
-suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com.orismusic.client.ui.screens.Taste): Pair<List<SongItem>, String>? {
-    if (taste.mostPlayed.isNotEmpty()) {
-        val seeds = taste.mostPlayed.take(6)
-        val seedIds = seeds.map { it.first.id }.toSet()
-        val related = coroutineScope {
-            seeds.map { (seed, plays) ->
-                async {
-                    YouTube.next(com.music.innertube.models.WatchEndpoint(videoId = seed.id)).getOrNull()?.items.orEmpty()
-                        .filterIsInstance<SongItem>().map { it to plays }
-                }
-            }.awaitAll().flatten()
-        }
-        val scored = linkedMapOf<String, Pair<SongItem, Int>>()
-        related.forEach { (song, w) ->
-            if (song.id !in seedIds) scored[song.id] = song to ((scored[song.id]?.second ?: 0) + w)
-        }
-        if (scored.isNotEmpty()) {
-            val picks = MusicCandidates.select(scored.values.map { it.first })
-                .distinctBy { it.id }
-                .withoutFiltered(filters, { it.id }, { s -> s.artists.map { it.name } })
-                .sortedByDescending { scored[it.id]?.second ?: 0 }
-                .rankedByTaste(taste.artists) { s -> s.artists.map { it.name } }
-                .take(ROWS_PER_PAGE * 4)
-            if (picks.size >= ROWS_PER_PAGE) return picks to ""
-        }
-    }
-    chooseQuickPicks(page, filters, taste.artists)?.let { return it }
+/** Quick picks from the listener's own history, the way Echo builds them. When the phone has no
+ *  history to offer, the feed's strongest song shelf stands in and the section says the row will
+ *  improve as he listens, rather than pretending a shelf of strangers is his taste. */
+suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com.orismusic.client.ui.screens.Taste): QuickPicks? {
+    // His own songs first. A pick he has never played is the complaint, so history leads.
+    val own = picksFromHistory(taste, filters)
+    if (own.isNotEmpty()) return QuickPicks(own, "", thin = own.size < ROWS_PER_PAGE * 2)
+    chooseQuickPicks(page, filters, taste.artists)?.let { return QuickPicks(it.first, it.second, thin = true) }
     val playlists = page.sections.flatMap { it.items.filterIsInstance<PlaylistItem>() }
         .distinctBy { it.id }.take(3)
     for (playlist in playlists) {
@@ -123,7 +146,7 @@ suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com
             .withoutFiltered(filters, { it.id }, { s -> s.artists.map { it.name } })
             .rankedByTaste(taste.artists) { s -> s.artists.map { it.name } }
             .take(16)
-        if (picks.size >= ROWS_PER_PAGE) return picks to ""
+        if (picks.size >= ROWS_PER_PAGE) return QuickPicks(picks, "", thin = true)
     }
     return null
 }
@@ -141,6 +164,7 @@ fun QuickPicksSection(
     onDislike: (SongItem) -> Unit = {},
     onBlockArtist: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    thin: Boolean = false,
 ) {
     fun playFrom(index: Int) {
         connection ?: return
@@ -150,7 +174,12 @@ fun QuickPicksSection(
         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
     }
     Column(modifier.fillMaxWidth()) {
-        EchoTitle(title = "Quick picks", onPlayAll = if (songs.isNotEmpty()) ({ playFrom(0) }) else null)
+        EchoTitle(
+            title = "Quick picks",
+            // A short row is honest about why, rather than filled with songs he never played.
+            subtitle = if (thin) "Keep playing and this gets better" else null,
+            onPlayAll = if (songs.isNotEmpty()) ({ playFrom(0) }) else null,
+        )
         if (songs.isEmpty()) {
             Text(
                 "Your filters hide these picks. Manage them in Home settings.",
