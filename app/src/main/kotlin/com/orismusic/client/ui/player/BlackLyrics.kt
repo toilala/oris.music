@@ -69,6 +69,7 @@ fun BlackLyrics(
     sleepMinutes: Int,
     coverGlow: Color? = null,
     timed: Boolean = true,
+    durationMs: Long = 0L,
     onSeek: (Long) -> Unit = {},
     onClose: () -> Unit,
 ) {
@@ -144,20 +145,26 @@ fun BlackLyrics(
             Color(androidx.core.graphics.ColorUtils.blendARGB(coverGlow.toArgb(), android.graphics.Color.BLACK, 0.92f))
         } else Color.Black
         val active = activeLyric(lines, now)
+        // An untimed sheet has no sung line, so it follows the same played-fraction estimate the
+        // player page uses. Nothing else in the document says where a line belongs.
+        val plainActive = if (timed) -1 else plainAnchorRow(lines, now, durationMs)
+        val followIndex = if (timed) active else plainActive
         val listState = rememberLazyListState()
         var viewportPx by remember { mutableIntStateOf(0) }
         // Follow the song: the sung line glides to just above centre, like the normal page.
         // The landing is then corrected against the row's measured position, so the
         // anchor holds whatever the list's offset semantics; the drift clamp below
         // keeps it on screen between line changes.
-        LaunchedEffect(active, lines.size, viewportPx > 0) {
-            if (active !in lines.indices || viewportPx <= 0) return@LaunchedEffect
+        LaunchedEffect(followIndex, lines.size, viewportPx > 0, listState.isScrollInProgress) {
+            if (followIndex !in lines.indices || viewportPx <= 0) return@LaunchedEffect
+            // A finger on the list owns it; following resumes on the next line once it lifts.
+            if (listState.isScrollInProgress) return@LaunchedEffect
             val resting = (viewportPx * 0.4f).toInt()
-            if (kotlin.math.abs(active - listState.firstVisibleItemIndex) > 8) {
-                listState.scrollToItem((active - 3).coerceAtLeast(0), 0)
+            if (kotlin.math.abs(followIndex - listState.firstVisibleItemIndex) > 8) {
+                listState.scrollToItem((followIndex - 3).coerceAtLeast(0), 0)
             }
-            listState.animateScrollToItem(active, scrollOffset = -resting)
-            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == active }?.let { info ->
+            listState.animateScrollToItem(followIndex, scrollOffset = -resting)
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == followIndex }?.let { info ->
                 val error = info.offset - resting
                 if (kotlin.math.abs(error) > 24) listState.scroll { scrollBy(error.toFloat()) }
             }
@@ -217,13 +224,24 @@ fun BlackLyrics(
                         accent = Color.White,
                         timed = timed,
                         lineState = when {
-                            !timed -> LineActive
+                            !timed -> when {
+                                index == plainActive -> LineActive
+                                index < plainActive -> LinePast
+                                index == plainActive + 1 -> LineUpcoming
+                                else -> LineDefault
+                            }
                             index == active -> LineActive
                             index < active -> LinePast
                             index == active + 1 -> LineUpcoming
                             else -> LineDefault
                         },
-                        blurStage = when (if (!timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                        blurStage = when (
+                            if (!timed) {
+                                if (plainActive >= 0) kotlin.math.abs(index - plainActive) else 0
+                            } else {
+                                kotlin.math.abs(index - active)
+                            }
+                        ) { 0 -> 0; 1 -> 1; else -> 2 },
                         positionProvider = positionProvider,
                         embedded = true,
                         alignment = LineAlignCenter,

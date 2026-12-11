@@ -372,6 +372,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
         sleepMinutes = com.orismusic.client.settings.PlayerSettings.blackoutSleepMinutes,
         coverGlow = glow,
         timed = document?.timed == true,
+        durationMs = duration.coerceAtLeast(0L),
         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
         onClose = { blackout = false },
     )
@@ -701,7 +702,7 @@ private fun lineEndMs(lines: List<LyricLine>, index: Int): Long {
  * has played over how long it runs. It is an estimate, not a cue: a sheet with uneven lines
  * drifts from it, and nothing else in the document says where a line belongs.
  */
-private fun plainAnchorRow(lines: List<LyricLine>, positionMs: Long, durationMs: Long): Int {
+internal fun plainAnchorRow(lines: List<LyricLine>, positionMs: Long, durationMs: Long): Int {
     if (lines.isEmpty() || durationMs <= 0L || positionMs <= 0L) return -1
     val fraction = (positionMs.toDouble() / durationMs).coerceIn(0.0, 0.999999)
     return (fraction * lines.size).toInt().coerceIn(0, lines.size - 1)
