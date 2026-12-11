@@ -3,7 +3,7 @@
 package com.orismusic.client.ui.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,26 +72,11 @@ enum class LikeSlot { PLAYER, LYRICS, QUEUE }
 private val LikeRed = Color(0xFFFF2D55)
 private val LikePink = Color(0xFFFF8FAB)
 
-/** The heart at the centre, at rest. Drawn larger and scaled down, so the thump stays crisp. */
+/** The heart at the centre, at rest. Its width is the only size the shape is built at. */
 private val HeartWidth = 104.dp
-private const val HeartAspect = 76f / 88f // the ic_untitled_heart viewport
-private const val HeartDrawOversize = 1.4f
 
-/** The glyph inside a like button, which the heart leaves from and shrinks back into. */
+/** The glyph inside a like button, which the heart leaves from. */
 private val ButtonGlyphWidth = 18.dp
-
-private val ParticleWidth = 14.dp
-private const val ParticleCount = 8
-
-private const val TravelMs = 460
-private const val FloatMs = 640
-private const val HomeMs = 540
-
-/** Shoots a touch past the centre and settles back: the flight in. */
-private val TravelEasing = CubicBezierEasing(0.3f, 1.22f, 0.5f, 1f)
-private val PopEasing = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
-/** Hangs back for a beat, then dives into the button. */
-private val HomeEasing = CubicBezierEasing(0.5f, -0.18f, 0.7f, 1f)
 
 /** Double taps in quick succession each get a heart, up to this many in the air at once. */
 private const val MaxFlights = 4
@@ -99,8 +85,8 @@ private const val LabelHoldMs = 2_600L
 
 /**
  * Drives the like animation: a heart leaves the like button (or the spot double-tapped on the
- * cover), arcs up to the middle of the screen, thumps red with a burst, floats back to white, and
- * dives home into the like button, which bounces as it lands.
+ * cover), climbs to the middle of the screen growing as it goes, lands with a squash and a spring
+ * back, breathes once, then leaves upward while the like button bounces under it.
  */
 @Stable
 class LikeBurstState {
@@ -192,20 +178,14 @@ fun Modifier.likeButtonTarget(state: LikeBurstState?, slot: LikeSlot): Modifier 
     }
 
 /** Draws the hearts in flight. Full screen, above the player, and never takes a touch. */
-
 @Composable
 fun LikeBurstOverlay(state: LikeBurstState, modifier: Modifier = Modifier) {
-    // The bounce outlives the heart that started it, so it runs here, not in the flight - and
-    // this is remembered ahead of the early return, so it isn't cancelled with the last heart.
+    // The button's bounce outlives the heart that started it, so it runs here, not in the flight,
+    // and this is remembered ahead of the early return so it is not cancelled with the last heart.
     val scope = rememberCoroutineScope()
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
     androidx.compose.runtime.SideEffect { state.popScope = scope }
     if (state.flights.isEmpty()) return
-    val heart = painterResource(R.drawable.flagship_heart)
-    // A second painter for the burst: a vector painter caches one size, and the particles are
-    // drawn at a different one from the main heart.
-    val particle = painterResource(R.drawable.flagship_heart)
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -216,8 +196,6 @@ fun LikeBurstOverlay(state: LikeBurstState, modifier: Modifier = Modifier) {
                 HeartFlight(
                     state = state,
                     flight = flight,
-                    heart = heart,
-                    particle = particle,
                     rootOffset = { rootOffset },
                     bounceScope = scope,
                     onDone = { state.flights.remove(flight) },
@@ -227,21 +205,34 @@ fun LikeBurstOverlay(state: LikeBurstState, modifier: Modifier = Modifier) {
     }
 }
 
-private class Particle(
-    val dx: Float,
-    val dy: Float,
-    val reach: Dp,
-    val scale: Float,
-    val spin: Float,
-    val color: Color,
-)
+/**
+ * Our own heart, drawn as two lobes falling to a point. Built here rather than taken from a
+ * drawable so the shape is ours, and so it can be scaled and squashed as a single path.
+ */
+private fun heartPath(width: Float): Path {
+    val w = width
+    val h = w * 0.92f
+    return Path().apply {
+        moveTo(0f, h * 0.46f)
+        cubicTo(-w * 0.56f, h * 0.02f, -w * 0.44f, -h * 0.50f, 0f, -h * 0.18f)
+        cubicTo(w * 0.44f, -h * 0.50f, w * 0.56f, h * 0.02f, 0f, h * 0.46f)
+        close()
+    }
+}
+
+/** Four dots that leave the heart as it lands, so the settle has something to settle through. */
+private class Spark(val dx: Float, val dy: Float, val reach: Float, val scale: Float, val color: Color)
+
+// Our own timing: up fast, land, hold a beat, leave. Short enough that a second tap starts
+// before the first has finished, which is what makes it feel like it responds to him.
+private const val RiseMs = 280
+private const val RestMs = 240
+private const val LeaveMs = 220
 
 @Composable
 private fun HeartFlight(
     state: LikeBurstState,
     flight: LikeBurstState.Flight,
-    heart: Painter,
-    particle: Painter,
     rootOffset: () -> Offset,
     bounceScope: CoroutineScope,
     onDone: () -> Unit,
@@ -249,62 +240,55 @@ private fun HeartFlight(
     val haptic = LocalHapticFeedback.current
     val glyphScale = ButtonGlyphWidth / HeartWidth
 
-    val travel = remember { Animatable(0f) }
-    val scale = remember { Animatable(if (flight.fromButton) glyphScale else 0f) }
-    val redness = remember { Animatable(0f) }
-    val burst = remember { Animatable(0f) }
-    val float = remember { Animatable(0f) }
-    val home = remember { Animatable(0f) }
+    val rise = remember { Animatable(0f) }
+    val scale = remember { Animatable(if (flight.fromButton) glyphScale else 0.55f) }
+    val settle = remember { Animatable(0f) }
+    val rest = remember { Animatable(0f) }
+    val leave = remember { Animatable(0f) }
+    val spark = remember { Animatable(0f) }
 
     val random = remember { Random(flight.seed) }
-    // Curves one way or the other, so repeated hearts don't trace the same path.
     val side = remember { if (random.nextBoolean()) 1f else -1f }
-    val particles = remember {
+    val sparks = remember {
         val palette = listOf(LikeRed, LikePink, Color.White)
-        List(ParticleCount) { i ->
-            val angle = i * 2f * PI.toFloat() / ParticleCount + (random.nextFloat() - 0.5f) * 0.5f
-            Particle(
+        List(4) { i ->
+            val angle = i * 2f * PI.toFloat() / 4f + (random.nextFloat() - 0.5f) * 0.6f
+            Spark(
                 dx = cos(angle),
                 dy = sin(angle),
-                reach = (44 + random.nextInt(36)).dp,
-                scale = 0.6f + random.nextFloat() * 0.5f,
-                spin = (random.nextFloat() - 0.5f) * 70f,
+                reach = (34 + random.nextInt(26)).dp.value,
+                scale = 0.7f + random.nextFloat() * 0.4f,
                 color = palette[i % palette.size],
             )
         }
     }
+    val density = LocalDensity.current
+    val path = remember(density) { heartPath(with(density) { HeartWidth.toPx() }) }
 
     LaunchedEffect(Unit) {
+        if (!flight.fromButton) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        // Up: one curve, one clock. The heart grows as it climbs, so it arrives at the size it
+        // will be read at rather than popping afterwards.
         coroutineScope {
-            if (!flight.fromButton) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            launch { scale.animateTo(1f, tween(RiseMs + 60, easing = FastOutSlowInEasing)) }
+            rise.animateTo(1f, tween(RiseMs, easing = FastOutSlowInEasing))
+        }
 
-            // In: pops to full size as it arcs up to the middle.
-            val pop = launch { scale.animateTo(1f, tween(TravelMs, easing = PopEasing)) }
-            travel.animateTo(1f, tween(TravelMs, easing = TravelEasing))
-            pop.join()
+        // Landing: the weight of it. A quick squash and a spring back, with the dots thrown off.
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        launch { spark.animateTo(1f, tween(520, easing = LinearOutSlowInEasing)) }
+        launch { scale.animateTo(1.26f, tween(90, easing = LinearOutSlowInEasing)) }
+        launch { settle.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 420f)) }
 
-            // The thump: red, a beat bigger, a ring and a spray of little hearts.
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            launch { redness.animateTo(1f, tween(110)) }
-            launch { burst.animateTo(1f, tween(620, easing = LinearOutSlowInEasing)) }
-            scale.animateTo(1.32f, tween(110, easing = LinearOutSlowInEasing))
-            launch { scale.animateTo(1f, spring(dampingRatio = 0.3f, stiffness = 360f)) }
+        // Rest: it breathes once, small, so it reads as alive rather than as a sticker.
+        rest.animateTo(1f, tween(RestMs, easing = LinearEasing))
 
-            // Float: bobs and wobbles while the red drains back to white.
-            launch {
-                delay(160)
-                redness.animateTo(0f, tween(520))
-            }
-            float.animateTo(1f, tween(FloatMs, easing = LinearEasing))
-
-            // Home, into whichever like button is showing.
-            home.animateTo(1f, tween(HomeMs, easing = HomeEasing))
-            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            bounceScope.launch {
-                state.landing.snapTo(1f)
-                state.landing.animateTo(1.3f, tween(90, easing = LinearOutSlowInEasing))
-                state.landing.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 520f))
-            }
+        // Leave: up and out, quickly, so the screen is clean again.
+        leave.animateTo(1f, tween(LeaveMs, easing = FastOutSlowInEasing))
+        bounceScope.launch {
+            state.landing.snapTo(1f)
+            state.landing.animateTo(1.24f, tween(90, easing = LinearOutSlowInEasing))
+            state.landing.animateTo(1f, spring(dampingRatio = 0.38f, stiffness = 520f))
         }
         onDone()
     }
@@ -315,126 +299,64 @@ private fun HeartFlight(
         val center = Offset(size.width / 2f, size.height * 0.44f)
         val heartW = HeartWidth.toPx()
 
-        // In: an arc up and over from the origin.
-        val travelControl = Offset(
-            (origin.x + center.x) / 2f + side * 48.dp.toPx(),
-            min(origin.y, center.y) - 110.dp.toPx(),
+        val control = Offset(
+            (origin.x + center.x) / 2f + side * 40.dp.toPx(),
+            min(origin.y, center.y) - 80.dp.toPx(),
         )
-        val t = travel.value
-        val inPos = quad(origin, travelControl, center, t)
+        val p = rise.value
+        val at = quad(origin, control, center, p)
+        val l = leave.value
+        val pos = at + Offset(0f, -(l * 14.dp.toPx()))
 
-        // Float: a slow rise with a bob and a sway.
-        val f = float.value
-        fun bobAt(f: Float) = Offset(
-            sin(f * 2f * PI.toFloat() * 1.25f) * 7.dp.toPx() * side,
-            -sin(f * 2f * PI.toFloat()) * 9.dp.toPx() - f * 16.dp.toPx(),
-        )
-        val floatPos = center + bobAt(f)
-        val floatEnd = center + bobAt(1f)
-
-        // Home: rises off the float a little, then dives down into the button.
-        val target = state.homeTarget()?.minus(offset) ?: origin
-        val h = home.value
-        val homeControl = Offset(lerp(floatEnd.x, target.x, 0.25f), floatEnd.y - 90.dp.toPx())
-        // != rather than >: the home curve dips below 0 first, a small wind-up away from the button.
-        val pos = when {
-            h != 0f -> quad(floatEnd, homeControl, target, h)
-            f > 0f -> floatPos
-            else -> inPos
-        }
-
-        val wobble = sin(f * 2f * PI.toFloat() * 1.5f) * 8f
-        val rotation = when {
-            h != 0f -> lerp(wobble, 0f, h) + sin(h * PI.toFloat()) * 16f * sign(target.x - floatEnd.x)
-            f > 0f -> wobble
-            else -> lerp(-22f * side, 0f, t.coerceIn(0f, 1f))
-        }
-
-        val homeShrink = lerp(1f, glyphScale, h * h)
-        val s = scale.value * homeShrink
-        // Jelly on the thump: wider than tall while it's over full size.
+        // Squash on landing: wider than tall for a beat, then it settles back.
         val squash = (scale.value - 1f).coerceAtLeast(0f)
-        val sx = s * (1f + squash * 0.28f)
-        val sy = s * (1f - squash * 0.14f)
-        val alpha = 1f - ((h - 0.84f) / 0.16f).coerceIn(0f, 1f)
-        val red = redness.value
-        val color = lerp(Color.White, LikeRed, red)
+        val breath = 1f + 0.04f * sin(rest.value * PI.toFloat())
+        val s = scale.value * (1f - l * 0.18f) * breath
+        val sx = s * (1f + squash * 0.26f)
+        val sy = s * (1f - squash * 0.12f)
+        val alpha = 1f - l
+        val rotation = (1f - p) * -18f * side + sin(rest.value * PI.toFloat()) * 2.5f
 
-        drawBurst(center, heartW, particles, particle, burst.value)
+        drawSparks(center, heartW, sparks, spark.value)
 
         if (alpha > 0f && s > 0f) {
-            // A soft shadow so a white heart still reads over a bright cover, and a red glow at the thump.
+            // A soft shadow so a white heart still reads over a bright cover.
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Color.Black.copy(alpha = 0.22f * alpha), Color.Transparent),
-                    center = pos + Offset(0f, 8.dp.toPx() * s),
-                    radius = heartW * 0.75f * s,
+                    listOf(Color.Black.copy(alpha = 0.20f * alpha), Color.Transparent),
+                    center = pos + Offset(0f, 7.dp.toPx() * s),
+                    radius = heartW * 0.70f * s,
                 ),
-                radius = heartW * 0.75f * s,
-                center = pos + Offset(0f, 8.dp.toPx() * s),
+                radius = heartW * 0.70f * s,
+                center = pos + Offset(0f, 7.dp.toPx() * s),
             )
-            if (red > 0.01f) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(LikeRed.copy(alpha = 0.45f * red * alpha), Color.Transparent),
-                        center = pos,
-                        radius = heartW * 0.95f * s,
-                    ),
-                    radius = heartW * 0.95f * s,
-                    center = pos,
-                )
-            }
-
-            val drawW = heartW * HeartDrawOversize
-            val drawH = drawW * HeartAspect
             withTransform({
                 translate(pos.x, pos.y)
                 rotate(rotation, pivot = Offset.Zero)
-                scale(sx / HeartDrawOversize, sy / HeartDrawOversize, pivot = Offset.Zero)
+                scale(sx, sy, pivot = Offset.Zero)
             }) {
-                translate(-drawW / 2f, -drawH / 2f) {
-                    with(heart) { draw(Size(drawW, drawH), alpha = alpha, colorFilter = ColorFilter.tint(color)) }
-                }
+                drawPath(path, color = LikeRed, alpha = alpha)
+                // A white core at the top of the shape: the red reads as a fill, not a flat blob.
+                drawPath(path, color = Color.White, alpha = alpha * 0.16f)
             }
         }
     }
 }
 
-/** The ring and the spray of little hearts thrown off at the thump. */
-private fun DrawScope.drawBurst(
-    center: Offset,
-    heartW: Float,
-    particles: List<Particle>,
-    particle: Painter,
-    progress: Float,
-) {
+/** The dots that leave the heart as it lands. */
+private fun DrawScope.drawSparks(center: Offset, heartW: Float, sparks: List<Spark>, progress: Float) {
     if (progress <= 0f || progress >= 1f) return
-    val out = 1f - (1f - progress) * (1f - progress) * (1f - progress) // ease-out cubic
+    val out = 1f - (1f - progress) * (1f - progress)
     val fade = 1f - progress
-
-    drawCircle(
-        color = lerp(LikeRed, Color.White, progress * 0.6f).copy(alpha = 0.7f * fade),
-        radius = heartW * 0.5f * lerp(0.7f, 1.9f, out),
-        center = center,
-        style = Stroke(width = lerp(5.dp.toPx(), 0.5.dp.toPx(), progress)),
-    )
-
-    val w = ParticleWidth.toPx()
-    val h = w * HeartAspect
-    val start = heartW * 0.32f
-    for (p in particles) {
-        val distance = start + p.reach.toPx() * out
-        val at = center + Offset(p.dx * distance, p.dy * distance)
-        val s = p.scale * (1f - progress * 0.5f)
-        withTransform({
-            translate(at.x, at.y)
-            rotate(p.spin * progress, pivot = Offset.Zero)
-            scale(s, s, pivot = Offset.Zero)
-        }) {
-            translate(-w / 2f, -h / 2f) {
-                with(particle) { draw(Size(w, h), alpha = fade, colorFilter = ColorFilter.tint(p.color)) }
-            }
-        }
+    val start = heartW * 0.30f
+    for (spark in sparks) {
+        val distance = start + spark.reach.dp.toPx() * out
+        val at = center + Offset(spark.dx * distance, spark.dy * distance)
+        drawCircle(
+            color = spark.color.copy(alpha = 0.85f * fade),
+            radius = (5.dp.toPx() * spark.scale) * (1f - progress * 0.4f),
+            center = at,
+        )
     }
 }
 
