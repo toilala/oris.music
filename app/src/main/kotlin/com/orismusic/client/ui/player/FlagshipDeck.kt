@@ -165,6 +165,17 @@ internal fun FlagshipDeck(
                 }
             }
         }
+        // The card is a drawer, not a button: a grip says so without a word, and the
+        // long-press tray is otherwise invisible until someone finds it by accident.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = FlagshipCardHeight - 8.dp)
+                .width(32.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f))
+        )
     }
 }
 

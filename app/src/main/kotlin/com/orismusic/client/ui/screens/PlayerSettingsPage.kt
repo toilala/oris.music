@@ -50,7 +50,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Transport buttons", TransportButtons.entries, PlayerSettings.transportButtons, { it.label }) { PlayerSettings.transportButtons = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 ChoiceRow("Like animation", listOf("burst", "pop", "calm"), PlayerSettings.likeAnimation, { when (it) { "pop" -> "Pop"; "calm" -> "Off"; else -> "Hearts fly" } }) { PlayerSettings.likeAnimation = it; PlayerSettings.save() }
-                ToggleRow("Moving artwork", "Play a short video loop over the cover when one exists. Uses more data.", PlayerSettings.canvas) { PlayerSettings.canvas = it; PlayerSettings.save() }
+                ToggleRow("Video artwork", "Play a short video loop over the cover when one exists. Uses more data.", PlayerSettings.canvas) { PlayerSettings.canvas = it; PlayerSettings.save() }
                 ToggleRow("Moving artist header", "Loop a muted video behind the artist name when one exists. Wi-Fi or other unmetered networks only.", PlayerSettings.artistVideo) { PlayerSettings.artistVideo = it; PlayerSettings.save() }
                 ToggleRow("Status bar over player", "Keep the clock visible while the player is open.", PlayerSettings.playerStatusBar) { PlayerSettings.playerStatusBar = it; PlayerSettings.save() }
                 ToggleRow("Navigation bar under player", "Keep the system navigation visible while the player is open.", PlayerSettings.playerNavBar) { PlayerSettings.playerNavBar = it; PlayerSettings.save() }
@@ -61,7 +61,7 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
             }
             SettingsFold("Motion") {
                 ChoiceRow("Animation speed", MotionSpeed.entries, MotionSettings.speed, { it.label }) { MotionSettings.speed = it; MotionSettings.save() }
-                ChoiceRow("Player feel", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
+                ChoiceRow("Player animation", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
             }
             SettingsFold("Vinyl record") { VinylOptionRows() }
             TextButton(onClick = { PlayerSettings.reset() }) { Text("Reset player") }

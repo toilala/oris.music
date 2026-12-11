@@ -52,7 +52,7 @@ fun MotionSettingsPage(onBack: () -> Unit) {
             Text("Tap the card to open and close it. It uses the same motion as the real player.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ChoiceRow("Animation speed", MotionSpeed.entries, MotionSettings.speed, { it.label }) { MotionSettings.speed = it; MotionSettings.save() }
-            ChoiceRow("Player feel", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
+            ChoiceRow("Player animation", PlayerFeel.entries, MotionSettings.playerFeel, { it.label }) { MotionSettings.playerFeel = it; MotionSettings.save() }
             ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.", MotionSettings.miniGestures) {
                 MotionSettings.miniGestures = it; MotionSettings.save()
             }

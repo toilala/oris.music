@@ -67,7 +67,7 @@ private val MenuItemBlurRoom = 20.dp
 
 /** the chevron menu's actions, top to bottom as they stack over the chevron */
 internal enum class OrisMenuAction(val label: String, val icon: Int) {
-    OTHER_MENU("Other menu", R.drawable.more_horiz),
+    OTHER_MENU("Song actions", R.drawable.more_horiz),
     SLEEP_TIMER("Sleep timer", R.drawable.sleep_timer),
     SHUFFLE("Shuffle", R.drawable.shuffle),
     REPEAT("Repeat", R.drawable.repeat),

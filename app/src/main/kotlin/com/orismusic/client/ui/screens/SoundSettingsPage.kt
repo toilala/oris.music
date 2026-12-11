@@ -60,7 +60,7 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ChoiceRow("Transport fades", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }) { PlayerSettings.transportFade = it; PlayerSettings.save() }
+            ChoiceRow("Fade between songs", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }) { PlayerSettings.transportFade = it; PlayerSettings.save() }
             val evScope = rememberCoroutineScope()
             val evenVolume by remember(context) {
                 context.dataStore.data.map { it[com.orismusic.client.constants.AudioNormalizationKey] ?: false }

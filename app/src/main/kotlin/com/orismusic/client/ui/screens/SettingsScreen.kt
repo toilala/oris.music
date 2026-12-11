@@ -105,7 +105,12 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (settingsQuery.isNotBlank()) {
-                val matches = settingsIndex.filter { it.title.contains(settingsQuery, true) || it.folder.title.contains(settingsQuery, true) || it.folder.detail.contains(settingsQuery, true) }
+                val matches = settingsIndex.filter {
+                    it.title.contains(settingsQuery, true) ||
+                        it.keywords.contains(settingsQuery, true) ||
+                        it.folder.title.contains(settingsQuery, true) ||
+                        it.folder.detail.contains(settingsQuery, true)
+                }
                 if (matches.isEmpty()) {
                     Text("Nothing matches.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -151,65 +156,63 @@ private fun groupTitle(group: Int): String = when (group) {
     else -> "App"
 }
 
-private data class SettingEntry(val folder: SettingsFolder, val title: String)
+private data class SettingEntry(val folder: SettingsFolder, val title: String, val keywords: String = "")
 
 // Every row in the pages above, so the settings home search can find it.
 private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Looks, "Save this look"),
-    SettingEntry(SettingsFolder.Theme, "App theme"),
-    SettingEntry(SettingsFolder.Theme, "Pure black"),
-    SettingEntry(SettingsFolder.Theme, "Adaptive player background"),
-    SettingEntry(SettingsFolder.Theme, "Hide status bar"),
-    SettingEntry(SettingsFolder.Theme, "Wallpaper colours"),
+    SettingEntry(SettingsFolder.Theme, "App theme", "dark light theme colour color mode"),
+    SettingEntry(SettingsFolder.Theme, "Pure black", "amoled black oled dark battery"),
+    SettingEntry(SettingsFolder.Theme, "Adaptive player background", "player background artwork colour color"),
+    SettingEntry(SettingsFolder.Theme, "Hide status bar", "status bar fullscreen full screen clock battery"),
+    SettingEntry(SettingsFolder.Theme, "Wallpaper colours", "wallpaper colour color monet system"),
     SettingEntry(SettingsFolder.Theme, "Colours from the song artwork"),
-    SettingEntry(SettingsFolder.TextIcons, "App icon"),
-    SettingEntry(SettingsFolder.TextIcons, "Navigation labels"),
+    SettingEntry(SettingsFolder.TextIcons, "App icon", "icon logo launcher home screen"),
+    SettingEntry(SettingsFolder.TextIcons, "Navigation labels", "labels names bottom bar tabs"),
     SettingEntry(SettingsFolder.Tabs, "Selection effect"),
     SettingEntry(SettingsFolder.Tabs, "Bar style"),
     SettingEntry(SettingsFolder.Tabs, "Accent"),
     SettingEntry(SettingsFolder.Tabs, "Width"),
     SettingEntry(SettingsFolder.Tabs, "Icon size"),
     SettingEntry(SettingsFolder.Tabs, "Tap feedback"),
-    SettingEntry(SettingsFolder.Tabs, "Distance from the bottom"),
+    SettingEntry(SettingsFolder.Tabs, "Distance from the bottom", "bottom bar position height raise"),
     SettingEntry(SettingsFolder.Tabs, "Hide while scrolling"),
     SettingEntry(SettingsFolder.Tabs, "Mini player swipes"),
-    SettingEntry(SettingsFolder.Player, "Animation speed"),
-    SettingEntry(SettingsFolder.Player, "Player feel"),
-    SettingEntry(SettingsFolder.Player, "Player style"),
+    SettingEntry(SettingsFolder.Player, "Animation speed", "motion speed animation slow fast"),
+    SettingEntry(SettingsFolder.Player, "Player animation", "motion feel movement speed animation"),
+    SettingEntry(SettingsFolder.Player, "Player style", "style look theme player"),
     SettingEntry(SettingsFolder.Player, "Background"),
     SettingEntry(SettingsFolder.Player, "Button size"),
     SettingEntry(SettingsFolder.Player, "Play glyph"),
     SettingEntry(SettingsFolder.Player, "Skip buttons"),
     SettingEntry(SettingsFolder.Player, "Transport buttons"),
-    SettingEntry(SettingsFolder.Player, "Seek bar"),
-    SettingEntry(SettingsFolder.Player, "Moving artwork"),
+    SettingEntry(SettingsFolder.Player, "Seek bar", "seek bar scrub slider progress"),
+    SettingEntry(SettingsFolder.Player, "Video artwork", "moving canvas video animated loop artwork"),
     SettingEntry(SettingsFolder.Player, "Moving artist header"),
     SettingEntry(SettingsFolder.Player, "Status bar over player"),
     SettingEntry(SettingsFolder.Player, "Navigation bar under player"),
     SettingEntry(SettingsFolder.Player, "Time left"),
     SettingEntry(SettingsFolder.Sound, "Format badge"),
     SettingEntry(SettingsFolder.Sound, "Sample rate in badge"),
-    SettingEntry(SettingsFolder.Sound, "Audio offload"),
-    SettingEntry(SettingsFolder.Sound, "Transport fades"),
-    SettingEntry(SettingsFolder.Sound, "Equalizer"),
+    SettingEntry(SettingsFolder.Sound, "Audio offload", "offload battery power sound"),
+    SettingEntry(SettingsFolder.Sound, "Fade between songs", "fade crossfade gap silence transition between songs"),
+    SettingEntry(SettingsFolder.Sound, "Equalizer", "eq bass treble bands sound"),
     SettingEntry(SettingsFolder.Gestures, "Artwork swipe sensitivity"),
     SettingEntry(SettingsFolder.Gestures, "Tapping a song"),
-    SettingEntry(SettingsFolder.Gestures, "Vibration"),
+    SettingEntry(SettingsFolder.Gestures, "Vibration", "haptics vibration buzz"),
     SettingEntry(SettingsFolder.Home, "Minimal Home"),
     SettingEntry(SettingsFolder.Home, "Top banner"),
-    SettingEntry(SettingsFolder.Home, "Banner style"),
     SettingEntry(SettingsFolder.Home, "Oris logo"),
-    SettingEntry(SettingsFolder.Home, "Cover size"),
-    SettingEntry(SettingsFolder.Home, "Cover corners"),
-    SettingEntry(SettingsFolder.Home, "Spacing"),
-    SettingEntry(SettingsFolder.Home, "Motion"),
-    SettingEntry(SettingsFolder.Home, "Recently played style"),
+    SettingEntry(SettingsFolder.Home, "Cover size", "artwork cover size album art"),
+    SettingEntry(SettingsFolder.Home, "Cover corners", "corners rounded radius artwork"),
+    SettingEntry(SettingsFolder.Home, "Spacing", "spacing gap density compact"),
+    SettingEntry(SettingsFolder.Home, "Recently played style", "history recently played row shelf"),
     SettingEntry(SettingsFolder.Home, "Artist shelves"),
     SettingEntry(SettingsFolder.Home, "Randomize home order"),
     SettingEntry(SettingsFolder.Home, "YouTube Music shelves"),
-    SettingEntry(SettingsFolder.Home, "Start on this tab"),
-    SettingEntry(SettingsFolder.Downloads, "Save liked songs for offline"),
-    SettingEntry(SettingsFolder.Downloads, "Clear image cache"),
+    SettingEntry(SettingsFolder.Home, "Start on this tab", "default start tab launch open"),
+    SettingEntry(SettingsFolder.Downloads, "Save liked songs for offline", "download offline save liked songs"),
+    SettingEntry(SettingsFolder.Downloads, "Clear image cache", "cache storage clear images space"),
     SettingEntry(SettingsFolder.Downloads, "Image cache limit"),
     SettingEntry(SettingsFolder.Recommendations, "Clear play history"),
     SettingEntry(SettingsFolder.Recommendations, "Quick picks source"),
