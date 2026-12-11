@@ -294,13 +294,17 @@ fun Artwork(
     if (px >= 900) androidx.compose.runtime.LaunchedEffect(url) {
         com.orismusic.client.playback.SessionArtCache.want(upscaleCover(url, px))
     }
-    // A cover the size rewrite touched gets one more try on the untouched url before the
-    // stand-in: the hosts refuse some rewritten sizes outright, and the original always exists.
-    // A url that was never rewritten has nothing to fall back to, so it fails as it always did.
-    val rewritten = remember(url, px) { upscaleCover(url, px) != url }
+    // Every cover that fails gets one more try on the untouched url before the stand-in: the
+    // hosts refuse some rewritten sizes outright, and the original usually exists. The retry is
+    // unconditional - a url we did not rewrite is exactly the common case - and it is bounded:
+    // one attempt, then the stand-in, because a cover that cannot load must not leave an empty
+    // box pulsing forever.
     var rawOnly by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
     val request = remember(url, px, fade, rawOnly) {
         ImageRequest.Builder(context).data(if (rawOnly) url else upscaleCover(url, px)).apply {
+            // A retry of the same url needs its own cache key, or the loader treats it as the
+            // request that just failed and never reports back.
+            if (rawOnly) memoryCacheKey(url?.let { "oris-cover-retry:$it" })
             if (px <= 200) {
                 size(px)
                 // One stable key per song, so bigger placements can reuse this decode as their placeholder.
@@ -314,6 +318,17 @@ fun Artwork(
     }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    // The retry is bounded in time as well as in count: if the second attempt never reports
+    // back, the stand-in still appears instead of a pulsing box.
+    if (rawOnly && !failed) androidx.compose.runtime.LaunchedEffect(url, rawOnly) {
+        kotlinx.coroutines.delay(2000)
+        if (!loaded) {
+            failed = true
+            LoadedCovers.remove(url)
+            com.orismusic.client.utils.PlaybackDiagnostic.note("cover: retry never answered at " + coverHost(url))
+            onResolved?.invoke(url)
+        }
+    }
     // A soft pulse while the cover loads, so empty boxes read as "loading" and not "broken".
     val base = MaterialTheme.colorScheme.surfaceVariant
     val pulse = if (loaded || failed || url.isNullOrBlank()) base else {
@@ -368,7 +383,7 @@ fun Artwork(
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
         onError = {
-            if (!rawOnly && rewritten && url != null) {
+            if (!rawOnly) {
                 com.orismusic.client.utils.PlaybackDiagnostic.note("cover: retry on the original url at " + coverHost(url))
                 rawOnly = true
             } else {
