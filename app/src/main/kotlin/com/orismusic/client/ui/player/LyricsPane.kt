@@ -1097,6 +1097,8 @@ internal fun LyricRow(
             } else null
         }
         val cache = remember { WaveEffectCache() }
+        // Which way this line is read, so the trail sits behind the head rather than in front of it.
+        val rtlLine = remember(line.text) { lyricsReadRtl(listOf(line)) }
         // The words of the sung line are drawn on the same wash as the line itself, so the
         // accent is measured against that, and falls back to the theme text colour when it
         // cannot be read there.
@@ -1119,7 +1121,9 @@ internal fun LyricRow(
                         return@graphicsLayer
                     }
                     val sc = if (size.width > 0f) row.width / size.width else 1f
-                    val headX = (head.right - row.left) / sc
+                    // On a right-to-left line the sung edge is the word's left side, so the head
+                    // the trail hangs from is that edge, not the right one.
+                    val headX = ((if (rtlLine) head.left else head.right) - row.left) / sc
                     val lineTop = (head.top - row.top) / sc
                     val lineBottom = (head.bottom - row.top) / sc
                     val charWidth = (lineBottom - lineTop) * 0.5f
@@ -1127,8 +1131,8 @@ internal fun LyricRow(
                     shader.setAgslUniform("headX", headX)
                     shader.setAgslUniform("lineTop", lineTop)
                     shader.setAgslUniform("lineBottom", lineBottom)
-                    shader.setAgslUniform("lineStart", 0f)
-                    shader.setAgslUniform("flowDir", 1f)
+                    shader.setAgslUniform("lineStart", if (rtlLine) size.width else 0f)
+                    shader.setAgslUniform("flowDir", if (rtlLine) -1f else 1f)
                     shader.setAgslUniform("bloom", BloomStrength)
                     shader.setAgslUniform("bloomR", BloomRadiusPx)
                     shader.setAgslUniform("bloomLag", charWidth * BloomLagChars)
@@ -1227,6 +1231,16 @@ private class WaveEffectCache {
 // compiled once for every line: each line sets all its uniforms right before it builds its effect
 private var sharedBloomShader: Any? = null
 
+/*
+ * The direction-aware trail is adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music,
+ * GPL-3.0), `ui/player/LyricsGlowLine.kt` at commit bea4090: their bloom only follows the sung
+ * head, so on a right-to-left line the glow sits to the right of it and never runs ahead of the
+ * voice.
+ * Changed 2026-12-11 for Oris: our bell was symmetric, glowing a couple of characters ahead of the
+ * head as well as behind, which made the flow direction invisible; the trail is now one-sided and
+ * flowDir/lineStart are fed from the line's own direction instead of being fixed at 1 and 0.
+ */
+
 private const val BloomAgsl = """
 uniform shader content;
 uniform float2 layerSize;
@@ -1266,8 +1280,11 @@ half4 main(float2 coord) {
     float dxPrev = -((prevEnd - coord.x) + (headX - lineStart)) * flowDir;
     float dx = onPrev > 0.5 ? dxPrev : dxCur;
 
-    float bdx = dx + bloomLag;
-    float ba = min(1.0, abs(bdx) / max(bloomSpan, 1.0));
+    // One-sided: nothing blooms ahead of the sung head, so the trail always sits behind it and
+    // flowDir decides which side that is on screen.
+    if (dx > 0.0) return c;
+    float bdx = -dx - bloomLag;
+    float ba = min(1.0, max(0.0, bdx) / max(bloomSpan, 1.0));
     float bw = 1.0 - ba;
     float bbell = bw * bw * (3.0 - 2.0 * bw);
     if (bbell <= 0.0) return c;
