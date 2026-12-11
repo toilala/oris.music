@@ -89,15 +89,45 @@ private fun readableLyricColour(custom: Color, backdrop: Color, fallback: Color)
     return if (dist < 0.22f || kotlin.math.abs(lum(custom) - lum(backdrop)) < 0.12f) lerp(custom, fallback, 0.75f) else custom
 }
 
+/** WCAG relative luminance, so a lyric colour is judged the way an eye judges it. */
+private fun relativeLuminance(c: Color): Float {
+    fun channel(v: Float) = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    return 0.2126f * channel(c.red) + 0.7152f * channel(c.green) + 0.0722f * channel(c.blue)
+}
+
+private fun contrastRatio(a: Color, b: Color): Float {
+    val la = relativeLuminance(a)
+    val lb = relativeLuminance(b)
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/** The colour actually behind the lyrics: the artwork wash the pane paints over its surface. */
+@Composable
+private fun lyricsBackdrop(glow: Color, wash: Float): Color =
+    lerp(MaterialTheme.colorScheme.surface, glow, (0.8f * wash).coerceIn(0f, 1f))
+
+/**
+ * A lyric colour that cannot be read on the real backdrop falls back to the theme text colour.
+ * The check is made on the colour as it is actually drawn, so the dimmed line is judged dimmed.
+ */
+private fun legibleLyricColour(colour: Color, backdrop: Color, alpha: Float, fallback: Color): Color {
+    val drawn = lerp(backdrop, colour, alpha.coerceIn(0f, 1f))
+    return if (contrastRatio(drawn, backdrop) >= 3f) colour else fallback
+}
+
 /** The sung line's accent from the lyrics colour setting: plain, artwork-derived, or a guarded custom colour. */
 @Composable
-private fun lyricColourAccent(artworkGlow: Color): Color {
+private fun lyricColourAccent(artworkGlow: Color, backdrop: Color): Color {
     val mode = com.orismusic.client.settings.PlayerSettings.lyricsColourMode
     return when (mode) {
         com.orismusic.client.settings.LyricsColourMode.Off -> PlayerTextButtonColor
-        com.orismusic.client.settings.LyricsColourMode.FromTheCover -> artworkGlow
+        com.orismusic.client.settings.LyricsColourMode.FromTheCover ->
+            legibleLyricColour(artworkGlow, backdrop, 1f, PlayerTextButtonColor)
         com.orismusic.client.settings.LyricsColourMode.Custom ->
-            readableLyricColour(Color(com.orismusic.client.settings.PlayerSettings.lyricsCustomColour), artworkGlow, PlayerTextButtonColor)
+            legibleLyricColour(
+                readableLyricColour(Color(com.orismusic.client.settings.PlayerSettings.lyricsCustomColour), artworkGlow, PlayerTextButtonColor),
+                backdrop, 1f, PlayerTextButtonColor,
+            )
     }
 }
 
@@ -315,9 +345,10 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val glow by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: MaterialTheme.colorScheme.surfaceContainerHigh,
         label = "lyrics glow")
-    val lyricAccent = lyricColourAccent(glow)
     val look = com.orismusic.client.settings.AppearanceSettings
     val wash = if (look.adaptiveBackground && look.backgroundMode != com.orismusic.client.settings.BackgroundMode.Solid) look.intensity else 0f
+    val lyricBackdrop = lyricsBackdrop(glow, wash)
+    val lyricAccent = lyricColourAccent(glow, lyricBackdrop)
         val sourceMenu: @Composable (String) -> Unit = { label ->
                 Box {
                     TextButton(onClick = { expanded = true }) { Text(label, style = if (embedded) MaterialTheme.typography.labelLarge else LocalTextStyle.current, color = if (embedded) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) }
@@ -524,6 +555,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                     LyricRow(
                                         line = line, timed = lyrics.timed,
                                         accent = lyricAccent,
+                                        backdrop = lyricBackdrop,
                                         lineState = when {
                                             !lyrics.timed -> LineActive
                                             index == active && activeGap == Int.MIN_VALUE -> LineActive
@@ -924,6 +956,7 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
 internal fun LyricRow(
     line: LyricLine,
     accent: Color,
+    backdrop: Color = Color.Transparent,
     timed: Boolean,
     lineState: Int,
     blurStage: Int,
@@ -1038,7 +1071,12 @@ internal fun LyricRow(
             } else null
         }
         val cache = remember { WaveEffectCache() }
-        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) accent else PlayerTextButtonColor
+        // The words of the sung line are drawn on the same wash as the line itself, so the
+        // accent is measured against that, and falls back to the theme text colour when it
+        // cannot be read there.
+        val behind = if (backdrop.alpha <= 0f) MaterialTheme.colorScheme.surface else backdrop
+        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
+            legibleLyricColour(accent, behind, 1f, PlayerTextButtonColor) else PlayerTextButtonColor
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1105,7 +1143,9 @@ internal fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected) accent else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
+            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
+                legibleLyricColour(accent, if (backdrop.alpha <= 0f) MaterialTheme.colorScheme.surface else backdrop, alpha * lightsAlpha, PlayerTextButtonColor)
+            else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -1276,7 +1316,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val tint by androidx.compose.animation.animateColorAsState(
         com.orismusic.client.ui.components.rememberArtworkColor(artUrl) ?: Color(0xFFE9E4DC),
         animationSpec = OrisMotion.slow(), label = "lyrics accent")
-    val accent = lyricColourAccent(tint)
+    val accent = lyricColourAccent(tint, MaterialTheme.colorScheme.surface)
 
     // --- layout ---
     Column(Modifier.fillMaxSize()) {
