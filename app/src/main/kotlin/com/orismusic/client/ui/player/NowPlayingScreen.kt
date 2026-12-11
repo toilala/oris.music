@@ -196,8 +196,21 @@ fun NowPlayingScreen(
     // Video mode: the song's own video over the player, the audio session untouched.
     // It re-arms per song; a failed resolve or stream just closes it and the music plays on.
     var videoMode by remember(mediaId) { mutableStateOf(false) }
-    val isVideoTrack = remember(mediaId) {
-        player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+    // The video button is only offered while the song can actually play its video: a song whose
+    // stream will not resolve is marked here after the first try, so the button never sits there
+    // doing nothing. The resolve happens before video mode opens, not after.
+    var videoUnavailable by remember(mediaId) { mutableStateOf(false) }
+    var videoArming by remember(mediaId) { mutableStateOf(false) }
+    val isVideoTrack = remember(mediaId, videoUnavailable) {
+        !videoUnavailable && player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+    }
+    LaunchedEffect(videoArming, mediaId) {
+        if (!videoArming || mediaId.isBlank()) return@LaunchedEffect
+        val stream = runCatching {
+            com.orismusic.client.utils.YTPlayerUtils.getVideoPlaybackData(mediaId)
+        }.getOrNull()
+        videoArming = false
+        if (stream != null) videoMode = true else videoUnavailable = true
     }
     var editingSkin by remember { mutableStateOf<com.orismusic.client.settings.PlayerSkin?>(null) }
     val activeFace = com.orismusic.client.ui.player.skin.faceOrNull(com.orismusic.client.settings.PlayerSettings.skin)
@@ -363,7 +376,7 @@ fun NowPlayingScreen(
                                     contentDescription = "Play the video"
                                     role = androidx.compose.ui.semantics.Role.Button
                                 }
-                                .pressClickable({ videoMode = true }, 0.92f)
+                                .pressClickable({ videoArming = true }, 0.92f)
                                 .heightIn(min = 48.dp)
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -759,7 +772,7 @@ fun NowPlayingScreen(
                 isPlaying = isPlaying,
                 audioPosition = { player.currentPosition },
                 connection = connection,
-                onFailed = { videoMode = false },
+                onFailed = { videoMode = false; videoUnavailable = true },
                 // Below the status bar, so the picture and its close button never sit under it.
                 modifier = Modifier.fillMaxSize().stableStatusBarsPadding(),
             )
