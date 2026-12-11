@@ -198,7 +198,7 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         if (!state.badgeText.isNullOrBlank()) {
                             Text(
                                 state.badgeText,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = PlayerTextButtonColor.copy(alpha = 0.75f),
                                 maxLines = 1,
                                 modifier = Modifier

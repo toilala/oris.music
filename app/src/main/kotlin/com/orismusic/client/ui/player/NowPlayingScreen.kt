@@ -1271,7 +1271,7 @@ private fun TonalRoundButton(
 private fun StreamBadge(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+        style = MaterialTheme.typography.labelSmall,
         color = PlayerTextButtonColor.copy(alpha = 0.75f),
         maxLines = 1,
         modifier = modifier
