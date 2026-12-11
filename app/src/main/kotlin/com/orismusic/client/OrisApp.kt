@@ -61,9 +61,14 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+        // Covers are cheap to keep and expensive to fetch again, so only a real low-memory signal
+        // trims them. Going to the background used to empty three quarters of the cache every
+        // time the app was left, and every cover then had to be fetched a second time.
+        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
             SingletonImageLoader.get(this).memoryCache?.let { cache ->
-                cache.trimToSize(cache.size / 4)
+                cache.trimToSize(cache.size / 2)
             }
         }
     }
@@ -83,6 +88,10 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
                     override fun onSuccess(request: coil3.request.ImageRequest, result: coil3.request.SuccessResult) {
                         val url = request.data as? String ?: return
                         if (!url.startsWith("http")) return
+                        // Only the cover the player is showing is worth copying: the session and the
+                        // card need that one, and copying every thumbnail turned each screen into
+                        // megabytes of bitmap churn that evicted the covers it had just cached.
+                        if (!com.orismusic.client.playback.SessionArtCache.wants(url)) return
                         val bitmap = runCatching { result.image.toBitmap() }.getOrNull() ?: return
                         com.orismusic.client.playback.SessionArtCache.remember(url, bitmap)
                     }

@@ -260,6 +260,16 @@ fun upscaleCover(url: String?, px: Int): String? {
     return url
 }
 
+/** Just the host, never the whole url: the diagnostic keeps no picture addresses. */
+private fun coverHost(url: String?): String =
+    url?.substringAfter("//")?.substringBefore('/')?.takeIf { it.isNotBlank() } ?: "unknown host"
+
+/** The one thing worth recording about a failed cover: which host refused it, and how. */
+private fun coverFailure(result: coil3.request.ErrorResult): String {
+    val code = (result.throwable as? coil3.network.HttpException)?.response?.code
+    return if (code != null) "http $code" else (result.throwable?.javaClass?.simpleName ?: "error")
+}
+
 @Composable
 fun Artwork(
     url: String?,
@@ -279,8 +289,18 @@ fun Artwork(
     // Every image the UI draws still loads the picture url itself, so decoding and the cache
     // keys stay exactly what they were.
     val url = com.orismusic.client.playback.MediaArtworkProvider.httpUrl(url) ?: url
-    val request = remember(url, px, fade) {
-        ImageRequest.Builder(context).data(upscaleCover(url, px)).apply {
+    // The session only ever needs the cover the player is showing, so the large player
+    // placements say which one that is and nothing else is copied into session memory.
+    if (px >= 900) androidx.compose.runtime.LaunchedEffect(url) {
+        com.orismusic.client.playback.SessionArtCache.want(upscaleCover(url, px))
+    }
+    // A cover the size rewrite touched gets one more try on the untouched url before the
+    // stand-in: the hosts refuse some rewritten sizes outright, and the original always exists.
+    // A url that was never rewritten has nothing to fall back to, so it fails as it always did.
+    val rewritten = remember(url, px) { upscaleCover(url, px) != url }
+    var rawOnly by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
+    val request = remember(url, px, fade, rawOnly) {
+        ImageRequest.Builder(context).data(if (rawOnly) url else upscaleCover(url, px)).apply {
             if (px <= 200) {
                 size(px)
                 // One stable key per song, so bigger placements can reuse this decode as their placeholder.
@@ -347,7 +367,17 @@ fun Artwork(
             }
             if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
         },
-        onError = { failed = true; LoadedCovers.remove(url); onResolved?.invoke(url) },
+        onError = {
+            if (!rawOnly && rewritten && url != null) {
+                com.orismusic.client.utils.PlaybackDiagnostic.note("cover: retry on the original url at " + coverHost(url))
+                rawOnly = true
+            } else {
+                failed = true
+                LoadedCovers.remove(url)
+                com.orismusic.client.utils.PlaybackDiagnostic.note("cover: failed at " + coverHost(url) + ", " + coverFailure(it.result))
+                onResolved?.invoke(url)
+            }
+        },
         modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse),
     )
 }

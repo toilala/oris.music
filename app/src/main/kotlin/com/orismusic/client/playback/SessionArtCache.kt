@@ -42,6 +42,23 @@ internal object SessionArtCache {
     @Volatile
     var onArtworkReady: ((String) -> Unit)? = null
 
+    /**
+     * The one cover worth keeping for the session: the picture the player is showing. Every other
+     * image the UI draws is left alone, so a scroll through Home no longer copies dozens of
+     * bitmaps into memory and pushes the caches over their limit.
+     */
+    @Volatile
+    private var wanted: String? = null
+
+    fun want(rawUrl: String?) {
+        wanted = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
+    }
+
+    fun wants(rawUrl: String?): Boolean {
+        val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
+        return url != null && url == wanted
+    }
+
     /** Keeps a decoded cover under [url], with the compressed bytes the session can carry. */
     fun remember(rawUrl: String?, bitmap: Bitmap) {
         val url = MediaArtworkProvider.httpUrl(rawUrl) ?: rawUrl
