@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -130,7 +131,7 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
             Text(
                 "${Math.round(level.floatValue * 100)}%",
                 color = PlayerTextButtonColor.copy(alpha = 0.55f + 0.35f * press),
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(34.dp),
             )

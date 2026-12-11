@@ -130,7 +130,7 @@ fun QueueScreen(
                 ) {
                     Text(
                         "Up next",
-                        fontSize = 17.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         color = androidx.compose.ui.graphics.Color.White,
                         modifier = Modifier.weight(1f),

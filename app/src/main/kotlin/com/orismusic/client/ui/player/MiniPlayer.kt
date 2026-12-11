@@ -245,8 +245,7 @@ fun MiniPlayer(
                 Text(
                     metadata.title?.toString().orEmpty(),
                     color = onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
@@ -254,7 +253,7 @@ fun MiniPlayer(
                 Text(
                     metadata.artist?.toString().orEmpty(),
                     color = onSurface.copy(alpha = 0.7f),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
