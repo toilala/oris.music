@@ -92,6 +92,7 @@ object AppearanceSettings {
         AccountSettings.init(context)
         HomeSettings.init(context)
         PlayerSettings.init(context)
+        VolumeBarSettings.init(context)
         VinylSettings.init(context)
         com.orismusic.client.scrobble.ScrobbleSettings.init(context)
     }
