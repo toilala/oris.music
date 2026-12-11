@@ -22,6 +22,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 object YTPlayerUtils {
@@ -107,11 +111,10 @@ object YTPlayerUtils {
     // Var (not const) so unit tests can shrink it; production leaves the default.
     internal var resolveTimeoutMs = 30_000L
 
-    /** Budget for the direct guest route on its own. It is the fast path when it works and the
-     *  slow one when it is being throttled, so it gets a short leash: past this the catalog
-     *  takes over instead of the listener waiting out the whole resolve budget on a route that
-     *  is not going to answer. */
-    internal var directStageBudgetMs = 4_000L
+    /** How long the catalog waits for the direct route before it starts its own leg. A track
+     *  the direct route serves never touches the catalog; a slow one still starts its fallback
+     *  well inside the direct route's old leash. Var so unit tests can shrink it. */
+    internal var catalogHeadStartMs = 1_200L
 
     /** The format of the last stream handed to the player. A playback error can then be read
      *  against the format it failed on instead of guessing from the error alone. */
@@ -236,92 +239,164 @@ object YTPlayerUtils {
         }
     }
 
+    /** One leg of the race, carrying what it produced and how long it took. */
+    private sealed interface Leg {
+        class Direct(val data: PlaybackData, val ms: Long) : Leg
+        class DirectEmpty(val ms: Long) : Leg
+        class DirectRefused(val refused: GuestAccessRefused, val ms: Long) : Leg
+        class Catalog(val extracted: InnerTubeXResolver.Extracted, val ms: Long) : Leg
+        class CatalogEmpty(val ms: Long) : Leg
+        class CatalogFailed(val failure: Throwable, val ms: Long) : Leg
+    }
+
+    private fun elapsedMs(startedAt: Long): Long = (System.nanoTime() - startedAt) / 1_000_000
+
+    /**
+     * Resolve through the direct guest route first, with the catalog as a fallback that starts
+     * on a short head start rather than waiting for the direct route to give up.
+     *
+     * The catalog costs real extraction work on every song, so it is not asked for a track the
+     * direct route serves: it waits [catalogHeadStartMs] for the direct answer, or for the
+     * direct route to settle early (a refusal or an empty answer releases it at once). A slow
+     * direct route therefore starts its fallback at the head start instead of the old four
+     * second leash, and the first usable answer wins while the loser is cancelled.
+     */
     private suspend fun resolveInner(
         videoId: String,
         maxKbps: Int,
         quiet: Boolean,
         attempt: Int,
-    ): PlaybackData {
-        // A refusal of the direct stage rules out that stage, not the connection: the
-        // catalog is the supported fallback for a challenged one (innertubex classifies
-        // LOGIN_REQUIRED as a per-client token failure, not a stop signal).
-        var guestRefusal: GuestAccessRefused? = null
+    ): PlaybackData = coroutineScope {
         val directFailedAt = directFetchFailedAt[videoId]
         val directThrottled = directFailedAt != null && System.currentTimeMillis() - directFailedAt < DIRECT_FETCH_FAILURE_TTL_MS
-        if (directThrottled) {
-            if (!quiet) PlaybackDiagnostic.report("The direct stream was refused mid-play earlier; trying the catalog instead.")
-        } else {
-            val directStarted = System.nanoTime()
-            try {
-                val direct = withTimeoutOrNull(directStageBudgetMs) { directStage(videoId, maxKbps, quiet) }
-                if (direct != null) {
-                    Timber.tag(TAG).i("stage direct ok in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
-                    lastResolvedMime = direct.mimeType
+        if (directThrottled && !quiet) {
+            PlaybackDiagnostic.report("The direct stream was refused mid-play earlier; trying the catalog instead.")
+        }
+        val legs = Channel<Leg>(Channel.UNLIMITED)
+        // Completed when the direct route has its answer, so the catalog can skip its head
+        // start instead of waiting it out after a fast refusal.
+        val directSettled = CompletableDeferred<Unit>()
+        // A refusal of the direct route rules out that route, not the connection: the catalog
+        // is the supported fallback for a challenged one (innertubex classifies LOGIN_REQUIRED
+        // as a per-client token failure, not a stop signal).
+        val directJob = if (directThrottled) null else launch(IO) {
+            val started = System.nanoTime()
+            val leg = try {
+                val data = directStage(videoId, maxKbps, quiet)
+                if (data != null) Leg.Direct(data, elapsedMs(started)) else Leg.DirectEmpty(elapsedMs(started))
+            } catch (refused: GuestAccessRefused) {
+                Leg.DirectRefused(refused, elapsedMs(started))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                Timber.tag(TAG).i("stage direct threw ${failure::class.simpleName} in ${elapsedMs(started)}ms for $videoId")
+                Leg.DirectEmpty(elapsedMs(started))
+            }
+            // Only a route that did not answer releases the catalog early; a direct success
+            // leaves the catalog parked so the loop can cancel it before it costs anything.
+            if (leg !is Leg.Direct) directSettled.complete(Unit)
+            legs.send(leg)
+        }
+        val catalogJob = launch(IO) {
+            // Head start: never charge the catalog's extraction for a track the direct route
+            // serves. A refusal or an empty direct answer releases this at once.
+            if (directJob != null) withTimeoutOrNull(catalogHeadStartMs) { directSettled.await() }
+            val started = System.nanoTime()
+            val leg = try {
+                val extracted = extractStage(videoId, maxKbps)
+                if (extracted != null) Leg.Catalog(extracted, elapsedMs(started)) else Leg.CatalogEmpty(elapsedMs(started))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                Leg.CatalogFailed(failure, elapsedMs(started))
+            }
+            legs.send(leg)
+        }
+        var remaining = (if (directJob != null) 1 else 0) + 1
+        var winner: PlaybackData? = null
+        var guestRefusal: GuestAccessRefused? = null
+        var catalogFailure: Throwable? = null
+        while (remaining > 0 && winner == null) {
+            when (val leg = legs.receive()) {
+                is Leg.Direct -> {
+                    Timber.tag(TAG).i("stage direct won in ${leg.ms}ms for $videoId")
+                    lastResolvedMime = leg.data.mimeType
                     PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
                     if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
-                    return direct
+                    winner = leg.data
                 }
-                val directElapsedMs = (System.nanoTime() - directStarted) / 1_000_000
-                if (directElapsedMs >= directStageBudgetMs) {
-                    Timber.tag(TAG).i("stage direct gave up after ${directElapsedMs}ms (budget ${directStageBudgetMs}ms) for $videoId; handing over to the catalog")
-                    if (!quiet) PlaybackDiagnostic.report("The direct stream did not answer in time; trying the catalog.")
-                } else {
-                    Timber.tag(TAG).i("stage direct empty in ${directElapsedMs}ms for $videoId")
+                is Leg.DirectEmpty -> Timber.tag(TAG).i("stage direct empty in ${leg.ms}ms for $videoId")
+                is Leg.DirectRefused -> {
+                    Timber.tag(TAG).i("stage direct refused in ${leg.ms}ms for $videoId")
+                    guestRefusal = leg.refused
                 }
-            } catch (refused: GuestAccessRefused) {
-                Timber.tag(TAG).i("stage direct refused in ${(System.nanoTime() - directStarted) / 1_000_000}ms for $videoId")
-                guestRefusal = refused
-                if (!quiet) PlaybackDiagnostic.report("Direct guest playback refused; trying the catalog.")
+                is Leg.Catalog -> {
+                    Timber.tag(TAG).i("stage catalog won via ${leg.extracted.clientName} in ${leg.ms}ms for $videoId")
+                    lastResolvedMime = leg.extracted.mimeType
+                    PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok ${leg.extracted.clientName}")
+                    Timber.tag(TAG).d("Resolved $videoId via ${leg.extracted.clientName} (${leg.extracted.kbps}kbps ${leg.extracted.mimeType})")
+                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${leg.extracted.clientName}. Listen and check that playback time advances.")
+                    winner = playbackDataOf(videoId, leg.extracted)
+                }
+                is Leg.CatalogEmpty -> {
+                    Timber.tag(TAG).i("stage catalog empty in ${leg.ms}ms for $videoId")
+                    catalogFailure = null
+                }
+                is Leg.CatalogFailed -> {
+                    Timber.tag(TAG).i("stage catalog failed in ${leg.ms}ms for $videoId: ${leg.failure.reasonOrName()}")
+                    catalogFailure = leg.failure
+                }
             }
+            remaining--
         }
-        val catalogStarted = System.nanoTime()
-        val extracted = try {
-            extractStage(videoId, maxKbps)
-                ?: run {
-                    PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: no playable stream")
-                    throw IOException("No playable stream found for $videoId")
-                }
-        } catch (cancelled: CancellationException) {
-            if (cancelled !is TimeoutCancellationException) {
-                PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "cancelled")
-            }
-            throw cancelled
-        } catch (failure: StreamResolveException) {
-            Timber.tag(TAG).i("stage catalog failed in ${(System.nanoTime() - catalogStarted) / 1_000_000}ms for $videoId: ${failure.reason}")
-            PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: ${failure.reason}")
-            if (!quiet) PlaybackDiagnostic.reportFailure(guestRefusal?.message ?: "No playable stream came back. ${failure.reason}", videoId)
-            Timber.tag(TAG).w("Extraction failed for $videoId: ${failure.reason}")
-            failure.diagnostics?.attempts?.forEach { attempt ->
-                Timber.tag(TAG).w(
-                    "Client ${attempt.clientName}/${attempt.profileId}: ${attempt.outcome}",
-                )
-            }
-            // The sweep just told us which client families exist; a later resolve can narrow to
-            // the one that works instead of paying the whole sweep again.
-            InnerTubeXResolver.rememberTried(
-                failure.diagnostics?.attempts?.mapNotNull { it.profileId }.orEmpty(),
-            )
-            // ExoPlayer's loading contract expects IOException for a normal
-            // network/extraction failure, not an unexpected runtime exception.
-            throw IOException("Cannot resolve $videoId: ${failure.reason}", failure).also { io ->
-                // Keep the refusal on the final error so retry suppression still engages.
-                guestRefusal?.let(io::addSuppressed)
-            }
-        } catch (failure: IOException) {
-            guestRefusal?.let(failure::addSuppressed)
-            throw failure
+        // Abandon whichever route did not answer. Cancelling here is what keeps the race from
+        // leaving a second extraction running behind a song that already plays.
+        directJob?.cancel()
+        catalogJob?.cancel()
+        winner ?: throw noStreamFailure(videoId, attempt, quiet, guestRefusal, catalogFailure)
+    }
+
+    private fun playbackDataOf(videoId: String, extracted: InnerTubeXResolver.Extracted): PlaybackData = PlaybackData(
+        streamUrl = extracted.url,
+        cacheKey = videoId,
+        mimeType = extracted.mimeType.substringBefore(';').ifBlank { "audio/mp4" },
+        bitrate = extracted.bitrate ?: extracted.kbps * 1000,
+    )
+
+    private fun Throwable.reasonOrName(): String = when (this) {
+        is StreamResolveException -> reason.name
+        else -> this::class.simpleName.orEmpty()
+    }
+
+    /** What to throw when both routes came back empty: the catalog's reason when it gave one,
+     *  with the direct refusal kept on the error so retry suppression still engages. */
+    private fun noStreamFailure(
+        videoId: String,
+        attempt: Int,
+        quiet: Boolean,
+        guestRefusal: GuestAccessRefused?,
+        catalogFailure: Throwable?,
+    ): IOException {
+        val streamFailure = catalogFailure as? StreamResolveException
+        if (streamFailure == null) {
+            PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: no playable stream")
+            if (!quiet) PlaybackDiagnostic.reportFailure(guestRefusal?.message ?: "No playable stream came back. UNKNOWN", videoId)
+            return IOException("No playable stream found for $videoId").also { io -> guestRefusal?.let(io::addSuppressed) }
         }
-        lastResolvedMime = extracted.mimeType
-        Timber.tag(TAG).i("stage catalog ok via ${extracted.clientName} in ${(System.nanoTime() - catalogStarted) / 1_000_000}ms for $videoId")
-        PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok ${extracted.clientName}")
-        Timber.tag(TAG).d("Resolved $videoId via ${extracted.clientName} (${extracted.kbps}kbps ${extracted.mimeType})")
-        if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${extracted.clientName}. Listen and check that playback time advances.")
-        return PlaybackData(
-            streamUrl = extracted.url,
-            cacheKey = videoId,
-            mimeType = extracted.mimeType.substringBefore(';').ifBlank { "audio/mp4" },
-            bitrate = extracted.bitrate ?: extracted.kbps * 1000,
-        )
+        PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: ${streamFailure.reason}")
+        if (!quiet) PlaybackDiagnostic.reportFailure(guestRefusal?.message ?: "No playable stream came back. ${streamFailure.reason}", videoId)
+        Timber.tag(TAG).w("Extraction failed for $videoId: ${streamFailure.reason}")
+        streamFailure.diagnostics?.attempts?.forEach { attempt ->
+            Timber.tag(TAG).w("Client ${attempt.clientName}/${attempt.profileId}: ${attempt.outcome}")
+        }
+        // The sweep just told us which client families exist; a later resolve can narrow to the
+        // one that works instead of paying the whole sweep again.
+        InnerTubeXResolver.rememberTried(streamFailure.diagnostics?.attempts?.mapNotNull { it.profileId }.orEmpty())
+        // ExoPlayer's loading contract expects IOException for a normal network or extraction
+        // failure, not an unexpected runtime exception.
+        return IOException("Cannot resolve $videoId: ${streamFailure.reason}", streamFailure).also { io ->
+            guestRefusal?.let(io::addSuppressed)
+        }
     }
 
     /**

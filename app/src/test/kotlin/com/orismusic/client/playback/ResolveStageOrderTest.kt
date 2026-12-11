@@ -37,7 +37,7 @@ class ResolveStageOrderTest {
 
     private fun restoreDefaults() {
         YTPlayerUtils.resolveTimeoutMs = 30_000L
-        YTPlayerUtils.directStageBudgetMs = 4_000L
+        YTPlayerUtils.catalogHeadStartMs = 1_200L
         YTPlayerUtils.networkOnline = { true }
         YTPlayerUtils.directStage = YTPlayerUtils.defaultDirectStage
         YTPlayerUtils.extractStage = YTPlayerUtils.defaultExtractStage
@@ -57,13 +57,20 @@ class ResolveStageOrderTest {
     )
 
     @Test
-    fun `direct success never touches the catalog`() = runTest {
+    fun `a track the direct route serves never asks the catalog`() = runTest {
         YTPlayerUtils.directStage = { _, _, _ ->
             PlaybackData(streamUrl = "https://direct/stream", cacheKey = "key", mimeType = "audio/mp4", bitrate = 128000)
         }
-        YTPlayerUtils.extractStage = { _, _ -> error("catalog must not run after direct success") }
+        // The catalog sits behind the head start, so a direct answer must cancel it before it
+        // makes a single request. Extraction is the expensive part; asking it here is the bug.
+        val catalogAsked = java.util.concurrent.atomic.AtomicBoolean(false)
+        YTPlayerUtils.extractStage = { _, _ ->
+            catalogAsked.set(true)
+            extracted("https://catalog/late")
+        }
         val data = YTPlayerUtils.getPlaybackData("vid-direct", AudioQuality.AUTO, ctx)
         assertEquals("https://direct/stream", data.streamUrl)
+        assertFalse("the catalog must not be asked for a served track", catalogAsked.get())
     }
 
     @Test
@@ -79,7 +86,8 @@ class ResolveStageOrderTest {
             extracted("https://catalog/stream")
         }
         val data = YTPlayerUtils.getPlaybackData("vid-fallback", AudioQuality.AUTO, ctx)
-        assertEquals(listOf("direct", "catalog"), order.toList())
+        // A refusal releases the catalog at once, so only membership is fixed, not order.
+        assertTrue("both routes must be tried, got $order", order.containsAll(listOf("direct", "catalog")))
         assertEquals("https://catalog/stream", data.streamUrl)
     }
 
@@ -111,17 +119,22 @@ class ResolveStageOrderTest {
     }
 
     @Test
-    fun `a direct stage that will not answer hands over to the catalog`() = runTest {
-        YTPlayerUtils.directStageBudgetMs = 100L
+    fun `a silent direct route hands over at the head start`() = runTest {
         YTPlayerUtils.directStage = { _, _, _ ->
             kotlinx.coroutines.delay(30_000)
             null
         }
-        YTPlayerUtils.extractStage = { _, _ -> extracted("https://catalog/after-budget") }
+        val catalogStartedAt = java.util.concurrent.atomic.AtomicLong(0)
+        YTPlayerUtils.extractStage = { _, _ ->
+            catalogStartedAt.set(System.currentTimeMillis())
+            extracted("https://catalog/after-head-start")
+        }
         val started = System.currentTimeMillis()
         val data = YTPlayerUtils.getPlaybackData("vid-slow-direct", AudioQuality.AUTO, ctx)
         val elapsed = System.currentTimeMillis() - started
-        assertEquals("https://catalog/after-budget", data.streamUrl)
+        assertEquals("https://catalog/after-head-start", data.streamUrl)
+        val headStart = catalogStartedAt.get() - started
+        assertTrue("the catalog must start at the head start, not after the old leash (took ${headStart}ms)", headStart < 2_500)
         assertTrue("handover must not wait out the slow route (took ${elapsed}ms)", elapsed < 5_000)
     }
 
