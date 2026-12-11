@@ -238,6 +238,8 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
+    // An untimed sheet has no sung line; the estimate is what the list follows and what it marks.
+    val plainActive = if (document?.timed == true) -1 else document?.let { plainAnchorRow(it.lines, position + lyricOffset, duration.coerceAtLeast(0L)) } ?: -1
     val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
@@ -293,7 +295,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     LaunchedEffect(followPlayback, lyricLines) {
         if (!com.orismusic.client.settings.PlayerSettings.lyricsAutoScroll || !followPlayback) return@LaunchedEffect
-        snapshotFlow { document?.let { lyricAnchorRow(it.lines, position + lyricOffset) } ?: -1 }.collectLatest { target ->
+        snapshotFlow { document?.let { lyricAnchorRow(it.lines, position + lyricOffset, duration.coerceAtLeast(0L)) } ?: -1 }.collectLatest { target ->
             if (target !in lyricLines.indices) return@collectLatest
             val targetRow = rowOfLine.getOrNull(target) ?: return@collectLatest
             val restingOffset = maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt()
@@ -557,13 +559,24 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                         accent = lyricAccent,
                                         backdrop = lyricBackdrop,
                                         lineState = when {
-                                            !lyrics.timed -> LineActive
+                                            !lyrics.timed -> when {
+                                                index == plainActive -> LineActive
+                                                index < plainActive -> LinePast
+                                                index == plainActive + 1 -> LineUpcoming
+                                                else -> LineDefault
+                                            }
                                             index == active && activeGap == Int.MIN_VALUE -> LineActive
                                             index <= active -> LinePast
                                             index == active + 1 -> LineUpcoming
                                             else -> LineDefault
                                         },
-                                        blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                                        blurStage = when (
+                                            if (!lyrics.timed) {
+                                                if (plainActive >= 0) kotlin.math.abs(index - plainActive) else 0
+                                            } else {
+                                                kotlin.math.abs(index - active)
+                                            }
+                                        ) { 0 -> 0; 1 -> 1; else -> 2 },
                                         positionProvider = positionProvider, embedded = embedded,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
@@ -683,8 +696,20 @@ private fun lineEndMs(lines: List<LyricLine>, index: Int): Long {
     return lines.getOrNull(index + 1)?.timeMs ?: entry.timeMs ?: 0L
 }
 
+/**
+ * An untimed sheet carries no timings to follow, so the line is estimated from how far the song
+ * has played over how long it runs. It is an estimate, not a cue: a sheet with uneven lines
+ * drifts from it, and nothing else in the document says where a line belongs.
+ */
+private fun plainAnchorRow(lines: List<LyricLine>, positionMs: Long, durationMs: Long): Int {
+    if (lines.isEmpty() || durationMs <= 0L || positionMs <= 0L) return -1
+    val fraction = (positionMs.toDouble() / durationMs).coerceIn(0.0, 0.999999)
+    return (fraction * lines.size).toInt().coerceIn(0, lines.size - 1)
+}
+
 /** The row the list rests on: the sung line, or an earlier one whose words are still running into it. */
-private fun lyricAnchorRow(lines: List<LyricLine>, positionMs: Long): Int {
+private fun lyricAnchorRow(lines: List<LyricLine>, positionMs: Long, durationMs: Long = 0L): Int {
+    if (lines.isNotEmpty() && lines.none { it.timeMs != null }) return plainAnchorRow(lines, positionMs, durationMs)
     var i = activeLyric(lines, positionMs)
     if (i <= 0 || i >= lines.size) return i
     while (i > 0) {
@@ -1302,15 +1327,28 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
-    val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == active }
+    val plainActive = if (document?.timed == true) -1 else document?.let { plainAnchorRow(it.lines, position + lyricOffset, duration.coerceAtLeast(0L)) } ?: -1
+    val followIndex = if (document?.timed == true) active else plainActive
+    val activeRow = rows.indexOfFirst { it is LyricRowItem.Line && it.index == followIndex }
     val posState = rememberUpdatedState(position + lyricOffset)
     // Frame-accurate, so the sung-word sweep and the gap dots glide at the display's rate
     // instead of stepping with the 500ms position poller.
     val positionProvider = remember(id) { PlaybackClock(connection) { com.orismusic.client.settings.LyricTiming.offset(id).toLong() } }
     val activeGap = if (document?.timed != true) Int.MIN_VALUE else activeGapAfterIndex(rows, position + lyricOffset)
     val minPastPx = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
-    LaunchedEffect(active) {
-        if (activeRow >= 0 && !list.isScrollInProgress) list.animateScrollToItem(activeRow, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt())
+    // A finger owns the list while it is on it; a few idle seconds hand it back to the song.
+    val modeDragged by list.interactionSource.collectIsDraggedAsState()
+    var modeHold by remember { mutableStateOf(false) }
+    LaunchedEffect(modeDragged) {
+        if (modeDragged) {
+            modeHold = true
+        } else if (modeHold) {
+            delay(3_500L)
+            modeHold = false
+        }
+    }
+    LaunchedEffect(followIndex, modeHold) {
+        if (activeRow >= 0 && !modeHold && !list.isScrollInProgress) list.animateScrollToItem(activeRow, scrollOffset = -maxOf(list.layoutInfo.viewportSize.height * 0.055f, minPastPx).toInt())
     }
     val artUrl = metadata?.artworkUri?.toString()
     val tint by androidx.compose.animation.animateColorAsState(
@@ -1380,13 +1418,24 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                                         line = line, timed = lyrics.timed,
                                         accent = accent,
                                         lineState = when {
-                                            !lyrics.timed -> LineActive
+                                            !lyrics.timed -> when {
+                                                index == plainActive -> LineActive
+                                                index < plainActive -> LinePast
+                                                index == plainActive + 1 -> LineUpcoming
+                                                else -> LineDefault
+                                            }
                                             index == active && activeGap == Int.MIN_VALUE -> LineActive
                                             index <= active -> LinePast
                                             index == active + 1 -> LineUpcoming
                                             else -> LineDefault
                                         },
-                                        blurStage = when (if (!lyrics.timed) 0 else kotlin.math.abs(index - active)) { 0 -> 0; 1 -> 1; else -> 2 },
+                                        blurStage = when (
+                                            if (!lyrics.timed) {
+                                                if (plainActive >= 0) kotlin.math.abs(index - plainActive) else 0
+                                            } else {
+                                                kotlin.math.abs(index - active)
+                                            }
+                                        ) { 0 -> 0; 1 -> 1; else -> 2 },
                                         positionProvider = positionProvider, embedded = true,
                                         alignment = lyricAlignment(line, useAgent, mirrored, com.orismusic.client.settings.PlayerSettings.lyricsCentered),
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
