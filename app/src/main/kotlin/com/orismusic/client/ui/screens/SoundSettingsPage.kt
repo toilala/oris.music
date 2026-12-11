@@ -177,7 +177,8 @@ fun SoundSettingsPage(onBack: () -> Unit) {
             }
             SettingsGroup("Format badge") {
             ToggleRow("Format badge", "Codec and quality next to the song title.", PlayerSettings.showFormatBadge) { PlayerSettings.showFormatBadge = it; PlayerSettings.save() }
-            ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
+            // Only offered while the badge it belongs to is on, so the row is never inert.
+            if (PlayerSettings.showFormatBadge) ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
             }
             Spacer(Modifier.height(24.dp))
         }

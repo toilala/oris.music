@@ -58,7 +58,7 @@ object NavSettings {
         width = prefs.enum("width", NavWidth.Compact)
         lift = prefs.enum("lift", NavLift.Snug)
         hideOnScroll = prefs.getBoolean("hide_on_scroll", false)
-        haptics = prefs.getBoolean("haptics", false)
+        haptics = prefs.getBoolean("haptics", true)
         glassDebug = prefs.getInt("glass_debug", 0)
         miniStyle = prefs.enum("mini_style", MiniStyle.Tinted)
         miniShape = prefs.enum("mini_shape", MiniShape.Pill)
