@@ -67,6 +67,7 @@ import com.orismusic.client.constants.ResumeOnBluetoothConnectKey
 import com.orismusic.client.constants.ShuffleModeKey
 import com.orismusic.client.lyrics.LyricsRepository
 import com.orismusic.client.settings.LyricsPreferences
+import com.orismusic.client.settings.PlaybackPreferences
 import com.orismusic.client.di.AudioFxService
 import com.orismusic.client.di.AudioLabStore
 import com.orismusic.client.di.AudioSpectrum
@@ -95,6 +96,7 @@ import com.orismusic.client.di.WatchEndpoint
 import com.orismusic.client.playback.queues.EmptyQueue
 import com.orismusic.client.playback.queues.ListQueue
 import com.orismusic.client.playback.queues.Queue
+import com.orismusic.client.playback.queues.filterExplicit
 import com.orismusic.client.utils.YTPlayerUtils
 import com.orismusic.client.utils.YTPlayerUtils.PlaybackData
 import com.orismusic.client.utils.dataStore
@@ -1484,7 +1486,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val generation = queueGeneration
         runwayJob = scope.launch {
             try {
-                val additions = source.nextPage()
+                val additions = source.nextPage().filterExplicit(PlaybackPreferences(this@OrisMediaService).hideExplicit)
                 if (generation != queueGeneration || source !== currentQueue) return@launch
                 val wasEnded = player.playbackState == Player.STATE_ENDED
                 val firstAdded = player.mediaItemCount
@@ -1510,7 +1512,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         scope.launch {
             initialQueueLoading = true
             try {
-                val status = queue.getInitialStatus()
+                // Explicit songs are left out as the queue is built; the current song is never pulled.
+                val status = queue.getInitialStatus().filterExplicit(PlaybackPreferences(this@OrisMediaService).hideExplicit)
                 if (generation != queueGeneration) return@launch
                 currentQueue = queue
                 queueTitle = status.title

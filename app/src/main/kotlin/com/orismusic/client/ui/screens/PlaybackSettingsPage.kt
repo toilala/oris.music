@@ -50,6 +50,7 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
     var keepPlaying by remember { mutableStateOf(preferences.keepPlayingAfterTaskRemoval) }
     var skipSilence by remember { mutableStateOf(preferences.skipSilence) }
     var skipFailed by remember { mutableStateOf(preferences.skipFailedSongs) }
+    var hideExplicit by remember { mutableStateOf(preferences.hideExplicit) }
     var playbackNotification by remember { mutableStateOf(preferences.playbackNotification) }
     var stopOnlyWhenPaused by remember { mutableStateOf(preferences.stopOnlyWhenPaused) }
     var persistentQueue by remember { mutableStateOf(preferences.persistentQueue) }
@@ -187,6 +188,10 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             ToggleRow("Skip failed songs", "Walk to the next song when one fails for good. Off pauses on the failed song instead.", skipFailed) {
                 preferences.skipFailedSongs = it
                 skipFailed = it
+            }
+            ToggleRow("Hide explicit tracks", "Leaves explicit songs out of the next queue you start. The song already playing stays.", hideExplicit) {
+                preferences.hideExplicit = it
+                hideExplicit = it
             }
             val btScope = rememberCoroutineScope()
             val resumeBt by remember(context) {

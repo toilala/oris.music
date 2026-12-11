@@ -234,6 +234,7 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Playback, "Playback notification"),
     SettingEntry(SettingsFolder.Playback, "Skip silence"),
     SettingEntry(SettingsFolder.Playback, "Skip failed songs"),
+    SettingEntry(SettingsFolder.Playback, "Hide explicit tracks", "explicit clean censored skip filter songs"),
     SettingEntry(SettingsFolder.Playback, "Resume on Bluetooth"),
     SettingEntry(SettingsFolder.Playback, "Sleep timer"),
     SettingEntry(SettingsFolder.Playback, "Playback speed"),

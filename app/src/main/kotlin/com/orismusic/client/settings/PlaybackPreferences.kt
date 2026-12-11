@@ -40,6 +40,14 @@ class PlaybackPreferences(context: Context) {
         get() = store.getBoolean("persistent_queue", true)
         set(value) { store.edit().putBoolean("persistent_queue", value).apply() }
 
+    /**
+     * When on, a queue is built without songs marked explicit. The song already playing is
+     * never removed from under the listener; the filter only decides what joins the queue.
+     */
+    var hideExplicit: Boolean
+        get() = store.getBoolean("hide_explicit", false)
+        set(value) { store.edit().putBoolean("hide_explicit", value).apply() }
+
     /** When a queue runs out, keep going with songs similar to the last one. */
     var keepPlayingSimilar: Boolean
         get() = store.getBoolean("keep_playing_similar", true)
