@@ -813,11 +813,11 @@ fun NowPlayingScreen(
                     ClusterButton({ savedSong?.let { library.toggleLike(it) } },
                         if (liked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
                         "Like", PlayerChipShape, active = liked)
-                    ClusterButton({ connection.seekToPrevious() }, com.orismusic.client.ui.theme.OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = canSkipPrevious)
+                    ClusterButton({ connection.seekToPrevious() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.previous(), "Previous", PlayerChipShape, enabled = canSkipPrevious)
                     ClusterButton({ connection.togglePlayPause() },
-                        if (isPlaying) com.orismusic.client.ui.theme.OrisIcons.Pause else com.orismusic.client.ui.theme.OrisIcons.PlayArrow,
+                        if (isPlaying) com.orismusic.client.settings.PlayerSettings.playGlyph.pause() else com.orismusic.client.settings.PlayerSettings.playGlyph.play(),
                         if (isPlaying) "Pause" else "Play", PlayerChipShape)
-                    ClusterButton({ connection.seekToNext() }, com.orismusic.client.ui.theme.OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = canSkipNext)
+                    ClusterButton({ connection.seekToNext() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", PlayerChipShape, enabled = canSkipNext)
                 }
             }
         }

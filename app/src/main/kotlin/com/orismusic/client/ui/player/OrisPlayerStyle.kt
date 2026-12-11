@@ -367,11 +367,21 @@ internal fun InvisibleSliderThumb() {
 internal fun com.orismusic.client.settings.PlayGlyph.play(): ImageVector = when (this) {
     com.orismusic.client.settings.PlayGlyph.Rounded -> com.orismusic.client.ui.theme.OrisIcons.PlayArrow
     com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.PlayArrow
-    com.orismusic.client.settings.PlayGlyph.Outlined -> com.orismusic.client.ui.theme.OrisIcons.PlayArrow
+    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.PlayArrow
 }
 
 internal fun com.orismusic.client.settings.PlayGlyph.pause(): ImageVector = when (this) {
     com.orismusic.client.settings.PlayGlyph.Rounded -> com.orismusic.client.ui.theme.OrisIcons.Pause
     com.orismusic.client.settings.PlayGlyph.Sharp -> androidx.compose.material.icons.Icons.Sharp.Pause
-    com.orismusic.client.settings.PlayGlyph.Outlined -> com.orismusic.client.ui.theme.OrisIcons.Pause
+    com.orismusic.client.settings.PlayGlyph.Outlined -> androidx.compose.material.icons.Icons.Outlined.Pause
+}
+
+internal fun com.orismusic.client.settings.SkipGlyph.next(): ImageVector = when (this) {
+    com.orismusic.client.settings.SkipGlyph.Double -> com.orismusic.client.ui.theme.OrisIcons.FastForward
+    com.orismusic.client.settings.SkipGlyph.Bar -> com.orismusic.client.ui.theme.OrisIcons.SkipNext
+}
+
+internal fun com.orismusic.client.settings.SkipGlyph.previous(): ImageVector = when (this) {
+    com.orismusic.client.settings.SkipGlyph.Double -> com.orismusic.client.ui.theme.OrisIcons.FastRewind
+    com.orismusic.client.settings.SkipGlyph.Bar -> com.orismusic.client.ui.theme.OrisIcons.SkipPrevious
 }

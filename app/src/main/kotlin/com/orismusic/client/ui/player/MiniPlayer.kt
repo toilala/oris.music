@@ -281,7 +281,7 @@ fun MiniPlayer(
                 onClick = { connection.seekToPrevious() },
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(com.orismusic.client.ui.theme.OrisIcons.SkipPrevious, "Previous", Modifier.size(20.dp), tint = onSurface)
+                Icon(com.orismusic.client.settings.PlayerSettings.skipGlyph.previous(), "Previous", Modifier.size(20.dp), tint = onSurface)
             }
             Spacer(Modifier.width(12.dp))
             }
@@ -323,7 +323,7 @@ fun MiniPlayer(
                 }
                 Crossfade(isPlaying || ended, label = "mini play") { active ->
                     Icon(
-                        imageVector = if (ended) com.orismusic.client.ui.theme.OrisIcons.Replay else if (active) com.orismusic.client.ui.theme.OrisIcons.Pause else com.orismusic.client.ui.theme.OrisIcons.PlayArrow,
+                        imageVector = if (ended) com.orismusic.client.ui.theme.OrisIcons.Replay else if (active) com.orismusic.client.settings.PlayerSettings.playGlyph.pause() else com.orismusic.client.settings.PlayerSettings.playGlyph.play(),
                         contentDescription = if (ended) "Replay" else if (active) "Pause" else "Play",
                         tint = if (wide) onSurface else onPrimary,
                         modifier = Modifier.size(if (wide) 30.dp else 24.dp),
@@ -336,7 +336,7 @@ fun MiniPlayer(
                 onClick = { connection.seekToNext() },
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(com.orismusic.client.ui.theme.OrisIcons.SkipNext, "Next", Modifier.size(20.dp), tint = onSurface)
+                Icon(com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", Modifier.size(20.dp), tint = onSurface)
             }
         }
     }
