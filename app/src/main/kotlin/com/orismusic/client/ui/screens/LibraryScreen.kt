@@ -978,7 +978,7 @@ private fun CollectionView(
                             .combinedClickable(onClick = { onOpen(item) }, onLongClick = { menu = true })
                             .padding(4.dp),
                     ) {
-                        Artwork(item.thumb, Modifier.fillMaxWidth().aspectRatio(1f).clip(cover), cover, px = 400)
+                        Artwork(item.thumb, Modifier.fillMaxWidth().aspectRatio(1f).clip(cover), cover, px = 400, uncropped = true)
                         Spacer(Modifier.height(6.dp))
                         Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text((if (item.pinned) "Pinned \u00b7 " else "") + item.subtitle, style = MaterialTheme.typography.bodySmall,

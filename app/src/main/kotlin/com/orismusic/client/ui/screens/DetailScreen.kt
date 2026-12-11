@@ -267,6 +267,7 @@ internal fun DetailPage(
                             shape = androidx.compose.ui.graphics.RectangleShape,
                             px = 1000,
                             modifier = Modifier.fillMaxSize().sharedCover(coverKey(target)).testTag("detail-cover"),
+                            uncropped = true,
                         ) else Box(Modifier.fillMaxSize().shimmer())
                         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                             0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f),

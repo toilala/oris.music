@@ -129,7 +129,7 @@ fun HomeDeck(songs: List<SongItem>, connection: PlayerConnection?, scroll: () ->
                         clip = true
                     }.pressClickable({ startFrom(connection, scope, songs, s) }, 0.97f),
                 ) {
-                    Artwork(s.thumbnail, Modifier.fillMaxSize(), HomeSettings.corners.shape(24), s.title, 800)
+                    Artwork(s.thumbnail, Modifier.fillMaxSize(), HomeSettings.corners.shape(24), s.title, 800, uncropped = true)
                 }
             }
             val cur = songs[pager.currentPage.coerceIn(0, songs.lastIndex)]

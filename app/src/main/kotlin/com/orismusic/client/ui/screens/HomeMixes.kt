@@ -106,7 +106,7 @@ private fun MixCover(mix: DailyMixes.DailyMix, modifier: Modifier = Modifier) {
                 }
             }
         } else if (covers.isNotEmpty()) {
-            Artwork(covers[0], Modifier.fillMaxSize(), contentDescription = mix.title, px = 544)
+            Artwork(covers[0], Modifier.fillMaxSize(), contentDescription = mix.title, px = 544, uncropped = true)
         }
         // The name sits on the mix's own colour, not on busy art.
         Box(

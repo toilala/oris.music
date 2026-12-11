@@ -372,7 +372,7 @@ fun EchoHeroCarousel(
                     onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMenu(song) },
                 ),
         ) {
-            Artwork(song.thumbnail, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), song.title)
+            Artwork(song.thumbnail, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), song.title, uncropped = true)
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.7f))),
