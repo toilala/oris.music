@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -283,6 +284,7 @@ fun Artwork(
     deletterbox: Boolean = false,
     onResolved: ((String?) -> Unit)? = null,
     onZoom: ((Float) -> Unit)? = null,
+    uncropped: Boolean = false,
 ) {
     val context = LocalContext.current
     // The session advertises a content uri so the system card can fetch the cover from the app.
@@ -368,33 +370,57 @@ fun Artwork(
     // A 4:3 YouTube still of 16:9 content has black bars baked in; a 4/3 zoom crops exactly the
     // bars away. Only where asked (the player hero); a real 4:3 cover loses a top and bottom band.
     var zoom by remember(url) { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    AsyncImage(
-        model = request,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        onSuccess = {
-            loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
-            if (deletterbox) {
-                val ih = it.result.image.height
-                val aspect = if (ih > 0) it.result.image.width.toFloat() / ih else 0f
-                if (aspect in 1.28f..1.42f) zoom = 4f / 3f
-                onZoom?.invoke(zoom)
-            }
-            if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(it.result.image.toBitmap().asImageBitmap()))
-        },
-        onError = {
-            if (!rawOnly) {
-                com.orismusic.client.utils.PlaybackDiagnostic.note("cover: retry on the original url at " + coverHost(url))
-                rawOnly = true
-            } else {
-                failed = true
-                LoadedCovers.remove(url)
-                com.orismusic.client.utils.PlaybackDiagnostic.note("cover: failed at " + coverHost(url) + ", " + coverFailure(it.result))
-                onResolved?.invoke(url)
-            }
-        },
-        modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse),
-    )
+    val onCoverLoaded: (coil3.compose.AsyncImagePainter.State.Success) -> Unit = { result ->
+        loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
+        if (deletterbox) {
+            val ih = result.result.image.height
+            val aspect = if (ih > 0) result.result.image.width.toFloat() / ih else 0f
+            if (aspect in 1.28f..1.42f) zoom = 4f / 3f
+            onZoom?.invoke(zoom)
+        }
+        if (share && url != null) SharedCover.put(url, androidx.compose.ui.graphics.painter.BitmapPainter(result.result.image.toBitmap().asImageBitmap()))
+    }
+    val onCoverFailed: (coil3.compose.AsyncImagePainter.State.Error) -> Unit = { result ->
+        if (!rawOnly) {
+            com.orismusic.client.utils.PlaybackDiagnostic.note("cover: retry on the original url at " + coverHost(url))
+            rawOnly = true
+        } else {
+            failed = true
+            LoadedCovers.remove(url)
+            com.orismusic.client.utils.PlaybackDiagnostic.note("cover: failed at " + coverHost(url) + ", " + coverFailure(result.result))
+            onResolved?.invoke(url)
+        }
+    }
+    val coverModifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse)
+    if (uncropped) {
+        // An uncropped cover sits on its own blurred copy of itself, so the whole picture shows
+        // inside whatever frame the caller gives it: no edge lost, and no bare bar behind it.
+        Box(coverModifier) {
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.6f }.blur(26.dp),
+            )
+            AsyncImage(
+                model = request,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Fit,
+                onSuccess = onCoverLoaded,
+                onError = onCoverFailed,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    } else {
+        AsyncImage(
+            model = request,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            onSuccess = onCoverLoaded,
+            onError = onCoverFailed,
+            modifier = coverModifier,
+        )
+    }
 }
 
 @Composable

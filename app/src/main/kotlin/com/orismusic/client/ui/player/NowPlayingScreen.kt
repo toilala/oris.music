@@ -663,7 +663,7 @@ fun NowPlayingScreen(
                             clip = true
                         },
                 ) {
-                    Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), title, px = 1200)
+                    Artwork(art, Modifier.fillMaxSize(), RoundedCornerShape(0.dp), title, px = 1200, uncropped = true)
                 }
             }
             ChevronMenuOverlay(

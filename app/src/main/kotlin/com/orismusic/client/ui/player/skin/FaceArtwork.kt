@@ -23,7 +23,7 @@ fun FaceArtwork(state: PlayerFaceState, shape: Shape, modifier: Modifier, px: In
     if (preview != null) {
         Image(preview, state.title, modifier.clip(shape), contentScale = ContentScale.Crop)
     } else {
-        Artwork(state.artUrl, modifier, shape, state.title, px = px)
+        Artwork(state.artUrl, modifier, shape, state.title, px = px, uncropped = true)
     }
 }
 
