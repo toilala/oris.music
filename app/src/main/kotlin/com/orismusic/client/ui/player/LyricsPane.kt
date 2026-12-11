@@ -1101,8 +1101,12 @@ internal fun LyricRow(
         // accent is measured against that, and falls back to the theme text colour when it
         // cannot be read there.
         val behind = if (backdrop.alpha <= 0f) MaterialTheme.colorScheme.surface else backdrop
+        // The sung line eases to white where the surface is dark enough to carry it, so the line
+        // change reads as the line lighting up rather than only growing.
+        val inkTarget = if (selected && MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else PlayerTextButtonColor
+        val ink by androidx.compose.animation.animateColorAsState(inkTarget, OrisMotion.standard(), label = "line ink")
         val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
-            legibleLyricColour(accent, behind, 1f, PlayerTextButtonColor) else PlayerTextButtonColor
+            legibleLyricColour(accent, behind, 1f, PlayerTextButtonColor) else ink
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
@@ -1140,6 +1144,13 @@ internal fun LyricRow(
             lineWords.forEachIndexed { wi, w ->
                 val sung = clockPos.longValue >= w.startMs
                 val isCurrent = wi == currentWord
+                // A word held under the sweep swells while it is sung and settles when the next
+                // word takes over, the way a held note reads in the reference player.
+                val held by animateFloatAsState(
+                    if (isCurrent && sung) 1f else 0f,
+                    tween(durationMillis = 320),
+                    label = "word swell",
+                )
                 val rise by animateFloatAsState(
                     if (sung) 0f else 1f,
                     spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
@@ -1150,7 +1161,12 @@ internal fun LyricRow(
                     style = lineStyle.copy(fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
                     color = wordInk.copy(alpha = (if (sung) 1f else ActiveUnsungAlpha) * lightsAlpha),
                     modifier = Modifier
-                        .graphicsLayer { translationY = rise * LyricsWaitingDrop.toPx() }
+                        .graphicsLayer {
+                            translationY = rise * LyricsWaitingDrop.toPx()
+                            val swell = 1f + 0.06f * held
+                            scaleX = swell
+                            scaleY = swell
+                        }
                         .then(if (isCurrent) Modifier.onGloballyPositioned { headBounds.value = it.boundsInRoot() } else Modifier)
                         .then(if (isCurrent && shader == null) Modifier.drawBehind {
                             drawRect(
