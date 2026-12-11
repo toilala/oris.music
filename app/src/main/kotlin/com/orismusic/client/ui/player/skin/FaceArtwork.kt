@@ -1,11 +1,16 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -25,34 +30,55 @@ import com.orismusic.client.ui.components.Artwork
  * One seam so a face never cares which it is drawing.
  */
 /**
- * The play/pause response is adapted from Mochy Music (https://github.com/realidkroo/Mochy-Music,
- * GPL-3.0), `ui/player/MorphingCover.kt` at commit bea4090: their pauseScale and pauseSaturation
- * pair, a 400ms FastOutSlowIn ease that answers the play button.
+ * The play/pause response and the song-change lift are adapted from Mochy Music
+ * (https://github.com/realidkroo/Mochy-Music, GPL-3.0), `ui/player/MorphingCover.kt` at commit
+ * bea4090: their pauseScale and pauseSaturation pair, a 400ms FastOutSlowIn ease that answers the
+ * play button, and the cover arriving a touch larger as the carousel moves.
  * Changed 2026-12-11 for Oris: the cover settles inward on pause rather than growing past its own
- * bounds, because a cover is never cropped here, and the saturation drop rides this layer instead
- * of a cached filter object.
+ * bounds, because a cover is never cropped here, the saturation drop rides this layer instead of a
+ * cached filter object, and the arrival lift runs off the song's own artwork key rather than a
+ * carousel offset we do not have.
  */
 @Composable
-fun FaceArtwork(state: PlayerFaceState, shape: Shape, modifier: Modifier, px: Int = 1200) {
+fun Modifier.coverMotion(playing: Boolean, key: String?): Modifier {
     val settle by animateFloatAsState(
-        targetValue = if (state.playing) 1f else 0.94f,
+        targetValue = if (playing) 1f else 0.94f,
         animationSpec = tween(400, easing = FastOutSlowInEasing),
         label = "cover settle",
     )
     val saturation by animateFloatAsState(
-        targetValue = if (state.playing) 1f else 0.80f,
+        targetValue = if (playing) 1f else 0.80f,
         animationSpec = tween(400, easing = FastOutSlowInEasing),
         label = "cover saturation",
     )
-    val response = Modifier.graphicsLayer {
-        scaleX = settle
-        scaleY = settle
+    // A new song arrives a touch larger and settles back, so a track change is something the eye
+    // sees instead of a picture that quietly swapped.
+    val lift = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(key) {
+        if (first) {
+            first = false
+            return@LaunchedEffect
+        }
+        lift.snapTo(1.035f)
+        lift.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+    }
+    return graphicsLayer {
+        // read here, in the draw phase, so a moving cover never recomposes the picture above it
+        val scale = settle * lift.value
+        scaleX = scale
+        scaleY = scale
         colorFilter = if (saturation < 0.999f) {
             ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
         } else {
             null
         }
     }
+}
+
+@Composable
+fun FaceArtwork(state: PlayerFaceState, shape: Shape, modifier: Modifier, px: Int = 1200) {
+    val response = Modifier.coverMotion(state.playing, state.artUrl)
     val preview = state.previewArt
     if (preview != null) {
         Image(preview, state.title, modifier.then(response).clip(shape), contentScale = ContentScale.Crop)
