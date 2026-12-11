@@ -193,6 +193,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var pausedByUser = false
     private var wasPlayingBeforeAudioFocusLoss = false
     private var pausedByForeignSound = false
+    // A queue restored from disk comes back READY and paused. Only an explicit play may start
+    // it, so the automatic paths ask this first: true only once this process has actually
+    // produced sound, which a restore never does.
+    private var sessionProducedSound = false
     private var hasAudioFocus = false
     private var reentrantFocusGain = false
     private var ducked = false
@@ -456,7 +460,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
             if (hasBluetooth) {
                 if (dataStoreGet(ResumeOnBluetoothConnectKey, false)) {
-                    if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
+                    // A restored queue is READY and paused too, so a headset connecting would
+                    // otherwise start music nobody asked for. This session must have played
+                    // already before a device connection may resume anything.
+                    if (sessionProducedSound &&
+                        player.playbackState == Player.STATE_READY && !player.isPlaying
+                    ) {
                         player.play()
                     }
                 }
@@ -735,6 +744,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
      */
     private fun scheduleForeignResume(reason: String) {
         if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
+        // Nothing was playing in this session, so there is nothing to take back from a
+        // foreign sound; a restored queue stays put.
+        if (!sessionProducedSound) return
         if (pausedByUser) {
             Timber.tag("OrisFocus").i("resume skipped: the user paused this themselves")
             return
@@ -1421,6 +1433,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
         if (isPlaying) {
             pausedByUser = false
+            sessionProducedSound = true
             if (System.currentTimeMillis() - resumedRecently > FLAP_WINDOW_MS) resumeGiveUps = 0
         }
         pokeScrobbler()

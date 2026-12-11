@@ -6,8 +6,9 @@ import android.content.Context
 class PlaybackPreferences(context: Context) {
     private val store = context.applicationContext.getSharedPreferences("playback_behavior", Context.MODE_PRIVATE)
 
+    /** Off by default: leaving the app stops the audio instead of keeping it running. */
     var keepPlayingAfterTaskRemoval: Boolean
-        get() = store.getBoolean("continue_after_task_removed", true)
+        get() = store.getBoolean("continue_after_task_removed", false)
         set(value) { store.edit().putBoolean("continue_after_task_removed", value).apply() }
 
     var skipSilence: Boolean
