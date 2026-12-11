@@ -804,8 +804,17 @@ fun NowPlayingScreen(
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
     }
     if (lyricsOverlay) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })) {
-            androidx.activity.compose.BackHandler { lyricsOverlay = false }
+        // The back gesture holds this page and shrinks it, so the player shows through behind.
+        val lyricsBack = com.orismusic.client.ui.components.rememberBackProgress(true) { lyricsOverlay = false }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })
+            .graphicsLayer {
+                val p = lyricsBack.value
+                val k = 1f - 0.08f * p
+                scaleX = k
+                scaleY = k
+                alpha = 1f - 0.2f * p
+                translationX = 18.dp.toPx() * p
+            }) {
             // The same backdrop the face sits on, so the lyrics keep its colours.
             CoverBlurBackdrop(art, Modifier.fillMaxSize())
             CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
@@ -836,7 +845,16 @@ fun NowPlayingScreen(
         }
     }
     if (queueOverlay) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // The same held-back preview as the lyrics page.
+        val queueBack = com.orismusic.client.ui.components.rememberBackProgress(true) { queueOverlay = false }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).graphicsLayer {
+            val p = queueBack.value
+            val k = 1f - 0.08f * p
+            scaleX = k
+            scaleY = k
+            alpha = 1f - 0.2f * p
+            translationX = 18.dp.toPx() * p
+        }) {
             // Same backdrop as the face, so the queue keeps its colours.
             CoverBlurBackdrop(art, Modifier.fillMaxSize())
             CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
@@ -847,7 +865,6 @@ fun NowPlayingScreen(
                 inSheet = true,
                 modifier = Modifier.fillMaxSize().stableStatusBarsPadding().pagePullClose(onDown = { queueOverlay = false }),
             )
-            androidx.activity.compose.BackHandler { queueOverlay = false }
         }
     }
     if (chooserOpen) {

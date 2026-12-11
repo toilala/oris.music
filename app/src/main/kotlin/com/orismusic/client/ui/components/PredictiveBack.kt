@@ -15,6 +15,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
+ * The held-back gesture on its own, for a screen that already owns its layout: the caller draws
+ * its own preview from the returned progress while the system back gesture is held, and the
+ * close runs when it is released past the threshold.
+ */
+@Composable
+fun rememberBackProgress(
+    enabled: Boolean,
+    onBack: () -> Unit,
+): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val progress = remember { Animatable(0f) }
+    PredictiveBackHandler(enabled = enabled) { events ->
+        try {
+            events.collect { progress.snapTo(it.progress) }
+            progress.animateTo(1f, tween(160))
+            onBack()
+            progress.snapTo(0f)
+        } catch (e: CancellationException) {
+            progress.animateTo(0f, tween(220))
+        }
+    }
+    return progress
+}
+
+/**
  * Holds a screen while the system back gesture is held: the page shrinks, slides toward the
  * swipe edge and rounds its corners, so whatever sits underneath shows through as the preview.
  * Letting go past the threshold finishes the close, letting go early springs the page back.
