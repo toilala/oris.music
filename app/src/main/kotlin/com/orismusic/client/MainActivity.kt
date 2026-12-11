@@ -57,6 +57,7 @@ import com.orismusic.client.ui.utils.stableNavigationBarsPadding
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import com.orismusic.client.ui.components.backdropSource
 import com.orismusic.client.ui.components.DockScrim
 import androidx.compose.ui.layout.boundsInRoot
@@ -288,6 +289,7 @@ class MainActivity : ComponentActivity() {
                         // unless the finger clearly throws the sheet back down.
                         var grabbedMidClose by remember { mutableStateOf(false) }
                         val morph = remember { androidx.compose.animation.core.Animatable(0f) }
+                        val sheetWindow = remember { SheetWindow() }
                         var miniRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         var miniCover by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                         var flyOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
@@ -360,7 +362,7 @@ class MainActivity : ComponentActivity() {
                                                 Modifier
                                                     .padding(bottom = 10.dp)
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
+                                                    .graphicsLayer { alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -397,7 +399,7 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                         .padding(bottom = 10.dp)
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = (1f - morph.value * 4f).coerceIn(0f, 1f) },
+                                                        .graphicsLayer { alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,
@@ -606,12 +608,11 @@ class MainActivity : ComponentActivity() {
                                                 val startTop = rect?.top ?: (fullH - 160f)
                                                 translationY = startTop * (1f - t)
                                                 val rest = 1f - t
-                                                shape = SheetWindow(
-                                                    left = (rect?.left ?: 0f) * rest,
-                                                    right = (rect?.let { size.width - it.right } ?: 0f).coerceAtLeast(0f) * rest,
-                                                    bottom = (rect?.height ?: 160f) * rest + fullH * t,
-                                                    radius = 20.dp.toPx() * rest,
-                                                )
+                                                sheetWindow.left = (rect?.left ?: 0f) * rest
+                                                sheetWindow.right = (rect?.let { size.width - it.right } ?: 0f).coerceAtLeast(0f) * rest
+                                                sheetWindow.bottom = (rect?.height ?: 160f) * rest + fullH * t
+                                                sheetWindow.radius = 20.dp.toPx() * rest
+                                                shape = sheetWindow
                                                 clip = true
                                             }
                                             .nestedScroll(sheetOverscroll)
@@ -674,11 +675,28 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                     ) {
-                                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                                        // No frame of the flight is a bare container. The card's own tint
+                                        // fades out as the window opens and a dim behind it peaks mid
+                                        // flight, while the player's content stays mounted and clipped
+                                        // inside the window at full strength the whole way. That is
+                                        // Mochy's ExpandingCardSurface (upstream: github.com/realidkroo/
+                                        // Mochy-Music, PlayerPageTransition.kt, GPL-3.0, ported
+                                        // 2026-12-11) adapted to our one-progress sheet.
+                                        val windowFill = MaterialTheme.colorScheme.surfaceContainerHigh
+                                        Box(Modifier.fillMaxSize().drawBehind {
+                                            val tt = t.coerceIn(0f, 1f)
+                                            val dim = 0.30f * kotlin.math.sin(Math.PI.toFloat() * tt)
+                                            if (dim > 0.002f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim))
+                                            val f = ((tt - 0.30f) / 0.65f).coerceIn(0f, 1f)
+                                            val fill = 1f - f * f * (3f - 2f * f)
+                                            if (fill > 0.002f) drawRect(windowFill.copy(alpha = fill))
+                                        })
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
-                                                alpha = ((t - 0.15f) * 4f).coerceIn(0f, 1f)
+                                                // Carried, not faded in: the player's own cover, title and
+                                                // controls are what the window shows from the first frame.
+                                                alpha = 1f
                                             },
                                         ) {
                                         NowPlayingScreen(
@@ -871,7 +889,17 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSh
 }
 
 /** The open sheet's clip: a rounded window whose sides and bottom move with the sheet's progress. */
-private data class SheetWindow(val left: Float, val right: Float, val bottom: Float, val radius: Float) : androidx.compose.ui.graphics.Shape {
+/**
+ * The player window: a rounded rect that grows from the mini player's own rectangle to the whole
+ * screen. One instance is kept and moved each frame, the way Mochy's InsetRoundRectShape does
+ * (upstream: github.com/realidkroo/Mochy-Music, PlayerPageTransition.kt, GPL-3.0, taken
+ * 2026-12-11): allocating a new shape every frame also redid its semantics every frame.
+ */
+private class SheetWindow : androidx.compose.ui.graphics.Shape {
+    var left = 0f
+    var right = 0f
+    var bottom = 0f
+    var radius = 0f
     override fun createOutline(
         size: androidx.compose.ui.geometry.Size,
         layoutDirection: androidx.compose.ui.unit.LayoutDirection,

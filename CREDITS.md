@@ -9,7 +9,10 @@ licence this project uses, and each is credited here with what was taken and wha
 - Source: https://github.com/realidkroo/Mochy-Music
 - Licence: GPL-3.0
 - Taken: the like animation, and layout, motion and player-surface detail that was adapted
-  into our own composables.
+  into our own composables. The player-to-mini-player flight follows their
+  `ExpandingCardSurface` (PlayerPageTransition.kt): the card's tint fades out as the window
+  opens, a dim behind it peaks mid flight, the content stays clipped inside the window, and one
+  shape instance is moved per frame rather than a new one allocated. Ported 2026-12-11.
 - Changed: rebuilt against our player state, our theming and our data layer. Names, colours,
   sizes and behaviour follow Oris, not the original app.
 

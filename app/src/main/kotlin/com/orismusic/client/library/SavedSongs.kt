@@ -272,9 +272,13 @@ class LibraryStore private constructor(context: Context) {
     }.getOrDefault(emptyList())
 
     fun recordPlay(song: SavedSong) {
-        if (historyFlow.value.firstOrNull()?.id == song.id) return
+        // Every play counts, including a replay of the song already at the head of history:
+        // the picker weights songs by how often he starts them, and the old head check threw
+        // those repeats away. Only the history entry itself is deduped, since it is a list of
+        // distinct songs with the newest first.
         countsFlow.value = countsFlow.value + (song.id to ((countsFlow.value[song.id] ?: 0) + 1))
         prefs.edit().putString("counts", JSONObject(countsFlow.value as Map<*, *>).toString()).apply()
+        if (historyFlow.value.firstOrNull()?.id == song.id) return
         val stamped = song.copy(addedAt = System.currentTimeMillis())
         historyFlow.value = historyFlow.value.withPlay(stamped)
         write("history", historyFlow.value)

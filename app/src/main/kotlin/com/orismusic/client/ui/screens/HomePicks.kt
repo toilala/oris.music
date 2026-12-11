@@ -136,7 +136,9 @@ fun chooseQuickPicks(page: HomePage, filters: DiscoveryFilters, tasteArtists: Li
 suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com.orismusic.client.ui.screens.Taste): QuickPicks? {
     // His own songs first. A pick he has never played is the complaint, so history leads.
     val own = picksFromHistory(taste, filters)
-    if (own.isNotEmpty()) return QuickPicks(own, "", thin = own.size < ROWS_PER_PAGE * 2)
+    // Thin only when his own songs cannot fill a single row. Eight was too high a bar: a phone
+    // with six or seven distinct plays was being told to keep playing.
+    if (own.isNotEmpty()) return QuickPicks(own, "", thin = own.size < ROWS_PER_PAGE)
     chooseQuickPicks(page, filters, taste.artists)?.let { return QuickPicks(it.first, it.second, thin = true) }
     val playlists = page.sections.flatMap { it.items.filterIsInstance<PlaylistItem>() }
         .distinctBy { it.id }.take(3)
@@ -190,8 +192,8 @@ fun QuickPicksSection(
             return@Column
         }
         LazyRow {
-            items(songs, key = { it.id }) { song ->
-                val index = songs.indexOf(song)
+            // The index comes from the list, not from a search inside every item.
+            itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
                 QuickPickRow(
                     song = song,
                     onClick = { playFrom(index) },
