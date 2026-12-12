@@ -21,6 +21,15 @@ object ScrobbleSettings {
     var delayPercent by mutableStateOf(0.5f)
     var maxDelaySeconds by mutableStateOf(180)
 
+    // Last.fm runs on his own registered application: the key and secret come from
+    // last.fm/api/account/create, and the session key only exists after he authorises Oris there.
+    var lastFmEnabled by mutableStateOf(false)
+    var lastFmApiKey by mutableStateOf("")
+    var lastFmApiSecret by mutableStateOf("")
+    var lastFmToken by mutableStateOf("")
+    var lastFmSessionKey by mutableStateOf("")
+    var lastFmUsername by mutableStateOf("")
+
     fun init(context: Context) {
         if (store != null) return
         val p = context.applicationContext.getSharedPreferences("scrobbling", Context.MODE_PRIVATE)
@@ -33,6 +42,12 @@ object ScrobbleSettings {
         minDurationSeconds = p.getInt("min_duration_seconds", 30)
         delayPercent = p.getFloat("delay_percent", 0.5f)
         maxDelaySeconds = p.getInt("max_delay_seconds", 180)
+        lastFmEnabled = p.getBoolean("lastfm_enabled", false)
+        lastFmApiKey = p.getString("lastfm_api_key", "") ?: ""
+        lastFmApiSecret = p.getString("lastfm_api_secret", "") ?: ""
+        lastFmToken = p.getString("lastfm_token", "") ?: ""
+        lastFmSessionKey = p.getString("lastfm_session_key", "") ?: ""
+        lastFmUsername = p.getString("lastfm_username", "") ?: ""
     }
 
     fun save() {
@@ -45,6 +60,12 @@ object ScrobbleSettings {
             ?.putInt("min_duration_seconds", minDurationSeconds)
             ?.putFloat("delay_percent", delayPercent)
             ?.putInt("max_delay_seconds", maxDelaySeconds)
+            ?.putBoolean("lastfm_enabled", lastFmEnabled)
+            ?.putString("lastfm_api_key", lastFmApiKey)
+            ?.putString("lastfm_api_secret", lastFmApiSecret)
+            ?.putString("lastfm_token", lastFmToken)
+            ?.putString("lastfm_session_key", lastFmSessionKey)
+            ?.putString("lastfm_username", lastFmUsername)
             ?.apply()
     }
 }

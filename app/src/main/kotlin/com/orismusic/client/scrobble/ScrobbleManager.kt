@@ -286,14 +286,26 @@ class ScrobbleManager(
         scope.launch {
             if (!canReport(reportingGeneration)) return@launch
             val result =
-                ListenBrainz.updateNowPlaying(
-                    account.credential,
-                    song.artist,
-                    song.title,
-                    song.album,
-                    song.durationSeconds,
-                    apiRoot,
-                )
+                if (isLastFm(account)) {
+                    LastFm.updateNowPlaying(
+                        ScrobbleSettings.lastFmApiKey,
+                        ScrobbleSettings.lastFmApiSecret,
+                        account.credential,
+                        song.artist,
+                        song.title,
+                        song.album,
+                        song.durationSeconds,
+                    )
+                } else {
+                    ListenBrainz.updateNowPlaying(
+                        account.credential,
+                        song.artist,
+                        song.title,
+                        song.album,
+                        song.durationSeconds,
+                        apiRoot,
+                    )
+                }
             Timber.tag(REPORTING_TAG).i("now-playing outcome=${if (result.isSuccess) "success" else "failure"} generation=$reportingGeneration")
         }
     }
@@ -306,7 +318,20 @@ class ScrobbleManager(
         album: String?,
         duration: Long?,
     ): Result<Unit> =
-        ListenBrainz.scrobble(account.credential, artist, track, timestamp, album, duration, apiRoot())
+        if (isLastFm(account)) {
+            LastFm.scrobble(
+                ScrobbleSettings.lastFmApiKey,
+                ScrobbleSettings.lastFmApiSecret,
+                account.credential,
+                artist,
+                track,
+                timestamp,
+                album,
+                duration,
+            )
+        } else {
+            ListenBrainz.scrobble(account.credential, artist, track, timestamp, album, duration, apiRoot())
+        }
 
     private suspend fun handleSubmissionResult(
         pending: PendingScrobble,
@@ -379,13 +404,26 @@ class ScrobbleManager(
         }
     }
 
+    /**
+     * Last.fm wins when it is connected, because a session key can only exist after he went
+     * through the authorise handshake himself. Otherwise ListenBrainz, when its toggle is on.
+     */
     private fun currentAccount(): ScrobbleAccount? {
+        val lastFmSession = ScrobbleSettings.lastFmSessionKey
+        val lastFmUser = ScrobbleSettings.lastFmUsername
+        if (ScrobbleSettings.lastFmEnabled && lastFmSession.isNotBlank() && lastFmUser.isNotBlank() &&
+            ScrobbleSettings.lastFmApiKey.isNotBlank() && ScrobbleSettings.lastFmApiSecret.isNotBlank()
+        ) {
+            return ScrobbleAccount(LASTFM_PREFIX + lastFmUser, lastFmSession)
+        }
         if (!ScrobbleSettings.enabled) return null
         val token = ScrobbleSettings.token
         val username = ScrobbleSettings.username
         if (token.isBlank() || username.isBlank()) return null
         return ScrobbleAccount(username, token)
     }
+
+    private fun isLastFm(account: ScrobbleAccount): Boolean = account.account.startsWith(LASTFM_PREFIX)
 
     private fun apiRoot(): String = ListenBrainz.normalizeApiRoot(ScrobbleSettings.apiRoot) ?: ListenBrainz.DEFAULT_API_ROOT
 
@@ -426,5 +464,6 @@ class ScrobbleManager(
         const val REPORTING_TAG = "ScrobbleReporting"
         const val BASE_RETRY_MS = 30_000L
         const val MAX_RETRY_MS = 6 * 60 * 60 * 1000L
+        const val LASTFM_PREFIX = "lastfm:"
     }
 }

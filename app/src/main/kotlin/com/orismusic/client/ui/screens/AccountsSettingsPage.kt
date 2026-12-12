@@ -84,7 +84,7 @@ fun AccountsSettingsPage(onBack: () -> Unit, onSignIn: () -> Unit) {
                         },
                     ) { Text(if (tokenBusy) "Checking..." else "Save and check") }
                     if (scrobbleSettings.username.isNotBlank()) {
-                        Text("Signed in as ${'$'}{scrobbleSettings.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Signed in as ${scrobbleSettings.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 tokenError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
@@ -93,6 +93,120 @@ fun AccountsSettingsPage(onBack: () -> Unit, onSignIn: () -> Unit) {
                 scrobbleSettings.useNowPlaying = it
                 scrobbleSettings.save()
                 com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Last.fm", style = MaterialTheme.typography.titleMedium)
+            val lastFmConnected = scrobbleSettings.lastFmSessionKey.isNotBlank() && scrobbleSettings.lastFmUsername.isNotBlank()
+            Text(
+                "Oris has no Last.fm key of its own. Register an application at last.fm/api/account/create, which is free, then paste its key and secret here. They stay on this phone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            var lastFmKey by remember { mutableStateOf(scrobbleSettings.lastFmApiKey) }
+            var lastFmSecret by remember { mutableStateOf(scrobbleSettings.lastFmApiSecret) }
+            var lastFmBusy by remember { mutableStateOf(false) }
+            var lastFmNote by remember { mutableStateOf<String?>(null) }
+            val lastFmScope = rememberCoroutineScope()
+            val lastFmContext = androidx.compose.ui.platform.LocalContext.current
+            Column {
+                Text("Your application's API key", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = lastFmKey,
+                    onValueChange = { lastFmKey = it },
+                    singleLine = true,
+                    enabled = !lastFmBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Shared secret", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = lastFmSecret,
+                    onValueChange = { lastFmSecret = it },
+                    singleLine = true,
+                    enabled = !lastFmBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !lastFmBusy && lastFmKey.isNotBlank() && lastFmSecret.isNotBlank(),
+                        onClick = {
+                            lastFmScope.launch {
+                                lastFmBusy = true
+                                lastFmNote = null
+                                scrobbleSettings.lastFmApiKey = lastFmKey.trim()
+                                scrobbleSettings.lastFmApiSecret = lastFmSecret.trim()
+                                scrobbleSettings.save()
+                                val result = com.orismusic.client.scrobble.LastFm.requestToken(lastFmKey.trim(), lastFmSecret.trim())
+                                lastFmBusy = false
+                                result.onSuccess { token ->
+                                    scrobbleSettings.lastFmToken = token
+                                    scrobbleSettings.save()
+                                    runCatching {
+                                        lastFmContext.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(com.orismusic.client.scrobble.LastFm.authUrl(lastFmKey.trim(), token)),
+                                            ),
+                                        )
+                                    }
+                                    lastFmNote = "Approve Oris on the Last.fm page that just opened, then tap Finish connecting."
+                                }.onFailure { lastFmNote = it.message ?: "Last.fm did not give a token." }
+                            }
+                        },
+                    ) { Text(if (lastFmBusy) "Working..." else "Connect Last.fm") }
+                    TextButton(
+                        enabled = !lastFmBusy && scrobbleSettings.lastFmToken.isNotBlank(),
+                        onClick = {
+                            lastFmScope.launch {
+                                lastFmBusy = true
+                                lastFmNote = null
+                                val result = com.orismusic.client.scrobble.LastFm.createSession(
+                                    scrobbleSettings.lastFmApiKey,
+                                    scrobbleSettings.lastFmApiSecret,
+                                    scrobbleSettings.lastFmToken,
+                                )
+                                lastFmBusy = false
+                                result.onSuccess { session ->
+                                    scrobbleSettings.lastFmUsername = session.username
+                                    scrobbleSettings.lastFmSessionKey = session.key
+                                    scrobbleSettings.lastFmEnabled = true
+                                    scrobbleSettings.lastFmToken = ""
+                                    scrobbleSettings.save()
+                                    com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+                                    lastFmNote = "Connected as ${session.username}."
+                                }.onFailure { lastFmNote = it.message ?: "Last.fm has not seen the approval yet." }
+                            }
+                        },
+                    ) { Text("Finish connecting") }
+                }
+                if (lastFmConnected) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Connected as ${scrobbleSettings.lastFmUsername}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onClick = {
+                            scrobbleSettings.lastFmEnabled = false
+                            scrobbleSettings.lastFmSessionKey = ""
+                            scrobbleSettings.lastFmUsername = ""
+                            scrobbleSettings.save()
+                            com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+                        }) { Text("Disconnect") }
+                    }
+                }
+                lastFmNote?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (lastFmConnected) {
+                ToggleRow("Scrobble to Last.fm", "Send what you play to your Last.fm profile.", scrobbleSettings.lastFmEnabled) {
+                    scrobbleSettings.lastFmEnabled = it
+                    scrobbleSettings.save()
+                    com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
+                }
             }
             Spacer(Modifier.height(24.dp))
         }
