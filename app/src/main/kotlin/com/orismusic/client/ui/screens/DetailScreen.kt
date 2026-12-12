@@ -392,7 +392,12 @@ internal fun DetailPage(
                     itemsIndexed(content.songs, key = { index, song -> "song-$index-${song.id}" }) { index, song ->
                         Box(Modifier.animateItem().entrance(index)) {
                         DetailRow(
-                            title = song.title,
+                            // On an album the page's own track number leads the title, so a
+                            // record reads in the order it was pressed. No disc split: the
+                            // source does not carry one, so none is invented.
+                            title = if (target.kind == "album") {
+                                song.trackNumber?.let { "$it.  ${song.title}" } ?: song.title
+                            } else song.title,
                             subtitle = song.artists.joinToString { it.name },
                             thumbnail = song.thumbnail,
                             onClick = { play(content, index) },

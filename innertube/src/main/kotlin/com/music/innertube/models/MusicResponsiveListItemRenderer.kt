@@ -21,6 +21,8 @@ data class MusicResponsiveListItemRenderer(
     val playlistItemData: PlaylistItemData?,
     val overlay: Overlay?,
     val navigationEndpoint: NavigationEndpoint?,
+    /** The album's own track index, as the page sends it ("1", "2", ...). Absent off an album. */
+    val index: MusicItemIndex? = null,
 ) {
     val isSong: Boolean
         get() = navigationEndpoint == null || navigationEndpoint.watchEndpoint != null || navigationEndpoint.watchPlaylistEndpoint != null
@@ -80,3 +82,7 @@ data class MusicResponsiveListItemRenderer(
         }
     }
 }
+
+/** The little "1", "2", "3" the album page prints beside a track. */
+@kotlinx.serialization.Serializable
+data class MusicItemIndex(val index: String? = null)

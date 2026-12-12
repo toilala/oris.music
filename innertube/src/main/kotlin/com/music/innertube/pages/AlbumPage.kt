@@ -76,8 +76,12 @@ data class AlbumPage(
             val shelfRenderer = tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicShelfRenderer ?:
                 response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents?.firstOrNull()?.musicShelfRenderer
 
-            val songs = shelfRenderer?.contents?.getItems()?.mapNotNull {
-                getSong(it, album)
+            // The page prints each track's number in its own `index`; the list order is the
+            // album's order, so it stands in when the page leaves the number out.
+            val songs = shelfRenderer?.contents?.getItems()?.mapIndexedNotNull { position, renderer ->
+                getSong(renderer, album)?.let { song ->
+                    song.copy(trackNumber = renderer.index?.index?.toIntOrNull() ?: (position + 1))
+                }
             }
             return songs ?: emptyList()
         }
