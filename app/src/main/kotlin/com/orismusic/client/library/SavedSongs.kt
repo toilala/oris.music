@@ -136,6 +136,7 @@ data class TagOverride(
  */
 object TagOverrides {
     private var store: android.content.SharedPreferences? = null
+    private var coverDir: java.io.File? = null
     private val flow = MutableStateFlow<Map<String, TagOverride>>(emptyMap())
     val overrides: StateFlow<Map<String, TagOverride>> = flow
 
@@ -155,11 +156,39 @@ object TagOverrides {
                 )
             }.toMap()
         }.getOrDefault(emptyMap())
+        coverDir = java.io.File(context.applicationContext.filesDir, "tagcovers")
+        sweepCovers()
+    }
+
+    /** Cover files still named by some song's tags. */
+    private fun usedCovers(): Set<String> =
+        flow.value.values.mapNotNull { it.cover }.toSet()
+
+    /** Deletes a cover file nothing points at any more; only ever inside our own cover folder. */
+    private fun deleteCoverIfUnused(uri: String?) {
+        if (uri.isNullOrBlank() || uri in usedCovers()) return
+        runCatching {
+            val path = android.net.Uri.parse(uri).path ?: return
+            val file = java.io.File(path)
+            if (file.parentFile?.name == "tagcovers") file.delete()
+        }
+    }
+
+    /** Drops cover files left behind by a crash, a reinstall of tags or an older version. */
+    fun sweepCovers() {
+        val dir = coverDir ?: return
+        val used = usedCovers()
+        runCatching {
+            dir.listFiles()?.forEach { file ->
+                if (android.net.Uri.fromFile(file).toString() !in used) file.delete()
+            }
+        }
     }
 
     fun of(songId: String): TagOverride? = flow.value[songId]
 
     fun set(songId: String, override: TagOverride) {
+        val previous = flow.value[songId]?.cover
         val next = if (override == TagOverride()) flow.value - songId else flow.value + (songId to override)
         flow.value = next
         val root = org.json.JSONObject()
@@ -172,6 +201,8 @@ object TagOverrides {
             })
         }
         store?.edit()?.putString("tags", root.toString())?.apply()
+        // The replaced image is ours and nothing else names it now, so it goes with the change.
+        if (previous != override.cover) deleteCoverIfUnused(previous)
     }
 
     /** The song with its edits applied, or the song itself when nothing was changed. */
