@@ -245,6 +245,13 @@ fun QueueScreen(
                     color = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
                 )
+                // Where every draggable row sits, so a drop lands on the row under the finger
+                // instead of on a count of rows travelled. Shared by both sections below.
+                val rowTops = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Float>() }
+                fun dropTarget(key: String, landedTop: Float): String? =
+                    rowTops.entries.filter { it.key != key }
+                        .minByOrNull { kotlin.math.abs(it.value - landedTop) }?.key
+
                 @androidx.compose.runtime.Composable
                 fun QueueRow(index: Int, dim: Boolean) {
                     val item = try { player.getMediaItemAt(index) } catch (e: Exception) { null } ?: return
@@ -273,7 +280,6 @@ fun QueueScreen(
                             },
                         ) {
                             var dragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-                            val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 68.dp.toPx() }
                             Box(
                                 Modifier
                                     .graphicsLayer { translationY = dragY }
@@ -299,15 +305,30 @@ fun QueueScreen(
                                     trailing = {
                                         // Drag the handle to move an upcoming song; it lands where the finger lets go.
                                         if (index > currentIndex) Box(
-                                            Modifier.size(44.dp).pointerInput(index) {
+                                            Modifier.size(44.dp).pointerInput(index, count, automix.size) {
+                                                var startTop = 0f
                                                 detectDragGestures(
-                                                    onDragStart = { if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
+                                                    onDragStart = {
+                                                        startTop = rowTops["q$index"] ?: 0f
+                                                        if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                                    },
                                                     onDragEnd = {
-                                                        val target = (index + (dragY / rowPx).roundToInt()).coerceIn(currentIndex + 1, count - 1)
+                                                        val landed = startTop + dragY
                                                         dragY = 0f
-                                                        if (target != index) {
-                                                            try { player.moveMediaItem(index, target) } catch (e: Exception) { }
-                                                            version++
+                                                        val target = dropTarget("q$index", landed)
+                                                        if (target != null && target.startsWith("q")) {
+                                                            val to = target.substring(1).toIntOrNull()
+                                                            if (to != null && to > currentIndex && to != index) {
+                                                                try { player.moveMediaItem(index, to) } catch (e: Exception) { }
+                                                                version++
+                                                            }
+                                                        } else if (target != null) {
+                                                            // Dropped among the picks: it stops being his, the list covers it.
+                                                            val pick = target.substring(1).toIntOrNull()
+                                                            if (pick != null) {
+                                                                connection.service.demoteQueueItem(index, pick)
+                                                                version++
+                                                            }
                                                         }
                                                     },
                                                     onDragCancel = { dragY = 0f },
@@ -351,6 +372,7 @@ fun QueueScreen(
                                 Modifier
                                     .animateItem()
                                     .entrance(it)
+                                    .onGloballyPositioned { rowTops["q$songIndex"] = it.positionInRoot().y }
                                     .then(
                                         if (growsFromCard) {
                                             Modifier.onGloballyPositioned { coords ->
@@ -383,15 +405,55 @@ fun QueueScreen(
                         item(key = "h-automix") { Header("Autoplay picks") }
                         items(count = automix.size, key = { "a$it" }) { i ->
                             val item = automix[i]
-                            Box(Modifier.animateItem().entrance(i).graphicsLayer { applyPageRowEnter(pageProgress(), count + i) }) {
-                                com.orismusic.client.ui.components.SongRow(
-                                    title = item.mediaMetadata.title?.toString().orEmpty(),
-                                    subtitle = item.mediaMetadata.artist?.toString().orEmpty(),
-                                    thumbnail = item.mediaMetadata.artworkUri?.toString(),
-                                    onClick = { connection.service.playAutomixItem(item) },
-                                    titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else null,
-                                    subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else null,
-                                )
+                            var pickDragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                            Box(
+                                Modifier.animateItem().entrance(i)
+                                    .onGloballyPositioned { rowTops["a$i"] = it.positionInRoot().y }
+                                    .graphicsLayer { applyPageRowEnter(pageProgress(), count + i) },
+                            ) {
+                                Box(Modifier.graphicsLayer { translationY = pickDragY }) {
+                                    com.orismusic.client.ui.components.SongRow(
+                                        title = item.mediaMetadata.title?.toString().orEmpty(),
+                                        subtitle = item.mediaMetadata.artist?.toString().orEmpty(),
+                                        thumbnail = item.mediaMetadata.artworkUri?.toString(),
+                                        onClick = { connection.service.playAutomixItem(item) },
+                                        titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else null,
+                                        subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else null,
+                                        trailing = {
+                                            // Dragging a pick up past the queue boundary puts it in the queue.
+                                            Box(
+                                                Modifier.size(44.dp).pointerInput(i, count, automix.size) {
+                                                    var startTop = 0f
+                                                    detectDragGestures(
+                                                        onDragStart = {
+                                                            startTop = rowTops["a$i"] ?: 0f
+                                                            if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                                        },
+                                                        onDragEnd = {
+                                                            val landed = startTop + pickDragY
+                                                            pickDragY = 0f
+                                                            val target = dropTarget("a$i", landed)
+                                                            if (target != null && target.startsWith("q")) {
+                                                                val to = target.substring(1).toIntOrNull()
+                                                                if (to != null) {
+                                                                    connection.service.promoteAutomixItem(item, to)
+                                                                    version++
+                                                                }
+                                                            } else if (target != null) {
+                                                                val to = target.substring(1).toIntOrNull()
+                                                                if (to != null) connection.service.moveAutomixItem(i, to)
+                                                            }
+                                                        },
+                                                        onDragCancel = { pickDragY = 0f },
+                                                    ) { change, amount -> change.consume(); pickDragY += amount.y }
+                                                },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

@@ -1628,6 +1628,34 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         fillUpcomingMusic()
     }
 
+    /** A suggestion dragged up out of the picks: it becomes a real queue row where he dropped it. */
+    fun promoteAutomixItem(item: MediaItem, queueIndex: Int) {
+        if (resourcesReleased) return
+        automixItems.value = automixItems.value.filter { it.mediaId != item.mediaId }
+        val at = queueIndex.coerceIn(player.currentMediaItemIndex + 1, player.mediaItemCount)
+        player.addMediaItem(at, item)
+    }
+
+    /** A queue row dragged down into the picks: it leaves the queue and the list covers it instead. */
+    fun demoteQueueItem(queueIndex: Int, pickIndex: Int) {
+        if (resourcesReleased) return
+        if (queueIndex <= player.currentMediaItemIndex || queueIndex >= player.mediaItemCount) return
+        val item = runCatching { player.getMediaItemAt(queueIndex) }.getOrNull() ?: return
+        player.removeMediaItem(queueIndex)
+        val picks = automixItems.value.toMutableList()
+        picks.add(pickIndex.coerceIn(0, picks.size), item)
+        automixItems.value = picks
+    }
+
+    /** A pick dragged within the picks themselves. */
+    fun moveAutomixItem(from: Int, to: Int) {
+        val picks = automixItems.value.toMutableList()
+        if (from !in picks.indices || to !in picks.indices || from == to) return
+        val item = picks.removeAt(from)
+        picks.add(to, item)
+        automixItems.value = picks
+    }
+
     /** Keep the current song playing and replace what comes after it with this song's radio. */
     fun startRadioSeamlessly(jumpToFirst: Boolean = false) {
         val current = player.currentMediaItem ?: return
