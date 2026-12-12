@@ -73,6 +73,7 @@ fun SettingsScreen(
                 SettingsFolder.Recommendations -> RecsSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Accounts -> AccountsSettingsPage(onBack = { openPage = SettingsFolder.None }, onSignIn = { openPage = SettingsFolder.Account })
                 SettingsFolder.Backup -> BackupAboutSettingsPage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Guide -> GuidePage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.None -> Unit
             }
         }
@@ -240,6 +241,8 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Backup, "Credits"),
     SettingEntry(SettingsFolder.Backup, "Playback diagnostics"),
     SettingEntry(SettingsFolder.Backup, "Version"),
+    SettingEntry(SettingsFolder.Guide, "What's new", "guide release notes changelog what changed new"),
+    SettingEntry(SettingsFolder.Guide, "What changed in the last few builds", "guide release notes builds"),
     SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
     SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
     SettingEntry(SettingsFolder.Playback, "Unrestricted battery use"),
@@ -284,6 +287,7 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     Recommendations("Recommendations & history", "Quick picks, filters and your play history", Icons.Rounded.AutoAwesome, 3),
     Accounts("Accounts & sharing", "YouTube Music and ListenBrainz", Icons.Rounded.AccountCircle, 4),
     Backup("Backup & about", "Backup, restore, version and credits", Icons.Rounded.Info, 5),
+    Guide("Guide", "What changed in the last few builds", Icons.Rounded.Info, 5),
 }
 
 /** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
@@ -358,6 +362,78 @@ private fun DownloadsSettingsPage(onBack: () -> Unit) {
             Text(if (imagesCleared) "Image cache cleared." else "Covers use ${"%.1f".format(cacheBytes / 1_048_576.0)} MB so they load faster. Clearing is safe.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/**
+ * One build and the few things in it a listener would notice. Written the way he would say
+ * them, and only for what actually shipped.
+ */
+private data class GuideBuild(val version: String, val lines: List<String>)
+
+private val guideBuilds = listOf(
+    GuideBuild(
+        "3.2.6",
+        listOf(
+            "A cover you replace no longer leaves its old image sitting on the phone.",
+            "In the queue, a drag can cross between the songs you added and the ones the list would play next.",
+            "A track now shows how many times you have played it.",
+        ),
+    ),
+    GuideBuild(
+        "3.2.5",
+        listOf(
+            "A tag you correct shows on the player, the mini player and the tray, not just in the library.",
+            "The cover field takes a photo from your phone instead of a link.",
+        ),
+    ),
+    GuideBuild(
+        "3.2.4",
+        listOf(
+            "Album pages number the tracks in the order the record was pressed.",
+            "Title, artist, album and cover can be edited on one song or on many at once.",
+        ),
+    ),
+    GuideBuild(
+        "3.2.3",
+        listOf(
+            "Multi-select in the library, with bulk playlist and download.",
+            "The sleep timer can pause, end the track, or fade out over twelve seconds.",
+        ),
+    ),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GuidePage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("What's new", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(
+                "The last few builds, and only the parts you would notice.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            guideBuilds.forEach { build ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        build.version,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                    build.lines.forEach { line ->
+                        Row {
+                            Text("\u00b7  ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(line, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
