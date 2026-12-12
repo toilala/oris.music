@@ -95,6 +95,7 @@ import coil3.compose.AsyncImage
 import com.orismusic.client.library.LibraryStore
 import com.orismusic.client.library.PlaylistStore
 import com.orismusic.client.library.folders
+import com.orismusic.client.library.withTags
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.ImportPreview
 import com.orismusic.client.library.isUnmatchedImport
@@ -218,6 +219,9 @@ fun LibraryScreen(
     val chosen = remember { androidx.compose.runtime.mutableStateMapOf<String, SavedSong>() }
     var bulkPlaylist by remember { androidx.compose.runtime.mutableStateOf(false) }
     var bulkNewName by remember { androidx.compose.runtime.mutableStateOf("") }
+    remember(appContext) { com.orismusic.client.library.TagOverrides.init(appContext) }
+    val tagOverrides by com.orismusic.client.library.TagOverrides.overrides.collectAsState()
+    var tagTargets by remember { androidx.compose.runtime.mutableStateOf<List<SavedSong>>(emptyList()) }
     val toggleChosen: (SavedSong) -> Unit = { song ->
         if (chosen.containsKey(song.id)) chosen.remove(song.id) else chosen[song.id] = song
         if (chosen.isEmpty()) selecting = false
@@ -317,6 +321,25 @@ fun LibraryScreen(
         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
     }
 
+    if (tagTargets.isNotEmpty()) {
+        TagEditDialog(
+            initial = tagTargets.first(),
+            many = tagTargets.size,
+            onSave = { o ->
+                tagTargets.forEach { song ->
+                    val old = com.orismusic.client.library.TagOverrides.of(song.id)
+                    com.orismusic.client.library.TagOverrides.set(song.id, com.orismusic.client.library.TagOverride(
+                        title = o.title ?: old?.title,
+                        artist = o.artist ?: old?.artist,
+                        album = o.album ?: old?.album,
+                        cover = o.cover ?: old?.cover,
+                    ))
+                }
+                tagTargets = emptyList(); chosen.clear(); selecting = false
+            },
+            onDismiss = { tagTargets = emptyList() },
+        )
+    }
     if (bulkPlaylist) {
         AlertDialog(
             onDismissRequest = { bulkPlaylist = false },
@@ -812,6 +835,7 @@ fun LibraryScreen(
                                 onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                                 quality = offlineQuality[song.id],
                                 onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
+                                overrides = tagOverrides,
                                 selecting = selecting,
                                 selected = chosen.containsKey(song.id),
                                 onLongPress = { selecting = true; chosen[song.id] = song },
@@ -893,6 +917,7 @@ fun LibraryScreen(
                         SelectionBar(
                             count = chosen.size,
                             onAddToPlaylist = { bulkPlaylist = true },
+                            onEditTags = { tagTargets = chosen.values.toList() },
                             onRemoveFromPlaylist = null,
                             onDownload = { chosen.values.forEach { OfflineAudio.download(appContext, it) }; chosen.clear(); selecting = false },
                             onClear = { chosen.clear(); selecting = false },
@@ -919,6 +944,7 @@ fun LibraryScreen(
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                         quality = offlineQuality[song.id],
                         onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
+                        overrides = tagOverrides,
                         selecting = selecting,
                         selected = chosen.containsKey(song.id),
                         onLongPress = { selecting = true; chosen[song.id] = song },
@@ -1249,13 +1275,16 @@ private fun SavedSongRow(
     selected: Boolean = false,
     onLongPress: () -> Unit = {},
     onToggle: () -> Unit = {},
+    overrides: Map<String, com.orismusic.client.library.TagOverride> = emptyMap(),
 ) {
     var menu by remember { mutableStateOf(false) }
+    var editingTags by remember { mutableStateOf(false) }
+    val view = song.withTags(overrides[song.id])
     var creating by remember { mutableStateOf(false) }
     val unmatched = song.isUnmatchedImport()
-    SongRow(title = song.title,
-        subtitle = if (unmatched) listOf(song.artist, "Metadata only, can't play").filter { it.isNotBlank() }.joinToString(" \u00b7 ") else song.artist,
-        thumbnail = song.thumbnail,
+    SongRow(title = view.title,
+        subtitle = if (unmatched) listOf(view.artist, "Metadata only, can't play").filter { it.isNotBlank() }.joinToString(" \u00b7 ") else view.artist,
+        thumbnail = view.thumbnail,
         highlight = selected,
         onClick = if (selecting) onToggle else onClick,
         onLongClick = if (selecting) onToggle else onLongPress) {
@@ -1284,6 +1313,13 @@ private fun SavedSongRow(
         if (!selecting) IconButton(onClick = { menu = true }) {
             Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                 tint = MaterialTheme.colorScheme.outline)
+        }
+        if (editingTags) {
+            TagEditDialog(
+                initial = view,
+                onSave = { o -> com.orismusic.client.library.TagOverrides.set(song.id, o); editingTags = false },
+                onDismiss = { editingTags = false },
+            )
         }
         if (menu) {
             val actions = mutableListOf<com.orismusic.client.ui.components.SongAction>()
@@ -1323,6 +1359,7 @@ private fun SavedSongRow(
                     qualityLabel(com.orismusic.client.settings.StreamQuality.DataSaver, "Download quality: data saver")) {
                     onQuality(com.orismusic.client.settings.StreamQuality.DataSaver); menu = false }
             }
+            actions += com.orismusic.client.ui.components.SongAction("Edit tags") { editingTags = true; menu = false }
             actions += com.orismusic.client.ui.components.SongAction("New playlist") { creating = true }
             playlists.forEach { (id, name) ->
                 actions += com.orismusic.client.ui.components.SongAction(name) { onAddToPlaylist(id); menu = false }
@@ -1492,6 +1529,7 @@ private fun SuggestedSongs(
 private fun SelectionBar(
     count: Int,
     onAddToPlaylist: () -> Unit,
+    onEditTags: () -> Unit = {},
     onRemoveFromPlaylist: (() -> Unit)?,
     onDownload: () -> Unit,
     onClear: () -> Unit,
@@ -1509,10 +1547,57 @@ private fun SelectionBar(
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onAddToPlaylist) { Text("Add to playlist") }
+        TextButton(onClick = onEditTags) { Text("Edit tags") }
         if (onRemoveFromPlaylist != null) TextButton(onClick = onRemoveFromPlaylist) { Text("Remove") }
         TextButton(onClick = onDownload) { Text("Download") }
         IconButton(onClick = onClear) {
             Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Stop selecting")
         }
     }
+}
+
+/** Fixes a wrong title, artist, album or cover on this phone. Blank fields keep what is there. */
+@Composable
+private fun TagEditDialog(
+    initial: SavedSong,
+    many: Int = 1,
+    onSave: (com.orismusic.client.library.TagOverride) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val existing = com.orismusic.client.library.TagOverrides.of(initial.id)
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var artist by remember { mutableStateOf(existing?.artist.orEmpty()) }
+    var album by remember { mutableStateOf(existing?.album.orEmpty()) }
+    var cover by remember { mutableStateOf(existing?.cover.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (many > 1) "Edit tags for $many songs" else "Edit tags") },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                if (many > 1) Text(
+                    "Only the fields you fill in are changed; the rest of each song stays as it is.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true,
+                    label = { Text("Title") }, placeholder = { Text(if (many > 1) "Leave blank to keep" else initial.title) })
+                OutlinedTextField(value = artist, onValueChange = { artist = it }, singleLine = true,
+                    label = { Text("Artist") }, placeholder = { Text(initial.artist) })
+                OutlinedTextField(value = album, onValueChange = { album = it }, singleLine = true,
+                    label = { Text("Album") }, placeholder = { Text(initial.album) })
+                OutlinedTextField(value = cover, onValueChange = { cover = it }, singleLine = true,
+                    label = { Text("Cover image URL") }, placeholder = { Text("https://...") })
+                TextButton(onClick = {
+                    onSave(com.orismusic.client.library.TagOverride(
+                        title = title.trim().takeIf { it.isNotEmpty() },
+                        artist = artist.trim().takeIf { it.isNotEmpty() },
+                        album = album.trim().takeIf { it.isNotEmpty() },
+                        cover = cover.trim().takeIf { it.isNotEmpty() },
+                    ))
+                }) { Text("Save") }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

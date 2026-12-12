@@ -121,6 +121,71 @@ fun PlayerConnection.currentSavedSong(): SavedSong? {
     return if (ms > 0L && ms != androidx.media3.common.C.TIME_UNSET) song.copy(durationSec = (ms / 1000L).toInt()) else song
 }
 
+/** A tag someone fixed on this phone: only the fields they changed are set. */
+data class TagOverride(
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+    val cover: String? = null,
+)
+
+/**
+ * Tag edits made on the phone, kept beside the songs and written back to the same preferences
+ * file, so a fixed title, artist, album or cover survives a restart. A song is matched by its id,
+ * which is the video id, so the edit follows it wherever it is shown.
+ */
+object TagOverrides {
+    private var store: android.content.SharedPreferences? = null
+    private val flow = MutableStateFlow<Map<String, TagOverride>>(emptyMap())
+    val overrides: StateFlow<Map<String, TagOverride>> = flow
+
+    fun init(context: android.content.Context) {
+        if (store != null) return
+        val p = context.applicationContext.getSharedPreferences("oris-library", android.content.Context.MODE_PRIVATE)
+        store = p
+        flow.value = runCatching {
+            val root = org.json.JSONObject(p.getString("tags", "{}"))
+            root.keys().asSequence().mapNotNull { id ->
+                val o = root.optJSONObject(id) ?: return@mapNotNull null
+                id to TagOverride(
+                    title = o.optString("title", "").takeIf { it.isNotEmpty() },
+                    artist = o.optString("artist", "").takeIf { it.isNotEmpty() },
+                    album = o.optString("album", "").takeIf { it.isNotEmpty() },
+                    cover = o.optString("cover", "").takeIf { it.isNotEmpty() },
+                )
+            }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    fun of(songId: String): TagOverride? = flow.value[songId]
+
+    fun set(songId: String, override: TagOverride) {
+        val next = if (override == TagOverride()) flow.value - songId else flow.value + (songId to override)
+        flow.value = next
+        val root = org.json.JSONObject()
+        next.forEach { (id, o) ->
+            root.put(id, org.json.JSONObject().apply {
+                o.title?.let { put("title", it) }
+                o.artist?.let { put("artist", it) }
+                o.album?.let { put("album", it) }
+                o.cover?.let { put("cover", it) }
+            })
+        }
+        store?.edit()?.putString("tags", root.toString())?.apply()
+    }
+
+    /** The song with its edits applied, or the song itself when nothing was changed. */
+    fun apply(song: SavedSong): SavedSong = song.withTags(flow.value[song.id])
+}
+
+/** This song with [o]'s fields laid over it; a null override leaves it untouched. */
+fun SavedSong.withTags(o: TagOverride?): SavedSong = if (o == null) this else copy(
+    title = o.title ?: title,
+    artist = o.artist ?: artist,
+    album = o.album ?: album,
+    thumbnail = o.cover ?: thumbnail,
+)
+
 /** Liked songs and play history, saved on the phone. */
 class LibraryStore private constructor(context: Context) {
     private val app = context.applicationContext
