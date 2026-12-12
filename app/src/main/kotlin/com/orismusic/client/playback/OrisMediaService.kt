@@ -1374,20 +1374,14 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         pokeScrobbler(newPlayback = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         currentMediaMetadata.value = mediaItem?.mediaMetadata
         if (mediaItem?.mediaId != pinnedMediaId) pinnedMediaId = null
-        // Warm the next song's stream while this one plays, so skip costs no wait.
-        val next = runCatching { player.getMediaItemAt(player.currentMediaItemIndex + 1) }.getOrNull()
-        if (next != null && !resourcesReleased) {
-            warmLyrics(next)
-            scope.launch {
-                runCatching {
-                    YTPlayerUtils.getPlaybackDataKbps(
-                        next.mediaId,
-                        StreamQualityPicker.maxKbps(this@OrisMediaService, next.mediaId),
-                        this@OrisMediaService,
-                        quiet = true,
-                    )
-                }
-            }
+        // Warm the stream for the songs just ahead while this one plays. Two ahead, not one: the
+        // resolve is a network round trip, and asking for it at the boundary is what a gap between
+        // two tracks is made of. This only moves that work earlier - it does not make playback
+        // gapless by itself, which is Media3's job and his ears to confirm on a two-track run.
+        warmStreamsFrom(player.currentMediaItemIndex + 1)
+        if (!resourcesReleased) {
+            runCatching { player.getMediaItemAt(player.currentMediaItemIndex + 1) }.getOrNull()
+                ?.let { warmLyrics(it) }
         }
         persistQueue()
         fillUpcomingMusic()
@@ -1478,6 +1472,24 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
     }
 
+    /** Resolves the streams for [count] songs from [from], quietly, so a boundary never waits on the network. */
+    private fun warmStreamsFrom(from: Int, count: Int = 2) {
+        if (resourcesReleased) return
+        for (offset in 0 until count) {
+            val item = runCatching { player.getMediaItemAt(from + offset) }.getOrNull() ?: break
+            scope.launch {
+                runCatching {
+                    YTPlayerUtils.getPlaybackDataKbps(
+                        item.mediaId,
+                        StreamQualityPicker.maxKbps(this@OrisMediaService, item.mediaId),
+                        this@OrisMediaService,
+                        quiet = true,
+                    )
+                }
+            }
+        }
+    }
+
     private fun fillUpcomingMusic() {
         if (resourcesReleased || initialQueueLoading || runwayJob?.isActive == true) return
         if (player.mediaItemCount - player.currentMediaItemIndex > 3) return
@@ -1493,6 +1505,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (additions.isNotEmpty()) {
                     player.addMediaItems(additions)
                     if (wasEnded) { player.seekTo(firstAdded, 0L); player.prepare() }
+                    // The page just arrived: start its first songs resolving now rather than at the boundary.
+                    warmStreamsFrom(firstAdded)
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
