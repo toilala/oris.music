@@ -1,6 +1,7 @@
 package com.orismusic.client.ui.glass
 
 import android.graphics.RenderNode
+import kotlin.math.roundToInt
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.*
@@ -213,6 +214,22 @@ fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): M
  * the first passes of the blur, every frame the glass or what's under it moves. Small radii keep
  * full resolution: there the detail still shows.
  */
+/**
+ * The masked glass path rebuilds its RenderEffect (a blur chained with a mask shader) whenever the
+ * radius it is keyed on changes, so the radius has to move in steps a person cannot see. The
+ * generic quantizer steps by 0.5 to 2 px, which is right for a fixed radius and wrong for an
+ * animated one: the Home bar fades its blur from 0 to 50 as it appears and moves it with the
+ * scroll, so on the old steps a new native effect and a new shader were allocated almost every
+ * frame in the top 140 px of a scroll. These steps are finer where the eye can see a jump and
+ * coarser where it cannot, which takes that to a handful of rebuilds across the whole fade.
+ */
+internal fun maskedBlurStep(radius: Float): Float = when {
+    radius <= 0.5f -> 0f
+    radius <= 8f -> (radius / 2f).roundToInt().coerceAtLeast(1) * 2f
+    radius <= 16f -> (radius / 4f).roundToInt().coerceAtLeast(1) * 4f
+    else -> (radius / 8f).roundToInt().coerceAtLeast(1) * 8f
+}
+
 internal fun glassDownscale(effectiveRadius: Float, low: Boolean = false): Int = when {
     effectiveRadius >= 64f -> 4
     // low quality drops a step sooner: a little softer, a quarter of the pixels to draw and blur
@@ -342,7 +359,7 @@ internal fun DownscaledBlur(
                     renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val mode = tileMode ?: android.graphics.Shader.TileMode.DECAL
                         if (mask is ShaderBrush) {
-                            val quantized = if (r > 0.5f) BlurEffectCache.quantize(r) else 0f
+                            val quantized = maskedBlurStep(r)
                             val cache = maskCache
                             if (cache.effect == null || cache.radius != quantized || cache.width != size.width ||
                                 cache.height != size.height || cache.tileOrdinal != mode.ordinal || cache.mask != mask
