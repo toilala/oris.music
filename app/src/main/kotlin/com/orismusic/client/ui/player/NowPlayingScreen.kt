@@ -176,11 +176,14 @@ fun NowPlayingScreen(
     val duration by connection.duration.collectAsState()
     val player = connection.player
 
-    val art = metadata?.artworkUri?.toString()
-    val title = metadata?.title?.toString().orEmpty()
-    val artist = metadata?.artist?.toString().orEmpty()
-    val artistId = metadata?.extras?.getString("artist_id")
     val mediaId = player.currentMediaItem?.mediaId.orEmpty()
+    // A tag fixed in the library reaches the player too: the header shows the corrected title,
+    // artist and cover, because a fix that stops at the library reads as the fix not working.
+    val tagOverride = com.orismusic.client.library.TagOverrides.of(mediaId)
+    val art = tagOverride?.cover ?: metadata?.artworkUri?.toString()
+    val title = tagOverride?.title ?: metadata?.title?.toString().orEmpty()
+    val artist = tagOverride?.artist ?: metadata?.artist?.toString().orEmpty()
+    val artistId = metadata?.extras?.getString("artist_id")
 
     val transition = com.orismusic.client.ui.player.rememberPlayerPageTransition()
     val deckState = remember { com.orismusic.client.ui.player.PlayerDeckState() }
