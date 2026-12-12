@@ -117,7 +117,10 @@ fun MiniPlayer(
     val diagFailure by com.orismusic.client.utils.PlaybackDiagnostic.activeFailure.collectAsState()
     val diagFailureFor by com.orismusic.client.utils.PlaybackDiagnostic.activeFailureFor.collectAsState()
     val diagForCurrent = diagFailureFor == null || diagFailureFor == connection.player.currentMediaItem?.mediaId
-    val artwork = metadata.artworkUri?.toString()
+    // A tag fixed in the library shows here too: the pill is where most of a song's life is seen,
+    // and a corrected title that only appears in the library reads as the fix not working.
+    val tagOverride = com.orismusic.client.library.TagOverrides.of(connection.player.currentMediaItem?.mediaId.orEmpty())
+    val artwork = tagOverride?.cover ?: metadata.artworkUri?.toString()
 
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
@@ -243,7 +246,7 @@ fun MiniPlayer(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    metadata.title?.toString().orEmpty(),
+                    (tagOverride?.title ?: metadata.title?.toString().orEmpty()),
                     color = onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
@@ -251,7 +254,7 @@ fun MiniPlayer(
                     modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
                 )
                 Text(
-                    metadata.artist?.toString().orEmpty(),
+                    (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
                     color = onSurface.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,

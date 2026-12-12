@@ -90,7 +90,9 @@ internal fun PlayerTray(
     val repeat by connection.repeatMode.collectAsState()
     val index by connection.currentMediaItemIndex.collectAsState()
     val metadata by connection.currentMetadata.collectAsState()
-    val song = remember(metadata, index) { connection.currentSavedSong() }
+    val song = remember(metadata, index) {
+        connection.currentSavedSong()?.let { com.orismusic.client.library.TagOverrides.apply(it) }
+    }
     remember { com.orismusic.client.playback.OfflineAudio.load(context) }
     val savedOffline by com.orismusic.client.playback.OfflineAudio.downloaded.collectAsState()
     val offlineBusy by com.orismusic.client.playback.OfflineAudio.inProgress.collectAsState()
@@ -283,11 +285,12 @@ private fun PeekCard(label: String, item: androidx.media3.common.MediaItem?, mod
         modifier = modifier.height(64.dp),
     ) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(item?.mediaMetadata?.artworkUri?.toString(), Modifier.size(48.dp), OrisShapes.Thumb, px = 200)
+            val nextTags = com.orismusic.client.library.TagOverrides.of(item?.mediaId.orEmpty())
+            Artwork(nextTags?.cover ?: item?.mediaMetadata?.artworkUri?.toString(), Modifier.size(48.dp), OrisShapes.Thumb, px = 200)
             Column(Modifier.padding(start = 10.dp)) {
                 Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    item?.mediaMetadata?.title?.toString() ?: "Nothing yet",
+                    nextTags?.title ?: item?.mediaMetadata?.title?.toString() ?: "Nothing yet",
                     style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
