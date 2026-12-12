@@ -212,6 +212,16 @@ fun LibraryScreen(
     // Playlist folders double as a filter over the playlists tab; a folder that no longer
     // holds anything drops back to All rather than leaving an empty list behind.
     var folderFilter by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    // Multi-select: a long press starts a selection, taps add to it, and one bar acts on
+    // everything picked instead of a menu per song.
+    var selecting by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val chosen = remember { androidx.compose.runtime.mutableStateMapOf<String, SavedSong>() }
+    var bulkPlaylist by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var bulkNewName by remember { androidx.compose.runtime.mutableStateOf("") }
+    val toggleChosen: (SavedSong) -> Unit = { song ->
+        if (chosen.containsKey(song.id)) chosen.remove(song.id) else chosen[song.id] = song
+        if (chosen.isEmpty()) selecting = false
+    }
     val playlistFolders = playlists.folders()
     val activeFolder = folderFilter?.takeIf { it in playlistFolders }
     val playlistItems = run {
@@ -307,6 +317,34 @@ fun LibraryScreen(
         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
     }
 
+    if (bulkPlaylist) {
+        AlertDialog(
+            onDismissRequest = { bulkPlaylist = false },
+            title = { Text(if (chosen.size == 1) "Add 1 song to" else "Add ${chosen.size} songs to") },
+            text = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    playlists.forEach { p ->
+                        TextButton(onClick = {
+                            chosen.values.forEach { playlistStore.add(p.id, it) }
+                            chosen.clear(); selecting = false; bulkPlaylist = false
+                        }) { Text(p.name) }
+                    }
+                    OutlinedTextField(value = bulkNewName, onValueChange = { bulkNewName = it }, singleLine = true,
+                        label = { Text("New playlist") })
+                    TextButton(
+                        onClick = {
+                            val id = playlistStore.create(bulkNewName)
+                            chosen.values.forEach { playlistStore.add(id, it) }
+                            chosen.clear(); selecting = false; bulkPlaylist = false; bulkNewName = ""
+                        },
+                        enabled = bulkNewName.isNotBlank(),
+                    ) { Text("Create and add") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { bulkPlaylist = false }) { Text("Cancel") } },
+        )
+    }
     if (creating) {
         AlertDialog(
             onDismissRequest = { creating = false; newName = "" },
@@ -774,6 +812,10 @@ fun LibraryScreen(
                                 onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                                 quality = offlineQuality[song.id],
                                 onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
+                                selecting = selecting,
+                                selected = chosen.containsKey(song.id),
+                                onLongPress = { selecting = true; chosen[song.id] = song },
+                                onToggle = { toggleChosen(song) },
                             )
                         }
                     }
@@ -847,6 +889,15 @@ fun LibraryScreen(
                 if (section == 3 && saved.isNotEmpty()) TextButton(onClick = { confirmingClear = true }) { Text("Clear downloads") }
                         }
                     }
+                    if (selecting) item(key = "selection-bar") {
+                        SelectionBar(
+                            count = chosen.size,
+                            onAddToPlaylist = { bulkPlaylist = true },
+                            onRemoveFromPlaylist = null,
+                            onDownload = { chosen.values.forEach { OfflineAudio.download(appContext, it) }; chosen.clear(); selecting = false },
+                            onClear = { chosen.clear(); selecting = false },
+                        )
+                    }
                     itemsIndexed(shown, key = { _, song -> song.id }) { index, song ->
                     Box(Modifier.animateItem().entrance(index)) {
                     val playableIndex = playable.indexOfFirst { it.id == song.id }
@@ -868,6 +919,10 @@ fun LibraryScreen(
                         onRemoveOffline = { OfflineAudio.remove(appContext, song.id) },
                         quality = offlineQuality[song.id],
                         onQuality = { q -> OfflineAudio.setQuality(appContext, song.id, q) },
+                        selecting = selecting,
+                        selected = chosen.containsKey(song.id),
+                        onLongPress = { selecting = true; chosen[song.id] = song },
+                        onToggle = { toggleChosen(song) },
                         onPlayNext = connection?.let { c -> { c.playNext(song.toPlayableItem()) } },
                         onAddToQueue = connection?.let { c -> { c.addToQueue(song.toPlayableItem()) } },
                     )
@@ -1190,13 +1245,24 @@ private fun SavedSongRow(
     onQuality: (com.orismusic.client.settings.StreamQuality?) -> Unit = {},
     onPlayNext: (() -> Unit)? = null,
     onAddToQueue: (() -> Unit)? = null,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongPress: () -> Unit = {},
+    onToggle: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     val unmatched = song.isUnmatchedImport()
     SongRow(title = song.title,
         subtitle = if (unmatched) listOf(song.artist, "Metadata only, can't play").filter { it.isNotBlank() }.joinToString(" \u00b7 ") else song.artist,
-        thumbnail = song.thumbnail, onClick = onClick) {
+        thumbnail = song.thumbnail,
+        highlight = selected,
+        onClick = if (selecting) onToggle else onClick,
+        onLongClick = if (selecting) onToggle else onLongPress) {
+        if (selecting && selected) {
+            Icon(com.orismusic.client.ui.theme.OrisIcons.Check, contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
+        }
         when (offline) {
             com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
                 androidx.compose.material3.CircularProgressIndicator(
@@ -1215,7 +1281,7 @@ private fun SavedSongRow(
                     tint = MaterialTheme.colorScheme.outline)
             null -> Unit
         }
-        IconButton(onClick = { menu = true }) {
+        if (!selecting) IconButton(onClick = { menu = true }) {
             Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
                 tint = MaterialTheme.colorScheme.outline)
         }
@@ -1417,6 +1483,36 @@ private fun SuggestedSongs(
             }
             }
         }
+        }
+    }
+}
+
+/** The bar that stands in for a menu per song: how many are picked, and what can be done to all of them. */
+@Composable
+private fun SelectionBar(
+    count: Int,
+    onAddToPlaylist: () -> Unit,
+    onRemoveFromPlaylist: (() -> Unit)?,
+    onDownload: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (count == 1) "1 song selected" else "$count songs selected",
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onAddToPlaylist) { Text("Add to playlist") }
+        if (onRemoveFromPlaylist != null) TextButton(onClick = onRemoveFromPlaylist) { Text("Remove") }
+        TextButton(onClick = onDownload) { Text("Download") }
+        IconButton(onClick = onClear) {
+            Icon(com.orismusic.client.ui.theme.OrisIcons.Close, contentDescription = "Stop selecting")
         }
     }
 }

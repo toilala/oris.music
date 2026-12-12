@@ -454,6 +454,9 @@ fun SongRow(
     thumbModifier: Modifier = Modifier,
     titleColor: Color? = null,
     subtitleColor: Color? = null,
+    /** When set, a long press starts selection instead of doing nothing. Kept before [trailing]
+     *  so a trailing lambda at a call site still means the row's content, not this. */
+    onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
@@ -463,7 +466,10 @@ fun SongRow(
             .padding(horizontal = 12.dp)
             .clip(OrisShapes.Row)
             .background(if (highlight) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
-            .pressClickable(onClick, 0.98f)
+            .then(
+                if (onLongClick == null) Modifier.pressClickable(onClick, 0.98f)
+                else Modifier.pressCombinedClickable(onClick, onLongClick, 0.98f),
+            )
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
