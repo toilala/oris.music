@@ -198,7 +198,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     val shareSelection = remember(id) { LyricsSelectionState() }
     var shareDialogText by remember(id) { mutableStateOf<String?>(null) }
-    if (!embedded) BackHandler { onClose() }
+    if (!embedded) com.orismusic.client.ui.components.rememberBackProgress(true) { onClose() }
     BackHandler(enabled = shareSelection.isActive) { shareSelection.clear() }
     // One load per track, made with that track's settled metadata: firing straight at the
     // media-id change raced the metadata and duration updates, and a lookup made with the
@@ -583,6 +583,7 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                                         selectionActive = shareSelection.isActive,
                                         rowSelected = index in shareSelection.selectedIndices,
+                                        previousLine = lyrics.timed && index == active - 1,
                                         onToggleSelection = { shareSelection.toggle(index) },
                                     )
                                     }
@@ -1004,6 +1005,8 @@ internal fun LyricRow(
     onSeek: (Long) -> Unit,
     selectionActive: Boolean = false,
     rowSelected: Boolean = false,
+    /** The line sung just before the active one: it keeps its bloom for a moment and lets it go. */
+    previousLine: Boolean = false,
     onToggleSelection: (() -> Unit)? = null,
 ) {
     val selected = lineState == LineActive
@@ -1098,7 +1101,18 @@ internal fun LyricRow(
     val roman = line.romanizedText?.takeIf { it.isNotBlank() && it != line.text }
     val romanMain = settings.lyricsRomanizeAsMain && roman != null && lineWords.isNullOrEmpty()
     Column(modifier = lineModifier) {
-    if (selected && timed && !lineWords.isNullOrEmpty()) {
+    // The glow outlives the line: a line that has just been sung keeps its bloom while the next
+    // one takes over, so the light crosses the line change instead of stopping at the row's edge.
+    val residual = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(previousLine) {
+        if (previousLine) {
+            residual.snapTo(1f)
+            residual.animateTo(0f, androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing))
+        } else {
+            residual.snapTo(0f)
+        }
+    }
+    if ((selected || previousLine) && timed && !lineWords.isNullOrEmpty()) {
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
         val rowBounds = remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
         val headBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -1127,7 +1141,8 @@ internal fun LyricRow(
                 .then(if (shader != null) Modifier.graphicsLayer {
                     val head = headBounds.value
                     val row = rowBounds.value
-                    if (head == null || row.width <= 0f || row.height <= 0f || BloomStrength <= BloomCutoff) {
+                    val strength = if (selected) BloomStrength else BloomStrength * residual.value
+                    if (head == null || row.width <= 0f || row.height <= 0f || strength <= BloomCutoff) {
                         renderEffect = null
                         return@graphicsLayer
                     }
@@ -1144,7 +1159,7 @@ internal fun LyricRow(
                     shader.setAgslUniform("lineBottom", lineBottom)
                     shader.setAgslUniform("lineStart", if (rtlLine) size.width else 0f)
                     shader.setAgslUniform("flowDir", if (rtlLine) -1f else 1f)
-                    shader.setAgslUniform("bloom", BloomStrength)
+                    shader.setAgslUniform("bloom", strength)
                     shader.setAgslUniform("bloomR", BloomRadiusPx)
                     shader.setAgslUniform("bloomLag", charWidth * BloomLagChars)
                     shader.setAgslUniform("bloomSpan", charWidth * BloomSpanChars)
@@ -1153,12 +1168,16 @@ internal fun LyricRow(
                     shader.setAgslUniform("prevTop", 0f)
                     shader.setAgslUniform("prevBottom", 0f)
                     shader.setAgslUniform("prevEnd", 0f)
-                    renderEffect = cache.effectFor(shader, headX, lineTop, size.width, size.height)
+                    // A fading line rebuilds its effect as the strength drops; the sung line does not.
+                    renderEffect = cache.effectFor(
+                        shader, headX, lineTop, size.width, size.height,
+                        if (selected) 0 else (residual.value * 24f).roundToInt(),
+                    )
                 } else Modifier),
         ) {
             lineWords.forEachIndexed { wi, w ->
                 val sung = clockPos.longValue >= w.startMs
-                val isCurrent = wi == currentWord
+                val isCurrent = selected && wi == currentWord
                 // A word held under the sweep swells while it is sung and settles when the next
                 // word takes over, the way a held note reads in the reference player.
                 val held by animateFloatAsState(
@@ -1182,7 +1201,11 @@ internal fun LyricRow(
                             scaleX = swell
                             scaleY = swell
                         }
-                        .then(if (isCurrent) Modifier.onGloballyPositioned { headBounds.value = it.boundsInRoot() } else Modifier)
+                        .then(
+                            if (isCurrent || (!selected && wi == lineWords.lastIndex)) {
+                                Modifier.onGloballyPositioned { headBounds.value = it.boundsInRoot() }
+                            } else Modifier,
+                        )
                         .then(if (isCurrent && shader == null) Modifier.drawBehind {
                             drawRect(
                                 androidx.compose.ui.graphics.Brush.radialGradient(
@@ -1223,17 +1246,25 @@ private class WaveEffectCache {
     private var lastTop = Int.MIN_VALUE
     private var lastWidth = Int.MIN_VALUE
     private var lastHeight = Int.MIN_VALUE
+    private var lastStrength = Int.MIN_VALUE
     private var effect: androidx.compose.ui.graphics.RenderEffect? = null
 
-    fun effectFor(shader: Any, headX: Float, lineTop: Float, width: Float, height: Float): androidx.compose.ui.graphics.RenderEffect? {
+    fun effectFor(
+        shader: Any,
+        headX: Float,
+        lineTop: Float,
+        width: Float,
+        height: Float,
+        strengthStep: Int = 0,
+    ): androidx.compose.ui.graphics.RenderEffect? {
         val h = (headX / WaveHeadStepPx).roundToInt()
         val t = (lineTop / WaveHeadStepPx).roundToInt()
         val w = width.roundToInt()
         val ht = height.roundToInt()
         val cached = effect
-        if (cached != null && h == lastHead && t == lastTop && w == lastWidth && ht == lastHeight) return cached
+        if (cached != null && h == lastHead && t == lastTop && w == lastWidth && ht == lastHeight && strengthStep == lastStrength) return cached
         val built = agslRenderEffect(shader, "content").asComposeRenderEffect()
-        lastHead = h; lastTop = t; lastWidth = w; lastHeight = ht
+        lastHead = h; lastTop = t; lastWidth = w; lastHeight = ht; lastStrength = strengthStep
         effect = built
         return built
     }
@@ -1349,7 +1380,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     val list = rememberLazyListState()
     val shareSelection = remember(id) { LyricsSelectionState() }
     var shareDialogText by remember(id) { mutableStateOf<String?>(null) }
-    BackHandler { onClose() }
+    com.orismusic.client.ui.components.rememberBackProgress(true) { onClose() }
     BackHandler(enabled = shareSelection.isActive) { shareSelection.clear() }
     LaunchedEffect(id, title, artist, album, durationSeconds, retry, options) {
         if (document != null) return@LaunchedEffect
@@ -1486,6 +1517,7 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                                         onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
                                         selectionActive = shareSelection.isActive,
                                         rowSelected = index in shareSelection.selectedIndices,
+                                        previousLine = lyrics.timed && index == active - 1,
                                         onToggleSelection = { shareSelection.toggle(index) },
                                     )
                                     }

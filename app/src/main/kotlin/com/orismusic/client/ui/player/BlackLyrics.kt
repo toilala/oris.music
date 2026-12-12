@@ -114,7 +114,7 @@ fun BlackLyrics(
             asleep = true
             (view.parent as? DialogWindowProvider)?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        BackHandler { onClose() }
+        com.orismusic.client.ui.components.rememberBackProgress(true) { onClose() }
         // A slow smooth wander across a wide area: two out-of-phase waves, so the lit
         // text keeps gliding and never sits on the same pixels for long. The motion is a
         // few pixels a second - visible over a minute, not distracting line to line.
