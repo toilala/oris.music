@@ -968,9 +968,20 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
         val doc = document
         if (doc == null) { value = null; return@produceState }
         val full = doc.lines.joinToString("\n") { it.text }
-        if (full.isBlank() || !LyricsRomanizer.prepare(context, full, RomanizeLanguages)) { value = null; return@produceState }
-        value = doc.lines.map { line ->
-            val roman = LyricsRomanizer.romanize(context, full, line.text, RomanizeLanguages, false)
+        if (full.isBlank()) { value = null; return@produceState }
+        // Devanagari is read on the phone from a table, so Hindi and Nepali lines need no
+        // dictionary, no download and no service. Everything else still goes through the
+        // dictionary path, and is only prepared when a line actually needs it.
+        val local = doc.lines.map { com.orismusic.client.lyrics.Devanagari.romanize(it.text) }
+        val needsDictionary = doc.lines.indices.any { i ->
+            local[i] == null && !LyricsRomanizer.isPurelyLatinScript(doc.lines[i].text)
+        }
+        if (needsDictionary && !LyricsRomanizer.prepare(context, full, RomanizeLanguages)) {
+            // The on-phone reading still works with no dictionary; only the rest is skipped.
+            if (local.all { it == null }) { value = null; return@produceState }
+        }
+        value = doc.lines.mapIndexed { i, line ->
+            val roman = local[i] ?: LyricsRomanizer.romanize(context, full, line.text, RomanizeLanguages, false)
             if (roman.isNullOrBlank() || roman == line.text) line else line.copy(romanizedText = roman)
         }
     }

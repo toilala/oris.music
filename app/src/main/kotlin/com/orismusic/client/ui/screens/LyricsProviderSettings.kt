@@ -82,7 +82,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 com.orismusic.client.ui.screens.ChoiceRow("Lyrics font", com.orismusic.client.ui.theme.AppFonts.keys, PlayerSettings.lyricsFont, { com.orismusic.client.ui.theme.AppFonts.labelFor(it) }) { PlayerSettings.lyricsFont = it; PlayerSettings.save() }
                 ChoiceRow("Line animation", LyricAnim.entries, PlayerSettings.lyricsLineAnim, { it.label }) { PlayerSettings.lyricsLineAnim = it; PlayerSettings.save() }
                 ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
-                ToggleRow("Romanized lyrics", "Show a Latin-script reading under lines in other scripts. Downloads a small dictionary once per language.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
+                ToggleRow("Romanized lyrics", "A reading aid: a Latin-script reading under lines in other scripts. Devanagari is read on the phone with no download; other scripts fetch a small dictionary once.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
                 ToggleRow("Romanized as main text", "Show the Latin reading in place of the original where it can.", PlayerSettings.lyricsRomanizeAsMain) { PlayerSettings.lyricsRomanizeAsMain = it; PlayerSettings.save() }
             }
             SettingsFold("Sources and priority") {

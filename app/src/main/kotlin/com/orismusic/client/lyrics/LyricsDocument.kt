@@ -141,3 +141,102 @@ fun readLyricsfile(value: String): List<LyricLine> {
 
 fun activeLyric(lines: List<LyricLine>, positionMs: Long): Int =
     lines.indexOfLast { it.timeMs?.let { time -> time <= positionMs } == true }
+
+/**
+ * A Latin reading of Devanagari text, worked out on the phone.
+ *
+ * This exists so that Hindi and Nepali lines get a reading aid with no network, no downloaded
+ * dictionary and no third-party service: the table is the whole implementation. It is a reading
+ * aid, not a transliteration standard and not a claim about how a line is sung - it follows
+ * Devanagari's own letter-to-sound mapping, keeps the inherent vowel, and drops a word-final
+ * inherent "a" the way Hindi speech usually does. Conjuncts are spelled out letter by letter, so
+ * a cluster can read more literally than it is pronounced.
+ */
+object Devanagari {
+    private val independent = mapOf(
+        'अ' to "a", 'आ' to "ā", 'इ' to "i", 'ई' to "ī", 'उ' to "u", 'ऊ' to "ū",
+        'ऋ' to "r̥", 'ॠ' to "r̥̄", 'ऌ' to "l̥", 'ए' to "e", 'ऐ' to "ai", 'ओ' to "o", 'औ' to "au",
+        'ऍ' to "ŏ", 'ऑ' to "ô", 'ॲ' to "ŏ",
+    )
+
+    private val consonants = mapOf(
+        'क' to "k", 'ख' to "kh", 'ग' to "g", 'घ' to "gh", 'ङ' to "ṅ",
+        'च' to "c", 'छ' to "ch", 'ज' to "j", 'झ' to "jh", 'ञ' to "ñ",
+        'ट' to "ṭ", 'ठ' to "ṭh", 'ड' to "ḍ", 'ढ' to "ḍh", 'ण' to "ṇ",
+        'त' to "t", 'थ' to "th", 'द' to "d", 'ध' to "dh", 'न' to "n",
+        'प' to "p", 'फ' to "ph", 'ब' to "b", 'भ' to "bh", 'म' to "m",
+        'य' to "y", 'र' to "r", 'ल' to "l", 'व' to "v", 'ळ' to "ḷ",
+        'श' to "ś", 'ष' to "ṣ", 'स' to "s", 'ह' to "h",
+        'क़' to "q", 'ख़' to "kh", 'ग़' to "ġ", 'ज़' to "z", 'ड़' to "ṛ", 'ढ़' to "ṛh", 'फ़' to "f", 'य़' to "ẏ",
+    )
+
+    private val signs = mapOf(
+        'ा' to "ā", 'ि' to "i", 'ी' to "ī", 'ु' to "u", 'ू' to "ū", 'ृ' to "r̥", 'ॄ' to "r̥̄",
+        'ॢ' to "l̥", 'े' to "e", 'ै' to "ai", 'ो' to "o", 'ौ' to "au", 'ॅ' to "ŏ", 'ॉ' to "ô",
+    )
+
+    private val digits = mapOf(
+        '०' to "0", '१' to "1", '२' to "2", '३' to "3", '४' to "4",
+        '५' to "5", '६' to "6", '७' to "7", '८' to "8", '९' to "9",
+    )
+
+    private const val VIRAMA = '\u094D'   // ्
+    private const val NUKTA = '\u093C'    // ़
+    private const val ANUSVARA = '\u0902' // ं
+    private const val CANDRABINDU = '\u0901'
+    private const val VISARGA = '\u0903'  // ः
+
+    fun hasDevanagari(text: String): Boolean = text.any { it in '\u0900'..'\u097F' }
+
+    /** The Latin reading of [text], or null when it holds no Devanagari at all. */
+    fun romanize(text: String): String? {
+        if (!hasDevanagari(text)) return null
+        val out = StringBuilder(text.length * 2)
+        val word = StringBuilder()
+        // A consonant waits for the letter that follows it: a sign replaces its inherent "a",
+        // a virama removes it, anything else leaves it as "a".
+        var pending: String? = null
+
+        fun flushWord() {
+            if (word.isEmpty()) return
+            // Hindi and Nepali usually drop the final inherent "a": "राम" reads "rām", not "rāma".
+            if (word.length > 2 && word.endsWith("a")) word.setLength(word.length - 1)
+            out.append(word)
+            word.setLength(0)
+        }
+
+        fun settlePending() {
+            pending?.let { word.append(it).append('a') }
+            pending = null
+        }
+
+        for (ch in text) {
+            val cons = consonants[ch]
+            val sign = signs[ch]
+            val indep = independent[ch]
+            when {
+                cons != null -> { settlePending(); pending = cons }
+                sign != null -> {
+                    word.append(pending ?: ""); pending = null; word.append(sign)
+                }
+                // A virama keeps the consonant and takes its vowel: "प्यार" is p-y-ā-r, not y-ā-r.
+                ch == VIRAMA -> { pending?.let { word.append(it) }; pending = null }
+                ch == NUKTA -> Unit
+                ch == ANUSVARA || ch == CANDRABINDU -> { settlePending(); word.append('n') }
+                ch == VISARGA -> { settlePending(); word.append('ḥ') }
+                indep != null -> { settlePending(); word.append(indep) }
+                digits[ch] != null -> { settlePending(); flushWord(); out.append(digits.getValue(ch)) }
+                ch == '।' -> { settlePending(); flushWord(); out.append('.') }
+                ch == '\u0965' -> { settlePending(); flushWord(); out.append("..") }
+                ch == '\u0950' -> { settlePending(); flushWord(); out.append("om") }
+                !ch.isLetterOrDigit() -> {
+                    settlePending(); flushWord(); out.append(ch)
+                }
+                else -> { settlePending(); word.append(ch) }
+            }
+        }
+        settlePending()
+        flushWord()
+        return out.toString()
+    }
+}
