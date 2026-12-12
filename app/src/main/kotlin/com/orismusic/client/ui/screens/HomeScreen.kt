@@ -201,7 +201,15 @@ fun HomeScreen(
     val newAlbums by produceState<List<com.music.innertube.models.AlbumItem>>(cachedAlbums, refreshTick) {
         val session = feedSession()
         if (cachedAlbums.isNotEmpty() && albumsGenerationLoaded == refreshTick && albumsSessionLoaded == session) { value = cachedAlbums; return@produceState }
-        val fresh = YouTube.explore().getOrNull()?.newReleaseAlbums.orEmpty()
+        // Signed in, this is the account's own release feed - albums from the artists he
+        // follows, which is the only reason the "From your artists" row can be trusted.
+        // Signed out there is no subscription feed, so the anonymous explore list stands in.
+        val fresh = if (com.orismusic.client.settings.AccountSettings.signedIn) {
+            YouTube.newReleaseAlbums().getOrNull().orEmpty()
+                .ifEmpty { YouTube.explore().getOrNull()?.newReleaseAlbums.orEmpty() }
+        } else {
+            YouTube.explore().getOrNull()?.newReleaseAlbums.orEmpty()
+        }
         if (fresh.isNotEmpty() && refreshTick == feedGeneration) { cachedAlbums = fresh; albumsGenerationLoaded = refreshTick; albumsSessionLoaded = session }
         value = fresh.ifEmpty { cachedAlbums }
     }
