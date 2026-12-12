@@ -391,6 +391,10 @@ internal fun DetailPage(
                     }
                     itemsIndexed(content.songs, key = { index, song -> "song-$index-${song.id}" }) { index, song ->
                         Box(Modifier.animateItem().entrance(index)) {
+                        // Play counts come off the phone's own log, so a track shows what this
+                        // listener has actually played, not a number from the service.
+                        val plays = com.orismusic.client.library.LibraryStore.get(appContext)
+                            .playCounts.collectAsState().value[song.id] ?: 0
                         DetailRow(
                             // On an album the page's own track number leads the title, so a
                             // record reads in the order it was pressed. No disc split: the
@@ -398,7 +402,11 @@ internal fun DetailPage(
                             title = if (target.kind == "album") {
                                 song.trackNumber?.let { "$it.  ${song.title}" } ?: song.title
                             } else song.title,
-                            subtitle = song.artists.joinToString { it.name },
+                            subtitle = song.artists.joinToString { it.name } + when {
+                                plays <= 0 -> ""
+                                plays == 1 -> " - 1 play"
+                                else -> " - $plays plays"
+                            },
                             thumbnail = song.thumbnail,
                             onClick = { play(content, index) },
                             offline = statusOf(song),

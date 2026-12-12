@@ -53,6 +53,8 @@ fun SongActionsSheet(
     subtitle: String?,
     thumbnail: String?,
     actions: List<SongAction>,
+    /** A third line under the artist, e.g. how often this track has been played. */
+    meta: String? = null,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -71,6 +73,11 @@ fun SongActionsSheet(
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (!meta.isNullOrBlank()) {
+                    Text(meta, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

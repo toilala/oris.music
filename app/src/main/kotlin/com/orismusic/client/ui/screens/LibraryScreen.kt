@@ -1322,6 +1322,7 @@ private fun SavedSongRow(
             )
         }
         if (menu) {
+            val songContext = androidx.compose.ui.platform.LocalContext.current
             val actions = mutableListOf<com.orismusic.client.ui.components.SongAction>()
             if (!unmatched) {
                 if (onPlayNext != null) actions += com.orismusic.client.ui.components.SongAction("Play next") { onPlayNext(); menu = false }
@@ -1369,6 +1370,10 @@ private fun SavedSongRow(
                 subtitle = song.artist,
                 thumbnail = song.thumbnail,
                 actions = actions,
+                meta = playCountLabel(
+                    com.orismusic.client.library.LibraryStore.get(songContext).playCounts
+                        .collectAsState().value[song.id] ?: 0,
+                ),
                 onDismiss = { menu = false },
             )
         }
@@ -1625,4 +1630,11 @@ private fun TagEditDialog(
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** How often a song has been played on this phone, in words. */
+internal fun playCountLabel(count: Int): String = when {
+    count <= 0 -> "Not played yet"
+    count == 1 -> "Played once"
+    else -> "Played $count times"
 }
