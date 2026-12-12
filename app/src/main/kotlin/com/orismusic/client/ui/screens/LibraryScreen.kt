@@ -1569,6 +1569,23 @@ private fun TagEditDialog(
     var artist by remember { mutableStateOf(existing?.artist.orEmpty()) }
     var album by remember { mutableStateOf(existing?.album.orEmpty()) }
     var cover by remember { mutableStateOf(existing?.cover.orEmpty()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // The system photo picker: the chosen image is copied into the app's own files so the cover
+    // survives a restart and needs no permission to read later.
+    val pickCover = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val dir = java.io.File(context.filesDir, "tagcovers").apply { mkdirs() }
+            val file = java.io.File(dir, initial.id + "-" + System.currentTimeMillis() + ".jpg")
+            val copied = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+            }.isSuccess && file.length() > 0L
+            if (copied) cover = android.net.Uri.fromFile(file).toString()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (many > 1) "Edit tags for $many songs" else "Edit tags") },
@@ -1585,8 +1602,16 @@ private fun TagEditDialog(
                     label = { Text("Artist") }, placeholder = { Text(initial.artist) })
                 OutlinedTextField(value = album, onValueChange = { album = it }, singleLine = true,
                     label = { Text("Album") }, placeholder = { Text(initial.album) })
-                OutlinedTextField(value = cover, onValueChange = { cover = it }, singleLine = true,
-                    label = { Text("Cover image URL") }, placeholder = { Text("https://...") })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Artwork(cover.ifBlank { initial.thumbnail }, Modifier.size(48.dp), RoundedCornerShape(8.dp), initial.title, px = 300)
+                    Spacer(Modifier.width(12.dp))
+                    TextButton(onClick = {
+                        pickCover.launch(androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ))
+                    }) { Text(if (cover.isBlank()) "Choose cover image" else "Change cover image") }
+                    if (cover.isNotBlank()) TextButton(onClick = { cover = "" }) { Text("Clear") }
+                }
                 TextButton(onClick = {
                     onSave(com.orismusic.client.library.TagOverride(
                         title = title.trim().takeIf { it.isNotEmpty() },
