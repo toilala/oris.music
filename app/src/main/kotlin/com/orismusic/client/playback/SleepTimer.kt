@@ -10,6 +10,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+/** How a sleep timer should end: at the time, at the end of the song playing then, or as a fade. */
+enum class SleepMode(val label: String) {
+    Pause("Pause when the time is up"),
+    EndOfTrack("End the song first"),
+    Fade("Fade out"),
+}
+
 /** Pauses playback after a chosen number of minutes. One timer at a time. */
 object SleepTimer {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

@@ -330,6 +330,27 @@ class PlayerConnection(
         }
     }
 
+    /**
+     * Sleep timer, fade mode: a long deliberate ramp to silence over [seconds], then the pause,
+     * then the volume goes back so the next play is not silent. Longer than the transport fade on
+     * purpose - this one is meant to be heard as the music going away, not as a click.
+     */
+    fun sleepFadeAndPause(seconds: Int = 12) {
+        fadeJob?.cancel()
+        val steps = (seconds * 1000 / 40).coerceAtLeast(1)
+        fadeJob = scope.launch {
+            val from = player.volume
+            var i = 0
+            while (i < steps) {
+                delay(40)
+                i++
+                player.volume = (1f - i.toFloat() / steps).coerceAtLeast(0f) * from
+            }
+            player.playWhenReady = false
+            player.volume = norm()
+        }
+    }
+
     private fun fadeOutThen(block: () -> Unit) {
         fadeJob?.cancel()
         val ms = PlayerSettings.transportFade.ms

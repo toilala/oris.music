@@ -127,6 +127,7 @@ import com.orismusic.client.settings.PlayerBackgroundStyle
 import com.orismusic.client.settings.PlayerSeekBar
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.SwipeSensitivity
+import com.orismusic.client.playback.SleepMode
 import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
@@ -256,6 +257,7 @@ fun NowPlayingScreen(
     var offsetDialog by remember { mutableStateOf(false) }
     // "Finish current song": pause when the track changes or the queue ends.
     var stopAfterSongId by remember { mutableStateOf<String?>(null) }
+    var sleepMode by remember { mutableStateOf(SleepMode.Pause) }
     val sleepTimerEnd by SleepTimer.endsAt.collectAsState()
     LaunchedEffect(stopAfterSongId, mediaId, playbackState) {
         val target = stopAfterSongId ?: return@LaunchedEffect
@@ -891,8 +893,36 @@ fun NowPlayingScreen(
                     androidx.compose.material3.TextButton(onClick = { SleepTimer.cancel(); stopAfterSongId = mediaId; sleepDialog = false }) {
                         androidx.compose.material3.Text("Stop when this song ends")
                     }
+                    // How the timer should end: at the time, at the end of the song playing when
+                    // it runs out, or as a fade. Nothing here pauses mid-line unless he asks for it.
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        listOf(
+                            "Pause" to SleepMode.Pause,
+                            "End of track" to SleepMode.EndOfTrack,
+                            "Fade out" to SleepMode.Fade,
+                        ).forEach { (label, mode) ->
+                            androidx.compose.material3.TextButton(onClick = { sleepMode = mode }) {
+                                androidx.compose.material3.Text(
+                                    (if (sleepMode == mode) "\u2713 " else "") + label,
+                                    color = if (sleepMode == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     listOf(15, 30, 45, 60).forEach { minutes ->
-                        androidx.compose.material3.TextButton(onClick = { stopAfterSongId = null; SleepTimer.start(minutes) { connection.pause() }; sleepDialog = false }) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            stopAfterSongId = null
+                            val mode = sleepMode
+                            SleepTimer.start(minutes) {
+                                when (mode) {
+                                    SleepMode.Pause -> connection.pause()
+                                    SleepMode.Fade -> connection.sleepFadeAndPause()
+                                    SleepMode.EndOfTrack -> stopAfterSongId =
+                                        runCatching { connection.player.currentMediaItem?.mediaId }.getOrNull()
+                                }
+                            }
+                            sleepDialog = false
+                        }) {
                             androidx.compose.material3.Text("Stop after $minutes min")
                         }
                     }
