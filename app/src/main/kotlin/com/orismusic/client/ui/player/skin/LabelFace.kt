@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -255,26 +256,42 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 .align(Alignment.TopStart)
                 .offset(x = maxWidth * cx - discDp / 2, y = maxHeight * cy - discDp / 2)
                 .graphicsLayer { rotationZ = spinDeg.floatValue }
-                .drawBehind {
+                // The record turns every frame, so its strokes and its band list are built once
+                // per size rather than once per frame.
+                .drawWithCache {
                     val r = size.minDimension / 2f
-                    drawCircle(Vinyl, r)
-                    var gr = r * 0.985f
-                    while (gr > r * 0.47f) {
-                        drawCircle(Color.White.copy(alpha = VinylSettings.grooves.alpha), gr, center, style = Stroke(1f))
-                        gr -= 4.dp.toPx()
+                    val grooves = VinylSettings.grooves.alpha
+                    val grooveStroke = Stroke(1f)
+                    val grooveStep = 4.dp.toPx()
+                    val grooveFloor = r * 0.47f
+                    val grooveTop = r * 0.985f
+                    val bandStroke = Stroke(3.dp.toPx())
+                    val bands = floatArrayOf(0.62f, 0.74f, 0.86f)
+                    val outerStroke = Stroke(1.2.dp.toPx())
+                    val deadWaxStroke = Stroke(1.dp.toPx())
+                    val labelStroke = Stroke(1.5.dp.toPx())
+                    val rimStroke = Stroke(2.5.dp.toPx())
+                    val outerRadius = r - 1.dp.toPx()
+                    onDrawBehind {
+                        drawCircle(Vinyl, r)
+                        var gr = grooveTop
+                        while (gr > grooveFloor) {
+                            drawCircle(Color.White.copy(alpha = grooves), gr, center, style = grooveStroke)
+                            gr -= grooveStep
+                        }
+                        // The quiet bands between tracks.
+                        for (f in bands) {
+                            drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = bandStroke)
+                        }
+                        drawCircle(Color.White.copy(alpha = 0.32f), outerRadius, center, style = outerStroke)
+                        // Dead wax between the grooves and the label.
+                        drawCircle(Color.White.copy(alpha = 0.14f), r * 0.455f, center, style = deadWaxStroke)
+                        // The paper ring the cover sits in, so the label reads even while art loads.
+                        drawCircle(LabelPaper, r * 0.435f)
+                        drawCircle(LabelRed, r * 0.435f, center, style = labelStroke)
+                        // A pale rim at the label's own edge, so a dark cover still reads as a circle.
+                        drawCircle(LabelPaper, r * 0.505f, center, style = rimStroke)
                     }
-                    // The quiet bands between tracks.
-                    for (f in listOf(0.62f, 0.74f, 0.86f)) {
-                        drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = Stroke(3.dp.toPx()))
-                    }
-                    drawCircle(Color.White.copy(alpha = 0.32f), r - 1.dp.toPx(), center, style = Stroke(1.2.dp.toPx()))
-                    // Dead wax between the grooves and the label.
-                    drawCircle(Color.White.copy(alpha = 0.14f), r * 0.455f, center, style = Stroke(1.dp.toPx()))
-                    // The paper ring the cover sits in, so the label reads even while art loads.
-                    drawCircle(LabelPaper, r * 0.435f)
-                    drawCircle(LabelRed, r * 0.435f, center, style = Stroke(1.5.dp.toPx()))
-                    // A pale rim at the label's own edge, so a dark cover still reads as a circle.
-                    drawCircle(LabelPaper, r * 0.505f, center, style = Stroke(2.5.dp.toPx()))
                 },
         ) {
             FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)

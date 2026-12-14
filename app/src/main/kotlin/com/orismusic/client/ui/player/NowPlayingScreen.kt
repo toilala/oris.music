@@ -223,8 +223,15 @@ fun NowPlayingScreen(
     var sleepDialog by remember { mutableStateOf(false) }
     val queueOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.QUEUE
     // Pages stay composed while their progress is alive, so a close/spring can finish on screen.
-    val pageOpen = transition.page != com.orismusic.client.ui.player.PlayerPage.NONE ||
-        transition.lyricsProgress > 0.001f || transition.queueProgress > 0.001f
+    // Read through derivedStateOf: the progress values change every frame of an open or close,
+    // and reading them straight in composition recomposed this whole screen on each of those
+    // frames. The gate only flips when a page actually comes or goes.
+    val pageOpen by remember(transition) {
+        derivedStateOf {
+            transition.page != com.orismusic.client.ui.player.PlayerPage.NONE ||
+                transition.lyricsProgress > 0.001f || transition.queueProgress > 0.001f
+        }
+    }
     val likeBurst = remember { com.orismusic.client.ui.player.LikeBurstState() }
     likeBurst.slotProvider = { if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
     // Immersive pages slide the controls away; a page grows its header out of the player's
@@ -245,10 +252,7 @@ fun NowPlayingScreen(
         androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f)),
         label = "controlsHide",
     )
-    val pageProgress = run {
-        val t = transition
-        object { val value: Float get() = t.headerProgress }
-    }
+    val pageProgress = remember(transition) { PageProgress(transition) }
     var titleSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var artworkSourceRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Composition gates flip once per open and once per close; the animation itself is read
@@ -1493,4 +1497,9 @@ private fun OrisSeekSection(
                 }
             }
         }
+}
+
+/** Reads the page transition's header progress without recomposing the caller as it moves. */
+private class PageProgress(private val transition: PlayerPageTransition) {
+    val value: Float get() = transition.headerProgress
 }
