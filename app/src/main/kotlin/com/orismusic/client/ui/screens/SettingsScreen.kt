@@ -74,6 +74,7 @@ fun SettingsScreen(
                 SettingsFolder.Accounts -> AccountsSettingsPage(onBack = { openPage = SettingsFolder.None }, onSignIn = { openPage = SettingsFolder.Account })
                 SettingsFolder.Backup -> BackupAboutSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Guide -> GuidePage(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Widgets -> WidgetSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.None -> Unit
             }
         }
@@ -243,6 +244,10 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Backup, "Version"),
     SettingEntry(SettingsFolder.Guide, "What's new", "guide release notes changelog what changed new"),
     SettingEntry(SettingsFolder.Guide, "What changed in the last few builds", "guide release notes builds"),
+    SettingEntry(SettingsFolder.Widgets, "Widget cover", "widget home screen cover artwork art"),
+    SettingEntry(SettingsFolder.Widgets, "Widget artist line", "widget artist subtitle"),
+    SettingEntry(SettingsFolder.Widgets, "Widget controls", "widget buttons transport play pause next"),
+    SettingEntry(SettingsFolder.Widgets, "Widget background", "widget background album art plain"),
     SettingEntry(SettingsFolder.Playback, "Keep playing after app is removed from recents"),
     SettingEntry(SettingsFolder.Playback, "Swipe away stops only when paused"),
     SettingEntry(SettingsFolder.Playback, "Unrestricted battery use"),
@@ -288,6 +293,7 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     Accounts("Accounts & sharing", "YouTube Music and ListenBrainz", Icons.Rounded.AccountCircle, 4),
     Backup("Backup & about", "Backup, restore, version and credits", Icons.Rounded.Info, 5),
     Guide("Guide", "What changed in the last few builds", Icons.Rounded.Info, 5),
+    Widgets("Widgets", "What the home-screen widgets show", com.orismusic.client.ui.theme.OrisIcons.Home, 5),
 }
 
 /** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
@@ -403,6 +409,46 @@ private val guideBuilds = listOf(
         ),
     ),
 )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WidgetSettingsPage(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val settings = com.orismusic.client.playback.WidgetSettings.read(context)
+    fun redraw() {
+        settings.save()
+        runCatching { com.orismusic.client.playback.OrisWidget.pushUpdate(context) }
+    }
+    Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Widgets", onBack) }) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                "The player widget shrinks and grows with the space you give it: small keeps the cover and one line, wider brings the artist and the buttons back.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ToggleRow("Show the cover", "The album art at the left of the widget.", settings.showCover) {
+                settings.showCover = it; redraw()
+            }
+            ToggleRow("Show the title", "The song name.", settings.showTitle) {
+                settings.showTitle = it; redraw()
+            }
+            ToggleRow("Show the artist", "The artist line under the title. Hidden automatically when the widget is small.", settings.showArtist) {
+                settings.showArtist = it; redraw()
+            }
+            ToggleRow("Show the controls", "Previous, play or pause, and next. A small widget keeps only play.", settings.showControls) {
+                settings.showControls = it; redraw()
+            }
+            ToggleRow("Background follows the cover", "The album art fills the widget behind the text, dimmed so the title stays readable. Off keeps the plain surface.", settings.artBackground) {
+                settings.artBackground = it; redraw()
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
