@@ -33,6 +33,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -289,6 +293,20 @@ fun HomeScreen(
         value = YouTube.home(params = chip.endpoint?.params).getOrNull()
     }
     androidx.activity.compose.BackHandler(selectedChip != null) { selectedChip = null }
+    // Moods and genres come from the service's own list, behind a picker rather than a shuffled
+    // row: he chooses the shelf, Home shows that shelf. No list, no chip.
+    var moodPicker by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var selectedMood by remember { androidx.compose.runtime.mutableStateOf<com.music.innertube.pages.MoodAndGenres.Item?>(null) }
+    val moods by produceState<List<com.music.innertube.pages.MoodAndGenres.Item>>(emptyList(), refreshTick) {
+        if (value.isEmpty()) value = YouTube.explore().getOrNull()?.moodAndGenres.orEmpty()
+    }
+    val moodPage by produceState<HomePage?>(null, selectedMood, refreshTick) {
+        value = null
+        val mood = selectedMood ?: return@produceState
+        value = YouTube.home(params = mood.endpoint.params).getOrNull()
+    }
+    androidx.activity.compose.BackHandler(moodPicker) { moodPicker = false }
+    androidx.activity.compose.BackHandler(selectedMood != null) { selectedMood = null }
     val surprise: () -> Unit = {
         val pool = (feedSongs + (history + liked).matchedForPlayback().map { it.asSongItem() }).distinctBy { it.id }
         val pick = pool.randomOrNull()
@@ -341,8 +359,20 @@ fun HomeScreen(
                             current = selectedChip,
                             onUpdate = { selectedChip = if (selectedChip == it) null else it },
                             modifier = Modifier.animateItem().launchRise(1),
-                            leading = { EchoSurpriseButton(surprise) },
+                            leading = {
+                                if (moods.isNotEmpty()) {
+                                    EchoMoodChip(active = selectedMood != null, title = selectedMood?.title) { moodPicker = true }
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                EchoSurpriseButton(surprise)
+                            },
                         )
+                    }
+                    if (selectedMood != null) {
+                        val page = moodPage
+                        if (page == null) item(key = "mood-loading") { HomeSkeleton() }
+                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                        return@LazyColumn
                     }
                     if (selectedChip != null) {
                         val page = chipPage
@@ -400,6 +430,13 @@ fun HomeScreen(
                         item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
                     }
                 }
+            }
+            if (moodPicker && moods.isNotEmpty()) {
+                MoodPickerSheet(
+                    moods = moods,
+                    onPick = { mood -> moodPicker = false; selectedChip = null; selectedMood = mood },
+                    onDismiss = { moodPicker = false },
+                )
             }
             // The logo stays pinned. The feed frosts under it as it scrolls, the way the stronger blur grows from the bar's lower edge.
             val barMask = androidx.compose.runtime.remember {
@@ -470,6 +507,75 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
         drawPath(arm, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(2.6f * k,
             cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawCircle(ink, radius = 3.5f * k, center = p(69f, 39f))
+    }
+}
+
+/** The chip that opens the mood and genre picker, and wears the pick once he has made one. */
+@Composable
+private fun EchoMoodChip(active: Boolean, title: String?, onClick: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        label = { Text(title ?: "Moods & genres", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+        selected = active,
+        onClick = onClick,
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+            selectedLabelColor = MaterialTheme.colorScheme.surface,
+        ),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        border = null,
+    )
+}
+
+/** The full list the service gives us, in one sheet. Nothing invented: no list, no sheet. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun MoodPickerSheet(
+    moods: List<com.music.innertube.pages.MoodAndGenres.Item>,
+    onPick: (com.music.innertube.pages.MoodAndGenres.Item) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = com.orismusic.client.ui.theme.OrisShapes.Sheet,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 520.dp)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp),
+        ) {
+            Text("Moods & genres", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(
+                "Pick a shelf and Home shows it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                moods.forEach { mood ->
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        color = androidx.compose.ui.graphics.Color(mood.stripeColor or 0xFF000000L).copy(alpha = 0.24f),
+                        modifier = Modifier.clickable { onPick(mood) },
+                    ) {
+                        Text(
+                            mood.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
     }
 }
 
