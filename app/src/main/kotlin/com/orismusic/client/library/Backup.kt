@@ -36,6 +36,22 @@ object Backup {
         "oris-search",
         "oris_first_run",
         "scrobbling",
+        "widget",
+    )
+
+    /**
+     * Keys that never leave the phone. A backup is a file he may copy, mail or keep in a synced
+     * folder, so the ListenBrainz token and the Last.fm key, secret, request token and session
+     * key stay out of it - and a restore never writes someone else's credentials in either.
+     */
+    private val SECRETS = mapOf(
+        "scrobbling" to setOf(
+            "token",
+            "lastfm_api_key",
+            "lastfm_api_secret",
+            "lastfm_token",
+            "lastfm_session_key",
+        ),
     )
 
     private val FILES = listOf("queue_snapshot.json")
@@ -51,8 +67,10 @@ object Backup {
         PREFS.forEach { name ->
             val all = app.getSharedPreferences(name, Context.MODE_PRIVATE).all
             if (all.isEmpty()) return@forEach
+            val secrets = SECRETS[name].orEmpty()
             val entries = JSONObject()
             all.forEach { (key, value) ->
+                if (key in secrets) return@forEach
                 when (value) {
                     is Boolean -> entries.put(key, JSONObject().put("type", "boolean").put("value", value))
                     is Int -> entries.put(key, JSONObject().put("type", "int").put("value", value))
@@ -118,12 +136,21 @@ object Backup {
 
         val app = context.applicationContext
         var prefCount = 0
+        var keptSecrets = 0
         val prefsIn = root.optJSONObject("sharedPrefs") ?: JSONObject()
         prefsIn.keys().forEach { name ->
             val entries = prefsIn.getJSONObject(name)
-            val edit = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
+            val target = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val secrets = SECRETS[name].orEmpty()
+            // The credentials on this phone stay here: a file cannot carry them in and cannot
+            // clear them out, so an old backup never disconnects or swaps his account.
+            val kept = secrets.mapNotNull { key -> target.all[key]?.let { key to it } }
+            keptSecrets += kept.size
+            val edit = target.edit()
             edit.clear()
+            kept.forEach { (key, value) -> edit.putTyped(key, value) }
             entries.keys().forEach { key ->
+                if (key in secrets) return@forEach
                 val e = entries.getJSONObject(key)
                 when (e.getString("type")) {
                     "boolean" -> edit.putBoolean(key, e.getBoolean("value"))
@@ -179,6 +206,42 @@ object Backup {
             }
         }
 
-        "Restored $prefCount settings, $dsCount preferences and $fileCount files."
+        // A cover picked from a photo lives in this app's own folder on this phone and is not in
+        // the file, so an edit restored onto a fresh install falls back to the song's own art
+        // instead of pointing at an image that is not there.
+        var droppedCovers = 0
+        runCatching {
+            val library = app.getSharedPreferences("oris-library", Context.MODE_PRIVATE)
+            val raw = library.getString("tags", null) ?: return@runCatching
+            val tags = JSONObject(raw)
+            tags.keys().asSequence().toList().forEach { id ->
+                val entry = tags.optJSONObject(id) ?: return@forEach
+                val cover = entry.optString("cover")
+                if (cover.isBlank()) return@forEach
+                val path = runCatching { android.net.Uri.parse(cover).path }.getOrNull()
+                if (path == null || !File(path).exists()) {
+                    entry.remove("cover")
+                    droppedCovers++
+                }
+            }
+            if (droppedCovers > 0) library.edit().putString("tags", tags.toString()).apply()
+        }
+
+        buildString {
+            append("Restored $prefCount settings, $dsCount preferences and $fileCount files.")
+            if (keptSecrets > 0) append(" Your account keys stayed as they were on this phone.")
+            if (droppedCovers > 0) append(" $droppedCovers cover images were not in the file, so those songs use their own art again.")
+        }
+    }
+
+    private fun android.content.SharedPreferences.Editor.putTyped(key: String, value: Any?) {
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            is Long -> putLong(key, value)
+            is Float -> putFloat(key, value)
+            is String -> putString(key, value)
+            is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+        }
     }
 }

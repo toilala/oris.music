@@ -521,12 +521,33 @@ private fun BackupAboutSettingsPage(onBack: () -> Unit) {
                 onClick = { backupWriter.launch("oris-backup.json") },
                 enabled = !backupBusy,
             ) { Text("Back up library and settings") }
+            var confirmRestore by remember { mutableStateOf(false) }
             OutlinedButton(
-                onClick = { backupReader.launch(arrayOf("application/json", "text/*")) },
+                onClick = { confirmRestore = true },
                 enabled = !backupBusy,
             ) { Text("Restore from a backup") }
+            if (confirmRestore) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmRestore = false },
+                    title = { Text("Replace what is on this phone?") },
+                    text = {
+                        Text(
+                            "Restoring puts the file's songs, playlists, tag edits, play counts and settings over the ones on this phone. Anything you added since that backup is gone. Your account keys are not in the file and are left alone.",
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            confirmRestore = false
+                            backupReader.launch(arrayOf("application/json", "text/*"))
+                        }) { Text("Choose the file") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmRestore = false }) { Text("Cancel") }
+                    },
+                )
+            }
             Text(
-                backupNote ?: "One JSON file: songs, playlists, settings and the queue. Downloads and your ListenBrainz token's privacy are yours to keep - the file is not encrypted.",
+                backupNote ?: "One JSON file: songs, playlists, tag edits, play counts and your settings. Account keys and downloads stay on the phone and are never written into it. The file is not encrypted, so keep it somewhere you trust.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
