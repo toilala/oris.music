@@ -227,6 +227,18 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             modifier = Modifier.size(24.dp),
                         )
                     }
+                    Box(Modifier.size(44.dp).pressClickable(state.onOpenLyrics, 0.88f), Alignment.Center) {
+                        Icon(
+                            OrisIcons.Lyrics, "Lyrics",
+                            tint = PlayerTextButtonColor.copy(alpha = 0.85f), modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Box(Modifier.size(44.dp).pressClickable(state.onOpenQueue, 0.88f), Alignment.Center) {
+                        Icon(
+                            OrisIcons.QueueMusic, "Up next",
+                            tint = PlayerTextButtonColor.copy(alpha = 0.85f), modifier = Modifier.size(24.dp),
+                        )
+                    }
                     Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.88f), Alignment.Center) {
                         Icon(
                             Icons.Rounded.MoreVert, "More",
