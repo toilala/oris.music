@@ -520,7 +520,10 @@ class MainActivity : ComponentActivity() {
 
                         if ((showPlayer || morph.value > 0.005f) && connection != null) {
                             connection?.let { conn ->
-                                com.orismusic.client.ui.utils.HighRefreshWhile({ morph.value > 0.005f && morph.value < 0.995f })
+                                // Hold the display's fast rate until the spring has actually stopped,
+                                // not until it is nearly there: dropping back at 0.995 changed the frame
+                                // cadence in the last few frames, which is felt as a stutter on landing.
+                                com.orismusic.client.ui.utils.HighRefreshWhile({ morph.isRunning || (morph.value > 0.001f && morph.value < 0.999f) })
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { flyOrigin = it.positionInRoot() }) {
                                     val fullH = constraints.maxHeight.toFloat()
                                     val t = morph.value
