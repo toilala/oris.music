@@ -180,10 +180,6 @@ internal fun PlayerTray(
                     player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
                 }
                 if (isVideoTrack) ActionTile(Icons.Rounded.OndemandVideo, "Video", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onVideo() }
-                var outputOpen by remember { mutableStateOf(false) }
-                val chosenOutput by connection.service.preferredOutput.collectAsState()
-                ActionTile(Icons.Rounded.Speaker, "Output", chosenOutput != null, 56.dp, Modifier.weight(1f)) { outputOpen = true }
-                if (outputOpen) OutputDeviceSheet(connection) { outputOpen = false }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 var playlistMenu by remember { mutableStateOf(false) }
