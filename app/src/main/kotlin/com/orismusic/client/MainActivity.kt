@@ -518,7 +518,14 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        if ((showPlayer || morph.value > 0.005f) && connection != null) {
+                        // Composed while opening, open or closing. The threshold is a derived
+                        // boolean, so the sheet's own animation never recomposes this subtree:
+                        // reading the progress value here was a per-frame recomposition of the
+                        // whole player, which is what made the motion change cadence under load.
+                        val playerComposed = showPlayer || androidx.compose.runtime.remember(morph) {
+                            androidx.compose.runtime.derivedStateOf { morph.value > 0.005f }
+                        }.value
+                        if (playerComposed && connection != null) {
                             connection?.let { conn ->
                                 // Hold the display's fast rate until the spring has actually stopped,
                                 // not until it is nearly there: dropping back at 0.995 changed the frame
@@ -526,7 +533,9 @@ class MainActivity : ComponentActivity() {
                                 com.orismusic.client.ui.utils.HighRefreshWhile({ morph.isRunning || (morph.value > 0.001f && morph.value < 0.999f) })
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { flyOrigin = it.positionInRoot() }) {
                                     val fullH = constraints.maxHeight.toFloat()
-                                    val t = morph.value
+                                    // Read only inside graphicsLayer and draw blocks below, the way
+                                    // Mochy's sheet reads its own position: never in composition.
+                                    val progress: () -> Float = { morph.value }
                                     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { playerArtReady = null } }
                                     // The player grows out of the mini player's own rectangle: a window
                                     // that opens from that pill to the full screen, rounded corners
@@ -536,15 +545,25 @@ class MainActivity : ComponentActivity() {
                                     // for the song the sheet opened on: a later track change ends the flight at once.
                                     val openArt = remember { conn.currentMetadata.value?.artworkUri?.toString() }
                                     var flightSettled by remember { mutableStateOf(false) }
-                                    androidx.compose.runtime.LaunchedEffect(t >= 0.985f) {
-                                        if (t >= 0.985f) { kotlinx.coroutines.delay(2000); flightSettled = true } else flightSettled = false
+                                    val nearOpen = androidx.compose.runtime.remember(morph) {
+                                        androidx.compose.runtime.derivedStateOf { morph.value >= 0.985f }
+                                    }.value
+                                    androidx.compose.runtime.LaunchedEffect(nearOpen) {
+                                        if (nearOpen) { kotlinx.coroutines.delay(2000); flightSettled = true } else flightSettled = false
                                     }
                                     val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
                                     val flyPainter = com.orismusic.client.ui.components.SharedCover.get(flyArt)
                                     val flyFrom = miniCover
                                     val flyTo = playerCover
-                                    val flying = flyFrom != null && flyTo != null && flyPainter != null &&
-                                        flyFrom.width > 1f && t > 0.004f && (t < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
+                                    // A boolean that only flips where the flight actually starts or
+                                    // stops, so the animation invalidates this once at each end
+                                    // instead of on every frame.
+                                    val flyingState = androidx.compose.runtime.derivedStateOf {
+                                        flyFrom != null && flyTo != null && flyPainter != null &&
+                                            flyFrom.width > 1f && morph.value > 0.004f &&
+                                            (morph.value < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
+                                    }
+                                    val flying = flyingState.value
                                     val hideArt = false
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
@@ -609,11 +628,12 @@ class MainActivity : ComponentActivity() {
                                                 // bottom open out and the corners relax, all on one progress.
                                                 val rect = from
                                                 val startTop = rect?.top ?: (fullH - 160f)
-                                                translationY = startTop * (1f - t)
-                                                val rest = 1f - t
+                                                val pt = progress()
+                                                translationY = startTop * (1f - pt)
+                                                val rest = 1f - pt
                                                 sheetWindow.left = (rect?.left ?: 0f) * rest
                                                 sheetWindow.right = (rect?.let { size.width - it.right } ?: 0f).coerceAtLeast(0f) * rest
-                                                sheetWindow.bottom = (rect?.height ?: 160f) * rest + fullH * t
+                                                sheetWindow.bottom = (rect?.height ?: 160f) * rest + fullH * pt
                                                 sheetWindow.radius = 20.dp.toPx() * rest
                                                 shape = sheetWindow
                                                 clip = true
@@ -687,7 +707,7 @@ class MainActivity : ComponentActivity() {
                                         // 2026-12-11) adapted to our one-progress sheet.
                                         val windowFill = MaterialTheme.colorScheme.surfaceContainerHigh
                                         Box(Modifier.fillMaxSize().drawBehind {
-                                            val tt = t.coerceIn(0f, 1f)
+                                            val tt = progress().coerceIn(0f, 1f)
                                             val dim = 0.30f * kotlin.math.sin(Math.PI.toFloat() * tt)
                                             if (dim > 0.002f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim))
                                             val f = ((tt - 0.30f) / 0.65f).coerceIn(0f, 1f)
