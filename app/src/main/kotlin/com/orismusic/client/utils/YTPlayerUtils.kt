@@ -59,6 +59,9 @@ object YTPlayerUtils {
             Timber.tag(TAG).w("Direct VISIONOS status=${response.playabilityStatus.status}")
             return null
         }
+        // The same response that resolved the stream says how many views the video has. Kept so
+        // the player can show it: the number comes from YouTube, never from anything we invent.
+        SongViews.note(videoId, response.videoDetails?.viewCount)
         val formats = response.streamingData?.adaptiveFormats.orEmpty().filter {
             it.isAudio && it.isOriginal && !it.url.isNullOrBlank() &&
                 it.signatureCipher.isNullOrBlank() && it.cipher.isNullOrBlank() &&
@@ -496,6 +499,7 @@ object YTPlayerUtils {
                 null
             } ?: continue
             if (response.playabilityStatus.status != "OK") continue
+            SongViews.note(videoId, response.videoDetails?.viewCount)
             val streaming = response.streamingData ?: continue
             val pictures = (streaming.formats.orEmpty() + streaming.adaptiveFormats).filter {
                 (it.width != null || it.mimeType.startsWith("video/")) && !it.url.isNullOrBlank() &&
@@ -533,5 +537,38 @@ object YTPlayerUtils {
         POTOKEN,
         BRAVEPIPE,
         AUTO,
+    }
+}
+
+/**
+ * What YouTube says a song's video has been viewed. Filled from the player response that resolved
+ * the stream, so it costs no extra request, and shown on the player beside the artist. A song
+ * whose count we have not seen shows nothing rather than a number we made up.
+ */
+object SongViews {
+    private val counts = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+
+    fun note(videoId: String, raw: String?) {
+        val n = raw?.toLongOrNull() ?: return
+        if (n > 0L) counts[videoId] = n
+    }
+
+    fun of(videoId: String?): Long? = videoId?.let { counts[it] }
+
+    /** 1.2M views, 340K views, 87 views. */
+    fun format(count: Long): String {
+        val text = when {
+            count >= 1_000_000_000L -> oneDecimal(count / 1_000_000_000.0) + "B"
+            count >= 1_000_000L -> oneDecimal(count / 1_000_000.0) + "M"
+            count >= 1_000L -> oneDecimal(count / 1_000.0) + "K"
+            else -> count.toString()
+        }
+        return "$text views"
+    }
+
+    private fun oneDecimal(value: Double): String {
+        val rounded = Math.round(value * 10.0) / 10.0
+        return if (rounded == Math.floor(rounded)) rounded.toLong().toString()
+        else java.lang.String.format(java.util.Locale.US, "%.1f", rounded)
     }
 }
