@@ -278,6 +278,35 @@ class PlayerConnection(
         }
     }
 
+    fun keepCurrentQueue(): Boolean = try {
+        service.keepCurrentQueue()
+    } catch (e: Exception) {
+        Timber.tag(TAG).e(e, "Error in keepCurrentQueue")
+        false
+    }
+
+    fun keptQueues(): List<KeptQueueStore.Entry> = try {
+        service.keptQueues()
+    } catch (e: Exception) {
+        Timber.tag(TAG).e(e, "Error in keptQueues")
+        emptyList()
+    }
+
+    fun removeKeptQueue(key: String) {
+        try {
+            service.removeKeptQueue(key)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Error in removeKeptQueue")
+        }
+    }
+
+    fun playKeptQueue(key: String): Boolean = try {
+        service.playKeptQueue(key)
+    } catch (e: Exception) {
+        Timber.tag(TAG).e(e, "Error in playKeptQueue")
+        false
+    }
+
     fun restoreQueue(state: OrisMediaService.ClearedQueueState) {
         try {
             service.restoreQueue(state)

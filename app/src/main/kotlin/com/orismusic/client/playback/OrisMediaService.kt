@@ -1686,6 +1686,40 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         )
     }
 
+    /**
+     * Keeps the queue as it stands, song and position included, without touching playback: he
+     * can keep the queue he is listening to and carry on hearing it. The name comes from the
+     * queue itself (the album, playlist or radio it was started from), so the list reads as
+     * music rather than as timestamps.
+     */
+    fun keepCurrentQueue(): Boolean {
+        if (resourcesReleased || !::player.isInitialized || player.mediaItemCount == 0) return false
+        val items = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).metadata }
+        if (items.isEmpty()) return false
+        val index = player.currentMediaItemIndex.coerceIn(0, items.size - 1)
+        val name = queueTitle?.takeIf { it.isNotBlank() }
+            ?: items.getOrNull(index)?.let { meta ->
+                meta.album?.title?.takeIf { it.isNotBlank() }
+                    ?: meta.artists.firstOrNull()?.name?.takeIf { it.isNotBlank() }
+            }
+            ?: "Queue"
+        return KeptQueueStore.keep(this, name, items, index, player.currentPosition) != null
+    }
+
+    fun keptQueues(): List<KeptQueueStore.Entry> = KeptQueueStore.list(this)
+
+    fun removeKeptQueue(key: String) = KeptQueueStore.remove(this, key)
+
+    /** Switches to a kept queue at the song and position it was kept at, through the ordinary
+     *  queue path so a kept queue behaves like any other queue once it is playing. */
+    fun playKeptQueue(key: String): Boolean {
+        val entry = KeptQueueStore.get(this, key) ?: return false
+        val items = entry.items.map { it.toMediaItem() }
+        if (items.isEmpty()) return false
+        playQueue(ListQueue(entry.name, items, entry.index, entry.positionMs))
+        return true
+    }
+
     fun restoreQueue(state: ClearedQueueState) {
         player.addMediaItems(state.startIndex, state.removedItems)
         currentQueue = state.previousQueue
