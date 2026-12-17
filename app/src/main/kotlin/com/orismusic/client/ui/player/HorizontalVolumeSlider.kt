@@ -66,25 +66,26 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
     }
     remember(context) { VolumeBarSettings.init(context) }
     val accent = PlayerTextButtonColor
-    val track = accent.copy(alpha = 0.28f)
+    // The seek bar's own wash, so the two controls read as one family.
+    val track = accent.copy(alpha = 0.4f)
     // Regular is the seek bar's own 5dp track and 5dp by 22dp thumb; the rows only leave the
     // family when he asks them to.
+    // Regular is the seek bar's own 10dp rounded track, and None its own resting look: no thumb.
+    // The other rows are deliberate departures, not the default.
     val strokeDp = when (VolumeBarSettings.weight) {
-        VolumeBarWeight.Thin -> 3f
-        VolumeBarWeight.Regular -> 5f
-        VolumeBarWeight.Bold -> 7.5f
+        VolumeBarWeight.Thin -> 6f
+        VolumeBarWeight.Regular -> 10f
+        VolumeBarWeight.Bold -> 14f
     }
     val thumbDp = when (VolumeBarSettings.thumb) {
+        VolumeBarThumb.None -> 0f to 0f
         VolumeBarThumb.Small -> 18f to 4f
         VolumeBarThumb.Regular -> 22f to 5f
         VolumeBarThumb.Large -> 28f to 6f
     }
-    // The finger is the truth while it is down; the fill eases after it instead of snapping.
-    val shown by animateFloatAsState(
-        level.floatValue,
-        spring(dampingRatio = 0.86f, stiffness = 900f),
-        label = "volume fill",
-    )
+    // The seek bar's own behaviour: the fill is the level, straight away, with no easing after it.
+    val shown = level.floatValue
+    // Only used when a thumb is asked for; the default row has none, like the seek bar.
     val press by animateFloatAsState(if (held.value) 1f else 0f, OrisMotion.settle(), label = "volume press")
     fun set(x: Float, width: Float) {
         val next = (x / width).coerceIn(0f, 1f)
@@ -124,30 +125,27 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
             val cy = size.height / 2f
             val x = shown.coerceIn(0f, 1f) * w
             val strokeW = strokeDp.dp.toPx()
-            drawLine(track, Offset(0f, cy), Offset(w, cy), strokeW, StrokeCap.Round)
-            drawLine(accent, Offset(0f, cy), Offset(x, cy), strokeW, StrokeCap.Round)
-            // The halo is the thumb's shadow while it is held, nothing at rest.
-            if (press > 0.01f) {
-                drawCircle(accent.copy(alpha = 0.16f * press), (11f + 3f * press).dp.toPx(), Offset(x, cy))
+            val top = cy - strokeW / 2f
+            val corner = CornerRadius(strokeW / 2f, strokeW / 2f)
+            // The seek bar's own shapes: a rounded track, a rounded fill, nothing else at rest.
+            drawRoundRect(track, topLeft = Offset(0f, top), size = Size(w, strokeW), cornerRadius = corner)
+            if (x > 0f) {
+                drawRoundRect(accent, topLeft = Offset(0f, top), size = Size(x, strokeW), cornerRadius = corner)
             }
-            val th = (thumbDp.first + 12f * press).dp.toPx()
-            val tw = thumbDp.second.dp.toPx()
-            drawRoundRect(
-                accent,
-                topLeft = Offset(x - tw / 2f, cy - th / 2f),
-                size = Size(tw, th),
-                cornerRadius = CornerRadius(tw / 2f, tw / 2f),
-            )
-        }
-        if (VolumeBarSettings.percent) {
-            // Under the finger and gone when he lets go, unless he switches the number off.
-            Text(
-                "${Math.round(level.floatValue * 100)}%",
-                color = PlayerTextButtonColor.copy(alpha = 0.85f * press),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.End,
-                modifier = Modifier.width(34.dp),
-            )
+            if (thumbDp.second > 0f) {
+                // The halo is the thumb's shadow while it is held, nothing at rest.
+                if (press > 0.01f) {
+                    drawCircle(accent.copy(alpha = 0.16f * press), (11f + 3f * press).dp.toPx(), Offset(x, cy))
+                }
+                val th = (thumbDp.first + 12f * press).dp.toPx()
+                val tw = thumbDp.second.dp.toPx()
+                drawRoundRect(
+                    accent,
+                    topLeft = Offset(x - tw / 2f, cy - th / 2f),
+                    size = Size(tw, th),
+                    cornerRadius = CornerRadius(tw / 2f, tw / 2f),
+                )
+            }
         }
     }
 }
@@ -158,15 +156,10 @@ fun VolumeFaderPreview(level: Float, modifier: Modifier = Modifier, accent: Colo
     Canvas(modifier.fillMaxWidth().height(44.dp)) {
         val cy = size.height / 2f
         val x = level.coerceIn(0f, 1f) * size.width
-        val strokeW = 5.dp.toPx()
-        drawLine(accent.copy(alpha = 0.28f), Offset(0f, cy), Offset(size.width, cy), strokeW, StrokeCap.Round)
-        drawLine(accent, Offset(0f, cy), Offset(x, cy), strokeW, StrokeCap.Round)
-        val th = 22.dp.toPx()
-        drawRoundRect(
-            accent,
-            topLeft = Offset(x - 2.5.dp.toPx(), cy - th / 2f),
-            size = Size(5.dp.toPx(), th),
-            cornerRadius = CornerRadius(2.5.dp.toPx()),
-        )
+        val strokeW = 10.dp.toPx()
+        val top = cy - strokeW / 2f
+        val corner = CornerRadius(strokeW / 2f, strokeW / 2f)
+        drawRoundRect(accent.copy(alpha = 0.4f), topLeft = Offset(0f, top), size = Size(size.width, strokeW), cornerRadius = corner)
+        if (x > 0f) drawRoundRect(accent, topLeft = Offset(0f, top), size = Size(x, strokeW), cornerRadius = corner)
     }
 }

@@ -547,6 +547,13 @@ fun NowPlayingScreen(
             }) {
                 Spacer(Modifier.weight(1f))
             OrisSeekSection(connection, player, smoothState, duration, isPlaying, sideGap, reveal)
+            // The volume fader sits with the seek bar, on the same width and the same treatment:
+            // two faders in one column read as one family, where a lone one at the very bottom
+            // read as an afterthought under the chips.
+            HorizontalVolumeSlider(
+                Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.5f, 0.85f)
+                    .graphicsLayer { alpha = 1f - pageProgress.value },
+            )
 
                 Spacer(Modifier.weight(3.4f))
             Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
@@ -595,11 +602,6 @@ fun NowPlayingScreen(
                             androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape)
                     }
                 }
-                // A plain horizontal volume bar under the buttons; it sets the phone's media volume.
-                HorizontalVolumeSlider(
-                    Modifier.fillMaxWidth().padding(horizontal = 40.dp).stage(reveal, 0.55f, 0.88f)
-                        .graphicsLayer { alpha = 1f - pageProgress.value },
-                )
                 Spacer(Modifier.weight(1.4f))
             }
             }
