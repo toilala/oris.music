@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -82,9 +83,17 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
 }
 
 @Composable
-internal fun PlayerLookPreview() {
-    var playing by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(.38f) }
+internal fun PlayerLookPreview(
+    // The card shows the song he is playing when there is one, so the look is judged on real
+    // artwork instead of a painted placeholder. With nothing playing it falls back to the sample.
+    title: String = "Your next favourite",
+    artist: String = "Artwork preview",
+    artUrl: String? = null,
+    playingNow: Boolean = false,
+    progressAt: Float = .38f,
+) {
+    var playing by remember { mutableStateOf(playingNow) }
+    var progress by remember { mutableFloatStateOf(progressAt) }
     // The preview mirrors the real wash, not the app theme: the player's ink is always white and
     // the wash follows the artwork, so a preview washed into the light theme's paper showed white
     // text on cream. Same rule as the player: dark base, cover wash, white ink.
@@ -95,11 +104,11 @@ internal fun PlayerLookPreview() {
     }
     Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.32f)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        StyledArtwork(null, "Artwork preview", Modifier.size(142.dp), sample = true)
+        StyledArtwork(artUrl, title, Modifier.size(142.dp), sample = artUrl == null)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Your next favourite", style = MaterialTheme.typography.titleSmall, color = PlayerTextButtonColor)
-                Text("Artwork preview", style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .55f))
+                Text(title, style = MaterialTheme.typography.titleSmall, color = PlayerTextButtonColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist, style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .55f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OrbitPlayButton(playing, { playing = !playing }, icon = if(playing) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
                 contentDescription = "Preview play", style = PlayerSettings.playButton)

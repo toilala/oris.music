@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,12 +56,25 @@ fun SkinChooser(
     onDismiss: () -> Unit,
     onEdit: (PlayerSkin) -> Unit,
     modifier: Modifier = Modifier,
+    connection: com.orismusic.client.playback.PlayerConnection? = null,
 ) {
     val skins = remember { availableSkins() }
     val pager = rememberPagerState(
         initialPage = skins.indexOf(PlayerSettings.skin).coerceAtLeast(0),
         pageCount = { skins.size },
     )
+    // A screen about looks is judged on real artwork, so the card previews the song he is
+    // playing. With nothing playing the sample stays, because an empty card judges nothing.
+    val nowMeta = connection?.currentMetadata?.collectAsState()?.value
+    val nowTitle = nowMeta?.title?.toString().orEmpty().ifBlank { "Your next favourite" }
+    val nowArtist = nowMeta?.artist?.toString().orEmpty().ifBlank { "Artwork preview" }
+    val nowArt = nowMeta?.artworkUri?.toString()
+    val nowPlaying = connection?.isPlaying?.collectAsState()?.value ?: false
+    val nowProgress = runCatching {
+        val p = connection?.player
+        val dur = p?.duration ?: 0L
+        if (dur > 0L && p != null) (p.currentPosition.toFloat() / dur).coerceIn(0f, 1f) else 0.38f
+    }.getOrDefault(0.38f)
 
     Box(modifier.fillMaxSize().background(StudioBackdrop)) {
         Column(Modifier.fillMaxSize()) {
@@ -99,8 +113,14 @@ fun SkinChooser(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(30.dp)),
                     ) {
-                        if (skin == PlayerSkin.Oris) com.orismusic.client.ui.screens.PlayerLookPreview()
-                        else faceOrNull(skin)?.invoke(previewFaceState(page), Modifier.fillMaxSize())
+                        if (skin == PlayerSkin.Oris) com.orismusic.client.ui.screens.PlayerLookPreview(
+                            title = nowTitle,
+                            artist = nowArtist,
+                            artUrl = nowArt,
+                            playingNow = nowPlaying,
+                            progressAt = nowProgress,
+                        )
+                        else faceOrNull(skin)?.invoke(previewFaceState(page, connection), Modifier.fillMaxSize())
                         // Previews are look, not touch: the pager owns the gestures.
                         Box(Modifier.fillMaxSize().skinPreviewShield())
                     }
@@ -155,22 +175,31 @@ private fun ChooserButton(
 
 /** The chooser's own face state: a fixed song, a painted cover, nobody touching anything. */
 @Composable
-private fun previewFaceState(page: Int): PlayerFaceState = remember(page) {
+private fun previewFaceState(
+    page: Int,
+    connection: com.orismusic.client.playback.PlayerConnection? = null,
+): PlayerFaceState {
+    val meta = connection?.currentMetadata?.collectAsState()?.value
+    val title = meta?.title?.toString().orEmpty().ifBlank { "Slow Orbit" }
+    val artist = meta?.artist?.toString().orEmpty().ifBlank { "Fields of June" }
+    val art = meta?.artworkUri?.toString()
+    return remember(page, title, artist, art) {
     PlayerFaceState(
-        title = "Slow Orbit",
-        artist = "Fields of June",
-        artUrl = null,
-        duration = 214_000L,
-        playing = true,
+        title = title,
+        artist = artist,
+        artUrl = art,
+        duration = meta?.durationMs?.takeIf { it > 0L } ?: 214_000L,
+        playing = connection?.isPlaying?.value ?: true,
         liked = page % 2 == 0,
         nextTitle = "Window Seat",
         nextArtUrl = null,
-        position = { 68_000L },
+        position = { runCatching { connection?.player?.currentPosition ?: 68_000L }.getOrDefault(68_000L) },
         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},
         onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {}, onOpenTray = {}, onOpenChooser = {},
         previewArt = PreviewCovers.all()[page % PreviewCovers.all().size],
         previewArtNext = PreviewCovers.all()[(page + 1) % PreviewCovers.all().size],
     )
+    }
 }
 
 /** Taps die here (the preview's buttons are look, not touch); drags pass through to the pager. */
