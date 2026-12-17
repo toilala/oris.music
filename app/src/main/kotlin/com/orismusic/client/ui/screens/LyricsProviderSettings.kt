@@ -54,6 +54,9 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Source button", "A small button on the lyrics page to pick where the lyrics come from.", PlayerSettings.lyricsSourceChip) { PlayerSettings.lyricsSourceChip = it; PlayerSettings.save() }
                 ToggleRow("Hide controls while reading", "Scrolling the lyrics slides the player controls away.", PlayerSettings.lyricsImmersive) { PlayerSettings.lyricsImmersive = it; PlayerSettings.save() }
                 ChoiceRow("Lyrics colours", com.orismusic.client.settings.LyricsColourMode.entries, PlayerSettings.lyricsColourMode, { it.label }) { PlayerSettings.lyricsColourMode = it; PlayerSettings.save() }
+                if (PlayerSettings.lyricsColourMode == com.orismusic.client.settings.LyricsColourMode.FromTheCover) {
+                    ToggleRow("Lighter cover colours", "Lifts the cover's colour toward white when the artwork reads too dark.", PlayerSettings.lyricsLighter) { PlayerSettings.lyricsLighter = it; PlayerSettings.save() }
+                }
                 if (PlayerSettings.lyricsColourMode == com.orismusic.client.settings.LyricsColourMode.Custom) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(0xFFFFC857, 0xFFFF8A80, 0xFFB39DDB, 0xFF80D8FF, 0xFFA7FFEB, 0xFFB0FF57, 0xFFF8BBD0, 0xFFFFFFFF).forEach { swatch ->

@@ -74,6 +74,8 @@ object PlayerSettings {
     var lyricsRomanizeAsMain by mutableStateOf(false)
     var lyricsTinted by mutableStateOf(false)
     var lyricsColourMode by mutableStateOf(LyricsColourMode.Off)
+    /** Lift a cover-derived lyric colour toward white when the artwork reads too dark. Off by default. */
+    var lyricsLighter by mutableStateOf(false)
     var lyricsDarkTreatment by mutableStateOf(false)
     var lyricsFont by mutableStateOf("default")
     var likeAnimation by mutableStateOf("burst")
@@ -134,6 +136,7 @@ object PlayerSettings {
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
         // lyrics default to plain white; artwork tint is opt-in in Lyrics settings
         lyricsColourMode = p.enum("lyrics_colour_mode", LyricsColourMode.Off)
+        lyricsLighter = p.getBoolean("lyrics_lighter", false)
         lyricsDarkTreatment = p.getBoolean("lyrics_dark_treatment", false)
         lyricsFont = p.getString("lyrics_font", "default").orEmpty().ifBlank { "default" }
         likeAnimation = p.getString("like_animation", "burst").orEmpty().ifBlank { "burst" }
@@ -190,6 +193,7 @@ object PlayerSettings {
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putString("lyrics_colour_mode", lyricsColourMode.name)
+            ?.putBoolean("lyrics_lighter", lyricsLighter)
             ?.putBoolean("lyrics_dark_treatment", lyricsDarkTreatment)
             ?.putString("lyrics_font", lyricsFont)
             ?.putString("like_animation", likeAnimation)
@@ -226,7 +230,7 @@ object PlayerSettings {
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
-        lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
+        lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto; songCrossfadeMs = 0
         blackoutBackground = BlackoutBackground.Black; blackoutClock = true; blackoutShift = true
