@@ -1087,8 +1087,10 @@ private fun ArtworkCarousel(
                     )
                 },
         ) {
+            val coverUrl = item?.mediaMetadata?.artworkUri?.toString()
+            CoverCrossfade(coverUrl) { url, isIncoming ->
             if (full) Artwork(
-                item?.mediaMetadata?.artworkUri?.toString(),
+                url,
                 Modifier.fillMaxSize().graphicsLayer {
                     alpha = alphaOf()
                     // one shared row of pictures drifting slower than the pages: overscanned so
@@ -1097,12 +1099,45 @@ private fun ArtworkCarousel(
                     scaleX = over; scaleY = over
                     translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f
                 }.then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
-                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (page == pagerState.currentPage) onResolved else null,
+                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 onZoom = { z -> artZoomByPage[page] = z },
-            ) else StyledArtwork(item?.mediaMetadata?.artworkUri?.toString(),
-                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (page == pagerState.currentPage) onResolved else null,
+            ) else StyledArtwork(url,
+                item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
+            }
         }
+    }
+}
+
+/**
+ * The cover with the outgoing one still drawn under the incoming one until it has faded: on a
+ * track change the slot is never empty and never shows a placeholder, because the old cover is
+ * covered rather than faded to the background.
+ */
+@androidx.compose.runtime.Composable
+private fun CoverCrossfade(
+    url: String?,
+    content: @androidx.compose.runtime.Composable (url: String?, isIncoming: Boolean) -> Unit,
+) {
+    var incoming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(url) }
+    var outgoing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val fade = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(url) {
+        if (url != incoming) {
+            outgoing = incoming
+            incoming = url
+            fade.snapTo(0f)
+            fade.animateTo(1f, OrisMotion.standard())
+            outgoing = null
+        }
+    }
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+        outgoing?.let { old ->
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) { content(old, false) }
+        }
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }
+        ) { content(incoming, true) }
     }
 }
 
