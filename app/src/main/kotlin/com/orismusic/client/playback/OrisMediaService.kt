@@ -630,11 +630,31 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
     }
 
+    /**
+     * Asks the system for the sound. Nothing called this before, which is why a focus loss from
+     * another app never reached us and only the active-playback watcher ever paused a track.
+     * A delayed grant is not a refusal: the focus arrives later through [onAudioFocusChange].
+     */
     private fun requestAudioFocus(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            audioManager.requestAudioFocus(audioFocusRequest!!) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioManager.requestAudioFocus(audioFocusRequest!!)
         } else {
-            audioManager.requestAudioFocus(legacyFocusListener!!, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            audioManager.requestAudioFocus(legacyFocusListener!!, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        }
+        return when (result) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                hasAudioFocus = true
+                com.orismusic.client.utils.PlaybackDiagnostic.report("focus: granted")
+                true
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                com.orismusic.client.utils.PlaybackDiagnostic.report("focus: delayed, waiting for the callback")
+                true
+            }
+            else -> {
+                com.orismusic.client.utils.PlaybackDiagnostic.report("focus: refused by the system")
+                false
+            }
         }
     }
 
@@ -657,20 +677,20 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
      */
     private fun onAudioFocusChange(focusChange: Int) {
         lastAudioFocusState = focusChange
-        Timber.tag("OrisFocus").i(
-            "focus %s while playing=%s userPaused=%s",
-            when (focusChange) {
-                AudioManager.AUDIOFOCUS_GAIN -> "GAIN"
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT -> "GAIN_TRANSIENT"
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK -> "GAIN_TRANSIENT_MAY_DUCK"
-                AudioManager.AUDIOFOCUS_LOSS -> "LOSS"
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "LOSS_TRANSIENT"
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> "LOSS_DUCK"
-                else -> focusChange.toString()
-            },
-            player.isPlaying,
-            pausedByUser,
-        )
+        val focusName = when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> "GAIN"
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT -> "GAIN_TRANSIENT"
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK -> "GAIN_TRANSIENT_MAY_DUCK"
+            AudioManager.AUDIOFOCUS_LOSS -> "LOSS"
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "LOSS_TRANSIENT"
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> "LOSS_DUCK"
+            else -> focusChange.toString()
+        }
+        // Also on the Settings diagnostic page: whether we hold the sound is the fact that was
+        // missing when the pause stopped working, and it should never have to be guessed again.
+        val focusLine = "focus: $focusName, playing=${player.isPlaying}, userPaused=$pausedByUser"
+        Timber.tag("OrisFocus").i(focusLine)
+        com.orismusic.client.utils.PlaybackDiagnostic.report(focusLine)
         when (focusChange) {
             AudioManager.AUDIOFOCUS_GAIN,
             AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
@@ -1368,6 +1388,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             pausedByUser = true
         }
         if (isPlaying) {
+            // Hold the sound for real. Without a request the system never tells us another app
+            // took it, so the pause-for-other-sounds setting had nothing to act on.
+            if (!hasAudioFocus) requestAudioFocus()
             pausedByUser = false
             sessionProducedSound = true
         }
