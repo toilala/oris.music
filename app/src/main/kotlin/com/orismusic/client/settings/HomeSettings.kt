@@ -49,7 +49,7 @@ object HomeSettings {
     val bannerOn get() = hero && (!minimal || minimalBanner)
     var youtube by mutableStateOf(true)
     var podcasts by mutableStateOf(true)
-    var heroStyle by mutableStateOf(HeroStyle.Banner)
+    var heroStyle by mutableStateOf(HeroStyle.Deck)
     var shelfStyle by mutableStateOf(ShelfStyle.Scatter)
     var density by mutableStateOf(HomeDensity.Cozy)
     var corners by mutableStateOf(HomeCorners.Soft)
@@ -76,7 +76,7 @@ object HomeSettings {
         minimalBanner = if (p.contains("minimal_banner")) p.getBoolean("minimal_banner", true) else !p.contains("minimal")
         youtube = p.getBoolean("youtube", true)
         podcasts = p.getBoolean("podcasts", true)
-        heroStyle = p.enum("hero_style_chosen", p.enum("hero_style", HeroStyle.Banner))
+        heroStyle = p.enum("hero_style_chosen", p.enum("hero_style", HeroStyle.Deck))
         shelfStyle = p.enum("shelf_style", ShelfStyle.Scatter)
         density = p.enum("density", HomeDensity.Cozy)
         corners = p.enum("corners", HomeCorners.Soft)
@@ -91,7 +91,7 @@ object HomeSettings {
         hidden.addAll((p.getString("hidden", "") ?: "").split(",").mapNotNull { n -> HomeSection.entries.firstOrNull { it.name == n } })
     }
 
-    /** New installs start on Banner; a value saved earlier is kept as the user's choice. */
+    /** New installs start on Deck: he judged the big top banner bad on Nov 30, and a saved choice is kept. */
     fun chooseHero(style: HeroStyle) {
         heroStyle = style
         store?.edit()?.putString("hero_style_chosen", style.name)?.apply()
@@ -138,7 +138,7 @@ object HomeSettings {
     fun reset() {
         minimal = false
         logo = true
-        shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Banner; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
+        shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Deck; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
         coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()
         store?.edit()?.remove("hero_style_chosen")?.apply()
