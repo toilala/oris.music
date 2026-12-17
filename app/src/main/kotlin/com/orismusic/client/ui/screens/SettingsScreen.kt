@@ -202,7 +202,6 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Player, "Seek bar", "seek bar scrub slider progress"),
     SettingEntry(SettingsFolder.Player, "Volume bar", "volume bar fader slider thickness weight level"),
     SettingEntry(SettingsFolder.Player, "Volume thumb", "volume thumb knob handle size fader"),
-    SettingEntry(SettingsFolder.Player, "Volume percentage", "volume percentage number level readout fader"),
     SettingEntry(SettingsFolder.Player, "Volume vibration", "volume vibration haptics buzz fader"),
     SettingEntry(SettingsFolder.Player, "Video artwork", "moving canvas video animated loop artwork"),
     SettingEntry(SettingsFolder.Player, "Moving artist header"),

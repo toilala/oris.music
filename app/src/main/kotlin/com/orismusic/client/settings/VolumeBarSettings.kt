@@ -20,7 +20,6 @@ object VolumeBarSettings {
 
     var weight by mutableStateOf(VolumeBarWeight.Regular)
     var thumb by mutableStateOf(VolumeBarThumb.None)
-    var percent by mutableStateOf(true)
     var haptic by mutableStateOf(true)
 
     fun init(context: Context) {
@@ -29,7 +28,6 @@ object VolumeBarSettings {
         store = p
         weight = enumValues<VolumeBarWeight>().firstOrNull { it.name == p.getString("weight", "") } ?: VolumeBarWeight.Regular
         thumb = enumValues<VolumeBarThumb>().firstOrNull { it.name == p.getString("thumb", "") } ?: VolumeBarThumb.None
-        percent = p.getBoolean("percent", true)
         haptic = p.getBoolean("haptic", true)
     }
 
@@ -37,7 +35,6 @@ object VolumeBarSettings {
         store?.edit()
             ?.putString("weight", weight.name)
             ?.putString("thumb", thumb.name)
-            ?.putBoolean("percent", percent)
             ?.putBoolean("haptic", haptic)
             ?.apply()
     }
