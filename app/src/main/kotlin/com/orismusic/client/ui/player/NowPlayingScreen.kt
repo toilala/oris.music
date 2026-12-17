@@ -1026,6 +1026,10 @@ private fun ArtworkCarousel(
         }
     }
     LaunchedEffect(index) {
+        // Back to the current song in the carousel, but not while the sheet is still opening: an
+        // instant page swap under the growing window changes the cover mid-flight, which reads as
+        // the pager jumping against the sheet instead of arriving with it.
+        while (reveal() < 0.999f) kotlinx.coroutines.delay(16)
         if (pagerState.currentPage != 1) pagerState.scrollToPage(1)
     }
 
