@@ -166,7 +166,6 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     }
     var expanded by remember { mutableStateOf(false) }
     var sourceSheet by remember { mutableStateOf(false) }
-    var blackout by remember { mutableStateOf(startBlackout) }
     val list = rememberLazyListState()
     // scroll, the player's controls slide away; an upward scroll brings them back. Programmatic
     // auto-scrolls are reference-counted out of the check.
@@ -366,16 +365,6 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
                     }
                 }
         }
-    if (blackout) BlackLyrics(
-        lines = lyricLines,
-        positionProvider = positionProvider,
-        sleepMinutes = com.orismusic.client.settings.PlayerSettings.blackoutSleepMinutes,
-        coverGlow = glow,
-        timed = document?.timed == true,
-        durationMs = duration.coerceAtLeast(0L),
-        onSeek = { ms -> connection.player.seekTo((ms - lyricOffset).coerceAtLeast(0)) },
-        onClose = { blackout = false },
-    )
     if (sourceSheet) LyricsSourceSheet(
         songId = id, title = title, artist = artist, album = album, durationSeconds = durationSeconds,
         options = options, source = source,
@@ -391,20 +380,10 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
             if (!embedded) Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("Back to player") }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (LIGHTS_OUT_AVAILABLE) Icon(
-                        com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
-                        Modifier.clickable { blackout = true }.padding(6.dp).size(20.dp),
-                        tint = PlayerTextButtonColor.copy(alpha = 0.7f),
-                    )
                     sourceMenu(sourceName)
                 }
             }
             if (embedded && id.isNotBlank() && com.orismusic.client.settings.PlayerSettings.lyricsSourceChip) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (LIGHTS_OUT_AVAILABLE) Icon(
-                    com.orismusic.client.ui.theme.OrisIcons.Moon, "Lights out",
-                    Modifier.clickable { blackout = true }.padding(horizontal = 6.dp, vertical = 2.dp).size(15.dp),
-                    tint = PlayerTextButtonColor.copy(alpha = 0.55f),
-                )
                 Text(
                     (document?.source ?: sourceName) + " \u25BE",
                     Modifier.clickable { sourceSheet = true }.padding(horizontal = 6.dp, vertical = 2.dp),
