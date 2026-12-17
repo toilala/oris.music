@@ -247,6 +247,11 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 @Composable
 private fun PosterLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val lines = state.lyricLines
+    // The lyrics page and the player show the same words, so they use the same font: the one
+    // picked in the lyrics font setting, falling back to the app's own family.
+    val lyricFamily = com.orismusic.client.ui.theme.AppFonts
+        .familyFor(com.orismusic.client.settings.PlayerSettings.lyricsFont)
+        ?: com.orismusic.client.ui.theme.InterFontFamily
     // A lyrics document with no timings still has words, so the strip shows its first line as
     // plain text instead of staying blank. Only a document with nothing in it draws nothing.
     if (lines.none { it.timeMs != null }) {
@@ -255,7 +260,7 @@ private fun PosterLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) 
         Box(modifier, contentAlignment = Alignment.BottomStart) {
             Text(
                 plain,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 40.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 40.sp, fontFamily = lyricFamily),
                 color = PlayerTextButtonColor,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -276,16 +281,16 @@ private fun PosterLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) 
                 val now = if (at >= 0) textAt(at) else ""
                 val after = textAt(at + 1)
                 if (before.isNotEmpty()) Text(
-                    before, style = MaterialTheme.typography.titleMedium,
+                    before, style = MaterialTheme.typography.titleMedium.copy(fontFamily = lyricFamily),
                     color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (now.isNotEmpty()) Text(
                     now,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 40.sp),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 40.sp, fontFamily = lyricFamily),
                     color = PlayerTextButtonColor, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 )
                 if (after.isNotEmpty()) Text(
-                    after, style = MaterialTheme.typography.titleMedium,
+                    after, style = MaterialTheme.typography.titleMedium.copy(fontFamily = lyricFamily),
                     color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }

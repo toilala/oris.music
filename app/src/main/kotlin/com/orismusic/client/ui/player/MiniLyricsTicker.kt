@@ -265,7 +265,7 @@ private fun TickerLine(
             if (words.isNullOrEmpty()) {
                 Text(
                     text = line.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight, fontFamily = com.orismusic.client.ui.theme.AppFonts.familyFor(com.orismusic.client.settings.PlayerSettings.lyricsFont) ?: com.orismusic.client.ui.theme.InterFontFamily),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
@@ -285,7 +285,7 @@ private fun TickerLine(
                         val ink by animateFloatAsState(if (sung) 1f else 0.45f, tween(220), label = "ticker word ink")
                         Text(
                             text = w.text,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight, fontFamily = com.orismusic.client.ui.theme.AppFonts.familyFor(com.orismusic.client.settings.PlayerSettings.lyricsFont) ?: com.orismusic.client.ui.theme.InterFontFamily),
                             fontWeight = FontWeight.Bold,
                             color = Color.White.copy(alpha = ink),
                             maxLines = 1,
@@ -294,7 +294,7 @@ private fun TickerLine(
                             modifier = Modifier.graphicsLayer { translationY = rise * 5.dp.toPx() },
                         )
                         if (wi < words.lastIndex) {
-                            Text(" ", style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight), maxLines = 1, softWrap = false)
+                            Text(" ", style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight, fontFamily = com.orismusic.client.ui.theme.AppFonts.familyFor(com.orismusic.client.settings.PlayerSettings.lyricsFont) ?: com.orismusic.client.ui.theme.InterFontFamily), maxLines = 1, softWrap = false)
                         }
                     }
                 }
