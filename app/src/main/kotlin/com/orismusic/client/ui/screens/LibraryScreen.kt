@@ -285,7 +285,7 @@ fun LibraryScreen(
         LibItem("@local", "Local", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
-        LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
+        LibItem("@import", "Import playlist", "From a CSV, a pasted list or an m3u file", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
     ) else emptyList()
     val songs = when {
         section == 0 -> sortedLiked
