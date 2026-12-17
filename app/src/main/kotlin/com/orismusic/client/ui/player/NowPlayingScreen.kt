@@ -516,15 +516,6 @@ fun NowPlayingScreen(
                             modifier = if (artistId != null) Modifier.clickable { onOpenArtist(artistId, artist) } else Modifier,
                         )
                     }
-                    val views = com.orismusic.client.utils.SongViews.of(mediaId)
-                    if (views != null) {
-                        Text(
-                            com.orismusic.client.utils.SongViews.format(views),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = PlayerTextButtonColor.copy(alpha = 0.55f),
-                            maxLines = 1,
-                        )
-                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
