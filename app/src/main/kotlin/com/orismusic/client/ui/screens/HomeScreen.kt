@@ -371,10 +371,13 @@ fun HomeScreen(
                                     // whole feed has to be a visible chip: the system back gesture was
                                     // the only way out of a shelf.
                                     if (selectedMood != null) {
-                                        EchoAllChip { selectedMood = null }
+                                        EchoMoodButton("All", active = false) { selectedMood = null }
                                         Spacer(Modifier.width(8.dp))
                                     }
-                                    EchoMoodChip(active = selectedMood != null, title = selectedMood?.title) { moodPicker = true }
+                                    EchoMoodButton(
+                                        label = selectedMood?.title ?: "Moods & genres",
+                                        active = selectedMood != null,
+                                    ) { moodPicker = true }
                                     Spacer(Modifier.width(8.dp))
                                 }
                                 EchoSurpriseButton(surprise)
@@ -544,36 +547,31 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
     }
 }
 
-/** The way back from a picked shelf to the whole feed, shown only while a shelf is picked. */
+/**
+ * The mood and genre controls in the chips row. Echo draws these as its own control, not as a
+ * chip: a 48dp rounded rectangle with 6dp corners on the container colour
+ * (Echo, ui/screens/MoodAndGenresScreen.kt, MoodAndGenresButton). Copied as it is there, so the
+ * two kinds of control in one row read as two kinds instead of the same pill doing two jobs.
+ */
 @Composable
-private fun EchoAllChip(onClick: () -> Unit) {
-    androidx.compose.material3.FilterChip(
-        label = { Text("All", maxLines = 1) },
-        selected = false,
-        onClick = onClick,
-        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        border = null,
-    )
-}
-
-/** The chip that opens the mood and genre picker, and wears the pick once he has made one. */
-@Composable
-private fun EchoMoodChip(active: Boolean, title: String?, onClick: () -> Unit) {
-    androidx.compose.material3.FilterChip(
-        label = { Text(title ?: "Moods & genres", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-        selected = active,
-        onClick = onClick,
-        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            selectedContainerColor = MaterialTheme.colorScheme.onSurface,
-            selectedLabelColor = MaterialTheme.colorScheme.surface,
-        ),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        border = null,
-    )
+private fun EchoMoodButton(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .height(48.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+            .background(if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainer)
+            .pressClickable(onClick, 0.97f)
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (active) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** The full list the service gives us, in one sheet. Nothing invented: no list, no sheet. */
