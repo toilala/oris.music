@@ -77,13 +77,22 @@ fun Modifier.coverMotion(playing: Boolean, key: String?): Modifier {
 }
 
 @Composable
-fun FaceArtwork(state: PlayerFaceState, shape: Shape, modifier: Modifier, px: Int = 1200) {
+fun FaceArtwork(
+    state: PlayerFaceState,
+    shape: Shape,
+    modifier: Modifier,
+    px: Int = 1200,
+    /** Crop to the cover instead of showing the whole picture. Right for a face whose whole
+     *  premise is that the artwork is the face: an album whose image carries the sleeve's back
+     *  cover would otherwise print its tracklist under the lyrics. */
+    crop: Boolean = false,
+) {
     val response = Modifier.coverMotion(state.playing, state.artUrl)
     val preview = state.previewArt
     if (preview != null) {
         Image(preview, state.title, modifier.then(response).clip(shape), contentScale = ContentScale.Crop)
     } else {
-        Artwork(state.artUrl, modifier.then(response), shape, state.title, px = px, uncropped = true)
+        Artwork(state.artUrl, modifier.then(response), shape, state.title, px = px, uncropped = !crop)
     }
 }
 

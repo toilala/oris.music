@@ -120,7 +120,7 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             scaleX = 1.12f; scaleY = 1.12f
             translationX = kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx()
             translationY = kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx()
-        }, px = 1200)
+        }, px = 1200, crop = true)
         // Legibility veils: a touch up top for the chevron, a longer one for the words and chrome.
         Box(
             Modifier.fillMaxSize().background(
