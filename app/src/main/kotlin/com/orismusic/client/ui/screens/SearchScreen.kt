@@ -132,6 +132,7 @@ private fun searchKey(query: String, tab: SearchTab) = query + "|" + tab.name
 
 private enum class SearchTab(val label: String) {
     All("All"), Songs("Songs"), Albums("Albums"), Artists("Artists"), Playlists("Playlists"),
+    Podcasts("Podcasts"),
 }
 
 /** A search another screen wants the Search tab to run. */
@@ -314,6 +315,7 @@ fun SearchScreen(
                             SearchTab.Songs -> YouTube.SearchFilter.FILTER_SONG
                             SearchTab.Albums -> YouTube.SearchFilter.FILTER_ALBUM
                             SearchTab.Artists -> YouTube.SearchFilter.FILTER_ARTIST
+                            SearchTab.Podcasts -> YouTube.SearchFilter.FILTER_PODCAST
                             else -> YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST
                         }
                         YouTube.search(submittedQuery, filter).map { result ->
@@ -321,6 +323,8 @@ fun SearchScreen(
                                 SearchTab.Songs -> MusicCandidates.select(result.items.filterIsInstance<SongItem>())
                                 SearchTab.Albums -> result.items.filterIsInstance<AlbumItem>()
                                 SearchTab.Artists -> result.items.filterIsInstance<ArtistItem>()
+                                // A podcast show is a playlist in this catalogue, so it opens as one.
+                                SearchTab.Podcasts -> result.items.filterIsInstance<PlaylistItem>()
                                 else -> result.items.filterIsInstance<PlaylistItem>()
                             }
                             SearchSummaryPage(listOf(SearchSummary(tab.label, items)))
