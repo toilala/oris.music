@@ -981,7 +981,10 @@ fun LibraryScreen(
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
                     }
-                    if (isCollection) IconButton(onClick = { toggleGrid(section) }) {
+                    // Only when there is something it can lay out: on an empty tab the grid
+                    // toggle changed a preference and nothing else, which read as a dead button.
+                    val layOut = when (section) { 2 -> playlistItems; 5 -> albumItems; else -> artistItems }
+                    if (isCollection && layOut.isNotEmpty()) IconButton(onClick = { toggleGrid(section) }) {
                         Icon(if (section in gridTabs) com.orismusic.client.ui.theme.LibraryIcons.Rows else com.orismusic.client.ui.theme.LibraryIcons.Grid,
                             contentDescription = if (section in gridTabs) "Show as list" else "Show as grid")
                     }
