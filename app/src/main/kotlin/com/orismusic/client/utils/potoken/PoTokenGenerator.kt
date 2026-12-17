@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 class PoTokenGenerator(context: Context) {
@@ -23,6 +24,9 @@ class PoTokenGenerator(context: Context) {
 
     private companion object {
         const val MINT_COOLDOWN_MS = 5 * 60 * 1000L
+        /** Echo caps its whole mint at 8s so a hung WebView falls through to a client that
+         *  needs no token, instead of holding the play path. Same order of magnitude here. */
+        const val PLAY_PATH_MINT_TIMEOUT_MS = 8_000L
     }
 
     private val webViewSupported by lazy { runCatching { CookieManager.getInstance() }.isSuccess }
@@ -62,7 +66,7 @@ class PoTokenGenerator(context: Context) {
      * ~32 second preview window - so the cold start itself can look like a playback bug.
      */
     suspend fun preWarm(sessionId: String) {
-        if (poTokenFor(PREWARM_VIDEO_ID, sessionId) != null) {
+        if (poTokenFor(PREWARM_VIDEO_ID, sessionId, playPath = false) != null) {
             Timber.tag(TAG).d("PoToken pre-warm complete")
         } else {
             Timber.tag(TAG).w("PoToken pre-warm did not produce a token")
@@ -73,14 +77,35 @@ class PoTokenGenerator(context: Context) {
      * Suspend entry point. Prefer this on the playback path - the blocking variant pins the
      * ExoPlayer loading thread for however long BotGuard takes.
      */
-    suspend fun poTokenFor(videoId: String, sessionId: String): PoTokenResult? {
+    suspend fun poTokenFor(
+        videoId: String,
+        sessionId: String,
+        playPath: Boolean = true,
+    ): PoTokenResult? {
         if (closed || !webViewSupported || webViewBadImpl) return null
         if (System.currentTimeMillis() < mintCooldownUntilMs) {
             Timber.tag(TAG).d("Skipping poToken mint - cooling down after a failure")
             return null
         }
         return try {
-            getWebClientPoToken(videoId, sessionId, forceRecreate = false)
+            if (playPath) {
+                // The play path never waits for a cold engine: the background pre-warm owns that
+                // 45 second BotGuard boot, and blocking the first track on it is what made a
+                // cold start look like a playback bug.
+                if (webPoTokenGenerator == null || webPoTokenStreamingPot == null) {
+                    Timber.tag(TAG).d("poToken skipped on the play path: engine still cold")
+                    return null
+                }
+                val capped = withTimeoutOrNull(PLAY_PATH_MINT_TIMEOUT_MS) {
+                    getWebClientPoToken(videoId, sessionId, forceRecreate = false)
+                }
+                if (capped == null) {
+                    Timber.tag(TAG).w("poToken did not arrive within ${PLAY_PATH_MINT_TIMEOUT_MS}ms; continuing without it")
+                }
+                capped
+            } else {
+                getWebClientPoToken(videoId, sessionId, forceRecreate = false)
+            }
         } catch (e: BadWebViewException) {
             Timber.tag(TAG).e(e, "Could not obtain poToken because WebView is broken")
             webViewBadImpl = true

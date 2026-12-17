@@ -189,12 +189,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
     // One place decides whether a pause caused by another app may be undone, so a reel
     // that flickers between clips produces one pause and one resume instead of a loop.
-    private var focusResumeToken = 0
-    private var resumedRecently = 0L
-    private var resumeGiveUps = 0
     private var pausedByUser = false
     private var wasPlayingBeforeAudioFocusLoss = false
-    private var pausedByForeignSound = false
     // A queue restored from disk comes back READY and paused. Only an explicit play may start
     // it, so the automatic paths ask this first: true only once this process has actually
     // produced sound, which a restore never does.
@@ -203,7 +199,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private var reentrantFocusGain = false
     private var ducked = false
     private var mixWithOtherApps = false
-    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private var wasPlayingBeforeCall = false
     private var wasPlayingBeforeVolumeMute = false
     private var isPausedByVolumeMute = false
@@ -614,43 +609,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private fun setupAudioFocus() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Some players (short-video apps) make noise without ever asking for audio
-            // focus, so no focus-loss callback arrives. Watch the system's active
-            // playback list as a fallback: another app's sound that outlasts a
-            // notification-length blip pauses us, the same as a real focus loss would.
-            val callback = object : AudioManager.AudioPlaybackCallback() {
-                override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
-                    if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
-                    if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
-                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-                        lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return
-                    if (player.isPlaying) {
-                        Handler(Looper.getMainLooper()).postDelayed({
-                            if (!com.orismusic.client.settings.PlayerSettings.focusPause || !player.isPlaying) return@postDelayed
-                            // the crossfade aux is a second configuration of our own; a blend
-                            // is not a foreign app making noise
-                            if (crossfadeEngine?.blending == true) return@postDelayed
-                            if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
-                                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-                                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return@postDelayed
-                            val others = audioManager.activePlaybackConfigurations.count {
-                                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
-                                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
-                            }
-                            if (others > 1) {
-                                pausedByForeignSound = true
-                                player.pause()
-                            }
-                        }, 1500)
-                    } else if (pausedByForeignSound) {
-                        // The foreign sound stopped, but reels flicker between clips, so the
-                        // resume waits for a settle and re-checks before it plays anything.
-                        scheduleForeignResume("foreign sound ended")
-                    }
-                }
-            }
-            audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
-            playbackCallback = callback
             audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AndroidAudioAttributes.Builder()
@@ -663,6 +621,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                     Handler(Looper.getMainLooper())
                 )
                 .setWillPauseWhenDucked(false)
+                .setAcceptsDelayedFocusGain(true)
                 .build()
         } else {
             legacyFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
@@ -688,33 +647,50 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         hasAudioFocus = false
     }
 
+    /**
+     * Ported from Echo Music's focus handler (GPL-3.0), 2026-12-17. They act only on real
+     * AudioManager focus events and never watch the system's active-playback list, which is
+     * what made ours flap between two timers. Kept as theirs: gain and gain-transient resume a
+     * track we were playing, a transient loss pauses, a can-duck loss only lowers the volume,
+     * and a permanent loss gives the focus back. Ours gates ducking behind the same setting as
+     * pausing, and never resumes over a pause the user made by hand.
+     */
     private fun onAudioFocusChange(focusChange: Int) {
         lastAudioFocusState = focusChange
         Timber.tag("OrisFocus").i(
-            "focus %s while playing=%s foreignPause=%s userPaused=%s",
+            "focus %s while playing=%s userPaused=%s",
             when (focusChange) {
                 AudioManager.AUDIOFOCUS_GAIN -> "GAIN"
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT -> "GAIN_TRANSIENT"
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK -> "GAIN_TRANSIENT_MAY_DUCK"
                 AudioManager.AUDIOFOCUS_LOSS -> "LOSS"
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> "LOSS_TRANSIENT"
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> "LOSS_DUCK"
                 else -> focusChange.toString()
             },
-            player.isPlaying, pausedByForeignSound, pausedByUser,
+            player.isPlaying,
+            pausedByUser,
         )
         when (focusChange) {
-            AudioManager.AUDIOFOCUS_GAIN -> {
+            AudioManager.AUDIOFOCUS_GAIN,
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK -> {
                 hasAudioFocus = true
-                if (ducked) {
-                    ducked = false
-                    player.volume = if (isMuted.value) 0f else (if (::playerVolume.isInitialized) playerVolume.value else 1f)
+                if (wasPlayingBeforeAudioFocusLoss && !player.isPlaying && !reentrantFocusGain && !pausedByUser) {
+                    reentrantFocusGain = true
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        if (hasAudioFocus && wasPlayingBeforeAudioFocusLoss && !player.isPlaying && !pausedByUser) {
+                            // Same media item, never released, so this resumes where it stopped.
+                            player.play()
+                        }
+                        wasPlayingBeforeAudioFocusLoss = false
+                        reentrantFocusGain = false
+                    }, FOCUS_GAIN_RESUME_MS)
+                } else if (!wasPlayingBeforeAudioFocusLoss) {
+                    reentrantFocusGain = false
                 }
-                if (wasPlayingBeforeAudioFocusLoss) {
-                    wasPlayingBeforeAudioFocusLoss = false
-                    if (!reentrantFocusGain) {
-                        scheduleForeignResume("focus regained")
-                    }
-                }
-                reentrantFocusGain = false
+                ducked = false
+                player.volume = if (isMuted.value) 0f else (if (::playerVolume.isInitialized) playerVolume.value else 1f)
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasAudioFocus = false
@@ -722,6 +698,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause) {
                     player.pause()
                 }
+                abandonAudioFocus()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 hasAudioFocus = false
@@ -731,60 +708,13 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                // Actually duck (notification sounds etc.), then restore on AUDIOFOCUS_GAIN.
-                ducked = true
-                if (!isMuted.value) player.volume = (if (::playerVolume.isInitialized) playerVolume.value else 1f) * 0.2f
+                wasPlayingBeforeAudioFocusLoss = player.isPlaying && com.orismusic.client.settings.PlayerSettings.focusPause
+                if (com.orismusic.client.settings.PlayerSettings.focusPause && player.isPlaying) {
+                    ducked = true
+                    if (!isMuted.value) player.volume = (if (::playerVolume.isInitialized) playerVolume.value else 1f) * 0.2f
+                }
             }
         }
-    }
-
-    /**
-     * One resume path for every way another app can take the sound. It waits for the focus
-     * loss to actually end rather than on our own timer, re-checks at the end of the settle,
-     * never undoes a pause the user made, and gives up instead of flapping when a resume is
-     * immediately followed by another loss.
-     */
-    private fun scheduleForeignResume(reason: String) {
-        if (!com.orismusic.client.settings.PlayerSettings.focusPause) return
-        // Nothing was playing in this session, so there is nothing to take back from a
-        // foreign sound; a restored queue stays put.
-        if (!sessionProducedSound) return
-        if (pausedByUser) {
-            Timber.tag("OrisFocus").i("resume skipped: the user paused this themselves")
-            return
-        }
-        if (resumeGiveUps >= 2) {
-            Timber.tag("OrisFocus").i("resume skipped: gave up after %d flapping resumes", resumeGiveUps)
-            return
-        }
-        val token = ++focusResumeToken
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (token != focusResumeToken) return@postDelayed
-            if (player.isPlaying) return@postDelayed
-            if (pausedByUser) return@postDelayed
-            if (!com.orismusic.client.settings.PlayerSettings.focusPause) return@postDelayed
-            if (lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS ||
-                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-                lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
-            ) {
-                Timber.tag("OrisFocus").i("resume held: focus is still %d", lastAudioFocusState)
-                return@postDelayed
-            }
-            val others = audioManager.activePlaybackConfigurations.count {
-                it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
-                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
-            }
-            if (others > 1) {
-                Timber.tag("OrisFocus").i("resume held: %d other playbacks are still active", others - 1)
-                return@postDelayed
-            }
-            val now = System.currentTimeMillis()
-            if (now - resumedRecently < FLAP_WINDOW_MS) resumeGiveUps++
-            resumedRecently = now
-            pausedByForeignSound = false
-            Timber.tag("OrisFocus").i("resume (%s)", reason)
-            player.play()
-        }, FOCUS_SETTLE_MS)
     }
 
     private fun createExoPlayer(): ExoPlayer {
@@ -1151,10 +1081,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     override fun onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            playbackCallback?.let { audioManager.unregisterAudioPlaybackCallback(it) }
-            playbackCallback = null
-        }
         getSharedPreferences("playback_behavior", MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(notifPrefsListener)
         releasePlaybackResources()
@@ -1199,15 +1125,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 val q = refused.uri
                 val expiresIn = q.getQueryParameter("expire")?.toLongOrNull()
                     ?.let { it - System.currentTimeMillis() / 1000L }
-                // Kept short on purpose: every field after the host is one that tells a stale
-                // URL apart from a refused range or a client the host no longer accepts, and the
-                // diagnostic dialog has to show all of it without clipping.
-                httpRefusal = "HTTP " + cause.responseCode + " " + refused.uri.host +
-                    " client=" + (q.getQueryParameter("c") ?: "?") +
-                    " range=" + (q.getQueryParameter("range") != null) +
-                    " expiresIn=" + (expiresIn?.let { it.toString() + "s" } ?: "?") +
-                    " pos=" + refused.position +
-                    " len=" + refused.length
+                httpRefusal = "HTTP " + cause.responseCode + " from " + refused.uri.host +
+                    " pos=" + refused.position + " len=" + refused.length +
+                    " urlRange=" + (q.getQueryParameter("range") != null) +
+                    " client=" + q.getQueryParameter("c") +
+                    " expiresInS=" + expiresIn +
+                    " playerPosMs=" + player.currentPosition
             } else if (cause is androidx.media3.datasource.HttpDataSource.HttpDataSourceException) {
                 httpRefusal = "fetch failed (" + cause.type + ") from " + cause.dataSpec.uri.host
             }
@@ -1223,17 +1146,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             httpRefusal ?: "no http refusal in the chain",
         )
         httpRefusal?.let { com.orismusic.client.utils.PlaybackDiagnostic.note("stream fetch: $it") }
-        // When the host has refused both routes for this track, saying "try again" is a lie:
-        // trying again is exactly what cannot help. Say what happened instead.
-        val errorTrack = player.currentMediaItem?.mediaId
-        val bothRefused = errorTrack != null && com.orismusic.client.utils.refusedMediaUrl(error) != null &&
-            com.orismusic.client.utils.YTPlayerUtils.mediaRefusalCount(errorTrack) >= 2
-        if (bothRefused) {
-            com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
-                "The music service refused this stream on both routes. Another try will get the same answer; play something else, or a saved copy.",
-                errorTrack,
-            )
-        }
         com.orismusic.client.utils.PlaybackDiagnostic.note(
             "playback error: " + summary.take(220) + " | stream=" + (mime ?: "?") + " opusDecoder=" + opus,
         )
@@ -1434,7 +1346,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         // A pause that we did not cause and that no foreign app asked for is the user's own
         // decision, and no focus change may undo it.
-        if (!isPlaying && !pausedByForeignSound &&
+        if (!isPlaying &&
             lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS &&
             lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
         ) {
@@ -1444,14 +1356,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (isPlaying) {
             pausedByUser = false
             sessionProducedSound = true
-            if (System.currentTimeMillis() - resumedRecently > FLAP_WINDOW_MS) resumeGiveUps = 0
         }
         pokeScrobbler()
         refreshMediaNotification()
         OrisWidget.State.playing = isPlaying
         OrisWidget.pushUpdate(this)
         if (isPlaying) {
-            pausedByForeignSound = false
             com.orismusic.client.utils.PlaybackDiagnostic.reportStarted(player.currentMediaItem?.mediaId)
             skipWalkGuard.onPlaybackStarted()
             player.currentMediaItem?.mediaId?.let { StreamQualityPicker.noteSuccess(it) }
@@ -1804,9 +1714,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // that hide IMPORTANCE_MIN from the shade and the lock screen (vivo, some others)
         const val CHANNEL_ID_MIN = "media_playback_low"
         // Long enough that a reel changing clip inside the same app reads as one event.
-        const val FOCUS_SETTLE_MS = 1_800L
+        const val FOCUS_GAIN_RESUME_MS = 300L
         // Two resumes this close together mean we are fighting the other app, not sharing.
-        const val FLAP_WINDOW_MS = 12_000L
         const val NOTIFICATION_ID = 1
         var isRunning = false
     }
