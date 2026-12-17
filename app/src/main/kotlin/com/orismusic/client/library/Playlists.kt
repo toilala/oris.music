@@ -77,7 +77,8 @@ class PlaylistStore private constructor(context: Context) {
     fun remove(playlistId: String, songId: String) = update(flow.value.withoutSong(playlistId, songId))
     fun delete(playlistId: String) = update(flow.value.without(playlistId))
     fun rename(playlistId: String, name: String) = update(flow.value.withRename(playlistId, name))
-    fun move(playlistId: String, from: Int, to: Int) = update(flow.value.withMove(playlistId, from, to))
+    /** Reorder, written through so it survives the process being killed right after the drop. */
+    fun move(playlistId: String, from: Int, to: Int) = persist(flow.value.withMove(playlistId, from, to), durable = true)
     fun setFolder(playlistId: String, folder: String?) = update(flow.value.withFolder(playlistId, folder))
     fun setTags(playlistId: String, tags: List<String>) = update(flow.value.withTags(playlistId, tags))
 
@@ -91,7 +92,14 @@ class PlaylistStore private constructor(context: Context) {
         if (next != flow.value) update(next)
     }
 
-    private fun update(next: List<UserPlaylist>) {
+    private fun update(next: List<UserPlaylist>) = persist(next, durable = false)
+
+    /**
+     * A reorder is the one edit a person makes deliberately and would notice losing, so it is
+     * written through synchronously: apply() is asynchronous and a playlist reordered just before
+     * the app was killed could otherwise come back in the old order.
+     */
+    private fun persist(next: List<UserPlaylist>, durable: Boolean) {
         flow.value = next
         val array = JSONArray()
         next.forEach { p ->
@@ -104,7 +112,8 @@ class PlaylistStore private constructor(context: Context) {
                 if (p.tags.isNotEmpty()) put("tags", JSONArray(p.tags))
             })
         }
-        prefs.edit().putString("playlists", array.toString()).apply()
+        val editor = prefs.edit().putString("playlists", array.toString())
+        if (durable) editor.commit() else editor.apply()
     }
 
     private fun read(): List<UserPlaylist> = runCatching {

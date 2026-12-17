@@ -762,7 +762,13 @@ fun LibraryScreen(
                                         onDragEnd = {
                                             val target = (index + (dragY / rowPx).roundToInt()).coerceIn(0, shown.size - 1)
                                             dragY = 0f
-                                            if (target != index) playlistStore.move(opened.id, index, target)
+                                            // Map through the song ids: with a search filter active,
+                                            // shown is a subset and its indexes are not the playlist's.
+                                            if (target != index) {
+                                                val from = songs.indexOfFirst { it.id == song.id }
+                                                val to = songs.indexOfFirst { it.id == shown[target].id }
+                                                if (from >= 0 && to >= 0) playlistStore.move(opened.id, from, to)
+                                            }
                                         },
                                         onDragCancel = { dragY = 0f },
                                     ) { change, amount -> change.consume(); dragY += amount.y }
