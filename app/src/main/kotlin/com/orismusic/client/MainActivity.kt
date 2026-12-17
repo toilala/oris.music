@@ -362,7 +362,7 @@ class MainActivity : ComponentActivity() {
                                                 Modifier
                                                     .padding(bottom = 10.dp)
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f) },
+                                                    .graphicsLayer { alpha = ((1f - morph.value) / 0.15f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -399,7 +399,7 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                         .padding(bottom = 10.dp)
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f) },
+                                                        .graphicsLayer { alpha = ((1f - morph.value) / 0.15f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,

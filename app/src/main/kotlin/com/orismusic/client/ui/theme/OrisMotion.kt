@@ -66,11 +66,11 @@ object OrisMotion {
     /** Let-go bounce: springs back with a little overshoot. */
     fun <T> pressRelease(): SpringSpec<T> = spring(0.38f, stiff(520f))
 
-    /** The player sheet rising from the mini player. */
+    /** The player sheet rising from the mini player: Mochy's sheet spring, damping 0.98 at 240. */
     fun <T> playerOpen(): SpringSpec<T> =
-        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.84f else 0.96f, stiff(120f))
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.86f else 0.98f, stiff(240f))
 
-    /** The player sheet settling back into the mini player. */
+    /** The player sheet settling back into the mini player: the same spring both ways. */
     fun <T> playerClose(): SpringSpec<T> =
-        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.84f else 0.96f, stiff(120f))
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.86f else 0.98f, stiff(240f))
 }
