@@ -1275,12 +1275,20 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         lastStopCause = classifyStop(error.errorCodeName, generateSequence<Throwable>(error) { it.cause }.take(6).map { it::class.simpleName.orEmpty() }.toList())
         val keepPlaying = player.playWhenReady
         val pinned = id != null && id == pinnedMediaId
-        val maxRetries = if (pinned) 6 else 3
+        // A decoder or parser failure is about the stream's format, not the connection: one
+        // re-resolve with a different format, then stop rather than looping on the same one.
+        val formatFailure = error.errorCodeName.contains("DECODER") || error.errorCodeName.contains("PARSING")
+        val maxRetries = if (formatFailure) 1 else if (pinned) 6 else 3
         if (errorRetries == 1) {
             com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
                 "Stream error (${error.errorCodeName}) on ${id ?: "unknown"}: ${describeCauses(error)}" +
                     (codecVerdict() ?: " Retrying."),
             )
+            // The stream itself is the suspect when the format failed or it was Opus on a device
+            // that may not decode it: the retry then asks for AAC instead of the same stream.
+            if (id != null && (formatFailure || YTPlayerUtils.isOpusMime(YTPlayerUtils.lastResolvedMime))) {
+                YTPlayerUtils.markFormatFailed(id)
+            }
             // Drop the cached stream so the retry resolves a fresh one.
             if (id != null) YTPlayerUtils.evict(id)
         }

@@ -67,8 +67,14 @@ object YTPlayerUtils {
                 it.signatureCipher.isNullOrBlank() && it.cipher.isNullOrBlank() &&
                 android.net.Uri.parse(it.url).getQueryParameter("n") == null
         }
-        val format = formats.filter { it.bitrate.toLong() <= maxKbps.toLong() * 1000 }.maxByOrNull { it.bitrate }
-            ?: formats.minByOrNull { it.bitrate } ?: return null
+        // A stream this device cannot decode is never worth its bitrate, and a track whose last
+        // stream would not play comes back AAC only: pick what can play first, then the highest
+        // bitrate under the cap.
+        val strictAac = preferAacFor.contains(videoId)
+        fun playable(mime: String?): Boolean = canDecode(mime) && !(strictAac && isOpusMime(mime))
+        val usable = formats.filter { playable(it.mimeType) }.ifEmpty { formats }
+        val under = usable.filter { it.bitrate.toLong() <= maxKbps.toLong() * 1000 }.ifEmpty { usable }
+        val format = under.maxWithOrNull(compareBy({ playable(it.mimeType) }, { it.bitrate })) ?: return null
         val url = format.url ?: return null
         val uri = android.net.Uri.parse(url)
         if (uri.scheme != "https" || uri.host?.endsWith(".googlevideo.com") != true) return null
@@ -123,6 +129,35 @@ object YTPlayerUtils {
      *  against the format it failed on instead of guessing from the error alone. */
     @Volatile
     var lastResolvedMime: String? = null
+
+    /** Whether this device has a decoder for Opus at all. The codec list does not change while
+     *  the app runs, so it is read once. Unknown means yes: a device we cannot ask is not a
+     *  device to narrow the choice on. */
+    private val hasOpusDecoder: Boolean by lazy {
+        runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { it.equals("audio/opus", ignoreCase = true) }
+            }
+        }.getOrDefault(true)
+    }
+
+    /** Tracks whose last stream would not play, so the next resolve asks for AAC instead of
+     *  handing the player the same format again. */
+    private val preferAacFor = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** The next resolve of this track asks for AAC, and skips an Opus stream if it is offered. */
+    fun markFormatFailed(videoId: String) {
+        preferAacFor.add(videoId)
+    }
+
+    /** True for the Opus-in-WebM family, the one a device without an Opus decoder cannot play. */
+    internal fun isOpusMime(mime: String?): Boolean {
+        val m = mime?.lowercase().orEmpty()
+        return m.contains("opus") || m.contains("webm")
+    }
+
+    /** True when this device can decode a stream of this format. */
+    internal fun canDecode(mime: String?): Boolean = if (isOpusMime(mime)) hasOpusDecoder else true
 
     /** Forget a resolved stream, for example after it failed to play. */
     fun evict(videoId: String) {
@@ -239,7 +274,13 @@ object YTPlayerUtils {
         { v, k, q -> directAnonymous(v, k, q) }
     internal var directStage: suspend (String, Int, Boolean) -> PlaybackData? = defaultDirectStage
     internal val defaultExtractStage: suspend (String, Int) -> InnerTubeXResolver.Extracted? =
-        { v, k -> InnerTubeXResolver.extract(videoId = v, maxKbps = k) }
+        { v, k ->
+            InnerTubeXResolver.extract(
+                videoId = v,
+                maxKbps = k,
+                requireM4a = !hasOpusDecoder || preferAacFor.contains(v),
+            )
+        }
     internal var extractStage: suspend (String, Int) -> InnerTubeXResolver.Extracted? = defaultExtractStage
 
     private suspend fun resolveFresh(
