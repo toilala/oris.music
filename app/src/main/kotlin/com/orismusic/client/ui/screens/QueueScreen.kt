@@ -80,6 +80,9 @@ fun QueueScreen(
     var saving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var saveName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // "Saved" belongs to the queue that was saved. Left as a bare flag it stayed on screen after he
+    // added or cleared songs, and a button that still says Saved reads as already done.
+    var savedCount by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(-1) }
     if (saving) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { saving = false },
@@ -102,7 +105,9 @@ fun QueueScreen(
                             val song = try { p?.getMediaItemAt(i)?.toSavedSong() } catch (e: Exception) { null }
                             if (song != null) store.add(id, song)
                         }
-                        saving = false; saveName = ""; saved = true
+                        saving = false; saveName = ""
+                        saved = true
+                        savedCount = runCatching { connection?.player?.mediaItemCount ?: 0 }.getOrDefault(0)
                     },
                 ) { Text("Save") }
             },
@@ -138,7 +143,7 @@ fun QueueScreen(
                     androidx.compose.material3.TextButton(
                         onClick = { saving = true },
                         enabled = count > 0,
-                    ) { Text(if (saved) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
+                    ) { Text(if (saved && savedCount == count) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
                     androidx.compose.material3.TextButton(
                         onClick = {
                             try { connection?.clearQueue() } catch (e: Exception) { }
@@ -472,7 +477,7 @@ fun QueueScreen(
                         androidx.compose.material3.TextButton(
                             onClick = { saving = true },
                             enabled = count > 0,
-                        ) { Text(if (saved) "Saved" else "Save") }
+                        ) { Text(if (saved && savedCount == count) "Saved" else "Save") }
                         IconButton(onClick = onOpenPlayer, enabled = count > 0) {
                             Icon(Icons.Filled.ExpandLess, "Open player")
                         }
