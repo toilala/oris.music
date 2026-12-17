@@ -191,7 +191,7 @@ fun MiniPlayer(
                     },
                 )
             }
-            .heightIn(min = if (wide) 56.dp else com.orismusic.client.settings.NavSettings.miniHeight.height.dp)
+            .heightIn(min = com.orismusic.client.settings.NavSettings.miniHeight.height.dp)
             .then(
                 if (embedded) Modifier
                 else when (miniStyle) {
@@ -277,16 +277,6 @@ fun MiniPlayer(
             Spacer(Modifier.width(4.dp))
             val canSkipPrevious by connection.canSkipPrevious.collectAsState()
             val canSkipNext by connection.canSkipNext.collectAsState()
-            if (!wide && com.orismusic.client.settings.NavSettings.miniSkipBack) {
-            IconButton(
-                enabled = canSkipPrevious,
-                onClick = { connection.seekToPrevious() },
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(com.orismusic.client.settings.PlayerSettings.skipGlyph.previous(), "Previous", Modifier.size(20.dp), tint = onSurface)
-            }
-            Spacer(Modifier.width(12.dp))
-            }
             // Mini orbit play button, matching the full player's disc and satellite dot.
             val ringAlpha by animateFloatAsState(if (isPlaying) 1f else 0f, OrisMotion.standard(easing = LinearEasing), label = "mini orbit ring")
             val spin = rememberInfiniteTransition(label = "mini orbit spin")

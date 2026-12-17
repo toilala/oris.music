@@ -39,7 +39,6 @@ object NavSettings {
     var miniStyle by mutableStateOf(MiniStyle.Tinted)
     var miniShape by mutableStateOf(MiniShape.Pill)
     var miniHeight by mutableStateOf(MiniHeight.Comfy)
-    var miniSkipBack by mutableStateOf(true)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -63,7 +62,6 @@ object NavSettings {
         miniStyle = prefs.enum("mini_style", MiniStyle.Tinted)
         miniShape = prefs.enum("mini_shape", MiniShape.Pill)
         miniHeight = prefs.enum("mini_height", MiniHeight.Comfy)
-        miniSkipBack = prefs.getBoolean("mini_skip_back", true)
     }
 
     fun save() {
@@ -81,7 +79,6 @@ object NavSettings {
             ?.putString("mini_style", miniStyle.name)
             ?.putString("mini_shape", miniShape.name)
             ?.putString("mini_height", miniHeight.name)
-            ?.putBoolean("mini_skip_back", miniSkipBack)
             ?.apply()
     }
 
