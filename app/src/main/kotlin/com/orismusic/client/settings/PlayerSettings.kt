@@ -82,6 +82,8 @@ object PlayerSettings {
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
     var lyricsStrictMatch by mutableStateOf(false)
     var showFormatBadge by mutableStateOf(false)
+    /** Echo's opt-in: fill the frame with the cover instead of showing the whole picture. */
+    var cropAlbumArt by mutableStateOf(false)
     var showFormatSampleRate by mutableStateOf(false)
     var playerStatusBar by mutableStateOf(true)
     var playerNavBar by mutableStateOf(true)
@@ -135,6 +137,7 @@ object PlayerSettings {
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
         showFormatBadge = p.getBoolean("format_badge_on", false)
+        cropAlbumArt = p.getBoolean("crop_album_art", false)
         showFormatSampleRate = p.getBoolean("show_format_rate", false)
         playerStatusBar = p.getBoolean("player_status_bar", true)
         playerNavBar = p.getBoolean("player_nav_bar", true)
@@ -186,6 +189,7 @@ object PlayerSettings {
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
             ?.putBoolean("format_badge_on", showFormatBadge)
+            ?.putBoolean("crop_album_art", cropAlbumArt)
             ?.putBoolean("show_format_rate", showFormatSampleRate)
             ?.putBoolean("player_status_bar", playerStatusBar)
             ?.putBoolean("player_nav_bar", playerNavBar)
@@ -207,7 +211,7 @@ object PlayerSettings {
         lyricsRomanize = false; lyricsRomanizeAsMain = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
-        showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
+        cropAlbumArt = false; showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto; songCrossfadeMs = 0
         save()
     }

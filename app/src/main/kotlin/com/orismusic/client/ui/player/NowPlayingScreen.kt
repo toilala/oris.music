@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import com.orismusic.client.ui.utils.stableStatusBars
@@ -1096,27 +1097,39 @@ private fun ArtworkCarousel(
         ) {
             val coverUrl = item?.mediaMetadata?.artworkUri?.toString()
             CoverCrossfade(coverUrl) { url, isIncoming ->
-            if (full) Artwork(
-                url,
-                Modifier.fillMaxSize().graphicsLayer {
-                    alpha = alphaOf()
-                    // one shared row of pictures drifting slower than the pages: overscanned so
-                    // the cover still spans the page edge to edge at any point in the drift
-                    val over = (1.3f / (artZoomByPage[page] ?: 1f)).coerceAtLeast(1.02f)
-                    // Mochy's drift numbers: 1.12 scale with a 12dp pan on a 14 second cycle and
-                    // 10dp on an 18 second one. The scale is the margin that keeps an edge from
-                    // ever showing, and it composes with the zoom the user picks because both
-                    // multiply the same over-scan.
-                    val drifting = page == pagerState.currentPage
-                    val drift = if (drifting) 1.12f else 1f
-                    scaleX = over * drift; scaleY = over * drift
-                    translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f +
-                        if (drifting) kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx() else 0f
-                    translationY = if (drifting) kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx() else 0f
-                }.then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
-                androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
-                onZoom = { z -> artZoomByPage[page] = z },
-            ) else StyledArtwork(url,
+            if (full) androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                // Echo's framing, copied from ui/player/Thumbnail.kt (calculateThumbnailDimensions):
+                // a square inset 32dp on each side, centered, with the whole picture inside it. The
+                // blurred copy of the same cover fills the rest and is the layer that drifts; the
+                // fitted square itself sits still, because a drifting fitted image shows its edges.
+                com.orismusic.client.ui.player.CoverBlurBackdrop(
+                    url,
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val over = (1.3f / (artZoomByPage[page] ?: 1f)).coerceAtLeast(1.02f)
+                        val drifting = page == pagerState.currentPage
+                        val drift = if (drifting) 1.12f else 1f
+                        scaleX = over * drift; scaleY = over * drift
+                        translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f +
+                            if (drifting) kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx() else 0f
+                        translationY = if (drifting) kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx() else 0f
+                    },
+                )
+                Artwork(
+                    url,
+                    Modifier.fillMaxWidth().padding(horizontal = 32.dp).aspectRatio(1f)
+                        .graphicsLayer { alpha = alphaOf() }
+                        .then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
+                    androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    item?.mediaMetadata?.title?.toString(),
+                    px = 1200,
+                    fade = false,
+                    onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
+                    uncropped = !com.orismusic.client.settings.PlayerSettings.cropAlbumArt,
+                )
+            } else StyledArtwork(url,
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
             }
