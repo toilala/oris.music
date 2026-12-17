@@ -115,6 +115,12 @@ private fun legibleLyricColour(colour: Color, backdrop: Color, alpha: Float, fal
     return if (contrastRatio(drawn, backdrop) >= 3f) colour else fallback
 }
 
+/** Cover colours read dark on most artwork. With the lighter option on, the accent is lifted toward
+ *  white while keeping its hue, and the contrast guard that follows still decides whether the result
+ *  is usable: a lift that fails the bar falls back to the theme colour rather than going pale grey. */
+private fun coverAccent(colour: Color): Color =
+    if (com.orismusic.client.settings.PlayerSettings.lyricsLighter) lerp(colour, Color.White, 0.45f) else colour
+
 /** The sung line's accent from the lyrics colour setting: plain, artwork-derived, or a guarded custom colour. */
 @Composable
 private fun lyricColourAccent(artworkGlow: Color, backdrop: Color): Color {
@@ -122,7 +128,7 @@ private fun lyricColourAccent(artworkGlow: Color, backdrop: Color): Color {
     return when (mode) {
         com.orismusic.client.settings.LyricsColourMode.Off -> PlayerTextButtonColor
         com.orismusic.client.settings.LyricsColourMode.FromTheCover ->
-            legibleLyricColour(artworkGlow, backdrop, 1f, PlayerTextButtonColor)
+            legibleLyricColour(coverAccent(artworkGlow), backdrop, 1f, PlayerTextButtonColor)
         com.orismusic.client.settings.LyricsColourMode.Custom ->
             legibleLyricColour(
                 readableLyricColour(Color(com.orismusic.client.settings.PlayerSettings.lyricsCustomColour), artworkGlow, PlayerTextButtonColor),
