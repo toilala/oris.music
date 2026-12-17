@@ -132,7 +132,6 @@ import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.DiagnosticFailureBanner
-import com.orismusic.client.ui.components.DiagnosticHistoryDialog
 import com.orismusic.client.utils.formatTime
 import kotlin.math.abs
 import kotlin.math.min
@@ -402,18 +401,15 @@ fun NowPlayingScreen(
                   maxHeight = h,
                   glareProvider = ambient::glare,
               )
-                var failureDialog by remember { mutableStateOf(false) }
                 Box(Modifier.align(Alignment.TopStart).offset(y = topInset + 24.dp)) {
                     DiagnosticFailureBanner(
                         currentMediaId = mediaId,
-                        onClick = { failureDialog = true },
                         onRetry = {
                             connection.player.prepare()
                             connection.player.playWhenReady = true
                         },
                     )
                 }
-                if (failureDialog) DiagnosticHistoryDialog { failureDialog = false }
               }
             }
             // The cover's veil fades out with the cover; keep the same wash under the pages so the

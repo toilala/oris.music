@@ -27,19 +27,19 @@ import com.orismusic.client.utils.PlaybackDiagnostic
 import com.orismusic.client.utils.diagnosticSummary
 
 @Composable
-fun DiagnosticFailureBanner(currentMediaId: String?, onClick: () -> Unit, onRetry: (() -> Unit)? = null) {
+fun DiagnosticFailureBanner(currentMediaId: String?, onRetry: (() -> Unit)? = null) {
     val activeFailure by PlaybackDiagnostic.activeFailure.collectAsState()
     val failureFor by PlaybackDiagnostic.activeFailureFor.collectAsState()
     val failure = activeFailure ?: return
     if (failureFor != null && failureFor != currentMediaId) return
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 2.dp),
     ) {
         // One compact strip: an error-tinted icon carries the severity, the surface stays
-        // calm, and the artwork keeps its room. The raw exception chain lives in Details.
+        // calm, and the artwork keeps its room. The full log lives in Settings, never on the
+        // player: this strip is one line and one action, nothing that reads like a console.
         Row(
             Modifier.padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -55,7 +55,6 @@ fun DiagnosticFailureBanner(currentMediaId: String?, onClick: () -> Unit, onRetr
             if (onRetry != null) {
                 TextButton(onClick = onRetry) { Text("Retry") }
             }
-            TextButton(onClick = onClick) { Text("Details") }
         }
     }
 }
