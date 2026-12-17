@@ -450,6 +450,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
             super.onAudioDevicesAdded(addedDevices)
+            // The equalizer curve belongs to the output, so a headset appearing switches it.
+            EqualizerController.refreshOutput(this@OrisMediaService)
             val hasBluetooth = addedDevices?.any {
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                     it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
@@ -467,6 +469,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                     }
                 }
             }
+        }
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+            super.onAudioDevicesRemoved(removedDevices)
+            // Back to the phone speaker: that output has its own curve again.
+            EqualizerController.refreshOutput(this@OrisMediaService)
         }
     }
 

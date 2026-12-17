@@ -32,6 +32,8 @@ data class EqState(
     val levels: List<Int> = emptyList(),
     val unavailableReason: EqUnavailable? = null,
     val stale: Boolean = false,
+    /** Which output the curve on screen belongs to, in plain words. */
+    val outputLabel: String = "",
 )
 
 /** Levels a preset shape produces for a device band layout, stretched across however many
@@ -101,6 +103,83 @@ object EqualizerController {
     private val _state = MutableStateFlow(EqState())
     val state: StateFlow<EqState> = _state.asStateFlow()
 
+    /**
+     * Which output the saved curve belongs to. Presets stay shared, because a preset is a
+     * shape; the levels and the on/off are per output, so headphones and a car stereo stop
+     * sharing one curve. Anything unknown falls back to the curve saved before this existed.
+     */
+    private var device = "speaker"
+    private fun keyEnabled() = "enabled:" + device
+    private fun keyLevels() = "levels:" + device
+
+    /** The curve for one output, by [android.media.AudioDeviceInfo] type. */
+    fun useOutput(type: Int) {
+        val next = when (type) {
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired"
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth"
+            android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
+            android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+            else -> "other"
+        }
+        _state.value = _state.value.copy(outputLabel = labelFor(next))
+        if (next == device) return
+        device = next
+        val e = eq ?: return
+        val count = runCatching { e.bandCount }.getOrDefault(0)
+        val min = runCatching { e.minLevel }.getOrDefault(-1500)
+        val max = runCatching { e.maxLevel }.getOrDefault(1500)
+        if (count <= 0) return
+        savedIntent(count, min, max).forEachIndexed { i, level -> applyBandWrite(e, i, level) }
+        applyEnabledWrite(e, savedEnabled())
+        val verified = readBack(e, count, min, max) ?: return
+        _state.value = _state.value.copy(enabled = verified.first, levels = verified.second, stale = false)
+    }
+
+    private fun labelFor(key: String): String = when (key) {
+        "wired" -> "wired headphones"
+        "bluetooth" -> "Bluetooth"
+        "usb" -> "USB audio"
+        "other" -> "this output"
+        else -> "the phone speaker"
+    }
+
+    /** Copies this output's curve to every other output, so setting it once is enough. */
+    fun copyToAllOutputs() {
+        val p = prefs ?: return
+        val levels = p.getString(keyLevels(), p.getString("levels", null)) ?: return
+        val on = p.getBoolean(keyEnabled(), p.getBoolean("enabled", false))
+        val edit = p.edit()
+        for (key in listOf("speaker", "wired", "bluetooth", "usb", "other")) {
+            edit.putString("levels:" + key, levels)
+            edit.putBoolean("enabled:" + key, on)
+        }
+        edit.apply()
+    }
+
+    /** Reads the outputs the phone currently has and switches to the most specific one. */
+    fun refreshOutput(context: Context) {
+        runCatching {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            val types = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
+            val type = when {
+                android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP in types -> android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO in types -> android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                android.media.AudioDeviceInfo.TYPE_USB_HEADSET in types -> android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+                android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES in types -> android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET in types -> android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+                else -> android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
+            useOutput(type)
+        }
+    }
+
+    /** The saved on/off for this output, falling back to the single curve saved before this existed. */
+    private fun savedEnabled(): Boolean =
+        prefs?.getBoolean(keyEnabled(), prefs?.getBoolean("enabled", false) ?: false) ?: false
+
     val presets: Map<String, List<Float>> = linkedMapOf(
         "Flat" to listOf(0f, 0f, 0f, 0f, 0f),
         "Bass boost" to listOf(1f, 0.7f, 0f, 0f, 0f),
@@ -116,6 +195,7 @@ object EqualizerController {
         exo.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) = attach(audioSessionId)
         })
+        refreshOutput(context)
     }
 
     internal fun attach(session: Int) {
@@ -143,7 +223,7 @@ object EqualizerController {
         // Saved intent is re-applied to the device, checked per write; the device's
         // answer never rewrites the intent.
         val wantLevels = savedIntent(count, min, max)
-        val wantOn = prefs?.getBoolean("enabled", false) ?: false
+        val wantOn = savedEnabled()
         wantLevels.forEachIndexed { i, level -> applyBandWrite(created, i, level) }
         applyEnabledWrite(created, wantOn)
         val verified = readBack(created, count, min, max)
@@ -165,7 +245,9 @@ object EqualizerController {
      *  everywhere: a missing key, unparseable entries and a short vector all fall back
      *  to the zero/default intent; every value coerces into the platform range. */
     private fun savedIntent(count: Int, min: Int, max: Int): List<Int> {
-        val saved = prefs?.getString("levels", null)?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty()
+        val saved = prefs?.getString(keyLevels(), null)
+            ?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty()
+            .ifEmpty { prefs?.getString("levels", null)?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty() }
         return List(count) { i -> (saved.getOrNull(i) ?: 0).coerceIn(min, max) }
     }
 
@@ -206,7 +288,7 @@ object EqualizerController {
 
     fun setEnabled(on: Boolean) {
         // Intent follows the user's action; it is not the device's answer.
-        prefs?.edit()?.putBoolean("enabled", on)?.apply()
+        prefs?.edit()?.putBoolean(keyEnabled(), on)?.apply()
         val s = _state.value
         val e = eq ?: return
         if (!s.available) return
@@ -226,7 +308,7 @@ object EqualizerController {
         // Intent extends the saved intent, never the published observed state: a
         // clamped neighbor is the platform's answer, not the user's request.
         val intent = savedIntent(s.levels.size, s.minLevel, s.maxLevel).toMutableList().also { it[band] = level }
-        prefs?.edit()?.putString("levels", intent.joinToString(","))?.apply()
+        prefs?.edit()?.putString(keyLevels(), intent.joinToString(","))?.apply()
         val e = eq ?: return
         if (!s.available) return
         applyBandWrite(e, band, level)

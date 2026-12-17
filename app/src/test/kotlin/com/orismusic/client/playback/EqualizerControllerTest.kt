@@ -102,6 +102,11 @@ class EqualizerControllerTest {
     private lateinit var platform: FakeEqPlatform
     private lateinit var prefs: FakePrefs
 
+    /** Saved intent belongs to one output now, and every test runs on the phone
+     *  speaker, which is the output the controller starts on. */
+    private val savedLevelsKey = "levels:speaker"
+    private val savedEnabledKey = "enabled:speaker"
+
     @Before
     fun setUp() {
         platform = FakeEqPlatform()
@@ -111,24 +116,26 @@ class EqualizerControllerTest {
         EqualizerController.prefs = prefs
         // Clean slate: session 0 releases any previous effect and publishes unavailable.
         EqualizerController.attach(0)
+        // The controller is a singleton, so the output it last switched to outlives a test.
+        EqualizerController.useOutput(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
     }
 
     @Test
     fun `attach with no session reports unavailable and never touches saved intent`() {
-        prefs.data["enabled"] = true
-        prefs.data["levels"] = "1500,0,0,0,0"
+        prefs.data[savedEnabledKey] = true
+        prefs.data[savedLevelsKey] = "1500,0,0,0,0"
         EqualizerController.attach(0)
         val s = EqualizerController.state.value
         assertFalse(s.available)
         assertEquals(EqUnavailable.NoSession, s.unavailableReason)
-        assertEquals(true, prefs.data["enabled"])
-        assertEquals("1500,0,0,0,0", prefs.data["levels"])
+        assertEquals(true, prefs.data[savedEnabledKey])
+        assertEquals("1500,0,0,0,0", prefs.data[savedLevelsKey])
     }
 
     @Test
     fun `attach applies saved intent and publishes platform-verified state`() {
-        prefs.data["enabled"] = true
-        prefs.data["levels"] = "1500,1050,0,0,0"
+        prefs.data[savedEnabledKey] = true
+        prefs.data[savedLevelsKey] = "1500,1050,0,0,0"
         EqualizerController.attach(7)
         val s = EqualizerController.state.value
         assertTrue(s.available)
@@ -148,7 +155,7 @@ class EqualizerControllerTest {
         // refused intent (on) appears nowhere in state. The refusal itself is logged.
         assertFalse(s.enabled)
         assertFalse(s.stale)
-        assertEquals(true, prefs.data["enabled"]) // the user's intent is still saved
+        assertEquals(true, prefs.data[savedEnabledKey]) // the user's intent is still saved
         assertFalse(platform.enabled) // the write genuinely did not apply
     }
 
@@ -160,12 +167,12 @@ class EqualizerControllerTest {
         val s = EqualizerController.state.value
         assertEquals(1000, s.levels[0]) // observed clamp, not the intended 500
         assertFalse(s.stale)
-        assertEquals("500,0,0,0,0", prefs.data["levels"]) // intent preserved
+        assertEquals("500,0,0,0,0", prefs.data[savedLevelsKey]) // intent preserved
     }
 
     @Test
     fun `read exception retains last verified values marked stale`() {
-        prefs.data["enabled"] = false
+        prefs.data[savedEnabledKey] = false
         EqualizerController.attach(7)
         platform.throwOnReads = true
         EqualizerController.setEnabled(true)
@@ -176,8 +183,8 @@ class EqualizerControllerTest {
 
     @Test
     fun `attach read failure reports unavailable instead of publishing intent`() {
-        prefs.data["enabled"] = true
-        prefs.data["levels"] = "1500,0,0,0,0"
+        prefs.data[savedEnabledKey] = true
+        prefs.data[savedLevelsKey] = "1500,0,0,0,0"
         platform.throwOnReads = true
         EqualizerController.attach(7)
         val s = EqualizerController.state.value
@@ -194,7 +201,7 @@ class EqualizerControllerTest {
         EqualizerController.attach(7)
         EqualizerController.applyPreset(EqualizerController.presets.getValue("Bass boost"))
         val s = EqualizerController.state.value
-        assertEquals("1500,1050,0,0,0", prefs.data["levels"])
+        assertEquals("1500,1050,0,0,0", prefs.data[savedLevelsKey])
         assertEquals(listOf(1500, 1100, 0, 0, 0), s.levels)
         assertEquals(1100, platform.levels[1]) // the clamp genuinely happened
         assertFalse(s.stale)
@@ -210,26 +217,26 @@ class EqualizerControllerTest {
         // The clamps genuinely happened at the platform, on the intended writes.
         assertEquals(1400, platform.levels[0])
         assertEquals(1100, platform.levels[1])
-        assertEquals("1500,1050,0,0,0", prefs.data["levels"])
+        assertEquals("1500,1050,0,0,0", prefs.data[savedLevelsKey])
         assertEquals(listOf(1400, 1100, 0, 0, 0), s.levels)
     }
 
     @Test
     fun `slider change after a clamp does not leak the neighbor's observed level into intent`() {
-        prefs.data["levels"] = "1500,1050,0,0,0"
+        prefs.data[savedLevelsKey] = "1500,1050,0,0,0"
         platform.clampFloors = mapOf(1 to 1100)
         EqualizerController.attach(7)
         assertEquals(1100, EqualizerController.state.value.levels[1]) // observed clamp published
         EqualizerController.setLevel(0, 1200)
-        assertEquals("1200,1050,0,0,0", prefs.data["levels"])
+        assertEquals("1200,1050,0,0,0", prefs.data[savedLevelsKey])
     }
 
     @Test
     fun `enable alone persists no levels key, absent default is not a persistence failure`() {
         EqualizerController.attach(7)
         EqualizerController.setEnabled(true)
-        assertEquals(true, prefs.data["enabled"])
-        assertFalse(prefs.data.containsKey("levels"))
+        assertEquals(true, prefs.data[savedEnabledKey])
+        assertFalse(prefs.data.containsKey(savedLevelsKey))
         assertTrue(EqualizerController.state.value.enabled)
     }
 
@@ -240,23 +247,23 @@ class EqualizerControllerTest {
         platform.clampFloors = mapOf(0 to 300)
         EqualizerController.attach(7)
         assertEquals(300, EqualizerController.state.value.levels[0])
-        assertFalse(prefs.data.containsKey("levels"))
+        assertFalse(prefs.data.containsKey(savedLevelsKey))
         EqualizerController.setLevel(2, 500)
-        assertEquals("0,0,500,0,0", prefs.data["levels"])
+        assertEquals("0,0,500,0,0", prefs.data[savedLevelsKey])
     }
 
     @Test
     fun `malformed and short saved vectors read with the same defaults attach applies`() {
         // An unparseable entry drops out exactly as attach's read treats it.
-        prefs.data["levels"] = "1500,bogus"
+        prefs.data[savedLevelsKey] = "1500,bogus"
         EqualizerController.attach(7)
         assertEquals(listOf(1500, 0, 0, 0, 0), EqualizerController.state.value.levels)
         EqualizerController.setLevel(1, 700)
-        assertEquals("1500,700,0,0,0", prefs.data["levels"])
+        assertEquals("1500,700,0,0,0", prefs.data[savedLevelsKey])
         // A short vector defaults the missing bands, again exactly as attach.
-        prefs.data["levels"] = "1500,1050"
+        prefs.data[savedLevelsKey] = "1500,1050"
         EqualizerController.setLevel(3, 200)
-        assertEquals("1500,1050,0,200,0", prefs.data["levels"])
+        assertEquals("1500,1050,0,200,0", prefs.data[savedLevelsKey])
     }
 
     @Test
@@ -264,7 +271,7 @@ class EqualizerControllerTest {
         platform = FakeEqPlatform(bandCount = 3)
         val created = platform
         EqualizerController.platformFactory = { created }
-        prefs.data["levels"] = "1500,1050,700,400,200" // five saved, three on device
+        prefs.data[savedLevelsKey] = "1500,1050,700,400,200" // five saved, three on device
         EqualizerController.attach(7)
         val s = EqualizerController.state.value
         assertTrue(s.available)
@@ -274,5 +281,35 @@ class EqualizerControllerTest {
         platform.levels[1] = 9999
         EqualizerController.setLevel(0, 100)
         assertEquals(1500, EqualizerController.state.value.levels[1])
+    }
+    @Test
+    fun `a curve saved before outputs existed is read and then saved per output`() {
+        // The keys before this change carried no output. That curve is what the phone
+        // speaker should open with, and the next edit writes it to the speaker's own key.
+        prefs.data["enabled"] = true
+        prefs.data["levels"] = "1500,1050,0,0,0"
+        EqualizerController.attach(7)
+        val s = EqualizerController.state.value
+        assertTrue(s.enabled)
+        assertEquals(listOf(1500, 1050, 0, 0, 0), s.levels)
+        EqualizerController.setLevel(0, 1200)
+        assertEquals("1200,1050,0,0,0", prefs.data[savedLevelsKey])
+    }
+
+    @Test
+    fun `plugging in headphones switches to their own curve and leaves the speaker's alone`() {
+        EqualizerController.attach(7)
+        EqualizerController.setLevel(0, 900)
+        assertEquals("900,0,0,0,0", prefs.data[savedLevelsKey])
+        EqualizerController.useOutput(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        val s = EqualizerController.state.value
+        assertEquals("Bluetooth", s.outputLabel)
+        assertEquals(listOf(0, 0, 0, 0, 0), s.levels) // headphones open flat, not with the speaker curve
+        assertEquals("900,0,0,0,0", prefs.data[savedLevelsKey]) // the speaker's curve is untouched
+        EqualizerController.setLevel(1, 400)
+        assertEquals("0,400,0,0,0", prefs.data["levels:bluetooth"])
+        EqualizerController.useOutput(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        assertEquals("900,0,0,0,0", prefs.data[savedLevelsKey])
+        assertEquals(listOf(900, 0, 0, 0, 0), EqualizerController.state.value.levels)
     }
 }

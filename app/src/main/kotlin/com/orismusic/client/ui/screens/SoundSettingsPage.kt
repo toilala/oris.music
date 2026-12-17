@@ -119,6 +119,14 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                     else "",
                     eq.enabled,
                 ) { com.orismusic.client.playback.EqualizerController.setEnabled(it) }
+                Text(
+                    "Editing the curve for " + eq.outputLabel.ifBlank { "this output" } + ".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.TextButton(
+                    onClick = { com.orismusic.client.playback.EqualizerController.copyToAllOutputs() },
+                ) { Text("Copy this curve to every output") }
                 if (eq.enabled) {
                     val activePreset = com.orismusic.client.playback.eqPresetNameFor(
                         com.orismusic.client.playback.EqualizerController.presets,
