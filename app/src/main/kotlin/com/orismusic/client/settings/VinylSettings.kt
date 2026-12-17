@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 enum class VinylSize(val label: String, val k: Float) { Small("Small", 0.74f), Regular("Regular", 0.90f), Large("Large", 1.0f) }
 enum class VinylSide(val label: String) { Left("Left"), Right("Right") }
 enum class VinylShift(val label: String, val x: Float) { Left("Left", 0.42f), Centre("Centre", 0.50f), Right("Right", 0.58f) }
-enum class VinylHeight(val label: String, val y: Float) { Half("Half cut off at the top", 0.0f), Part("Partly cut off at the top", 0.16f), High("Higher", 0.30f), Regular("Regular", 0.36f), Low("Lower", 0.44f) }
+enum class VinylHeight(val label: String, val y: Float) { High("Higher", 0.30f), Regular("Regular", 0.36f), Low("Lower", 0.44f) }
 enum class VinylSpeed(val label: String, val dps: Float) { Slow("Slow", 50f), Regular("Regular", 80f), Fast("Fast", 130f) }
 enum class VinylArmLength(val label: String, val k: Float) { Short("Short", 0.58f), Regular("Regular", 0.68f), Long("Long", 0.80f) }
 enum class VinylLabel(val label: String, val k: Float) { Small("Small", 0.42f), Regular("Regular", 0.50f), Large("Large", 0.60f) }

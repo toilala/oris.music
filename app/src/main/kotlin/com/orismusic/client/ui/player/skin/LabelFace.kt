@@ -192,8 +192,15 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val cy = VinylSettings.height.y
         val armRight = VinylSettings.armSide == VinylSide.Right
         val armOn = VinylSettings.arm
-        val discR = wPx * span / 2f
-        val discC = Offset(wPx * cx, hPx * cy)
+        // The whole record always fits the window: the disc is never larger than the screen, and
+        // its centre is held far enough in that no edge of the vinyl leaves the frame, whatever
+        // size, shift or height the record player is set to.
+        val discDp = minOf(maxWidth * span, maxHeight)
+        val discPx = with(androidx.compose.ui.platform.LocalDensity.current) { discDp.toPx() }
+        val discR = discPx / 2f
+        val discCenterX = if (wPx > discPx) (wPx * cx).coerceIn(discR, wPx - discR) else wPx / 2f
+        val discCenterY = if (hPx > discPx) (hPx * cy).coerceIn(discR, hPx - discR) else hPx / 2f
+        val discC = Offset(discCenterX, discCenterY)
         val pivot = Offset(wPx * (if (armRight) ArmPivotX else 1f - ArmPivotX), hPx * ArmPivotY)
         val reach = wPx * VinylSettings.armLength.k
 
@@ -247,14 +254,15 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             trace.animateTo(0f, tween(450))
         }
 
-        val discDp = maxWidth * span
-
         // The record itself: vinyl, grooves and the cover as its label, all turning together.
         Box(
             Modifier
                 .size(discDp)
                 .align(Alignment.TopStart)
-                .offset(x = maxWidth * cx - discDp / 2, y = maxHeight * cy - discDp / 2)
+                .offset(
+                    x = with(androidx.compose.ui.platform.LocalDensity.current) { (discCenterX / density).dp } - discDp / 2,
+                    y = with(androidx.compose.ui.platform.LocalDensity.current) { (discCenterY / density).dp } - discDp / 2,
+                )
                 .graphicsLayer { rotationZ = spinDeg.floatValue }
                 // The record turns every frame, so its strokes and its band list are built once
                 // per size rather than once per frame.
@@ -294,7 +302,15 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 },
         ) {
-            FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)
+            // The cover sits whole inside the label: the largest square that fits the paper circle,
+            // so the picture is never cut the way a circular crop cut its corners.
+            FaceArtwork(
+                state,
+                androidx.compose.ui.graphics.RectangleShape,
+                Modifier.size(discDp * VinylSettings.label.k * 0.7071f).align(Alignment.Center),
+                px = 900,
+                crop = false,
+            )
             Box(Modifier.size(discDp * 0.035f).align(Alignment.Center).clip(CircleShape).background(Color(0xFF0A0A0C)))
         }
 
