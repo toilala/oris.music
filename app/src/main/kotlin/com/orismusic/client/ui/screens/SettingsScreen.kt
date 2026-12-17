@@ -182,7 +182,6 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Theme, "Wallpaper colours", "wallpaper colour color monet system"),
     SettingEntry(SettingsFolder.Theme, "Colours from the song artwork"),
     SettingEntry(SettingsFolder.TextIcons, "App icon", "icon logo launcher home screen"),
-    SettingEntry(SettingsFolder.TextIcons, "Navigation labels", "labels names bottom bar tabs"),
     SettingEntry(SettingsFolder.Tabs, "Selection effect"),
     SettingEntry(SettingsFolder.Tabs, "Bar style"),
     SettingEntry(SettingsFolder.Tabs, "Accent"),

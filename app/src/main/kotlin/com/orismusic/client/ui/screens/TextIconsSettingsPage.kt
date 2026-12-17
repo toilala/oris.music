@@ -57,9 +57,6 @@ fun TextIconsSettingsPage(onBack: () -> Unit) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ToggleRow("Navigation labels", "Names under the icons in the bottom bar.", com.orismusic.client.settings.NavSettings.labels) {
-                com.orismusic.client.settings.NavSettings.labels = it; com.orismusic.client.settings.NavSettings.save()
-            }
             GroupLabel("App icon")
             val context = LocalContext.current
             var chosenIcon by remember { mutableStateOf(AppIcons.current(context)) }
