@@ -56,8 +56,7 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
                             .background(MaterialTheme.colorScheme.background)
                     ) {
                         val fakeMs = intent?.getLongExtra("fake_position_ms", -1L)?.takeIf { it >= 0 }
-                        LyricsPane(connection, onClose = { finishAndRemoveTask() }, embedded = true, debugPositionMs = fakeMs,
-                            startBlackout = intent?.getBooleanExtra("start_blackout", false) == true)
+                        LyricsPane(connection, onClose = { finishAndRemoveTask() }, embedded = true, debugPositionMs = fakeMs)
                     }
                 }
             }
