@@ -196,6 +196,14 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     // produced sound, which a restore never does.
     private var sessionProducedSound = false
     private var hasAudioFocus = false
+
+    // The second signal for another app making sound: the focus request only hears apps that ask
+    // for focus, and some short-video apps play without ever asking.
+    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
+    private var foreignSoundJob: Job? = null
+    private var foreignSettled = false
+    private var foreignActive = false
+    private var pausedForForeignSound = false
     private var reentrantFocusGain = false
     private var ducked = false
     private var mixWithOtherApps = false
@@ -437,6 +445,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     private val bypassCacheForQualityChange = java.util.HashSet<String>()
 
     private var currentMediaIdRetryCount = java.util.HashMap<String, Int>()
+    /** How long another app's sound has to hold before it counts as playing, and ours stops. */
+    private val ForeignSoundSettleMs = 500L
+
     private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
     private val STREAM_RETRY_INTERVAL_MS = 5000L
@@ -626,6 +637,64 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         } else {
             legacyFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
                 onAudioFocusChange(focusChange)
+            }
+        }
+        registerForeignSoundWatcher()
+    }
+
+    /**
+     * Watches the system's active-playback list for another app making sound. This is the signal
+     * that catches an app which plays without taking focus. It is settled, not per-event: a change
+     * only counts once it has held for half a second, one action per settled state, our own session
+     * is excluded, and a pause the user made by hand outranks it in both directions.
+     */
+    private fun registerForeignSoundWatcher() {
+        if (playbackCallback != null) return
+        val callback = object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
+                // Our own session is one of these, so another app's sound makes it more than
+                // one. Notifications and ringtones are momentary and never count as playing.
+                val sounding = configs.count {
+                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
+                        it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                }
+                // The crossfade aux player is a second configuration of our own, not a foreign app.
+                foreignActive = sounding > 1 && crossfadeEngine?.blending != true
+                settleForeignSound()
+            }
+        }
+        try {
+            audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
+            playbackCallback = callback
+        } catch (t: Throwable) {
+            com.orismusic.client.utils.PlaybackDiagnostic.report(
+                "focus: cannot watch other apps, " + t.javaClass.simpleName
+            )
+        }
+    }
+
+    private fun settleForeignSound() {
+        foreignSoundJob?.cancel()
+        foreignSoundJob = scope.launch {
+            kotlinx.coroutines.delay(ForeignSoundSettleMs)
+            val active = foreignActive
+            if (active == foreignSettled) return@launch
+            foreignSettled = active
+            if (active) {
+                if (player.isPlaying &&
+                    com.orismusic.client.settings.PlayerSettings.focusPause &&
+                    !pausedByUser
+                ) {
+                    pausedForForeignSound = true
+                    player.pause()
+                    com.orismusic.client.utils.PlaybackDiagnostic.report("focus: another app is playing, paused")
+                }
+            } else if (pausedForForeignSound) {
+                pausedForForeignSound = false
+                if (!player.isPlaying && !pausedByUser) {
+                    player.play()
+                    com.orismusic.client.utils.PlaybackDiagnostic.report("focus: other app stopped, resumed")
+                }
             }
         }
     }
@@ -959,6 +1028,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         }
         if (::mediaSession.isInitialized) mediaSession.release()
         if (::player.isInitialized) player.release()
+        playbackCallback?.let { runCatching { audioManager.unregisterAudioPlaybackCallback(it) } }
+        playbackCallback = null
+        foreignSoundJob?.cancel()
         abandonAudioFocus()
         if (::audioManager.isInitialized && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -1381,6 +1453,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // A pause that we did not cause and that no foreign app asked for is the user's own
         // decision, and no focus change may undo it.
         if (!isPlaying &&
+            !pausedForForeignSound &&
             lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS &&
             lastAudioFocusState != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
         ) {
