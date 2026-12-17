@@ -73,6 +73,22 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 evScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.AudioNormalizationKey] = v } }
                 com.orismusic.client.playback.EvenVolume.enabled = v
             }
+            // The phone's media volume belongs with the other device sound controls, not in the
+            // player's column: there it sat as a full width twin of the seek bar, and a bar that
+            // looks identical to the song's own position but moves the phone's loudness reads as
+            // the wrong control in the wrong place.
+            Column {
+                Text("Media volume", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "The phone's media volume, the same thing the volume keys change.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                com.orismusic.client.ui.player.HorizontalVolumeSlider(
+                    Modifier.padding(top = 6.dp),
+                )
+            }
             Column {
                 Text("Crossfade between songs", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
