@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,11 +66,24 @@ fun DiagnosticFailureBanner(currentMediaId: String?, onRetry: (() -> Unit)? = nu
 @Composable
 fun DiagnosticHistoryDialog(onDismiss: () -> Unit) {
     val history by PlaybackDiagnostic.history.collectAsState()
-    AlertDialog(
+    // A full-screen page, not a dialog box: this is the developer log, so it belongs in
+    // Settings where it is findable and out of the way of playback.
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Playback diagnostic") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Playback diagnostic",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismiss) { Text("Close") }
+                }
+                Spacer(Modifier.height(8.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 // Notification status first: on phones that hide quiet channels (vivo and friends)
                 // this block is the fastest way to see why no player card shows.
                 val context = LocalContext.current
@@ -113,7 +130,7 @@ fun DiagnosticHistoryDialog(onDismiss: () -> Unit) {
                     )
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
+            }
+        }
+    }
 }
