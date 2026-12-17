@@ -6,7 +6,7 @@ package com.orismusic.client.library
  *  the app cannot play them and has no matching for them. */
 data class ImportedSong(val title: String, val artist: String, val videoId: String?)
 
-enum class ImportFormat { TITLE_ARTIST_LINES, CSV }
+enum class ImportFormat { TITLE_ARTIST_LINES, CSV, M3U }
 
 /** What an import paste means, before anything is saved. songs keeps the source
  *  order with duplicates collapsed; skipped holds the lines that did not parse
@@ -62,20 +62,73 @@ private fun csvRow(line: String): List<String> {
     return out
 }
 
+/** A bare path in a playlist file: the file's own name is the only song fact it holds.
+ *  A leading track number is dropped, because "01 Song" and "Song" are the same song. */
+private fun songFromFileName(line: String): ImportedSong? {
+    val name = line.substringAfterLast('/').substringAfterLast('\\').trim()
+    if (name.isEmpty()) return null
+    val base = name.substringBeforeLast('.', name).trim()
+    val title = base.replace(Regex("^\\d{1,3}[\\s._-]+"), "").ifBlank { base }
+    if (title.isEmpty()) return null
+    val cut = title.indexOf(" - ")
+    return if (cut > 0 && cut < title.length - 3)
+        ImportedSong(title.substring(cut + 3).trim(), title.substring(0, cut).trim(), null)
+    else ImportedSong(title, "", null)
+}
+
+/** Playlist files written by other players: an `#EXTINF:<seconds>,<Artist> - <Title>`
+ *  line for a song, then the path it lives at. The tags carry the artist and title in
+ *  that order, which is the opposite of the pasted list format, so they are read here
+ *  rather than reused. A file with no tags still imports from its file names. */
+private fun parseM3u(lines: List<String>): ImportPreview {
+    val skipped = mutableListOf<String>()
+    val entries = mutableListOf<ImportedSong?>()
+    var pending: ImportedSong? = null
+    for (line in lines) {
+        when {
+            line.startsWith("#EXTM3U", true) || line.startsWith("#PLAYLIST", true) -> {}
+            line.startsWith("#EXTINF:", true) -> {
+                val body = line.substringAfter(',', "").trim()
+                if (body.isEmpty()) pending = null
+                else {
+                    val cut = body.indexOf(" - ")
+                    pending = if (cut > 0 && cut < body.length - 3)
+                        ImportedSong(body.substring(cut + 3).trim(), body.substring(0, cut).trim(), null)
+                    else ImportedSong(body, "", null)
+                }
+            }
+            line.startsWith("#") -> {}
+            linkLine.matches(line) -> { skipped += line; pending = null }
+            else -> {
+                val song = pending ?: songFromFileName(line)
+                if (song == null) skipped += line else entries += song
+                pending = null
+            }
+        }
+    }
+    pending?.let { entries += it }
+    if (entries.all { it == null }) return unsupported("No readable songs found in this playlist file.", skipped)
+    return collect(entries, ImportFormat.M3U, skipped)
+}
+
 private val videoIdShape = Regex("[A-Za-z0-9_-]{11}")
 private val titleColumns = listOf("title", "track", "track name", "song", "song name", "name")
 private val artistColumns = listOf("artist", "artists", "artist name", "artist name(s)", "artist names")
 private val videoIdColumns = listOf("video id", "videoid", "video", "youtube id")
 
-/** Parses pasted import text. Supported: "Title - Artist" lines, and CSV with a
+/** Parses pasted import text. Supported: "Title - Artist" lines, CSV with a
  *  header row naming title and artist columns (an optional video id column is
- *  used when present). Playlist links and id-only exports are reported as
- *  unsupported rather than guessed at. */
+ *  used when present), and the m3u files other players export. Playlist links and
+ *  id-only exports are reported as unsupported rather than guessed at. */
 fun parsePlaylistImport(text: String): ImportPreview {
     val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
     if (lines.isEmpty()) return unsupported("Nothing to import yet.")
     if (lines.size == 1 && playlistLink.matches(lines[0])) {
         return unsupported("Playlist links can't be read offline. Export the playlist or paste its songs as Title - Artist, one per line.")
+    }
+
+    if (lines[0].startsWith("#EXTM3U", true) || lines.any { it.startsWith("#EXTINF:", true) }) {
+        return parseM3u(lines)
     }
 
     val header = csvRow(lines[0]).map { normalize(it) }

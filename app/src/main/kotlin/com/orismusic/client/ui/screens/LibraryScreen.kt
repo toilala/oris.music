@@ -416,11 +416,20 @@ fun LibraryScreen(
                     OutlinedTextField(
                         value = importText,
                         onValueChange = { importText = it; importPreview = null },
-                        label = { Text("Songs as Title - Artist, one per line, or a CSV export") },
+                        label = { Text("Songs as Title - Artist, one per line, a CSV export, or an m3u file") },
                         minLines = 4,
                         modifier = Modifier.padding(top = 8.dp),
                     )
-                    TextButton(onClick = { importFilePicker.launch(arrayOf("text/*", "text/csv", "application/octet-stream")) }) { Text("Choose a file instead") }
+                    TextButton(onClick = {
+                        importFilePicker.launch(
+                            arrayOf(
+                                "text/*", "text/csv", "application/octet-stream",
+                                // m3u files are not text/* to Android: without these the
+                                // picker greys out the very export this import reads.
+                                "audio/x-mpegurl", "audio/mpegurl", "application/vnd.apple.mpegurl",
+                            ),
+                        )
+                    }) { Text("Choose a file instead") }
                     importPreview?.let { p ->
                         val playableCount = p.songs.count { it.videoId != null }
                         val metaCount = p.songs.size - playableCount

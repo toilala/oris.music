@@ -163,4 +163,53 @@ class PlaylistImportTest {
         assertEquals(1, queue.indexOfFirst { it.id == shown[2].id })
         assertEquals(2, queue.indexOfFirst { it.id == shown[3].id })
     }
+
+    @Test
+    fun `m3u tags carry artist first, then title`() {
+        val m3u = """
+            #EXTM3U
+            #EXTINF:213,Artist A - Song One
+            /storage/emulated/0/Music/song1.mp3
+            #EXTINF:180,Artist B - Song Two
+            /storage/emulated/0/Music/song2.mp3
+        """.trimIndent()
+        val p = parsePlaylistImport(m3u)
+        assertEquals(ImportFormat.M3U, p.format)
+        assertEquals(
+            listOf(ImportedSong("Song One", "Artist A", null), ImportedSong("Song Two", "Artist B", null)),
+            p.songs,
+        )
+        assertTrue(p.skipped.isEmpty())
+    }
+
+    @Test
+    fun `m3u with no tags imports from the file names`() {
+        val m3u = """
+            #EXTM3U
+            /storage/emulated/0/Music/01 Song One.mp3
+            /storage/emulated/0/Music/Artist B - Song Two.flac
+        """.trimIndent()
+        val p = parsePlaylistImport(m3u)
+        assertEquals(ImportFormat.M3U, p.format)
+        assertEquals(
+            listOf(ImportedSong("Song One", "", null), ImportedSong("Song Two", "Artist B", null)),
+            p.songs,
+        )
+    }
+
+    @Test
+    fun `m3u drops duplicates and keeps the lines it could not read`() {
+        val m3u = """
+            #EXTM3U
+            #EXTINF:213,Artist A - Song One
+            a.mp3
+            #EXTINF:213,artist a - song one
+            b.mp3
+            https://example.com/stream.mp3
+        """.trimIndent()
+        val p = parsePlaylistImport(m3u)
+        assertEquals(1, p.songs.size)
+        assertEquals(1, p.duplicates)
+        assertEquals(listOf("https://example.com/stream.mp3"), p.skipped)
+    }
 }
