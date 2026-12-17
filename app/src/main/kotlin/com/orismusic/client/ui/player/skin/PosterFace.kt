@@ -97,11 +97,30 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     // A vertical pull on the face: down closes the player, up opens the lyrics.
     val pull = remember { mutableFloatStateOf(0f) }
 
+    // The same drift the Oris face has, with Mochy's numbers: a 12dp pan on a 14 second cycle and
+    // 10dp on an 18 second one, on a clock that only runs while the song plays. The 1.12 scale is
+    // the margin that keeps the picture inside its own edges at the pan's furthest point.
+    val driftClock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(state.playing) {
+        if (!state.playing) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (last != 0L) driftClock.floatValue += ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                last = now
+            }
+        }
+    }
+
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
         CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
-        FaceArtwork(state, RectangleShape, Modifier.fillMaxSize(), px = 1200)
+        FaceArtwork(state, RectangleShape, Modifier.fillMaxSize().graphicsLayer {
+            scaleX = 1.12f; scaleY = 1.12f
+            translationX = kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx()
+            translationY = kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx()
+        }, px = 1200)
         // Legibility veils: a touch up top for the chevron, a longer one for the words and chrome.
         Box(
             Modifier.fillMaxSize().background(
