@@ -367,6 +367,13 @@ fun HomeScreen(
                             modifier = Modifier.animateItem().launchRise(1),
                             leading = {
                                 if (moods.isNotEmpty()) {
+                                    // A picked shelf replaces the feed below, so the way back to the
+                                    // whole feed has to be a visible chip: the system back gesture was
+                                    // the only way out of a shelf.
+                                    if (selectedMood != null) {
+                                        EchoAllChip { selectedMood = null }
+                                        Spacer(Modifier.width(8.dp))
+                                    }
                                     EchoMoodChip(active = selectedMood != null, title = selectedMood?.title) { moodPicker = true }
                                     Spacer(Modifier.width(8.dp))
                                 }
@@ -376,14 +383,35 @@ fun HomeScreen(
                     }
                     if (selectedMood != null) {
                         val page = moodPage
-                        if (page == null) item(key = "mood-loading") { HomeSkeleton() }
-                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                        when {
+                            page == null -> item(key = "mood-loading") { HomeSkeleton() }
+                            // A shelf that comes back with nothing used to leave a blank page under
+                            // the chips, which reads as the app being broken rather than the shelf
+                            // being empty. Say which it is and offer the retry.
+                            page.sections.none { it.items.isNotEmpty() } -> item(key = "mood-empty") {
+                                com.orismusic.client.ui.components.AsyncError(
+                                    title = "This shelf came back empty",
+                                    body = "Nothing arrived for it. Try again, or go back to the whole feed with the All chip.",
+                                    onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
+                                )
+                            }
+                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                        }
                         return@LazyColumn
                     }
                     if (selectedChip != null) {
                         val page = chipPage
-                        if (page == null) item(key = "chip-loading") { HomeSkeleton() }
-                        else feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                        when {
+                            page == null -> item(key = "chip-loading") { HomeSkeleton() }
+                            page.sections.none { it.items.isNotEmpty() } -> item(key = "chip-empty") {
+                                com.orismusic.client.ui.components.AsyncError(
+                                    title = "Nothing came back for this chip",
+                                    body = "The chip opened but its page came back empty. Try again, or tap the chip once more to close it.",
+                                    onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
+                                )
+                            }
+                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                        }
                         return@LazyColumn
                     }
                     if (heroSongs.isNotEmpty()) item(key = "hero") {
@@ -514,6 +542,21 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
             cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawCircle(ink, radius = 3.5f * k, center = p(69f, 39f))
     }
+}
+
+/** The way back from a picked shelf to the whole feed, shown only while a shelf is picked. */
+@Composable
+private fun EchoAllChip(onClick: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        label = { Text("All", maxLines = 1) },
+        selected = false,
+        onClick = onClick,
+        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        border = null,
+    )
 }
 
 /** The chip that opens the mood and genre picker, and wears the pick once he has made one. */
