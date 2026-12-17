@@ -247,7 +247,22 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 @Composable
 private fun PosterLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val lines = state.lyricLines
-    if (lines.none { it.timeMs != null }) return
+    // A lyrics document with no timings still has words, so the strip shows its first line as
+    // plain text instead of staying blank. Only a document with nothing in it draws nothing.
+    if (lines.none { it.timeMs != null }) {
+        val plain = lines.firstOrNull { it.text.isNotBlank() }?.text?.trim().orEmpty()
+        if (plain.isEmpty()) return
+        Box(modifier, contentAlignment = Alignment.BottomStart) {
+            Text(
+                plain,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 40.sp),
+                color = PlayerTextButtonColor,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     val index by remember(lines) {
         snapshotFlow {
             com.orismusic.client.lyrics.activeLyric(lines, state.position() + state.lyricOffsetMs)
