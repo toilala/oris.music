@@ -287,6 +287,11 @@ object InnerTubeXResolver {
   }
 
   /** Records every client family a sweep tried, so a later resolve can narrow to the winner. */
+  /** True when a BotGuard token is minted and usable right now. The diagnostic line reports it
+   *  so a refusal can be read against whether we had a token at the time. */
+  val poTokenReady: Boolean
+    get() = poTokens?.hasSessionToken == true
+
   fun rememberTried(profileIds: Collection<String>) {
     profileIds.forEach { if (it.isNotBlank()) seenProfiles.add(it) }
   }

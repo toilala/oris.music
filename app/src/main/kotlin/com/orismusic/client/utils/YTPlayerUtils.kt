@@ -362,7 +362,11 @@ object YTPlayerUtils {
                 is Leg.Catalog -> {
                     Timber.tag(TAG).i("stage catalog won via ${leg.extracted.clientName} in ${leg.ms}ms for $videoId")
                     lastResolvedMime = leg.extracted.mimeType
-                    PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok ${leg.extracted.clientName}")
+                    PlaybackDiagnostic.endResolveAttempt(
+                        videoId,
+                        attempt,
+                        "ok ${leg.extracted.clientName} pot=${InnerTubeXResolver.poTokenReady}",
+                    )
                     Timber.tag(TAG).d("Resolved $videoId via ${leg.extracted.clientName} (${leg.extracted.kbps}kbps ${leg.extracted.mimeType})")
                     if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${leg.extracted.clientName}. Listen and check that playback time advances.")
                     winner = playbackDataOf(videoId, leg.extracted)
@@ -392,6 +396,15 @@ object YTPlayerUtils {
         bitrate = extracted.bitrate ?: extracted.kbps * 1000,
     )
 
+    /** Outcomes that mean YouTube answered and refused this track for that client. A client that
+     *  simply was not selected is not a refusal and stays in the catalog. */
+    private fun String.isRefusal(): Boolean {
+        val outcome = lowercase()
+        return outcome.contains("no_playable") || outcome.contains("po_token_unavailable") ||
+            outcome.contains("unsupported") || outcome.contains("forbidden") ||
+            outcome.contains("login_required")
+    }
+
     private fun Throwable.reasonOrName(): String = when (this) {
         is StreamResolveException -> reason.name
         else -> this::class.simpleName.orEmpty()
@@ -415,8 +428,18 @@ object YTPlayerUtils {
         PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "failed: ${streamFailure.reason}")
         if (!quiet) PlaybackDiagnostic.reportFailure(guestRefusal?.message ?: "No playable stream came back. ${streamFailure.reason}", videoId)
         Timber.tag(TAG).w("Extraction failed for $videoId: ${streamFailure.reason}")
+        val tokenReady = InnerTubeXResolver.poTokenReady
         streamFailure.diagnostics?.attempts?.forEach { attempt ->
             Timber.tag(TAG).w("Client ${attempt.clientName}/${attempt.profileId}: ${attempt.outcome}")
+            // The sweep just told us which clients answered and refused this track. Remember them
+            // so the next attempt for the same song starts past them instead of repeating them.
+            val profileId = attempt.profileId
+            if (profileId != null && attempt.outcome.isRefusal()) {
+                InnerTubeXResolver.exclude(videoId, profileId)
+            }
+            PlaybackDiagnostic.note(
+                "client ${attempt.clientName}/${profileId ?: "-"} ${attempt.outcome} pot=$tokenReady",
+            )
         }
         // The sweep just told us which client families exist; a later resolve can narrow to the
         // one that works instead of paying the whole sweep again.
