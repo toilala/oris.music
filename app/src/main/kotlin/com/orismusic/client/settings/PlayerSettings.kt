@@ -25,12 +25,7 @@ enum class FadeLength(val label: String, val ms: Long) { Off("Off", 0), Short("S
  * recent failures; Data saver stays on the smallest stream no matter the network. */
 enum class StreamQuality(val label: String) { Auto("Auto"), High("High"), Low("Low"), DataSaver("Data saver") }
 
-/** The lights-out backdrop: pure black lights the fewest OLED pixels; the tint keeps a very dark
- * wash of the cover's colour instead. */
-enum class BlackoutBackground(val label: String) { Black("Pure black"), CoverTint("Dark cover tint") }
 
-/** How lit the lights-out lines get; alpha of the sung line. Everything else scales with it. */
-enum class BlackoutLight(val label: String, val alpha: Float) { Low("Low", 0.45f), Medium("Medium", 0.62f), High("High", 0.78f) }
 enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"), High("High") }
 
 /** Which buttons sit in the flagship transport row. */
@@ -82,8 +77,6 @@ object PlayerSettings {
     var lyricsCustomColour by mutableStateOf(0xFFFFC857.toInt())
     var lyricsSourceChip by mutableStateOf(true)
     var lyricsImmersive by mutableStateOf(true)
-    /** Minutes the lights-out lyrics keep the screen awake before letting it sleep; 0 means never sleep. */
-    var blackoutSleepMinutes by mutableIntStateOf(15)
     /** The live lyric line on the player card under the song, without opening the lyrics. */
     var deckLyrics by mutableStateOf(true)
     var lyricsLineAnim by mutableStateOf(LyricAnim.Glow)
@@ -98,11 +91,6 @@ object PlayerSettings {
     /** Pause when another app takes the sound, and resume when it lets go. */
     var focusPause by mutableStateOf(true)
     var streamQuality by mutableStateOf(StreamQuality.Auto)
-    var blackoutBackground by mutableStateOf(BlackoutBackground.Black)
-    var blackoutClock by mutableStateOf(true)
-    var blackoutShift by mutableStateOf(true)
-    var blackoutLight by mutableStateOf(BlackoutLight.Medium)
-    var blackoutTextSize by mutableStateOf(LyricSize.Regular)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -143,7 +131,6 @@ object PlayerSettings {
         lyricsCustomColour = p.getInt("lyrics_custom_colour", 0xFFFFC857.toInt())
         lyricsSourceChip = p.getBoolean("lyrics_source_chip", true)
         lyricsImmersive = p.getBoolean("lyrics_immersive", true)
-        blackoutSleepMinutes = p.getInt("blackout_sleep_minutes", 15)
         deckLyrics = p.getBoolean("deck_lyrics", true)
         lyricsLineAnim = p.enum("lyrics_line_anim", LyricAnim.Glow)
         lyricsStrictMatch = p.getBoolean("lyrics_strict_match", false)
@@ -157,11 +144,6 @@ object PlayerSettings {
             else p.enum("song_crossfade", FadeLength.Off).ms.toInt()
         focusPause = p.getBoolean("focus_pause", true)
         streamQuality = p.enum("stream_quality", StreamQuality.Auto)
-        blackoutBackground = p.enum("blackout_background", BlackoutBackground.Black)
-        blackoutClock = p.getBoolean("blackout_clock", true)
-        blackoutShift = p.getBoolean("blackout_shift", true)
-        blackoutLight = p.enum("blackout_light", BlackoutLight.Medium)
-        blackoutTextSize = p.enum("blackout_text_size", LyricSize.Regular)
         LyricTiming.init(context)
     }
 
@@ -200,7 +182,6 @@ object PlayerSettings {
             ?.putInt("lyrics_custom_colour", lyricsCustomColour)
             ?.putBoolean("lyrics_source_chip", lyricsSourceChip)
             ?.putBoolean("lyrics_immersive", lyricsImmersive)
-            ?.putInt("blackout_sleep_minutes", blackoutSleepMinutes)
             ?.putBoolean("deck_lyrics", deckLyrics)
             ?.putString("lyrics_line_anim", lyricsLineAnim.name)
             ?.putBoolean("lyrics_strict_match", lyricsStrictMatch)
@@ -212,11 +193,6 @@ object PlayerSettings {
             ?.putInt("song_crossfade_ms", songCrossfadeMs)
             ?.putBoolean("focus_pause", focusPause)
             ?.putString("stream_quality", streamQuality.name)
-            ?.putString("blackout_background", blackoutBackground.name)
-            ?.putBoolean("blackout_clock", blackoutClock)
-            ?.putBoolean("blackout_shift", blackoutShift)
-            ?.putString("blackout_light", blackoutLight.name)
-            ?.putString("blackout_text_size", blackoutTextSize.name)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -233,8 +209,6 @@ object PlayerSettings {
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto; songCrossfadeMs = 0
-        blackoutBackground = BlackoutBackground.Black; blackoutClock = true; blackoutShift = true
-        blackoutLight = BlackoutLight.Medium; blackoutTextSize = LyricSize.Regular
         save()
     }
 }

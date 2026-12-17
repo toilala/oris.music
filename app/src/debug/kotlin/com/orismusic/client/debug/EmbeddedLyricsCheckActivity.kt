@@ -34,14 +34,8 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
             val local = binder as OrisMediaService.MusicBinder
             // The lights-out check captures the tint background by relaunching with an extra;
             // the probe cover gives the backdrop a real colour to pick up.
-            val tintProbe = intent?.getStringExtra("blackout_background") == "CoverTint"
-            if (tintProbe) {
-                // OrisTheme lazily runs PlayerSettings.init on first composition, which reloads
-                // the stored choice; init first so this probe assignment is the one that sticks.
-                com.orismusic.client.settings.PlayerSettings.init(this@EmbeddedLyricsCheckActivity)
-                com.orismusic.client.settings.PlayerSettings.blackoutBackground =
-                    com.orismusic.client.settings.BlackoutBackground.CoverTint
-            }
+            // The cover-tint backdrop probe went with the lights-out screen it exercised.
+            val tintProbe = false
             val songMeta = MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!")
             if (tintProbe) songMeta.setArtworkUri(android.net.Uri.parse("android.resource://" + packageName + "/" + com.orismusic.client.R.drawable.tint_probe_cover))
             local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
