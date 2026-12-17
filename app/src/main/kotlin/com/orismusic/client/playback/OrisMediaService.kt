@@ -1199,12 +1199,15 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 val q = refused.uri
                 val expiresIn = q.getQueryParameter("expire")?.toLongOrNull()
                     ?.let { it - System.currentTimeMillis() / 1000L }
-                httpRefusal = "HTTP " + cause.responseCode + " from " + refused.uri.host +
-                    " pos=" + refused.position + " len=" + refused.length +
-                    " urlRange=" + (q.getQueryParameter("range") != null) +
-                    " client=" + q.getQueryParameter("c") +
-                    " expiresInS=" + expiresIn +
-                    " playerPosMs=" + player.currentPosition
+                // Kept short on purpose: every field after the host is one that tells a stale
+                // URL apart from a refused range or a client the host no longer accepts, and the
+                // diagnostic dialog has to show all of it without clipping.
+                httpRefusal = "HTTP " + cause.responseCode + " " + refused.uri.host +
+                    " client=" + (q.getQueryParameter("c") ?: "?") +
+                    " range=" + (q.getQueryParameter("range") != null) +
+                    " expiresIn=" + (expiresIn?.let { it.toString() + "s" } ?: "?") +
+                    " pos=" + refused.position +
+                    " len=" + refused.length
             } else if (cause is androidx.media3.datasource.HttpDataSource.HttpDataSourceException) {
                 httpRefusal = "fetch failed (" + cause.type + ") from " + cause.dataSpec.uri.host
             }
@@ -1220,6 +1223,17 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             httpRefusal ?: "no http refusal in the chain",
         )
         httpRefusal?.let { com.orismusic.client.utils.PlaybackDiagnostic.note("stream fetch: $it") }
+        // When the host has refused both routes for this track, saying "try again" is a lie:
+        // trying again is exactly what cannot help. Say what happened instead.
+        val errorTrack = player.currentMediaItem?.mediaId
+        val bothRefused = errorTrack != null && com.orismusic.client.utils.refusedMediaUrl(error) != null &&
+            com.orismusic.client.utils.YTPlayerUtils.mediaRefusalCount(errorTrack) >= 2
+        if (bothRefused) {
+            com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
+                "The music service refused this stream on both routes. Another try will get the same answer; play something else, or a saved copy.",
+                errorTrack,
+            )
+        }
         com.orismusic.client.utils.PlaybackDiagnostic.note(
             "playback error: " + summary.take(220) + " | stream=" + (mime ?: "?") + " opusDecoder=" + opus,
         )

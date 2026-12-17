@@ -94,6 +94,8 @@ fun diagnosticSummary(raw: String): String {
         "network" in t || "unable to resolve host" in t || "eai_" in t || "cannot resolve" in t ->
             "No connection. Check your network and try again."
         "timed out" in t -> "Taking too long. Check your connection and try again."
+        // Both routes refused: "try again" is the one thing that cannot help, so say so plainly.
+        "refused this stream on both routes" in t -> raw
         "refused" in t -> "The music service refused this request. Try again shortly."
         "no playable stream" in t -> "This song can't play right now. Try another one."
         // The skip guard's pause message is already human wording; show it as-is.
@@ -112,6 +114,7 @@ fun diagnosticShort(raw: String): String {
         "saved copy" in t -> "Saved copy missing"
         "network" in t || "unable to resolve host" in t || "eai_" in t || "cannot resolve" in t -> "No connection"
         "timed out" in t -> "Taking too long"
+        "both routes" in t -> "Both routes refused"
         "refused" in t -> "Playback refused"
         "no playable stream" in t -> "Can't play this song"
         "failed in a row" in t -> "Paused after failures"

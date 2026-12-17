@@ -139,6 +139,35 @@ object YTPlayerUtils {
         YouTube.visitorData = null
     }
 
+    /**
+     * How often the media host has refused a freshly minted URL for a track, with the time of
+     * the last refusal. A refusal of the direct route makes the next resolve take the catalog,
+     * so a count of two means both routes have been refused for this track and another attempt
+     * would only repeat the same answer.
+     */
+    private val mediaRefusals = ConcurrentHashMap<String, Pair<Int, Long>>()
+    private const val REFUSAL_WINDOW_MS = 10 * 60 * 1000L
+
+    fun noteMediaRefusal(videoId: String): Int {
+        if (mediaRefusals.size > 128) mediaRefusals.clear()
+        val now = System.currentTimeMillis()
+        val previous = mediaRefusals[videoId]
+        val count = if (previous != null && now - previous.second < REFUSAL_WINDOW_MS) previous.first + 1 else 1
+        mediaRefusals[videoId] = count to now
+        return count
+    }
+
+    /** Refusals still inside the window; zero once it has passed. */
+    fun mediaRefusalCount(videoId: String): Int {
+        val entry = mediaRefusals[videoId] ?: return 0
+        return if (System.currentTimeMillis() - entry.second < REFUSAL_WINDOW_MS) entry.first else 0
+    }
+
+    /** A stream that played clears the track's refusals. */
+    fun clearMediaRefusals(videoId: String) {
+        mediaRefusals.remove(videoId)
+    }
+
     /** Forget a resolved stream by its minted media address, for example after the
      *  media fetch was refused. Covers both minting stages. */
     internal fun evictUrl(url: String) {
