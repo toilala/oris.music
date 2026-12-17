@@ -101,6 +101,8 @@ fun diagnosticSummary(raw: String): String {
         // The skip guard's pause message is already human wording; show it as-is.
         "failed in a row" in t -> raw
         "saved copy" in t -> raw
+        // An undecodable stream is not a network problem, and "try again" is exactly what cannot help.
+        "no opus decoder" in t -> raw
         // The terminal stop's after-retrying reason is human wording too; never flatten it.
         "failed to load after retrying" in t -> raw
         else -> "This song couldn't play. Try again."

@@ -1129,6 +1129,32 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (state != Player.STATE_BUFFERING) refreshMediaNotification()
     }
 
+    /** The stream facts the error line carries, for failures that arrive without a PlaybackException. */
+    private fun streamFacts(): String {
+        val mime = com.orismusic.client.utils.YTPlayerUtils.lastResolvedMime ?: "?"
+        val opus = runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { it.equals("audio/opus", ignoreCase = true) }
+            }
+        }.getOrNull()
+        return "stream=" + mime + " | opusDecoder=" + opus
+    }
+
+    /**
+     * A stream this device has no decoder for is not a network failure, and retrying it is the one
+     * thing that cannot help. Null when the stream is not an Opus one or the device can decode it.
+     */
+    private fun codecVerdict(): String? {
+        val mime = com.orismusic.client.utils.YTPlayerUtils.lastResolvedMime ?: return null
+        if (!mime.contains("opus", ignoreCase = true) && !mime.contains("webm", ignoreCase = true)) return null
+        val decoder = runCatching {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { it.equals("audio/opus", ignoreCase = true) }
+            }
+        }.getOrNull() ?: return null
+        return if (decoder) null else " This stream is " + mime + " and this device has no Opus decoder, so retrying cannot help."
+    }
+
     override fun onPlayerError(error: PlaybackException) {
         Timber.e(error, "Player error")
         // A resolved stream that will not play is the failure the user actually hears, so the
@@ -1189,7 +1215,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             )
         }
         com.orismusic.client.utils.PlaybackDiagnostic.note(
-            "playback error: " + summary.take(220) + " | stream=" + (mime ?: "?") + " opusDecoder=" + opus,
+            "playback error: " + summary.take(220) + " | stream=" + (mime ?: "?") + " opusDecoder=" + opus +
+                " | fetch=" + (httpRefusal ?: "none"),
         )
         handlePlaybackError(error)
     }
@@ -1251,7 +1278,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val maxRetries = if (pinned) 6 else 3
         if (errorRetries == 1) {
             com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
-                "Stream error (${error.errorCodeName}) on ${id ?: "unknown"}: ${describeCauses(error)} Retrying.",
+                "Stream error (${error.errorCodeName}) on ${id ?: "unknown"}: ${describeCauses(error)}" +
+                    (codecVerdict() ?: " Retrying."),
             )
             // Drop the cached stream so the retry resolves a fresh one.
             if (id != null) YTPlayerUtils.evict(id)
@@ -1515,7 +1543,12 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                             player.currentMediaItem?.mediaId == tappedId
                         ) {
                             Timber.w("Tap watchdog: idle 7s after a tap; preparing again")
-                            com.orismusic.client.utils.PlaybackDiagnostic.report("The player sat idle after the tap; preparing again.")
+                            // A player that sits idle after a successful resolve is a failure with no
+                            // PlaybackException behind it, so it writes the same facts the error line
+                            // does; otherwise the panel shows a dead player with no stream in it.
+                            com.orismusic.client.utils.PlaybackDiagnostic.note(
+                                "playback stalled: no error event | " + streamFacts() + " | fetch=none | preparing again",
+                            )
                             player.prepare()
                         }
                     }
@@ -1524,6 +1557,11 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 throw cancelled
             } catch (failure: Exception) {
                 Timber.e(failure, "Could not load selected queue")
+                // Nothing else writes a line when the queue itself fails to load.
+                com.orismusic.client.utils.PlaybackDiagnostic.reportFailure(
+                    "Could not load the queue: " + (failure::class.simpleName ?: "error") + ": " +
+                        (failure.message ?: "no detail"),
+                )
             } finally {
                 if (generation == queueGeneration) { initialQueueLoading = false; fillUpcomingMusic(); refreshAutomixPreview() }
             }
