@@ -448,6 +448,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     /** How long another app's sound has to hold before it counts as playing, and ours stops. */
     private val ForeignSoundSettleMs = 500L
 
+    /** AudioPlaybackConfiguration.PLAYER_STATE_STARTED, which is system API like the state. */
+    private val PlayerStateStarted = 3
+
     private val MAX_RETRY_PER_SONG = 3
     private val RETRY_DELAY_MS = 1000L
     private val STREAM_RETRY_INTERVAL_MS = 5000L
@@ -652,14 +655,19 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (playbackCallback != null) return
         val callback = object : AudioManager.AudioPlaybackCallback() {
             override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
-                // Our own session is one of these, so another app's sound makes it more than
-                // one. Notifications and ringtones are momentary and never count as playing.
-                val sounding = configs.count {
-                    it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION &&
-                        it.audioAttributes.usage != AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE
-                }
-                // The crossfade aux player is a second configuration of our own, not a foreign app.
-                foreignActive = sounding > 1 && crossfadeEngine?.blending != true
+                // A configuration that exists is not a configuration that is playing: a paused
+                // podcast still registers one, and counting them is what paused us for an idle
+                // app. The state is the fact we need. It is not public API, so it is read by
+                // name, and where the platform will not say, the watcher stays out of the way
+                // rather than pausing on a count it cannot verify.
+                val states = configs
+                    .filter { it.audioAttributes.usage == AndroidAudioAttributes.USAGE_MEDIA }
+                    .map { playerStateOf(it) }
+                val started = states.count { it == PlayerStateStarted }
+                val ours = if (player.isPlaying) 1 else 0
+                foreignActive = states.all { it != null } &&
+                    started > ours &&
+                    crossfadeEngine?.blending != true
                 settleForeignSound()
             }
         }
@@ -672,6 +680,14 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             )
         }
     }
+
+    /**
+     * PLAYER_STATE_STARTED and getPlayerState are system API, not public, so the state is read by
+     * name. Null means this platform will not tell us, and no foreign sound is claimed from it.
+     */
+    private fun playerStateOf(config: AudioPlaybackConfiguration): Int? = runCatching {
+        AudioPlaybackConfiguration::class.java.getMethod("getPlayerState").invoke(config) as Int
+    }.getOrNull()
 
     private fun settleForeignSound() {
         foreignSoundJob?.cancel()
