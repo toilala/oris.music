@@ -883,6 +883,8 @@ fun NowPlayingScreen(
         com.orismusic.client.ui.player.skin.SkinChooser(
             onDismiss = { chooserOpen = false },
             onEdit = { editingSkin = it },
+            // The chooser previews the song he is playing, so the face is judged on real art.
+            connection = connection,
         )
     }
     editingSkin?.let { skin ->
