@@ -11,7 +11,7 @@ on:
         required: false
         default: 'false'
       notes:
-        description: 'Release notes'
+        description: 'Release notes. One line each; write /// between lines to get a blank line'
         required: false
         default: 'v1'
   push:
@@ -88,5 +88,10 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
         run: |
-          gh release create "${{ steps.meta.outputs.tag }}" "Oris-${{ steps.meta.outputs.tag }}.apk" --target "${{ github.sha }}" --title "Oris ${{ steps.meta.outputs.tag }}" --notes "${{ inputs.notes }}"
+          # The notes input is a single-line field, so a paragraph break is written as /// and
+          # becomes a blank line here. The body goes in as a file, which also means a quote in
+          # the notes can no longer break the command.
+          printf '%s' "$NOTES" | sed 's| */// *|\n\n|g' > release-notes.md
+          gh release create "${{ steps.meta.outputs.tag }}" "Oris-${{ steps.meta.outputs.tag }}.apk" --target "${{ github.sha }}" --title "Oris ${{ steps.meta.outputs.tag }}" --notes-file release-notes.md
