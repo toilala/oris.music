@@ -92,7 +92,13 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = {
+            // The long press opens the home menu; a tap has nothing behind it, so it draws no
+            // ripple rather than promising an action that never comes.
+            Modifier.weight(1f).combinedClickable(
+                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+                onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLogoLongPress()
             }),
             contentAlignment = Alignment.CenterStart,
@@ -414,7 +420,13 @@ fun EchoTitleBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.weight(1f).combinedClickable(onClick = {}, onLongClick = {
+            // The long press opens the home menu; a tap has nothing behind it, so it draws no
+            // ripple rather than promising an action that never comes.
+            Modifier.weight(1f).combinedClickable(
+                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+                onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLogoLongPress()
             }),
             contentAlignment = Alignment.CenterStart,

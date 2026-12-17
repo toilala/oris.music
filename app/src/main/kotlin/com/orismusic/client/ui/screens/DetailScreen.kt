@@ -415,11 +415,16 @@ internal fun DetailPage(
                         }
                     }
                     content.more.forEachIndexed { sectionIndex, (heading, items) ->
+                        // Only what this app can open gets a row: an item with no page behind it
+                        // would ripple and do nothing, and an empty shelf leaves a heading over
+                        // nothing. Both are dropped here rather than drawn.
+                        val rows = items.filter { it.toDetailTarget() != null }
+                        if (rows.isEmpty()) return@forEachIndexed
                         item(key = "heading-$sectionIndex") {
                             Text(heading, style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
                         }
-                        itemsIndexed(items, key = { index, item -> "more-$sectionIndex-$index-${item.id}" }) { _, item ->
+                        itemsIndexed(rows, key = { index, item -> "more-$sectionIndex-$index-${item.id}" }) { _, item ->
                             val next = item.toDetailTarget()
                             Box(Modifier.animateItem()) {
                             DetailRow(
