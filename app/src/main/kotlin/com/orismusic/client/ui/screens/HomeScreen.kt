@@ -290,7 +290,11 @@ fun HomeScreen(
     val chipPage by produceState<HomePage?>(null, selectedChip, refreshTick) {
         value = null
         val chip = selectedChip ?: return@produceState
-        value = YouTube.home(params = chip.endpoint?.params).getOrNull()
+        // The chip's own page, not the home feed with its params: the id is the page.
+        value = YouTube.home(
+            params = chip.endpoint?.params,
+            browseId = chip.endpoint?.browseId ?: "FEmusic_home",
+        ).getOrNull()
     }
     androidx.activity.compose.BackHandler(selectedChip != null) { selectedChip = null }
     // Moods and genres come from the service's own list, behind a picker rather than a shuffled
