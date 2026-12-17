@@ -982,6 +982,20 @@ private fun ArtworkCarousel(
 ) {
     val player = connection.player
     val index by connection.currentMediaItemIndex.collectAsState()
+    // The still cover drifts the way Mochy's does: a slow pan on two different periods so it
+    // never repeats a visible loop, on a clock that only runs while the song is playing.
+    val driftPlaying by connection.isPlaying.collectAsState()
+    val driftClock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(driftPlaying) {
+        if (!driftPlaying) return@LaunchedEffect
+        var last = 0L
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { now ->
+                if (last != 0L) driftClock.floatValue += ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                last = now
+            }
+        }
+    }
     val pagerState = rememberPagerState(initialPage = 1) { 3 }
 
     // An automix blend hands the next song over mid-flow; its cover fades in from a soft
@@ -1096,8 +1110,16 @@ private fun ArtworkCarousel(
                     // one shared row of pictures drifting slower than the pages: overscanned so
                     // the cover still spans the page edge to edge at any point in the drift
                     val over = (1.3f / (artZoomByPage[page] ?: 1f)).coerceAtLeast(1.02f)
-                    scaleX = over; scaleY = over
-                    translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f
+                    // Mochy's drift numbers: 1.12 scale with a 12dp pan on a 14 second cycle and
+                    // 10dp on an 18 second one. The scale is the margin that keeps an edge from
+                    // ever showing, and it composes with the zoom the user picks because both
+                    // multiply the same over-scan.
+                    val drifting = page == pagerState.currentPage
+                    val drift = if (drifting) 1.12f else 1f
+                    scaleX = over * drift; scaleY = over * drift
+                    translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f +
+                        if (drifting) kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx() else 0f
+                    translationY = if (drifting) kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx() else 0f
                 }.then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
                 androidx.compose.ui.graphics.RectangleShape, item?.mediaMetadata?.title?.toString(), px = 1200, fade = false, deletterbox = true, onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 onZoom = { z -> artZoomByPage[page] = z },
