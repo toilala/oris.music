@@ -708,6 +708,40 @@ object YouTube {
         HomePage(chips, sections, continuation)
     }
 
+    /**
+     * One mood or genre shelf. A chip's endpoint is a page of its own: its browse id with its
+     * own params. Those params mean nothing to the home feed, so browsing home with them
+     * returned the ordinary home songs for every shelf. The shelf page comes back in the same
+     * section shape the home feed uses, so it renders with the same section renderer; grid
+     * shelves (playlists, albums) are read as a section of cards so they are not dropped.
+     */
+    suspend fun moodShelf(browseId: String, params: String?): Result<HomePage> = runCatching {
+        val response = innerTube.browse(WEB_REMIX, browseId = browseId, params = params).body<BrowseResponse>()
+        val sectionList = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
+            ?.tabRenderer?.content?.sectionListRenderer
+        val sections = sectionList?.contents.orEmpty().mapNotNull { content ->
+            content.musicCarouselShelfRenderer?.let { HomePage.Section.fromMusicCarouselShelfRenderer(it) }
+                ?: content.gridRenderer?.let { grid ->
+                    val items = grid.items.mapNotNull { item ->
+                        item.musicTwoRowItemRenderer?.let { RelatedPage.fromMusicTwoRowItemRenderer(it) }
+                    }
+                    if (items.isEmpty()) null
+                    else HomePage.Section(
+                        title = grid.header?.gridHeaderRenderer?.title?.runs?.firstOrNull()?.text ?: "More",
+                        label = null,
+                        thumbnail = null,
+                        endpoint = null,
+                        items = items,
+                    )
+                }
+        }
+        HomePage(
+            chips = null,
+            sections = sections,
+            continuation = sectionList?.continuations?.getContinuation(),
+        )
+    }
+
     private suspend fun homeContinuation(continuation: String): Result<HomePage> = runCatching {
         val response =
             innerTube.browse(WEB_REMIX, continuation = continuation).body<BrowseResponse>()

@@ -303,7 +303,9 @@ fun HomeScreen(
     val moodPage by produceState<HomePage?>(null, selectedMood, refreshTick) {
         value = null
         val mood = selectedMood ?: return@produceState
-        value = YouTube.home(params = mood.endpoint.params).getOrNull()
+        // The chip's own page: its browse id with its own params. Sending those params to the
+        // home feed is what made every shelf return the same songs.
+        value = YouTube.moodShelf(mood.endpoint.browseId, mood.endpoint.params).getOrNull()
     }
     androidx.activity.compose.BackHandler(moodPicker) { moodPicker = false }
     androidx.activity.compose.BackHandler(selectedMood != null) { selectedMood = null }
