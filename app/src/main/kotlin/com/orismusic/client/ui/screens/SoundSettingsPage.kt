@@ -170,11 +170,21 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                                 )
                             }
                             if (activePreset == null) {
-                                FilterChip(
-                                    selected = true,
-                                    onClick = { },
-                                    label = { Text("Custom") },
-                                )
+                                // A state, not a control: the mix matches no preset. As a chip it
+                                // looked tappable and did nothing when tapped, which reads as a
+                                // broken button rather than a label.
+                                androidx.compose.material3.Surface(
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    contentColor = MaterialTheme.colorScheme.surface,
+                                    modifier = Modifier.semantics { contentDescription = "Custom mix" },
+                                ) {
+                                    Text(
+                                        "Custom",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    )
+                                }
                             }
                         }
                     }
