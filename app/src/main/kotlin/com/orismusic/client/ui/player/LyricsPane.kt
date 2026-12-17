@@ -138,7 +138,7 @@ private fun lyricColourAccent(artworkGlow: Color, backdrop: Color): Color {
 }
 
 @Composable
-fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, startBlackout: Boolean = false, debugPositionMs: Long? = null) {
+fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, debugPositionMs: Long? = null) {
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
@@ -986,7 +986,6 @@ internal fun LyricRow(
     positionProvider: () -> Long,
     embedded: Boolean,
     alignment: Int = LineAlignStart,
-    lightsOut: Boolean = false,
     onSeek: (Long) -> Unit,
     selectionActive: Boolean = false,
     rowSelected: Boolean = false,
@@ -1021,15 +1020,11 @@ internal fun LyricRow(
         label = "line rise",
     )
     val settings = com.orismusic.client.settings.PlayerSettings
-    val lightsAlpha = if (lightsOut) settings.blackoutLight.alpha else 1f
+    val lightsAlpha = 1f
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val view = androidx.compose.ui.platform.LocalView.current
     val baseStyle = lyricReadingStyle(embedded)
-    val lightsScale = if (!lightsOut) 1f else when (settings.blackoutTextSize) {
-        com.orismusic.client.settings.LyricSize.Compact -> 0.85f
-        com.orismusic.client.settings.LyricSize.Regular -> 1f
-        com.orismusic.client.settings.LyricSize.Large -> 1.2f
-    }
+    val lightsScale = 1f
     val lineStyle = baseStyle.copy(
         textAlign = when (alignment) {
             LineAlignCenter -> TextAlign.Center
@@ -1101,8 +1096,8 @@ internal fun LyricRow(
         // Karaoke: words rise one by one as they're sung; the sung head carries the bloom
         val rowBounds = remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
         val headBounds = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-        val shader = remember(lightsOut) {
-            if (!lightsOut && android.os.Build.VERSION.SDK_INT >= 33) {
+        val shader = remember {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
                 sharedBloomShader ?: createAgslShader(BloomAgsl).also { sharedBloomShader = it }
             } else null
         }
@@ -1117,7 +1112,7 @@ internal fun LyricRow(
         // change reads as the line lighting up rather than only growing.
         val inkTarget = if (selected && MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else PlayerTextButtonColor
         val ink by androidx.compose.animation.animateColorAsState(inkTarget, OrisMotion.standard(), label = "line ink")
-        val wordInk = if (lightsOut) Color.White else if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
+        val wordInk = if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
             legibleLyricColour(accent, behind, 1f, PlayerTextButtonColor) else ink
         val currentWord = lineWords.indexOfLast { clockPos.longValue >= it.startMs }
         androidx.compose.foundation.layout.FlowRow(
@@ -1208,9 +1203,9 @@ internal fun LyricRow(
         Text(
             roman.takeIf { romanMain } ?: line.text.ifBlank { "♪" },
             style = lineStyle.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold),
-            color = (if (!lightsOut && settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
+            color = (if (settings.lyricsColourMode != com.orismusic.client.settings.LyricsColourMode.Off && selected)
                 legibleLyricColour(accent, if (backdrop.alpha <= 0f) MaterialTheme.colorScheme.surface else backdrop, alpha * lightsAlpha, PlayerTextButtonColor)
-            else if (lightsOut) Color.White else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
+            else PlayerTextButtonColor).copy(alpha = alpha * lightsAlpha),
             modifier = Modifier.fillMaxWidth(),
         )
     }
