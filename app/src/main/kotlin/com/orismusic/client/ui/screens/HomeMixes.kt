@@ -10,6 +10,7 @@ import com.orismusic.client.extensions.toMediaItem
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.playback.queues.ListQueue
 import com.orismusic.client.ui.components.entrance
+import kotlinx.coroutines.launch
 
 /**
  * The daily mixes as plain cards: one cover per mix, its name under the cover in the same
@@ -23,23 +24,42 @@ fun HomeMixShelf(
     connection: PlayerConnection?,
     modifier: Modifier = Modifier,
 ) {
-    if (mixes.isEmpty()) return
+    // A mix with nothing in it cannot play, so it gets no card: a card that looks playable and
+    // does nothing is worse than a shelf that is shorter.
+    val playable = mixes.filter { it.songs.isNotEmpty() }
+    if (playable.isEmpty() || connection == null) return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     Column(modifier) {
         EchoTitle(title = "Made for you", subtitle = "Fresh every day")
         LazyRow {
-            itemsIndexed(mixes, key = { _, m -> "mix-${m.id}" }) { index, mix ->
+            itemsIndexed(playable, key = { _, m -> "mix-${m.id}" }) { index, mix ->
                 EchoGridItem(
                     title = mix.title,
                     subtitle = if (mix.songs.isEmpty()) null else "${mix.songs.size} songs",
                     thumbnail = mixCover(mix),
                     modifier = Modifier.entrance(index),
                     onClick = {
-                        if (mix.songs.isEmpty()) return@EchoGridItem
-                        connection?.playQueue(ListQueue(
+                        connection.playQueue(ListQueue(
                             title = mix.title,
                             items = mix.songs.map { it.toMediaItem() },
                         ))
                         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                        // A tap that starts nothing must say so instead of looking dead: if the
+                        // mix has not begun within a couple of seconds, the queue could not be
+                        // resolved and he hears about it rather than wondering.
+                        scope.launch {
+                            kotlinx.coroutines.delay(2500)
+                            val p = connection.player
+                            val started = p.isPlaying ||
+                                p.playbackState == androidx.media3.common.Player.STATE_BUFFERING ||
+                                p.playbackState == androidx.media3.common.Player.STATE_READY
+                            if (!started) {
+                                android.widget.Toast.makeText(
+                                    context, "Could not start this mix", android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
                     },
                 )
             }

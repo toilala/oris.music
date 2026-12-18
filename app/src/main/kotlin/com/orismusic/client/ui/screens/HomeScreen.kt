@@ -421,7 +421,15 @@ fun HomeScreen(
                         EchoHeroCarousel(
                             heroSongs, Modifier.animateItem(),
                             onPlay = { song ->
-                                playerConnection?.let { c -> scope.launch { c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id)) } }
+                                // Same rule as the mixes: a tap that starts nothing says so.
+                                val c = playerConnection
+                                if (c == null) {
+                                    android.widget.Toast.makeText(
+                                        context, "The player is still starting", android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    scope.launch { c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id)) }
+                                }
                                 com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                             },
                             onMenu = {},
