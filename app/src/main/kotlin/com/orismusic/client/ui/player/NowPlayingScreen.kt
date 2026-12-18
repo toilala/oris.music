@@ -1098,58 +1098,40 @@ private fun ArtworkCarousel(
             val coverUrl = item?.mediaMetadata?.artworkUri?.toString()
             CoverCrossfade(coverUrl) { url, isIncoming ->
             if (full) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                // Mochy's cover, ported rather than judged: its default player style is EDGE_TO_EDGE
-                // on API 31 and SQUARED below, because edge to edge leans on the backdrop blur
-                // (Mochy, constants/PreferenceKeys.kt, DefaultPlayerCoverStyle). So the cover runs
-                // the full width at sleeve aspect, cropped, over the blurred copy of itself, and
-                // its foot fades into that copy. Below API 31 the same cover is squared at 0.8 of
-                // the width with an 18dp corner, which are Mochy's own cover defaults
-                // (modules/skin/SkinPlayerParser.kt: corner 18 on a 0 to 80 scale, size 0.8 of the
-                // width, fit off so the art is cropped).
-                val edgeToEdge = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-                com.orismusic.client.ui.player.CoverBlurBackdrop(
-                    url,
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val over = (1.3f / (artZoomByPage[page] ?: 1f)).coerceAtLeast(1.02f)
-                        val drifting = page == pagerState.currentPage
-                        val drift = if (drifting) 1.12f else 1f
-                        scaleX = over * drift; scaleY = over * drift
-                        translationX = (page - (pagerState.currentPage + pagerState.currentPageOffsetFraction)) * size.width * 0.15f +
-                            if (drifting) kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx() else 0f
-                        translationY = if (drifting) kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx() else 0f
-                    },
-                )
-                if (edgeToEdge) {
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.fillMaxWidth().aspectRatio(1f)
-                            .graphicsLayer { alpha = alphaOf() }
-                            .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
-                    ) {
-                        Artwork(
-                            url,
-                            Modifier.fillMaxSize(),
-                            androidx.compose.ui.graphics.RectangleShape,
-                            item?.mediaMetadata?.title?.toString(),
-                            px = 1200,
-                            fade = false,
-                            onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
-                        )
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.fillMaxSize().background(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    0.62f to androidx.compose.ui.graphics.Color.Transparent,
-                                    1f to MaterialTheme.colorScheme.background,
+                // The cover block, to his reference: the artwork square and full width, flush to
+                // the top with no inset and no rounding, and its foot dissolving into the
+                // background over the last sixth of its height, where the background is the
+                // artwork's own colours carried down the rest of the screen. Everything under it
+                // is our own layout, untouched.
+                com.orismusic.client.ui.player.CoverBlurBackdrop(url, Modifier.fillMaxSize())
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().aspectRatio(1f)
+                        .graphicsLayer {
+                            alpha = alphaOf()
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            // Punching the layer's own alpha out at the foot is what dissolves the
+                            // picture into what is behind it, instead of painting a colour over it.
+                            drawRect(
+                                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    colors = listOf(
+                                        androidx.compose.ui.graphics.Color.Transparent,
+                                        androidx.compose.ui.graphics.Color.Black,
+                                    ),
+                                    startY = size.height * 0.83f,
+                                    endY = size.height,
                                 ),
-                            ),
-                        )
-                    }
-                } else {
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                            )
+                        }
+                        .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
+                ) {
                     Artwork(
                         url,
-                        Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(androidx.compose.ui.Alignment.Center)
-                            .graphicsLayer { alpha = alphaOf() }
-                            .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
-                        androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                        Modifier.fillMaxSize(),
+                        androidx.compose.ui.graphics.RectangleShape,
                         item?.mediaMetadata?.title?.toString(),
                         px = 1200,
                         fade = false,
