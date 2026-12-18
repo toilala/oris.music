@@ -302,6 +302,18 @@ fun NowPlayingScreen(
     // Player ink is always white, so with no cover to wash there is nothing to darken the light
     // theme's paper: the base stays dark instead, and the controls stay readable either way.
     val playerBase = if (art == null) Color(0xFF0B0B0D) else MaterialTheme.colorScheme.background
+    // The ink rule: read the backdrop the player actually draws, take its luminance after the
+    // wash that darkens it, and wear dark ink above 0.55 or white below. Latched per song by the
+    // key, so a busy cover cannot flip the text mid-track.
+    val artTint = com.orismusic.client.ui.components.rememberArtworkColor(art)
+    val themeBackground = MaterialTheme.colorScheme.background
+    val darkInk = remember(artTint, themeBackground) {
+        val backdrop = artTint ?: themeBackground
+        val lum = 0.2126f * backdrop.red + 0.7152f * backdrop.green + 0.0722f * backdrop.blue
+        val wash = (0.45f + (lum - 0.5f).coerceIn(0f, 0.4f)).coerceIn(0f, 0.85f)
+        lum * (1f - wash) > 0.55f
+    }
+    androidx.compose.runtime.SideEffect { com.orismusic.client.ui.player.PlayerInk.dark = darkInk }
     Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
         if (activeFace == null) {
         val ambient = rememberAmbientColors()

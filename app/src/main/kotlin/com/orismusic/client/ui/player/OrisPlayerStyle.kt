@@ -81,10 +81,30 @@ import kotlin.math.sin
  */
 internal val LocalPlayerContentColor = compositionLocalOf { Color.White }
 internal val LocalPlayerOnContentColor = compositionLocalOf { Color.Black }
+
+/**
+ * Which ink the player is wearing. The backdrop under the chrome decides it: a light backdrop
+ * needs dark ink, a dark one keeps white. Set once per song by the player from the backdrop it
+ * actually draws, so a busy cover cannot flip the text mid-song.
+ */
+internal object PlayerInk {
+    private val state = androidx.compose.runtime.mutableStateOf(false)
+    var dark: Boolean
+        get() = state.value
+        set(value) { state.value = value }
+}
+
+/** The player's text colour, from the rule above rather than a fixed white. */
+internal val PlayerInkColor: Color
+    get() = if (PlayerInk.dark) Color(0xFF141210) else Color.White
+
+/** Whatever sits on that ink: white behind dark text, black behind white. */
+internal val PlayerOnInkColor: Color
+    get() = if (PlayerInk.dark) Color.White else Color.Black
 internal val PlayerTextButtonColor: Color
-    @Composable get() = LocalPlayerContentColor.current
+    @Composable get() = PlayerInkColor
 internal val PlayerIconButtonColor: Color
-    @Composable get() = LocalPlayerOnContentColor.current
+    @Composable get() = PlayerOnInkColor
 
 /** One chip shape for every small player button: a soft square, no fan-out ends. */
 internal val PlayerChipShape = RoundedCornerShape(14.dp)
