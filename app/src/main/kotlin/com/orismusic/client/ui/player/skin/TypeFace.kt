@@ -1,6 +1,7 @@
 package com.orismusic.client.ui.player.skin
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -71,6 +74,16 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         ) {
             // The title arrives rather than appearing: one movement, on the words only.
             val arrival = remember(state.title) { Animatable(0f) }
+            // A slow breath, read only in the draw phase, so a still face costs nothing.
+            val breath = rememberInfiniteTransition(label = "type breath")
+            val breathValue = breath.animateFloat(
+                0f, 1f,
+                androidx.compose.animation.core.infiniteRepeatable(
+                    androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                ),
+                label = "type breath value",
+            )
             LaunchedEffect(state.title) {
                 arrival.snapTo(0f)
                 arrival.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 260f))
@@ -85,13 +98,38 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ) {
                     // The generated preview cover in the chooser, the real artwork in the
                     // player, so a card never waits on the network.
-                    FaceArtwork(
-                        state = state,
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.size(84.dp),
-                        px = 240,
-                        crop = true,
-                    )
+                    // The cover is a stamp, not a thumbnail: it presses in with a shadow under
+                    // it and settles out of a small rotation, the way a stamp lands on paper.
+                    val press = remember(state.artUrl) { Animatable(0f) }
+                    LaunchedEffect(state.artUrl) {
+                        press.snapTo(0f)
+                        press.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 240f))
+                    }
+                    Box(
+                        Modifier
+                            .size(84.dp)
+                            .graphicsLayer {
+                                rotationZ = (1f - press.value) * -6f
+                                scaleX = 0.86f + 0.14f * press.value
+                                scaleY = 0.86f + 0.14f * press.value
+                            }
+                            .drawBehind {
+                                drawRoundRect(
+                                    Color.Black.copy(alpha = 0.35f),
+                                    topLeft = androidx.compose.ui.geometry.Offset(1.dp.toPx(), 3.dp.toPx()),
+                                    size = size,
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()),
+                                )
+                            },
+                    ) {
+                        FaceArtwork(
+                            state = state,
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            px = 240,
+                            crop = true,
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
                         Icon(Icons.Rounded.MoreVert, "More", tint = PlayerInkColor.copy(alpha = 0.8f), modifier = Modifier.size(26.dp))
@@ -111,6 +149,19 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // The rule under the name draws itself out from the centre on every track, so the
+                // face has one piece of punctuation that arrives rather than fades.
+                val ruleInk = PlayerInkColor.copy(alpha = 0.22f)
+                Spacer(
+                    Modifier.fillMaxWidth().height(9.dp).drawBehind {
+                        val w = size.width * 0.42f * arrival.value
+                        drawRect(
+                            ruleInk,
+                            topLeft = androidx.compose.ui.geometry.Offset((size.width - w) / 2f, size.height - 1.dp.toPx()),
+                            size = androidx.compose.ui.geometry.Size(w, 1.dp.toPx()),
+                        )
+                    },
+                )
                 Spacer(Modifier.height(14.dp))
                 Text(
                     state.title,
@@ -121,7 +172,10 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.graphicsLayer {
                         alpha = arrival.value
-                        translationY = (1f - arrival.value) * 28.dp.toPx()
+                        // Typographic motion, not sliding: the block breathes by a fraction of a
+                        // millimetre while the music runs, and holds still when it does not.
+                        val t = breathValue.value
+                        translationY = (1f - arrival.value) * 28.dp.toPx() + if (state.playing) t * 1.6f else 0f
                     },
                 )
 
