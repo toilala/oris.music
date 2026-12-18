@@ -421,14 +421,40 @@ fun HomeScreen(
                         EchoHeroCarousel(
                             heroSongs, Modifier.animateItem(),
                             onPlay = { song ->
-                                // Same rule as the mixes: a tap that starts nothing says so.
+                                // Same rule as the mixes: a slow stream says it is starting, and
+                                // only a real player error is called a failure.
                                 val c = playerConnection
                                 if (c == null) {
                                     android.widget.Toast.makeText(
                                         context, "The player is still starting", android.widget.Toast.LENGTH_SHORT,
                                     ).show()
                                 } else {
-                                    scope.launch { c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id)) }
+                                    scope.launch {
+                                        c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id))
+                                        val p = c.player
+                                        val began = System.nanoTime()
+                                        var toldStarting = false
+                                        while (System.nanoTime() - began < 20_000_000_000L) {
+                                            val error = p.playerError
+                                            val playing = p.isPlaying ||
+                                                p.playbackState == androidx.media3.common.Player.STATE_BUFFERING ||
+                                                p.playbackState == androidx.media3.common.Player.STATE_READY
+                                            if (error != null && !playing) {
+                                                android.widget.Toast.makeText(
+                                                    context, "Could not start this song", android.widget.Toast.LENGTH_SHORT,
+                                                ).show()
+                                                break
+                                            }
+                                            if (playing) break
+                                            if (!toldStarting) {
+                                                android.widget.Toast.makeText(
+                                                    context, "Starting", android.widget.Toast.LENGTH_SHORT,
+                                                ).show()
+                                                toldStarting = true
+                                            }
+                                            kotlinx.coroutines.delay(250)
+                                        }
+                                    }
                                 }
                                 com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                             },

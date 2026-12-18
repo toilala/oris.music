@@ -45,19 +45,33 @@ fun HomeMixShelf(
                             items = mix.songs.map { it.toMediaItem() },
                         ))
                         com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
-                        // A tap that starts nothing must say so instead of looking dead: if the
-                        // mix has not begun within a couple of seconds, the queue could not be
-                        // resolved and he hears about it rather than wondering.
+                        // A slow stream is not a failure. While the queue is still resolving it
+                        // says it is starting; the failure wording is only used when the player
+                        // reports a real error. If it starts after either, nothing more is said
+                        // and the short message is gone on its own.
                         scope.launch {
-                            kotlinx.coroutines.delay(2500)
                             val p = connection.player
-                            val started = p.isPlaying ||
-                                p.playbackState == androidx.media3.common.Player.STATE_BUFFERING ||
-                                p.playbackState == androidx.media3.common.Player.STATE_READY
-                            if (!started) {
-                                android.widget.Toast.makeText(
-                                    context, "Could not start this mix", android.widget.Toast.LENGTH_SHORT,
-                                ).show()
+                            val began = System.nanoTime()
+                            var toldStarting = false
+                            while (System.nanoTime() - began < 20_000_000_000L) {
+                                val error = p.playerError
+                                val playing = p.isPlaying ||
+                                    p.playbackState == androidx.media3.common.Player.STATE_BUFFERING ||
+                                    p.playbackState == androidx.media3.common.Player.STATE_READY
+                                if (error != null && !playing) {
+                                    android.widget.Toast.makeText(
+                                        context, "Could not start this mix", android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                    break
+                                }
+                                if (playing) break
+                                if (!toldStarting) {
+                                    android.widget.Toast.makeText(
+                                        context, "Starting this mix", android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                    toldStarting = true
+                                }
+                                kotlinx.coroutines.delay(250)
                             }
                         }
                     },
