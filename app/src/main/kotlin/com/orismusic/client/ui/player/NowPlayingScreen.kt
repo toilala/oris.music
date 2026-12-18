@@ -551,6 +551,10 @@ fun NowPlayingScreen(
                         )
                     }
                 }
+                // The heart in the header belongs to the Oris face, which has no chrome of its
+                // own. Every other face draws its own like chip in its own chip row, so drawing
+                // this one too put two hearts on screen and only one of them could animate.
+                if (activeFace == null) {
                 Spacer(Modifier.width(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
@@ -565,6 +569,7 @@ fun NowPlayingScreen(
                         onClick = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
                         modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
                     )
+                }
                 }
             }
                 }
