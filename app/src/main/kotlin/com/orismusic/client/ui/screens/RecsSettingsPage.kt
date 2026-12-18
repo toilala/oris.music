@@ -70,17 +70,22 @@ private fun DiscoveryFiltersSection() {
     val filters = store.filters.collectAsState().value
     Text("Hidden and disliked songs and blocked artists stay out of Quick picks. Remove one to bring it back.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FilterGroup("Hidden songs", filters.hidden.map { it.id to listOf(it.title, it.artist) }) { store.unhide(it) }
-    FilterGroup("Disliked songs", filters.disliked.map { it.id to listOf(it.title, it.artist) }) { store.undislike(it) }
-    FilterGroup("Blocked artists", filters.blockedArtists.map { it to listOf(it, "") }) { store.unblockArtist(it) }
+    FilterGroup("Hidden songs", filters.hidden.map { it.id to listOf(it.title, it.artist) }, "Nothing hidden yet.") { store.unhide(it) }
+    FilterGroup("Disliked songs", filters.disliked.map { it.id to listOf(it.title, it.artist) }, "Nothing disliked yet.") { store.undislike(it) }
+    FilterGroup("Blocked artists", filters.blockedArtists.map { it to listOf(it, "") }, "No blocked artists yet.") { store.unblockArtist(it) }
 }
 
 @Composable
-private fun FilterGroup(title: String, entries: List<Pair<String, List<String>>>, onRemove: (String) -> Unit) {
+private fun FilterGroup(
+    title: String,
+    entries: List<Pair<String, List<String>>>,
+    emptyText: String,
+    onRemove: (String) -> Unit,
+) {
     Spacer(Modifier.height(10.dp))
     Text("$title (${entries.size})", style = MaterialTheme.typography.titleSmall)
     if (entries.isEmpty()) {
-        Text("Nothing here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(emptyText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     entries.forEach { (key, label) ->

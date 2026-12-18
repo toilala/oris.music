@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.theme
 
+import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -148,6 +149,17 @@ fun OrisTheme(
         }
     }
 
+    // One line whenever the resolved scheme changes: theme mode, Material You, and the two
+    // colours a page actually paints with. A screen that changes colour between two looks has
+    // to be visible somewhere, and this is that somewhere.
+    androidx.compose.runtime.LaunchedEffect(darkTheme, useDynamic, colorScheme.background, colorScheme.tertiary) {
+        com.orismusic.client.utils.PlaybackDiagnostic.note(
+            "theme: " + (if (darkTheme) "dark" else "light") +
+                " | materialYou=" + useDynamic +
+                " | bg=#" + Integer.toHexString(colorScheme.background.toArgb()) +
+                " | tertiary=#" + Integer.toHexString(colorScheme.tertiary.toArgb()),
+        )
+    }
     val font = InterFontFamily
     val typography = remember(font) { appTypography(font) }
     MaterialTheme(

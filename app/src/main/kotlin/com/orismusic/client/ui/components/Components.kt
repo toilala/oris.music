@@ -513,7 +513,9 @@ fun rememberArtworkColor(url: String?): Color? {
         val request = ImageRequest.Builder(context).data(url).size(48, 48).allowHardware(false).build()
         val result = SingletonImageLoader.get(context).execute(request)
         val bitmap: Bitmap? = (result as? SuccessResult)?.image?.toBitmap()
-        value = bitmap?.let { sampleColor(it) } ?: value
+        // A failed or empty load clears to the caller's fallback instead of keeping the last
+        // song's colour, which would otherwise sit on screen for the whole track.
+        value = bitmap?.let { sampleColor(it) }
     }
     return color
 }
