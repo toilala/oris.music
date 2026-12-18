@@ -35,6 +35,7 @@ import androidx.compose.ui.util.lerp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
 import com.orismusic.client.ui.components.pressClickable
+import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
 // Solid, not a scrim: the page behind the studio must not read through and collide with the
@@ -59,6 +60,7 @@ fun SkinChooser(
     connection: com.orismusic.client.playback.PlayerConnection? = null,
 ) {
     val skins = remember { availableSkins() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pager = rememberPagerState(
         initialPage = skins.indexOf(PlayerSettings.skin).coerceAtLeast(0),
         pageCount = { skins.size },
@@ -121,8 +123,20 @@ fun SkinChooser(
                             progressAt = nowProgress,
                         )
                         else faceOrNull(skin)?.invoke(previewFaceState(page, connection), Modifier.fillMaxSize())
-                        // Previews are look, not touch: the pager owns the gestures.
-                        Box(Modifier.fillMaxSize().skinPreviewShield())
+                        // The card is the control: a tap on the card in front uses that face, a
+                        // tap on a card to the side brings it forward first. Nothing else to press.
+                        Box(
+                            Modifier.fillMaxSize().skinPreviewShield {
+                                if (page == pager.currentPage) {
+                                    if (PlayerSettings.skin != skin) {
+                                        PlayerSettings.skin = skin
+                                        PlayerSettings.save()
+                                    }
+                                } else {
+                                    scope.launch { pager.animateScrollToPage(page) }
+                                }
+                            },
+                        )
                     }
                     Spacer(Modifier.height(18.dp))
                     Text(skin.label, style = MaterialTheme.typography.titleLarge, color = Ink, textAlign = TextAlign.Center)
@@ -142,9 +156,13 @@ fun SkinChooser(
                 ChooserButton("Edit", filled = false, enabled = true, modifier = Modifier.weight(1f)) {
                     onEdit(focused)
                 }
-                ChooserButton(if (inUse) "In use" else "Set", filled = true, enabled = !inUse, modifier = Modifier.weight(1f)) {
-                    PlayerSettings.skin = focused
-                    PlayerSettings.save()
+                Box(Modifier.weight(1f).height(50.dp), Alignment.Center) {
+                    Text(
+                        if (inUse) "In use" else "Tap the player to use it",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Ink.copy(alpha = if (inUse) 0.9f else 0.55f),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -203,5 +221,5 @@ private fun previewFaceState(
 }
 
 /** Taps die here (the preview's buttons are look, not touch); drags pass through to the pager. */
-private fun Modifier.skinPreviewShield(): Modifier =
-    this.pointerInput(Unit) { detectTapGestures { } }
+private fun Modifier.skinPreviewShield(onTap: () -> Unit): Modifier =
+    this.pointerInput(Unit) { detectTapGestures { onTap() } }

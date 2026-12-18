@@ -362,6 +362,9 @@ fun NowPlayingScreen(
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
                         zoom = { coverZoom }, saturation = { coverSaturation },
+                        // Holding the player is the way into the style chooser: the same gesture
+                        // that means "what is this" everywhere else in the app.
+                        onLongPressArt = { chooserOpen = true },
                         onDoubleTapArt = { local ->
                             val song = connection.currentSavedSong()
                             val lib = com.orismusic.client.library.LibraryStore.get(context)
@@ -981,6 +984,7 @@ private fun ArtworkCarousel(
     zoom: () -> Float = { 1f },
     saturation: () -> Float = { 1f },
     onDoubleTapArt: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
+    onLongPressArt: (() -> Unit)? = null,
 ) {
     val player = connection.player
     val index by connection.currentMediaItemIndex.collectAsState()
@@ -1090,8 +1094,9 @@ private fun ArtworkCarousel(
                         )
                     } else null
                 }
-                .pointerInput(onDoubleTapArt != null) {
+                .pointerInput(onDoubleTapArt != null, onLongPressArt != null) {
                     detectTapGestures(
+                        onLongPress = { onLongPressArt?.invoke() },
                         onDoubleTap = { offset ->
                             if (onDoubleTapArt != null) {
                                 onDoubleTapArt(offset)
