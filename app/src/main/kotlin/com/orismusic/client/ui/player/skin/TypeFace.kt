@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.rememberArtworkColor
 import com.orismusic.client.ui.player.PlayerInkColor
@@ -84,11 +83,14 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Modifier.fillMaxWidth().height(96.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Artwork(
-                        url = state.artUrl,
-                        modifier = Modifier.size(84.dp),
+                    // The generated preview cover in the chooser, the real artwork in the
+                    // player, so a card never waits on the network.
+                    FaceArtwork(
+                        state = state,
                         shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.size(84.dp),
                         px = 240,
+                        crop = true,
                     )
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).pressClickable(state.onOpenTray, 0.9f), Alignment.Center) {
