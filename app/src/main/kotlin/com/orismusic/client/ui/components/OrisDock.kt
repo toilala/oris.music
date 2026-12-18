@@ -123,8 +123,11 @@ fun OrisDock(
             ),
     ) {
         val lensInset = if (wide) 8.dp else 12.dp
-        val left by animateDpAsState(effTabW * sel, spring(0.6f, if (stretch && right) 220f else if (stretch) 1000f else 420f), label = "lens left")
-        val end by animateDpAsState(effTabW * (sel + 1), spring(0.6f, if (stretch && right) 1000f else if (stretch) 220f else 420f), label = "lens right")
+        // Held as state objects, never read in composition: the lens moves and stretches in the
+        // draw phase, so a tab change redraws the lens instead of recomposing the whole dock on
+        // every frame of it.
+        val left = animateDpAsState(effTabW * sel, spring(0.6f, if (stretch && right) 220f else if (stretch) 1000f else 420f), label = "lens left")
+        val end = animateDpAsState(effTabW * (sel + 1), spring(0.6f, if (stretch && right) 1000f else if (stretch) 220f else 420f), label = "lens right")
     Box(
         Modifier
             .fillMaxWidth()
@@ -145,11 +148,18 @@ fun OrisDock(
             .padding(4.dp),
     ) {
         if (effect != NavEffect.Dot) {
+            val lensBaseW = (effTabW - lensInset * 2).coerceAtLeast(20.dp)
             Box(
                 Modifier
-                    .graphicsLayer { alpha = if (none) 0f else 1f }
-                    .offset(x = left + lensInset, y = 7.dp)
-                    .width((end - left - lensInset * 2).coerceAtLeast(20.dp))
+                    .graphicsLayer {
+                        alpha = if (none) 0f else 1f
+                        translationX = left.value.toPx() + lensInset.toPx()
+                        val stretched = (end.value - left.value - lensInset * 2).coerceAtLeast(20.dp)
+                        scaleX = (stretched / lensBaseW).coerceAtLeast(0.1f)
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    }
+                    .offset(y = 7.dp)
+                    .width(lensBaseW)
                     .height(tabH - 14.dp)
                     .clip(lensShape)
                     .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.78f)), Offset.Zero, Offset(300f, 100f)))
@@ -157,7 +167,9 @@ fun OrisDock(
             )
         } else if (!none) {
             Box(
-                Modifier.offset(x = left + (effTabW - 6.dp) / 2, y = tabH - 7.dp).size(6.dp).clip(CircleShape).background(accent),
+                Modifier
+                    .graphicsLayer { translationX = left.value.toPx() + (effTabW - 6.dp).toPx() / 2f }
+                    .offset(y = tabH - 7.dp).size(6.dp).clip(CircleShape).background(accent),
             )
         }
         Row {

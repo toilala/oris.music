@@ -145,7 +145,7 @@ internal fun ChevronMenuOverlay(
             launch {
                 bgAlpha.animateTo(
                     targetValue = ChevronMenuDim,
-                    animationSpec = tween(durationMillis = 350, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                    animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
                 )
             }
             itemProgress.forEachIndexed { index, anim ->
@@ -161,7 +161,7 @@ internal fun ChevronMenuOverlay(
             val bgJob = launch {
                 bgAlpha.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 260, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                    animationSpec = tween(durationMillis = 160, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
                 )
             }
             val itemsJob = launch {
@@ -170,7 +170,7 @@ internal fun ChevronMenuOverlay(
                         delay(index * 25L)
                         anim.animateTo(
                             targetValue = 0f,
-                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
                         )
                     }
                 }
