@@ -32,7 +32,7 @@ enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"),
 enum class TransportButtons(val label: String) { Three("Three buttons"), TenSeconds("Skip 10 seconds"), QueueRepeat("Queue and repeat") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Label("Label"), Poster("Poster") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Label("Label"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
