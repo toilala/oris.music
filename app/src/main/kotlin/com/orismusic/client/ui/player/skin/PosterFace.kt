@@ -40,7 +40,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -61,6 +63,23 @@ import kotlin.math.abs
  * quiet strip at the bottom - title, a slim seek, the transport. Tap the words or swipe up for
  * the full lyrics, swipe down to close. Nothing on the face that the tray doesn't also hold.
  */
+/** One tile of paper tooth: mostly transparent, a few fibres catching the light. */
+private fun paperTooth(): androidx.compose.ui.graphics.ImageBitmap {
+    val n = 128
+    val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    val rnd = java.util.Random(11)
+    for (y in 0 until n) for (x in 0 until n) {
+        val v = rnd.nextInt(255)
+        val a = when {
+            v > 238 -> 26
+            v > 220 -> 12
+            else -> 0
+        }
+        if (a > 0) bmp.setPixel(x, y, android.graphics.Color.argb(a, 255, 255, 255))
+    }
+    return bmp.asImageBitmap()
+}
+
 @Composable
 fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     // The player reports the position about once a second; this glides between reports so the
@@ -116,6 +135,30 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
         CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize())
+        // The poster is paper, not a screen: a tooth over the whole sheet, one draw call through
+        // a repeated shader, and a shade that settles when the music stops so a paused poster
+        // reads as a room that went quiet.
+        val tooth = remember { paperTooth() }
+        val toothShader = remember(tooth) {
+            androidx.compose.ui.graphics.ShaderBrush(
+                androidx.compose.ui.graphics.ImageShader(
+                    tooth,
+                    androidx.compose.ui.graphics.TileMode.Repeated,
+                    androidx.compose.ui.graphics.TileMode.Repeated,
+                ),
+            )
+        }
+        val settle = androidx.compose.animation.core.animateFloatAsState(
+            if (state.playing) 0f else 1f,
+            androidx.compose.animation.core.tween(420),
+            label = "poster settle",
+        )
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(toothShader, alpha = 0.5f)
+                if (settle.value > 0.001f) drawRect(Color.Black.copy(alpha = 0.10f * settle.value))
+            },
+        )
         FaceArtwork(state, RectangleShape, Modifier.fillMaxSize().graphicsLayer {
             scaleX = 1.12f; scaleY = 1.12f
             translationX = kotlin.math.sin(driftClock.floatValue * 6.2831855f / 14f) * 12.dp.toPx()
@@ -206,14 +249,28 @@ fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            state.title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = PlayerTextButtonColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
+                        // Printed, not rendered: a copy of the words a hair off and a fifth of
+                        // the opacity sits behind them, the way ink spreads on paper.
+                        Box(Modifier.weight(1f, fill = false)) {
+                            Text(
+                                state.title,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = PlayerTextButtonColor.copy(alpha = 0.18f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.graphicsLayer {
+                                    translationX = 0.6.dp.toPx()
+                                    translationY = 0.5.dp.toPx()
+                                },
+                            )
+                            Text(
+                                state.title,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = PlayerTextButtonColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         if (!state.badgeText.isNullOrBlank()) {
                             Text(
                                 state.badgeText,
