@@ -362,7 +362,7 @@ class MainActivity : ComponentActivity() {
                                                 Modifier
                                                     .padding(bottom = 10.dp)
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = ((1f - morph.value) / 0.15f).coerceIn(0f, 1f) },
+                                                    .graphicsLayer { alpha = ((0.45f - morph.value) / 0.45f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -377,8 +377,8 @@ class MainActivity : ComponentActivity() {
                                                 exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f))) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(420)),
                                             ) {
                                                 Box(Modifier.graphicsLayer {
-                                                    translationY = morph.value * 90.dp.toPx()
-                                                    alpha = (1f - morph.value * 1.25f).coerceIn(0f, 1f)
+                                                    translationY = morph.value * 70.dp.toPx()
+                                                    alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f)
                                                 }) {
                                                     FloatingNav(
                                                         selected = selectedTab,
@@ -399,7 +399,7 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                         .padding(bottom = 10.dp)
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = ((1f - morph.value) / 0.15f).coerceIn(0f, 1f) },
+                                                        .graphicsLayer { alpha = ((0.45f - morph.value) / 0.45f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,
@@ -410,8 +410,8 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                             Box(Modifier.graphicsLayer {
-                                                translationY = morph.value * 90.dp.toPx()
-                                                alpha = (1f - morph.value * 1.25f).coerceIn(0f, 1f)
+                                                translationY = morph.value * 70.dp.toPx()
+                                                alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f)
                                             }) {
                                                 FloatingNav(
                                                     selected = selectedTab,
