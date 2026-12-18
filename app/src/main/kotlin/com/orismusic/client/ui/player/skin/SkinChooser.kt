@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
@@ -115,6 +116,22 @@ fun SkinChooser(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(30.dp)),
                     ) {
+                        // Each card wears the ink its own cover needs, so a pale card is judged
+                        // with the ink it will really wear rather than the playing song's.
+                        val cardPreview = if (skin == PlayerSkin.Oris) null else previewFaceState(page, connection).previewArt
+                        val cardTint = if (skin == PlayerSkin.Oris) {
+                            com.orismusic.client.ui.components.rememberArtworkColor(nowArt)
+                        } else null
+                        val cardDark = remember(cardTint, cardPreview, skin, page) {
+                            val lum = cardTint?.let { 0.2126f * it.red + 0.7152f * it.green + 0.0722f * it.blue }
+                                ?: cardPreview?.let { coverLuma(it) }
+                                ?: 0f
+                            val wash = (0.45f + (lum - 0.5f).coerceIn(0f, 0.4f)).coerceIn(0f, 0.85f)
+                            lum * (1f - wash) > 0.55f
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.orismusic.client.ui.player.LocalPlayerInkDark provides cardDark,
+                        ) {
                         if (skin == PlayerSkin.Oris) com.orismusic.client.ui.screens.PlayerLookPreview(
                             title = nowTitle,
                             artist = nowArtist,
@@ -137,6 +154,7 @@ fun SkinChooser(
                                 }
                             },
                         )
+                        }
                     }
                     Spacer(Modifier.height(18.dp))
                     Text(skin.label, style = MaterialTheme.typography.titleLarge, color = Ink, textAlign = TextAlign.Center)
@@ -219,6 +237,19 @@ private fun previewFaceState(
     )
     }
 }
+
+/** Average brightness of a preview cover, sampled sparsely: only used to pick the ink. */
+private fun coverLuma(image: androidx.compose.ui.graphics.ImageBitmap): Float = runCatching {
+    val bmp = image.asAndroidBitmap()
+    var sum = 0.0
+    var n = 0
+    for (y in 0 until bmp.height step 8) for (x in 0 until bmp.width step 8) {
+        val p = bmp.getPixel(x, y)
+        sum += (0.2126 * android.graphics.Color.red(p) + 0.7152 * android.graphics.Color.green(p) + 0.0722 * android.graphics.Color.blue(p)) / 255.0
+        n++
+    }
+    (sum / n.coerceAtLeast(1)).toFloat()
+}.getOrDefault(0f)
 
 /** Taps die here (the preview's buttons are look, not touch); drags pass through to the pager. */
 private fun Modifier.skinPreviewShield(onTap: () -> Unit): Modifier =

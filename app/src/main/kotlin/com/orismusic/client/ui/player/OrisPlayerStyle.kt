@@ -94,13 +94,19 @@ internal object PlayerInk {
         set(value) { state.value = value }
 }
 
+/**
+ * Whether the face is wearing dark ink. The live player sets it once per song; the style chooser
+ * overrides it per card, because each card is judged on its own cover, not on the song playing.
+ */
+internal val LocalPlayerInkDark = androidx.compose.runtime.compositionLocalOf { PlayerInk.dark }
+
 /** The player's text colour, from the rule above rather than a fixed white. */
 internal val PlayerInkColor: Color
-    get() = if (PlayerInk.dark) Color(0xFF141210) else Color.White
+    @Composable get() = if (LocalPlayerInkDark.current) Color(0xFF141210) else Color.White
 
 /** Whatever sits on that ink: white behind dark text, black behind white. */
 internal val PlayerOnInkColor: Color
-    get() = if (PlayerInk.dark) Color.White else Color.Black
+    @Composable get() = if (LocalPlayerInkDark.current) Color.White else Color.Black
 internal val PlayerTextButtonColor: Color
     @Composable get() = PlayerInkColor
 internal val PlayerIconButtonColor: Color
