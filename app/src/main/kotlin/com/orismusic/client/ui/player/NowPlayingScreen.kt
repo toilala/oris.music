@@ -195,6 +195,13 @@ fun NowPlayingScreen(
     val lyricsOpen = transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS
     var trayOpen by remember { mutableStateOf(false) }
     var chooserOpen by remember { mutableStateOf(false) }
+    // Opening the chooser shrinks the player away and grows the chooser in on the same progress,
+    // so the two are one movement rather than a hard cut from one screen to the next.
+    val chooserProgress by androidx.compose.animation.core.animateFloatAsState(
+        if (chooserOpen) 1f else 0f,
+        androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "chooser progress",
+    )
     var lyricsOverlay by remember { mutableStateOf(false) }
     var queueOverlay by remember { mutableStateOf(false) }
     // Video mode: the song's own video over the player, the audio session untouched.
@@ -314,7 +321,18 @@ fun NowPlayingScreen(
         lum * (1f - wash) > 0.55f
     }
     androidx.compose.runtime.SideEffect { com.orismusic.client.ui.player.PlayerInk.dark = darkInk }
-    Box(modifier.fillMaxSize().background(playerBase).sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
+    Box(
+        modifier.fillMaxSize().background(playerBase)
+            .graphicsLayer {
+                // The player steps back rather than vanishing: it shrinks a little and lets the
+                // chooser come forward over it.
+                if (chooserProgress > 0.001f) {
+                    val k = 1f - 0.06f * chooserProgress
+                    scaleX = k; scaleY = k
+                    alpha = 1f - chooserProgress
+                }
+            }
+            .sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
         if (activeFace == null) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
@@ -886,13 +904,21 @@ fun NowPlayingScreen(
             )
         }
     }
-    if (chooserOpen) {
-        com.orismusic.client.ui.player.skin.SkinChooser(
-            onDismiss = { chooserOpen = false },
-            onEdit = { editingSkin = it },
-            // The chooser previews the song he is playing, so the face is judged on real art.
-            connection = connection,
-        )
+    if (chooserOpen || chooserProgress > 0.001f) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = chooserProgress
+                val k = 0.94f + 0.06f * chooserProgress
+                scaleX = k; scaleY = k
+            },
+        ) {
+            com.orismusic.client.ui.player.skin.SkinChooser(
+                onDismiss = { chooserOpen = false },
+                onEdit = { editingSkin = it },
+                // The chooser previews the song he is playing, so the face is judged on real art.
+                connection = connection,
+            )
+        }
     }
     editingSkin?.let { skin ->
         com.orismusic.client.ui.player.skin.SkinOptionsSheet(skin = skin, onDismiss = { editingSkin = null })
