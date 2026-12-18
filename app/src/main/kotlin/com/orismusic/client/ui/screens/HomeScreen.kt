@@ -549,24 +549,27 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
 
 /**
  * The mood and genre controls in the chips row. Echo draws these as its own control, not as a
- * chip: a 48dp rounded rectangle with 6dp corners on the container colour
- * (Echo, ui/screens/MoodAndGenresScreen.kt, MoodAndGenresButton). Copied as it is there, so the
- * two kinds of control in one row read as two kinds instead of the same pill doing two jobs.
+ * chip: a rounded rectangle with 6dp corners on the container colour, which is a step quieter than
+ * the chips' containerHigh (Echo, ui/screens/MoodAndGenresScreen.kt, MoodAndGenresButton). Echo's
+ * own measure is 48dp tall, but it draws them as a grid of equal tiles with 6dp gutters, where the
+ * height is the whole cell; in our single row beside 32dp pills the same 48dp reads as a fat box.
+ * So the shape and the quieter fill keep the distinction and the height does not: 36dp, 10dp of
+ * side padding and the label one step down, which sits beside a chip instead of towering over it.
  */
 @Composable
 private fun EchoMoodButton(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
-            .height(48.dp)
+            .height(36.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
             .background(if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainer)
             .pressClickable(onClick, 0.97f)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = if (active) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
