@@ -89,6 +89,9 @@ import kotlin.math.sqrt
 private val LabelPaper = Color(0xFFEDE4D3)
 private val Vinyl = Color(0xFF1D1D21)
 private val LabelRed = Color(0xFFC8452C)
+// The played rim runs from the label's red into a warmer metal as the side goes on, so the seek
+// reads as wear on the edge rather than a progress bar in a single flat colour.
+private val RimWarm = Color(0xFFE3A75C)
 private val ArmMetal = Color(0xFFD8D8DE)
 private val ArmMetalDark = Color(0xFF3A3A40)
 
@@ -231,7 +234,7 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         swing = launch {
                             seekSwing.value = true
                             armLift.animateTo(1f, tween(160))
-                            armAngle.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 120f))
+                            armAngle.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 92f))
                             seekSwing.value = false
                         }
                     }
@@ -299,6 +302,14 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         drawCircle(LabelRed, r * 0.435f, center, style = labelStroke)
                         // A pale rim at the label's own edge, so a dark cover still reads as a circle.
                         drawCircle(LabelPaper, r * 0.505f, center, style = rimStroke)
+                        // Paper tooth on the ring: a ring of hairlines that only shows as texture.
+                        // Drawn in the cached layer, so it costs nothing while the record turns.
+                        val tooth = Color.White.copy(alpha = 0.05f)
+                        var tr = r * 0.512f
+                        while (tr < r * 0.60f) {
+                            drawCircle(tooth, tr, center, style = Stroke(1f))
+                            tr += 1.2.dp.toPx()
+                        }
                     }
                 },
         ) {
@@ -306,7 +317,21 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // real label is printed and punched. A square set inside the circle cannot work here:
             // its corners leave the label and the tonearm crosses them.
             FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)
-            Box(Modifier.size(discDp * 0.035f).align(Alignment.Center).clip(CircleShape).background(Color(0xFF0A0A0C)))
+            // The spindle: a punched hole, with a lit edge on the top of the bore and a shadow
+            // inside it, so it reads as a hole in paper rather than a dark dot.
+            Box(
+                Modifier
+                    .size(discDp * 0.038f)
+                    .align(Alignment.Center)
+                    .drawBehind {
+                        drawCircle(Color(0xFF07070A))
+                        drawArc(
+                            Color.White.copy(alpha = 0.28f), 190f, 160f, false,
+                            topLeft = Offset(0f, 0f), size = size, style = Stroke(1.dp.toPx()),
+                        )
+                        drawCircle(Color.Black.copy(alpha = 0.55f), size.minDimension * 0.42f)
+                    },
+            )
         }
 
         // Everything the light and the hand touch: sheen, the red ring, the arm, the gestures.
@@ -347,8 +372,22 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             style = Stroke(ringPx, cap = StrokeCap.Round),
                         )
                         if (progress > 0.002f) {
+                            // A soft glow under the played arc, then the arc itself running
+                            // from the label's red into warm metal as the side goes on.
                             drawArc(
-                                LabelRed.copy(alpha = arcAlpha), enterDeg, progress * sweepAll, false,
+                                RimWarm.copy(alpha = 0.18f * arcAlpha), enterDeg, progress * sweepAll, false,
+                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
+                                size = Size(rArc * 2, rArc * 2),
+                                style = Stroke(ringPx * 2.4f, cap = StrokeCap.Round),
+                            )
+                            drawArc(
+                                Brush.sweepGradient(
+                                    0f to LabelRed.copy(alpha = arcAlpha),
+                                    0.55f to LabelRed.copy(alpha = arcAlpha),
+                                    1f to RimWarm.copy(alpha = arcAlpha),
+                                    center = discC,
+                                ),
+                                enterDeg, progress * sweepAll, false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
                                 style = Stroke(ringPx, cap = StrokeCap.Round),
