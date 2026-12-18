@@ -171,8 +171,10 @@ fun SkinChooser(
                 Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 26.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ChooserButton("Edit", filled = false, enabled = true, modifier = Modifier.weight(1f)) {
-                    onEdit(focused)
+                if (faceHasOptions(focused)) {
+                    ChooserButton("Edit", filled = false, enabled = true, modifier = Modifier.weight(1f)) {
+                        onEdit(focused)
+                    }
                 }
                 Box(Modifier.weight(1f).height(50.dp), Alignment.Center) {
                     Text(
