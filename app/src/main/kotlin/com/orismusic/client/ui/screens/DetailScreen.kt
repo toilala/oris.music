@@ -6,6 +6,7 @@ import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.theme.coverKey
 import com.orismusic.client.ui.theme.sharedCover
 import com.orismusic.client.ui.components.entrance
+import com.orismusic.client.ui.components.pressClickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.shadow
 import com.orismusic.client.ui.components.shimmer
@@ -424,26 +425,72 @@ internal fun DetailPage(
                             Text(heading, style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
                         }
-                        itemsIndexed(rows, key = { index, item -> "more-$sectionIndex-$index-${item.id}" }) { _, item ->
-                            val next = item.toDetailTarget()
-                            Box(Modifier.animateItem()) {
-                            DetailRow(
-                                title = item.title,
-                                subtitle = when (item) {
-                                    is AlbumItem -> "Album" + (item.year?.let { " - $it" } ?: "")
-                                    is ArtistItem -> "Artist"
-                                    is PlaylistItem -> "Playlist"
-                                    else -> ""
-                                },
-                                thumbnail = item.thumbnail,
-                                onClick = { next?.let(onOpen) },
-                            )
+                        // A shelf of covers, not a list of rows: a page of albums and artists
+                        // is read by its artwork, and a row of titles says nothing a cover does
+                        // not say faster.
+                        item(key = "shelf-$sectionIndex") {
+                            androidx.compose.foundation.lazy.LazyRow(
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                itemsIndexed(rows, key = { index, item -> "more-$sectionIndex-$index-${item.id}" }) { _, item ->
+                                    val next = item.toDetailTarget()
+                                    CoverShelfCard(
+                                        title = item.title,
+                                        subtitle = when (item) {
+                                            is AlbumItem -> item.year?.toString().orEmpty()
+                                            is ArtistItem -> "Artist"
+                                            is PlaylistItem -> "Playlist"
+                                            else -> ""
+                                        },
+                                        thumbnail = item.thumbnail,
+                                        onClick = { next?.let(onOpen) },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** One cover on a shelf: the artwork carries it, the title sits under it. */
+@Composable
+private fun CoverShelfCard(
+    title: String,
+    subtitle: String,
+    thumbnail: String?,
+    onClick: () -> Unit,
+) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Column(
+        Modifier
+            .width(132.dp)
+            .clip(shape)
+            .pressClickable(onClick, 0.97f),
+    ) {
+        com.orismusic.client.ui.components.Artwork(
+            url = thumbnail,
+            modifier = Modifier.size(132.dp),
+            shape = shape,
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
+        )
+        if (subtitle.isNotBlank()) Text(
+            subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 1.dp, start = 2.dp, end = 2.dp),
+        )
     }
 }
 
