@@ -1097,14 +1097,16 @@ private fun ArtworkCarousel(
         ) {
             val coverUrl = item?.mediaMetadata?.artworkUri?.toString()
             CoverCrossfade(coverUrl) { url, isIncoming ->
-            if (full) androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                // Echo's framing, copied from ui/player/Thumbnail.kt (calculateThumbnailDimensions):
-                // a square inset 32dp on each side, centered, with the whole picture inside it. The
-                // blurred copy of the same cover fills the rest and is the layer that drifts; the
-                // fitted square itself sits still, because a drifting fitted image shows its edges.
+            if (full) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                // Mochy's cover, ported rather than judged: its default player style is EDGE_TO_EDGE
+                // on API 31 and SQUARED below, because edge to edge leans on the backdrop blur
+                // (Mochy, constants/PreferenceKeys.kt, DefaultPlayerCoverStyle). So the cover runs
+                // the full width at sleeve aspect, cropped, over the blurred copy of itself, and
+                // its foot fades into that copy. Below API 31 the same cover is squared at 0.8 of
+                // the width with an 18dp corner, which are Mochy's own cover defaults
+                // (modules/skin/SkinPlayerParser.kt: corner 18 on a 0 to 80 scale, size 0.8 of the
+                // width, fit off so the art is cropped).
+                val edgeToEdge = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
                 com.orismusic.client.ui.player.CoverBlurBackdrop(
                     url,
                     Modifier.fillMaxSize().graphicsLayer {
@@ -1117,18 +1119,43 @@ private fun ArtworkCarousel(
                         translationY = if (drifting) kotlin.math.cos(driftClock.floatValue * 6.2831855f / 18f) * 10.dp.toPx() else 0f
                     },
                 )
-                Artwork(
-                    url,
-                    Modifier.fillMaxWidth().padding(horizontal = 32.dp).aspectRatio(1f)
-                        .graphicsLayer { alpha = alphaOf() }
-                        .then(if (page == pagerState.currentPage && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
-                    androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
-                    item?.mediaMetadata?.title?.toString(),
-                    px = 1200,
-                    fade = false,
-                    onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
-                    uncropped = !com.orismusic.client.settings.PlayerSettings.cropAlbumArt,
-                )
+                if (edgeToEdge) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().aspectRatio(1f)
+                            .graphicsLayer { alpha = alphaOf() }
+                            .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
+                    ) {
+                        Artwork(
+                            url,
+                            Modifier.fillMaxSize(),
+                            androidx.compose.ui.graphics.RectangleShape,
+                            item?.mediaMetadata?.title?.toString(),
+                            px = 1200,
+                            fade = false,
+                            onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
+                        )
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0.62f to androidx.compose.ui.graphics.Color.Transparent,
+                                    1f to MaterialTheme.colorScheme.background,
+                                ),
+                            ),
+                        )
+                    }
+                } else {
+                    Artwork(
+                        url,
+                        Modifier.fillMaxWidth(0.8f).aspectRatio(1f).align(androidx.compose.ui.Alignment.Center)
+                            .graphicsLayer { alpha = alphaOf() }
+                            .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
+                        androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                        item?.mediaMetadata?.title?.toString(),
+                        px = 1200,
+                        fade = false,
+                        onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
+                    )
+                }
             } else StyledArtwork(url,
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
