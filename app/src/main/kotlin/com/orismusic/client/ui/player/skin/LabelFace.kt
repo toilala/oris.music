@@ -302,15 +302,10 @@ fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 },
         ) {
-            // The cover sits whole inside the label: the largest square that fits the paper circle,
-            // so the picture is never cut the way a circular crop cut its corners.
-            FaceArtwork(
-                state,
-                androidx.compose.ui.graphics.RectangleShape,
-                Modifier.size(discDp * VinylSettings.label.k * 0.7071f).align(Alignment.Center),
-                px = 900,
-                crop = false,
-            )
+            // The label is the cover cropped to a circle and turning with the record, the way a
+            // real label is printed and punched. A square set inside the circle cannot work here:
+            // its corners leave the label and the tonearm crosses them.
+            FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)
             Box(Modifier.size(discDp * 0.035f).align(Alignment.Center).clip(CircleShape).background(Color(0xFF0A0A0C)))
         }
 
