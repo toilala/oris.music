@@ -56,12 +56,11 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val tint = rememberArtworkColor(state.artUrl)
     val base = MaterialTheme.colorScheme.background
     val washTop = tint?.copy(alpha = 0.22f) ?: Color.Transparent
-    val darkInk = remember(tint, base) {
-        val c = tint ?: base
-        val lum = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
-        // the wash is a fifth of the page at the top and nothing under the words, so the words
-        // are judged against the page, not against the picture
-        lum > 0.62f
+    // The words sit on the page, not on the artwork, so the page is what the ink is judged
+    // against. Reading the cover here was the bug: a dark sleeve on a cream page chose white.
+    val darkInk = remember(base) {
+        val lum = 0.2126f * base.red + 0.7152f * base.green + 0.0722f * base.blue
+        lum > 0.45f
     }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalPlayerInkDark provides darkInk,
@@ -70,7 +69,9 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             modifier
                 .fillMaxSize()
                 .background(base)
-                .background(Brush.verticalGradient(listOf(washTop, Color.Transparent), endY = 620f)),
+                // The wash stops above the words: it is there to tint the header, and a tint under
+                // the type would undo the contrast the ink rule just chose.
+                .background(Brush.verticalGradient(listOf(washTop, Color.Transparent), endY = 420f)),
         ) {
             // The title arrives rather than appearing: one movement, on the words only.
             val arrival = remember(state.title) { Animatable(0f) }
@@ -139,7 +140,7 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 }
 
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(0.8f))
 
                 Text(
                     state.artist.uppercase(),
@@ -179,12 +180,15 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     },
                 )
 
-                Spacer(Modifier.weight(1.15f))
+                // The words own the upper part of the page and the controls follow them, with
+                // the remaining space split either side of them rather than pooled into one
+                // dead field between the title and the transport.
+                Spacer(Modifier.weight(0.45f))
 
                 SkinTransportRow(state, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(20.dp))
                 SkinExtrasRow(state, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.weight(0.55f))
                 SkinSeekRow(state, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
             }
