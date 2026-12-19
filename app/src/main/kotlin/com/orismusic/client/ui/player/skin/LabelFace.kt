@@ -119,6 +119,18 @@ private fun armMsFor(angleDeg: Float, durationMs: Long, startDeg: Float, endDeg:
  */
 @Composable
 fun LabelFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
+    // The label page is a fixed near-black with the artwork blurred over it, so the ink is
+    // always light whatever the cover is. Pinning it here means a pale sleeve cannot turn the
+    // words dark on a dark page.
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.orismusic.client.ui.player.LocalPlayerInkDark provides false,
+    ) {
+        LabelFaceBody(state, modifier)
+    }
+}
+
+@Composable
+private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 

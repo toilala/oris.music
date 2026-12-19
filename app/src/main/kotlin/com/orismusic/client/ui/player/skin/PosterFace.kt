@@ -82,6 +82,18 @@ private fun paperTooth(): androidx.compose.ui.graphics.ImageBitmap {
 
 @Composable
 fun PosterFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
+    // The poster puts its words on the artwork behind two dark veils, so the ink stays light
+    // even over a bright cover. Pinning it here keeps a pale sleeve from turning the words dark
+    // on the veiled strip they actually sit on.
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.orismusic.client.ui.player.LocalPlayerInkDark provides false,
+    ) {
+        PosterFaceBody(state, modifier)
+    }
+}
+
+@Composable
+private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier) {
     // The player reports the position about once a second; this glides between reports so the
     // seek track moves with the music instead of stepping.
     val glidePos = remember { mutableFloatStateOf(state.position().toFloat()) }
