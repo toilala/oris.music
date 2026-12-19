@@ -45,9 +45,12 @@ private val StudioBackdrop = Color(0xFF0B0B0D)
 private val Ink = Color(0xFFF2EFE9)
 private val Warm = Color(0xFFE8B4A0)
 
-/** The skins the chooser shows: the ones with a face, in menu order. */
+/**
+ * The skins the chooser shows: the ones with a face, in menu order. Type is a draft he has
+ * rejected for now, so it stays in the code but is not offered: unlisted, not deleted.
+ */
 private fun availableSkins(): List<PlayerSkin> =
-    PlayerSkin.entries.filter { it == PlayerSkin.Oris || faceOrNull(it) != null }
+    PlayerSkin.entries.filter { it != PlayerSkin.Type && (it == PlayerSkin.Oris || faceOrNull(it) != null) }
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens

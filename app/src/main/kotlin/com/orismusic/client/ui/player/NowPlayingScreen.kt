@@ -224,7 +224,12 @@ fun NowPlayingScreen(
         if (stream != null) videoMode = true else videoUnavailable = true
     }
     var editingSkin by remember { mutableStateOf<com.orismusic.client.settings.PlayerSkin?>(null) }
-    val activeFace = com.orismusic.client.ui.player.skin.faceOrNull(com.orismusic.client.settings.PlayerSettings.skin)
+    // Type is unlisted while he decides what to do with it, so anyone already wearing it falls
+    // back to Oris rather than being stuck on a face the chooser no longer offers.
+    val activeFace = com.orismusic.client.ui.player.skin.faceOrNull(
+        com.orismusic.client.settings.PlayerSettings.skin.takeIf { it != com.orismusic.client.settings.PlayerSkin.Type }
+            ?: com.orismusic.client.settings.PlayerSkin.Oris,
+    )
     var menuOpen by remember { mutableStateOf(false) }
     var chevronRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var sleepDialog by remember { mutableStateOf(false) }
