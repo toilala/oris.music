@@ -416,7 +416,7 @@ fun NowPlayingScreen(
                 ) {
                 Box(Modifier.fillMaxSize().clip(sleeveShape)) {
 
-                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
+                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true, sleeve = true,
                         zoom = { coverZoom }, saturation = { coverSaturation },
                         // Holding the player is the way into the style chooser: the same gesture
                         // that means "what is this" everywhere else in the app.
@@ -1055,6 +1055,7 @@ private fun ArtworkCarousel(
     reveal: () -> Float,
     onResolved: (String?) -> Unit,
     full: Boolean = false,
+    sleeve: Boolean = false,
     zoom: () -> Float = { 1f },
     saturation: () -> Float = { 1f },
     onDoubleTapArt: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
@@ -1194,29 +1195,34 @@ private fun ArtworkCarousel(
                 // background over the last sixth of its height, where the background is the
                 // artwork's own colours carried down the rest of the screen. Everything under it
                 // is our own layout, untouched.
-                com.orismusic.client.ui.player.CoverBlurBackdrop(url, Modifier.fillMaxSize())
+                if (!sleeve) com.orismusic.client.ui.player.CoverBlurBackdrop(url, Modifier.fillMaxSize())
                 androidx.compose.foundation.layout.Box(
                     Modifier.fillMaxWidth().aspectRatio(1f)
                         .graphicsLayer {
                             alpha = alphaOf()
                             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                         }
-                        .drawWithContent {
-                            drawContent()
-                            // Punching the layer's own alpha out at the foot is what dissolves the
-                            // picture into what is behind it, instead of painting a colour over it.
-                            drawRect(
-                                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    colors = listOf(
-                                        androidx.compose.ui.graphics.Color.Transparent,
-                                        androidx.compose.ui.graphics.Color.Black,
+                        // A sleeve has a real edge, so its foot is not dissolved into anything: the
+                        // rounded clip and the shadow outside are what end it. The full bleed block
+                        // still dissolves, because there it is the page.
+                        .then(
+                            if (sleeve) Modifier else Modifier.drawWithContent {
+                                drawContent()
+                                // Punching the layer's own alpha out at the foot is what dissolves the
+                                // picture into what is behind it, instead of painting a colour over it.
+                                drawRect(
+                                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        colors = listOf(
+                                            androidx.compose.ui.graphics.Color.Transparent,
+                                            androidx.compose.ui.graphics.Color.Black,
+                                        ),
+                                        startY = size.height * 0.83f,
+                                        endY = size.height,
                                     ),
-                                    startY = size.height * 0.83f,
-                                    endY = size.height,
-                                ),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
-                            )
-                        }
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
+                                )
+                            },
+                        )
                         .then(if (page == pagerState.currentPage && blendBlurDp > 0) Modifier.blur(blendBlurDp.dp) else Modifier),
                 ) {
                     Artwork(
