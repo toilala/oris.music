@@ -245,10 +245,14 @@ internal fun ClusterButton(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
+    // A ghost chip draws no box at all: the glyph alone, with the same 46dp of finger around it.
+    // The default face uses these so the bottom of the page reads as four quiet marks rather than
+    // four outlined pills.
+    ghost: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
-    val border = if (active) null else androidx.compose.foundation.BorderStroke(1.dp, PlayerTextButtonColor.copy(alpha = 0.22f))
-    val container by animateColorAsState(if (active) PlayerTextButtonColor else Color.Transparent, OrisMotion.quick(), label = "chip bg")
+    val border = if (active || ghost) null else androidx.compose.foundation.BorderStroke(1.dp, PlayerTextButtonColor.copy(alpha = 0.22f))
+    val container by animateColorAsState(if (active && !ghost) PlayerTextButtonColor else Color.Transparent, OrisMotion.quick(), label = "chip bg")
     val contentColor = if (active) PlayerIconButtonColor else PlayerTextButtonColor
     val view = LocalView.current
     androidx.compose.material3.Surface(
@@ -260,7 +264,7 @@ internal fun ClusterButton(
         shape = shape,
         color = container,
         border = border,
-        modifier = modifier.size(42.dp).alpha(if (enabled) 1f else 0.35f),
+        modifier = modifier.size(if (ghost) 46.dp else 42.dp).alpha(if (enabled) 1f else 0.35f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
             if (content != null) content() else Icon(icon, contentDescription, Modifier.size(22.dp), tint = contentColor)
