@@ -556,26 +556,6 @@ fun NowPlayingScreen(
                         )
                     }
                 }
-                // The heart in the header belongs to the Oris face, which has no chrome of its
-                // own. Every other face draws its own like chip in its own chip row, so drawing
-                // this one too put two hearts on screen and only one of them could animate.
-                if (activeFace == null) {
-                Spacer(Modifier.width(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
-                    val likedSongs by library.liked.collectAsState()
-                    val savedSong = remember(metadata, index) { connection.currentSavedSong() }
-                    val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
-                    PressScaleActionButton(
-                        icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
-                        label = if (isLiked) "Unlike" else "Like",
-                        tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
-                        containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
-                        onClick = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
-                        modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
-                    )
-                }
-                }
             }
                 }
                 }
@@ -627,9 +607,10 @@ fun NowPlayingScreen(
                         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.QUEUE, isLiked) { library.toggleLike(song) } } },
+                        ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
                             if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
-                            "Like", PlayerChipShape, active = isLiked)
+                            "Like", PlayerChipShape, active = isLiked,
+                            modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER))
                         ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
                             androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
                         ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },

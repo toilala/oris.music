@@ -61,8 +61,10 @@ internal fun SkinSeekRow(state: PlayerFaceState, modifier: Modifier = Modifier) 
                 lastTick.value = -1
             },
             thumb = { InvisibleSliderThumb() },
-            track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp)) },
-            modifier = Modifier.fillMaxWidth().height(20.dp),
+            // The line stays slim, the band you can hit it in does not: a 20dp strip on a full
+            // screen face is under a fingertip, and every miss was a tap on the artwork.
+            track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(44.dp)) },
+            modifier = Modifier.fillMaxWidth().height(44.dp),
         )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth()) {
