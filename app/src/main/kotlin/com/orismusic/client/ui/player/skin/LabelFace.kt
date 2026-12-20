@@ -159,6 +159,17 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
     }
 
     val armLift = remember { Animatable(0f) }
+    // The hand on the record: the needle lifts off when the music stops and drops back down when
+    // it starts, and a new song gets a fresh drop rather than the arm sliding across the grooves.
+    LaunchedEffect(state.playing, state.title) {
+        if (!state.playing) {
+            armLift.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 150f))
+            return@LaunchedEffect
+        }
+        armLift.snapTo(1f)
+        kotlinx.coroutines.delay(200)
+        armLift.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = 210f))
+    }
     val scrubMs = remember { mutableLongStateOf(-1L) }
     val armDragging = remember { mutableStateOf(false) }
 
@@ -315,6 +326,23 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                         drawCircle(LabelRed, r * 0.435f, center, style = labelStroke)
                         // A pale rim at the label's own edge, so a dark cover still reads as a circle.
                         drawCircle(LabelPaper, r * 0.505f, center, style = rimStroke)
+                        // A glint caught on the grooves. It is drawn inside the turning layer, so
+                        // it travels round as the record does: on a black disc the grooves alone
+                        // are circles and a turning record with no glint reads as a still one.
+                        drawCircle(
+                            Brush.sweepGradient(
+                                0.00f to Color.Transparent,
+                                0.055f to Color.White.copy(alpha = 0.13f),
+                                0.13f to Color.Transparent,
+                                0.50f to Color.Transparent,
+                                0.555f to Color.White.copy(alpha = 0.07f),
+                                0.63f to Color.Transparent,
+                                1.00f to Color.Transparent,
+                                center = center,
+                            ),
+                            r * 0.90f,
+                            center,
+                        )
                         // Paper tooth on the ring: a ring of hairlines that only shows as texture.
                         // Drawn in the cached layer, so it costs nothing while the record turns.
                         val tooth = Color.White.copy(alpha = 0.05f)
@@ -613,7 +641,7 @@ private fun distanceToArm(point: Offset, pivot: Offset, angleDeg: Float, reach: 
 
 private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift: Float) {
     // A cueing lift reads as the needle rising: a touch of back-swing and a longer shadow.
-    val swung = angleDeg - lift * 2.5f
+    val swung = angleDeg - lift * 5.5f
     val a = Math.toRadians(swung.toDouble())
     val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
     val tip = Offset(pivot.x + dir.x * reach, pivot.y + dir.y * reach)
@@ -682,15 +710,16 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val now = if (at >= 0) textAt(at) else ""
                 val after = textAt(at + 1)
                 if (before.isNotEmpty()) Text(before, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // The sung line and the song title sat here in the same weight, size and white, so
-                // the sleeve read as one block of text. The title above stays bold and white; the
-                // line being sung is italic, a weight lighter and warm paper, so the eye knows
-                // which is the name of the song and which is the song.
+                // The sung line and the song title used to sit here in the same weight, size and
+                // white, so the sleeve read as one block. No slant: the name above stays the
+                // boldest, brightest thing on the page, and the line being sung is a lighter
+                // weight in warm paper, a step smaller, so the eye knows which is the song's name
+                // and which is the song.
                 if (now.isNotEmpty()) Text(
                     now,
-                    style = MaterialTheme.typography.titleLarge.copy(fontStyle = FontStyle.Italic, letterSpacing = 0.2.sp),
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFF2E4CE),
+                    style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.1.sp),
+                    fontWeight = FontWeight.Normal,
+                    color = Color(0xFFF0E2CC),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
