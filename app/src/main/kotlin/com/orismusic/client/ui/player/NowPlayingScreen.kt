@@ -96,6 +96,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.orismusic.client.ui.glass.glassRoot
@@ -341,10 +343,35 @@ fun NowPlayingScreen(
         if (activeFace == null) {
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
-        when (PlayerSettings.backgroundStyle) {
-            PlayerBackgroundStyle.Blur -> CoverBlurBackdrop(art, Modifier.fillMaxSize(), 0.45f, ambient::glare)
-            PlayerBackgroundStyle.Solid -> Box(Modifier.fillMaxSize().background(Color.Black))
-            else -> CoverBlurBackdrop(art, Modifier.fillMaxSize(), 0.3f, ambient::glare)
+        // The room. The player is no longer a photograph of the cover: it is a dark page with one
+        // soft bloom of the cover's own loudest colour behind the sleeve. The room never changes,
+        // only the light in it, which is why a pale sleeve, a dark one and a busy one all land on
+        // the same readable page. Pausing lets the light down so a paused player reads as a room
+        // that went quiet.
+        val roomTint = artTint ?: themeBackground
+        val roomLight by animateFloatAsState(if (isPlaying) 1f else 0.58f, tween(560), label = "room light")
+        if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Solid) {
+            Box(Modifier.fillMaxSize().background(Color.Black))
+        } else {
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    val centre = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.33f)
+                    val reach = size.width * 1.02f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                roomTint.copy(alpha = 0.52f * roomLight),
+                                roomTint.copy(alpha = 0.15f * roomLight),
+                                Color.Transparent,
+                            ),
+                            center = centre,
+                            radius = reach,
+                        ),
+                        radius = reach,
+                        center = centre,
+                    )
+                },
+            )
         }
 
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -375,13 +402,19 @@ fun NowPlayingScreen(
               Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - pageProgress.value }) {
               Box(Modifier.fillMaxSize().glassRoot(glassState)) {
                 // coverMorphFade): no hard junction, frost blur or not.
+                // The sleeve. One object filling the room, not a picture hung on a wall: the inset
+                // is a hair either side, so it reads as the page's subject. A real shadow and a
+                // hairline of light along the top edge are what make it sit off the wall.
+                val sleeveGap = w * 0.065f
+                val sleeveShape = RoundedCornerShape(22.dp)
                 Box(
-                    Modifier.align(Alignment.TopStart).fillMaxWidth().height(h * 0.58f)
-                        .coverBottomFade(
-                            { ((reveal() - 0.5f) / 0.45f).coerceIn(0f, 1f) },
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.30f else 0.34f,
-                        )
+                    Modifier.align(Alignment.TopStart)
+                        .padding(start = sleeveGap, end = sleeveGap, top = topInset + 34.dp)
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .shadow(34.dp, sleeveShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                 ) {
+                Box(Modifier.fillMaxSize().clip(sleeveShape)) {
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true,
                         zoom = { coverZoom }, saturation = { coverSaturation },
@@ -411,6 +444,29 @@ fun NowPlayingScreen(
                             Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.32f), 0.2f to Color.Transparent),
                         ),
                     )
+                    // One sweep of light across the sleeve when the song changes: a record turning
+                    // over. Once, briefly, and nothing else moves.
+                    val sweep = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(mediaId) {
+                        sweep.snapTo(0f)
+                        kotlinx.coroutines.delay(240)
+                        sweep.animateTo(1f, tween(780, easing = androidx.compose.animation.core.LinearEasing))
+                    }
+                    if (sweep.value > 0.001f && sweep.value < 0.999f) {
+                        Box(
+                            Modifier.fillMaxSize().drawBehind {
+                                val x = size.width * (sweep.value * 1.7f - 0.35f)
+                                val band = size.width * 0.40f
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.075f), Color.Transparent),
+                                        start = androidx.compose.ui.geometry.Offset(x - band, 0f),
+                                        end = androidx.compose.ui.geometry.Offset(x + band, size.height),
+                                    ),
+                                )
+                            },
+                        )
+                    }
                     if (isVideoTrack && !videoMode) {
                         Row(
                             Modifier
@@ -433,6 +489,7 @@ fun NowPlayingScreen(
                             Text("Video", style = MaterialTheme.typography.labelMedium, color = Color.White)
                         }
                     }
+                }
                 }
               }
               com.orismusic.client.ui.glass.ControlsShade(
@@ -609,14 +666,14 @@ fun NowPlayingScreen(
                     ) {
                         ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
                             if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
-                            "Like", PlayerChipShape, active = isLiked,
+                            "Like", PlayerChipShape, active = isLiked, ghost = true,
                             modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER))
                         ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
-                            androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape)
+                            androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape, ghost = true)
                         ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
-                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape)
+                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape, ghost = true)
                         ClusterButton({ trayOpen = true },
-                            androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape)
+                            androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape, ghost = true)
                     }
                 }
                 Spacer(Modifier.weight(1.4f))
