@@ -407,11 +407,14 @@ fun NowPlayingScreen(
                 // hairline of light along the top edge are what make it sit off the wall.
                 val sleeveGap = w * 0.065f
                 val sleeveShape = RoundedCornerShape(22.dp)
+                // Square, and never taller than the room it has: on a short screen a full width
+                // square would run under the title row, so the sleeve takes whichever is smaller
+                // and stays centred instead.
+                val sleeveSide = minOf(w - sleeveGap * 2, h * 0.44f)
                 Box(
-                    Modifier.align(Alignment.TopStart)
-                        .padding(start = sleeveGap, end = sleeveGap, top = topInset + 34.dp)
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
+                    Modifier.align(Alignment.TopCenter)
+                        .padding(top = topInset + 34.dp)
+                        .size(sleeveSide)
                         .shadow(34.dp, sleeveShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                 ) {
                 Box(Modifier.fillMaxSize().clip(sleeveShape)) {
