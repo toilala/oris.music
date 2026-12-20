@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -127,6 +129,12 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
 
     // A vertical pull on the face: down closes the player, up opens the lyrics.
     val pull = remember { mutableFloatStateOf(0f) }
+    // Where the chrome strip starts, measured from the top of the face. The pull starts above it
+    // only: the strip holds the seek, and a thumb dragging sideways on a bar also drifts a few
+    // pixels down, which the pull used to read as a pull and swallow. That is why the seek felt
+    // dead here while the same bar works on the other faces.
+    val chromeTop = remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val faceTop = remember { mutableFloatStateOf(0f) }
 
     // The same drift the Oris face has, with Mochy's numbers: a 12dp pan on a 14 second cycle and
     // 10dp on an 18 second one, on a clock that only runs while the song plays. The 1.12 scale is
@@ -189,17 +197,20 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
             ),
         )
         Box(
-            Modifier.fillMaxSize().pointerInput(state.duration) {
+            Modifier.fillMaxSize().onGloballyPositioned { faceTop.floatValue = it.boundsInRoot().top }.pointerInput(state.duration) {
                 val commitPx = 40.dp.toPx()
                 val flingPx = 600.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    if (faceTop.floatValue + down.position.y > chromeTop.floatValue) return@awaitEachGesture
                     var vertical = false
                     var horizontal = false
                     val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                         val dy = change.position.y - change.previousPosition.y
                         val dx = change.position.x - change.previousPosition.x
-                        if (abs(dy) > abs(dx)) {
+                        // A pull has to be clearly vertical before it claims the gesture, so a
+                        // sideways seek with a wobble in it stays a seek.
+                        if (abs(dy) > abs(dx) * 1.4f) {
                             vertical = true
                             change.consume()
                         } else {
@@ -256,7 +267,8 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
         // The chrome strip: title and buttons, the slim seek, the transport.
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = 24.dp, vertical = 14.dp)
+                .onGloballyPositioned { chromeTop.floatValue = it.boundsInRoot().top },
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

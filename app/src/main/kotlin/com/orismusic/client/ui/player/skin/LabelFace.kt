@@ -66,6 +66,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -663,7 +664,7 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     )
 }
 
-/** The current line big and bright with a line either side, softer. Nothing at all without timed lyrics. */
+/** The sung line in its own voice, a line either side softer. Nothing at all without timed lyrics. */
 @Composable
 private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val lines = state.lyricLines
@@ -681,7 +682,18 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val now = if (at >= 0) textAt(at) else ""
                 val after = textAt(at + 1)
                 if (before.isNotEmpty()) Text(before, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (now.isNotEmpty()) Text(now, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PlayerTextButtonColor, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // The sung line and the song title sat here in the same weight, size and white, so
+                // the sleeve read as one block of text. The title above stays bold and white; the
+                // line being sung is italic, a weight lighter and warm paper, so the eye knows
+                // which is the name of the song and which is the song.
+                if (now.isNotEmpty()) Text(
+                    now,
+                    style = MaterialTheme.typography.titleLarge.copy(fontStyle = FontStyle.Italic, letterSpacing = 0.2.sp),
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFFF2E4CE),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
