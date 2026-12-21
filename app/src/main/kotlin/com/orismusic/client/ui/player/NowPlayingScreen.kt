@@ -332,6 +332,7 @@ fun NowPlayingScreen(
     // on their own surfaces and keep the luminance rule.
     val darkInk = if (activeFace == null) false else luminanceInk
     androidx.compose.runtime.SideEffect { com.orismusic.client.ui.player.PlayerInk.dark = darkInk }
+    val rootDensity = androidx.compose.ui.platform.LocalDensity.current
     Box(
         modifier.fillMaxSize().background(playerBase)
             .graphicsLayer {
@@ -343,7 +344,23 @@ fun NowPlayingScreen(
                     alpha = 1f - chooserProgress
                 }
             }
-            .sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
+            .sheetClosePull(
+                enabled = { transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay },
+                // A touch that starts on the seek row is the scrubber's, even if the finger drifts
+                // down before it moves sideways. Measured in root coordinates because this layer
+                // sits on the player's root, while the row's top is recorded in the chrome's.
+                inSeekRow = { y ->
+                    val chrome = swipeRoot
+                    val top = swipeSeekTop[0]
+                    if (chrome == null || top.isNaN()) false
+                    else {
+                        val bandTop = chrome.localToRoot(androidx.compose.ui.geometry.Offset(0f, top)).y
+                        y >= bandTop && y <= bandTop + with(rootDensity) { SeekRowBand.toPx() }
+                    }
+                },
+                onPull = onSheetPull,
+                onRelease = onSheetRelease,
+            )) {
         if (activeFace == null) {
         // The room is dark whatever the app theme is. This face is a page lit by the record, and
         // in light mode it used to inherit the theme's pale background, which killed the bloom,
@@ -1352,6 +1369,9 @@ private val PageSwipeFling = 600.dp
 // controls column; claims a drag only once it goes more vertical than horizontal, so taps, the
 // seek slider and the cover pager keep theirs. 1 pulls a page up out of the deck, 2 pushes the
 // open page back down into it, 3 opens the other page, 4 goes back.
+/** How tall the seek row's own touch band is: the bar, the gap and the two times under it. */
+private val SeekRowBand = 46.dp
+
 private fun Modifier.pageSwipeRouter(
     transition: PlayerPageTransition,
     deck: PlayerDeckState,
@@ -1384,11 +1404,15 @@ private fun Modifier.pageSwipeRouter(
                 mode = when {
                     transition.page == PlayerPage.NONE ->
                         if (up && controlsHidden() < 0.5f && transition.beginDrag(deck.focusedPage)) 1 else -1
-                    controlsHidden() < 0.5f && !seekTop[0].isNaN() && start.y >= seekTop[0] -> when {
-                        up -> 3
-                        transition.beginCloseDrag() -> 2
-                        else -> 4
-                    }
+                    controlsHidden() < 0.5f && !seekTop[0].isNaN() && start.y >= seekTop[0] ->
+                        // On the seek row the scrubber owns the gesture: a finger that drifts up or
+                        // down before it moves sideways is aiming at the bar, not at a page or the
+                        // way out. Below the row the router keeps its up and down swipes.
+                        if (start.y <= seekTop[0] + SeekRowBand.toPx()) -1 else when {
+                            up -> 3
+                            transition.beginCloseDrag() -> 2
+                            else -> 4
+                        }
                     else -> -1
                 }
                 if (mode < 0) break
@@ -1416,12 +1440,14 @@ private fun Modifier.pageSwipeRouter(
 // gestures, so it only runs while no page is open.
 private fun Modifier.sheetClosePull(
     enabled: () -> Boolean,
+    inSeekRow: (Float) -> Boolean,
     onPull: (Float) -> Unit,
     onRelease: (Float, Float) -> Unit,
 ): Modifier = this.pointerInput(enabled()) {
     if (!enabled()) return@pointerInput
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val fromSeekRow = inSeekRow(down.position.y)
         val slop = viewConfiguration.touchSlop
         var sumX = 0f
         var sumY = 0f
@@ -1439,6 +1465,8 @@ private fun Modifier.sheetClosePull(
                 sumX += d.x
                 sumY += d.y
                 if (sumY > slop && sumY > kotlin.math.abs(sumX)) {
+                    // Started on the seek row: the scrubber keeps it, the player stays open.
+                    if (fromSeekRow) break
                     claimed = true
                     pulled = sumY
                     change.consume()
