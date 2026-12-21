@@ -357,7 +357,20 @@ fun NowPlayingScreen(
         // only the light in it, which is why a pale sleeve, a dark one and a busy one all land on
         // the same readable page. Pausing lets the light down so a paused player reads as a room
         // that went quiet.
-        val roomTint = artTint ?: Color(0xFF26242B)
+        // The light changes with the song, so it eases from one colour to the next instead of
+        // cutting, and it keeps the last real colour while the next sleeve is still being sampled.
+        // A hard switch on the room colour read as a flash between tracks.
+        val tintFrom = remember { mutableStateOf(Color(0xFF26242B)) }
+        val tintTo = remember { mutableStateOf(Color(0xFF26242B)) }
+        val tintFade = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(artTint) {
+            val next = artTint ?: return@LaunchedEffect
+            tintFrom.value = tintTo.value
+            tintTo.value = next
+            tintFade.snapTo(0f)
+            tintFade.animateTo(1f, tween(900))
+        }
+        val roomTint = androidx.compose.ui.graphics.lerp(tintFrom.value, tintTo.value, tintFade.value)
         val roomLight by animateFloatAsState(if (isPlaying) 1f else 0.58f, tween(560), label = "room light")
         // The light in the room breathes. Its reach opens and closes by a few per cent and its
         // centre drifts a hair, on two slow periods that never line up, so the bloom is never
