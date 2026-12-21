@@ -94,15 +94,19 @@ fun diagnosticSummary(raw: String): String {
         "network" in t || "unable to resolve host" in t || "eai_" in t || "cannot resolve" in t ->
             "No connection. Check your network and try again."
         "timed out" in t -> "Taking too long. Check your connection and try again."
-        // Both routes refused: "try again" is the one thing that cannot help, so say so plainly.
-        "refused this stream on both routes" in t -> raw
+        // Both routes refused: "try again" is the one thing that cannot help, so the line says so
+        // in words a person uses. Routes and streams are the detail, and the detail lives in
+        // Settings, not on the player.
+        "refused this stream on both routes" in t ->
+            "This song won't play. Another try will get the same answer, so play something else."
         "refused" in t -> "The music service refused this request. Try again shortly."
         "no playable stream" in t -> "This song can't play right now. Try another one."
         // The skip guard's pause message is already human wording; show it as-is.
         "failed in a row" in t -> raw
         "saved copy" in t -> raw
-        // An undecodable stream is not a network problem, and "try again" is exactly what cannot help.
-        "no opus decoder" in t -> raw
+        // An undecodable stream is not a network problem, and "try again" is exactly what cannot
+        // help. Naming the codec on the player tells him nothing he can act on.
+        "no opus decoder" in t -> "This phone can't play this song's format. Try another one."
         // The terminal stop's after-retrying reason is human wording too; never flatten it.
         "failed to load after retrying" in t -> raw
         else -> "This song couldn't play. Try again."
