@@ -69,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -407,7 +408,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.767f - circle / 2).fillMaxWidth(),
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.767f + 8.dp - circle / 2).fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -443,7 +444,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // The capsule: like, lyrics, queue and sleep timer, spread evenly across the frame's capsule.
             Row(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f)
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f + 8.dp)
                     .fillMaxWidth().padding(horizontal = w * 0.119f)
                     .height(capsuleHeight)
                     .clip(RoundedCornerShape(capsuleHeight * PlayerSettings.faceRadius.factor))
@@ -731,8 +732,11 @@ private fun WashLyricLine(
             },
             label = "lyric line",
         ) { line ->
+            val styled = sungLine(line, sung, ink)
+            var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
             Text(
-                sungLine(line, sung, ink, lit),
+                styled.text,
+                onTextLayout = { layout = it },
                 fontFamily = face,
                 fontWeight = FontWeight.Medium,
                 fontSize = 17.sp,
@@ -740,7 +744,35 @@ private fun WashLyricLine(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().drawBehind {
+                    val box = layout ?: return@drawBehind
+                    if (styled.end <= styled.start) return@drawBehind
+                    val first = box.getBoundingBox(styled.start)
+                    val last = box.getBoundingBox((styled.end - 1).coerceAtLeast(styled.start))
+                    val padX = 10.dp.toPx()
+                    val padY = 6.dp.toPx()
+                    val left = minOf(first.left, last.left) - padX
+                    val right = maxOf(first.right, last.right) + padX
+                    val top = minOf(first.top, last.top) - padY
+                    val bottom = maxOf(first.bottom, last.bottom) + padY
+                    val center = Offset((left + right) / 2f, (top + bottom) / 2f)
+                    // A soft blob rather than a box: the light fades out on every side, so the word
+                    // reads as lit and not as selected.
+                    drawRoundRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                lit.copy(alpha = 0.34f),
+                                lit.copy(alpha = 0.22f),
+                                lit.copy(alpha = 0f),
+                            ),
+                            center = center,
+                            radius = maxOf(right - left, bottom - top) * 0.62f,
+                        ),
+                        topLeft = Offset(left, top),
+                        size = Size(right - left, bottom - top),
+                        cornerRadius = CornerRadius((bottom - top) / 2f),
+                    )
+                },
             )
         }
         if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) {
@@ -762,10 +794,13 @@ private fun WashLyricLine(
     }
 }
 
-/** The line with its sung part lit: what is past at full ink, the word being sung glowing, the rest quiet. */
-private fun sungLine(line: String, fraction: Float, ink: Color, lit: Color): AnnotatedString {
+/** A line with its sung part lit, and the character range the light sits behind. */
+private class SungLine(val text: AnnotatedString, val start: Int, val end: Int)
+
+/** The line with its sung part lit: what is past at full ink, the word being sung at full ink, the rest quiet. */
+private fun sungLine(line: String, fraction: Float, ink: Color): SungLine {
     val words = line.split(" ").filter { it.isNotEmpty() }
-    if (words.isEmpty()) return AnnotatedString(line)
+    if (words.isEmpty()) return SungLine(AnnotatedString(line), 0, 0)
     val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
     val target = fraction * total
     var acc = 0f
@@ -777,17 +812,25 @@ private fun sungLine(line: String, fraction: Float, ink: Color, lit: Color): Ann
             break
         }
     }
-    return buildAnnotatedString {
+    var start = 0
+    var end = 0
+    val built = buildAnnotatedString {
         words.forEachIndexed { i, w ->
+            val from = length
             val style = when {
                 i < currentIndex -> SpanStyle(color = ink.copy(alpha = 0.92f))
-                i == currentIndex -> SpanStyle(color = ink, background = lit.copy(alpha = 0.24f))
+                i == currentIndex -> SpanStyle(color = ink)
                 else -> SpanStyle(color = ink.copy(alpha = 0.34f))
             }
             withStyle(style) { append(w) }
+            if (i == currentIndex) {
+                start = from
+                end = length
+            }
             if (i != words.lastIndex) append(" ")
         }
     }
+    return SungLine(built, start, end)
 }
 
 /** Elapsed on the left, what is left on the right, said as a negative: -44:50. */
