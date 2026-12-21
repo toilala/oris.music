@@ -39,11 +39,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.QueueMusic
@@ -283,7 +285,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Modifier.size(36.dp).clip(CircleShape).clickable { state.onOpenTray() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.MoreVert, "Song menu", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.MoreVert, "Song menu", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -327,7 +329,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         if (state.playing) "Pause" else "Play",
                         tint = Color(0xFF10130B),
-                        modifier = Modifier.size(circle * 0.44f),
+                        modifier = Modifier.size(circle * 0.40f),
                     )
                 }
                 Spacer(Modifier.width(pillGap))
@@ -345,18 +347,26 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(w * 0.0805f)).background(ink.copy(alpha = 0.15f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onToggleLike() }) {
+                    Icon(
+                        if (state.liked) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
+                        if (state.liked) "Liked" else "Like",
+                        tint = ink.copy(alpha = if (state.liked) 1f else 0.95f),
+                        modifier = Modifier.size(w * 0.047f),
+                    )
+                }
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenLyrics() }) {
-                    Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.058f))
+                    Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.047f))
                 }
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenQueue() }) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.058f))
+                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.047f))
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
                     Pressable(Modifier.fillMaxSize(), pressedScale = 0.90f, onClick = { sleepMenu = true }) {
                         Icon(
                             Icons.Rounded.Bedtime, "Sleep timer",
                             tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
-                            modifier = Modifier.size(w * 0.058f),
+                            modifier = Modifier.size(w * 0.047f),
                         )
                     }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
@@ -427,7 +437,7 @@ private fun WashRound(
         Icon(
             icon, label,
             tint = ink.copy(alpha = if (enabled) 1f else 0.38f),
-            modifier = Modifier.size(size * 0.50f),
+            modifier = Modifier.size(size * 0.38f),
         )
     }
 }
