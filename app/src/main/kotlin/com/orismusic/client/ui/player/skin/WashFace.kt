@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,7 +101,9 @@ import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
+import com.orismusic.client.ui.theme.FaceDisplay
 import com.orismusic.client.ui.theme.FaceInter
+import com.orismusic.client.ui.theme.FaceText
 import kotlinx.coroutines.delay
 
 /**
@@ -112,13 +113,13 @@ import kotlinx.coroutines.delay
  * Every number here is measured off the reference frame and carried as a fraction of the screen,
  * so the face keeps its proportions on any phone:
  *
- *   handle centre 8.9%      cover 0 to 47%          caption centre 50.8%
- *   artist 57.3%            title 59.9%             seek 64.2%
- *   times 66.4%             transport centre 78.8%  capsule 89.8 to 97.3%
+ *   cover 0 to 48%          caption centre 53.7%    artist 57.6%
+ *   title 59.9%             seek 62.8%              times 64.6%
+ *   lyric 68.6%             transport centre 76.7%  capsule 84.3 to 90%
  *
- *   text inset 7.9% of width   transport 9.3%   capsule 8.3%
- *   circle 19.1% of width      pill 40.6% wide, same height, gaps 1.7%
- *   capsule height 16.1% of width
+ *   text inset 7.7% of width   capsule inset 11.9% of width
+ *   circle 19.8% of width      pill 39% wide, same height, gaps 2%
+ *   capsule 76.2% of width, height 12.7% of width
  */
 
 private val InkDark = Color(0xFF11150C)
@@ -152,14 +153,15 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val h = maxHeight
         val w = maxWidth
         val textInset = w * 0.079f
-        val circle = w * 0.191f
-        val pillWidth = w * 0.406f
+        val circle = w * 0.198f
+        val pillWidth = w * 0.390f
         val pillHeight = circle
-        val pillGap = w * 0.017f
-        val coverHeight = h * 0.47f
+        val pillGap = w * 0.020f
+        val capsuleHeight = w * 0.127f
+        val coverHeight = h * 0.48f
 
         val onPage = WashColour.lift(page, 0.12f)
-        val capsuleFill = WashColour.lift(page, 0.10f)
+        val capsuleFill = WashColour.lift(page, 0.06f)
         Box(Modifier.fillMaxSize().background(page))
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
@@ -245,16 +247,17 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ?.takeIf { it.isNotBlank() }
             if (caption != null) {
                 Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.505f - 11.dp)
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.537f - 11.dp)
                         .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        caption,
-                        color = ink.copy(alpha = 0.65f),
-                        fontFamily = FaceInter,
-                        fontSize = 15.sp,
+                        caption.uppercase(),
+                        color = ink.copy(alpha = 0.56f),
+                        fontFamily = FaceText,
+                        fontSize = 11.5.sp,
                         lineHeight = 22.sp,
+                        letterSpacing = 1.6.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -264,15 +267,15 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // Artist above, the title and its menu on one row, both on the left inset.
             Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.566f - 11.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.576f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     state.artist,
-                    color = ink.copy(alpha = 0.55f),
-                    fontFamily = FaceInter,
-                    fontSize = 14.sp,
+                    color = ink.copy(alpha = 0.58f),
+                    fontFamily = FaceText,
+                    fontSize = 13.sp,
                     lineHeight = 22.sp,
                     letterSpacing = 0.2.sp,
                     maxLines = 1,
@@ -280,16 +283,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
             Row(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.593f - 19.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.599f - 19.dp)
                     .fillMaxWidth().padding(start = textInset, end = textInset - 10.dp).height(38.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     state.title,
-                    color = ink,
-                    fontFamily = FaceInter,
+                    color = ink.copy(alpha = 0.95f),
+                    fontFamily = FaceDisplay,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 27.sp,
+                    fontSize = 22.sp,
                     lineHeight = 32.sp,
                     letterSpacing = (-0.7).sp,
                     maxLines = 1,
@@ -305,13 +308,13 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
 
             WashSeek(
-                state, ink,
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.640f - 13.dp)
+                state, ink, accent,
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.628f - 13.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(26.dp),
             )
             WashTimes(
                 state, ink,
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.664f - 9.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.646f - 9.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(18.dp),
             )
 
@@ -320,14 +323,14 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             if (PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
                 WashLyricLine(
                     state, ink,
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.700f - 17.dp)
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.686f - 17.dp)
                         .fillMaxWidth().padding(horizontal = textInset + 6.dp).height(34.dp),
                 )
             }
 
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.7875f - circle / 2).fillMaxWidth(),
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.767f - circle / 2).fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -363,10 +366,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // The capsule: like, lyrics, queue and sleep timer, spread evenly across the frame's capsule.
             Row(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    .fillMaxWidth().padding(horizontal = w * 0.083f)
-                    .padding(bottom = 12.dp).height(54.dp)
-                    .clip(RoundedCornerShape(27.dp)).background(capsuleFill),
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f)
+                    .fillMaxWidth().padding(horizontal = w * 0.119f)
+                    .height(capsuleHeight)
+                    .clip(RoundedCornerShape(capsuleHeight / 2)).background(capsuleFill),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onToggleLike() }) {
@@ -480,11 +483,11 @@ private fun WashRound(
 
 /** A hairline track with a round thumb that grows under the finger: drag anywhere to seek. */
 @Composable
-private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
+private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier: Modifier) {
     val duration = state.duration.coerceAtLeast(1L)
     var scrub by remember { mutableStateOf<Float?>(null) }
     val thumb by animateFloatAsState(
-        targetValue = if (scrub != null) 9f else 6f,
+        targetValue = if (scrub != null) 11f else 9f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
         label = "thumb",
     )
@@ -514,7 +517,7 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
             // Read in the draw phase, so a moving playhead redraws the line and never recomposes it.
             val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
             val middle = size.height / 2f
-            val thickness = 3.dp.toPx()
+            val thickness = 4.4.dp.toPx()
             val radius = thickness / 2f
             drawRoundRect(
                 ink.copy(alpha = 0.30f),
@@ -523,12 +526,23 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
                 cornerRadius = CornerRadius(radius),
             )
             drawRoundRect(
-                ink,
+                accent,
                 topLeft = Offset(0f, middle - radius),
                 size = Size(size.width * fraction, thickness),
                 cornerRadius = CornerRadius(radius),
             )
-            drawCircle(ink, radius = thumb.dp.toPx(), center = Offset(size.width * fraction, middle))
+            // A small white bar, not a dot: the frame's thumb is wider than it is tall.
+            val thumbW = thumb.dp.toPx() * 1.55f
+            val thumbH = thumb.dp.toPx()
+            drawRoundRect(
+                ink,
+                topLeft = Offset(
+                    (size.width * fraction - thumbW / 2f).coerceIn(0f, size.width - thumbW),
+                    middle - thumbH / 2f,
+                ),
+                size = Size(thumbW, thumbH),
+                cornerRadius = CornerRadius(thumbH / 2f),
+            )
         }
     }
 }
@@ -583,8 +597,8 @@ private fun WashTimes(state: PlayerFaceState, ink: Color, modifier: Modifier) {
         }
     }
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(clock(position), color = ink.copy(alpha = 0.55f), fontFamily = FaceInter, fontSize = 12.5.sp)
-        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.55f), fontFamily = FaceInter, fontSize = 12.5.sp)
+        Text(clock(position), color = ink.copy(alpha = 0.55f), fontFamily = FaceText, fontSize = 12.sp)
+        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.55f), fontFamily = FaceText, fontSize = 12.sp)
     }
 }
 
