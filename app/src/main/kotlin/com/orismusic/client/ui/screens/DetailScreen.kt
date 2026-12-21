@@ -197,6 +197,15 @@ internal fun DetailPage(
         song.id, savedOffline.any { it.id == song.id }, offlineBusy, offlineFailed, offlineStatus)
     val waiting by com.orismusic.client.playback.OfflineBatch.waiting.collectAsState()
     var confirmSave by remember { mutableStateOf(false) }
+    // A song on this page answers the same way a library row does. Without this the rows here
+    // only played: a track on an album could not be liked, queued or saved without leaving the
+    // page and finding it again somewhere else.
+    val menuLibrary = remember { com.orismusic.client.library.LibraryStore.get(appContext) }
+    val menuLiked by menuLibrary.liked.collectAsState()
+    val menuPlaylists = remember { com.orismusic.client.library.PlaylistStore.get(appContext) }
+    val menuUserPlaylists by menuPlaylists.playlists.collectAsState()
+    var songMenu by remember { mutableStateOf<SongItem?>(null) }
+    var newPlaylistFor by remember { mutableStateOf<SongItem?>(null) }
     val coverUrl = target.thumbnail ?: ready?.thumbnail
     val isArtist = target.kind == "artist"
     val coverShape = OrisShapes.Panel
@@ -412,6 +421,8 @@ internal fun DetailPage(
                             onClick = { play(content, index) },
                             offline = statusOf(song),
                             waiting = song.id in waiting,
+                            onLongClick = { songMenu = song },
+                            onMore = { songMenu = song },
                         )
                         }
                     }
@@ -453,6 +464,69 @@ internal fun DetailPage(
                 }
             }
         }
+    }
+    // The same sheet the library and search open: this page's rows used to answer only a tap.
+    songMenu?.let { song ->
+        com.orismusic.client.ui.components.SongActionsSheet(
+            title = song.title,
+            subtitle = song.artists.joinToString { it.name },
+            thumbnail = song.thumbnail,
+            actions = mutableListOf<com.orismusic.client.ui.components.SongAction>().apply {
+                add(com.orismusic.client.ui.components.SongAction(
+                    if (menuLiked.any { it.id == song.id }) "Remove from liked" else "Like",
+                ) { menuLibrary.toggleLike(song.asSaved()); songMenu = null })
+                connection?.let { c ->
+                    add(com.orismusic.client.ui.components.SongAction("Play next") { c.playNext(song.toMediaItem()); songMenu = null })
+                    add(com.orismusic.client.ui.components.SongAction("Add to queue") { c.addToQueue(song.toMediaItem()); songMenu = null })
+                }
+                when (statusOf(song)) {
+                    com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
+                        add(com.orismusic.client.ui.components.SongAction("Cancel download") {
+                            com.orismusic.client.playback.OfflineAudio.cancel(appContext, song.id); songMenu = null
+                        })
+                    com.orismusic.client.playback.OfflineStatus.FAILED ->
+                        add(com.orismusic.client.ui.components.SongAction("Retry download") {
+                            com.orismusic.client.playback.OfflineAudio.download(appContext, song.asSaved()); songMenu = null
+                        })
+                    com.orismusic.client.playback.OfflineStatus.READY ->
+                        add(com.orismusic.client.ui.components.SongAction("Remove from offline",
+                            tint = MaterialTheme.colorScheme.error) {
+                            com.orismusic.client.playback.OfflineAudio.remove(appContext, song.id); songMenu = null
+                        })
+                    com.orismusic.client.playback.OfflineStatus.PARTIAL,
+                    com.orismusic.client.playback.OfflineStatus.UNKNOWN -> {
+                        add(com.orismusic.client.ui.components.SongAction("Retry download") {
+                            com.orismusic.client.playback.OfflineAudio.download(appContext, song.asSaved()); songMenu = null
+                        })
+                        add(com.orismusic.client.ui.components.SongAction("Remove from offline",
+                            tint = MaterialTheme.colorScheme.error) {
+                            com.orismusic.client.playback.OfflineAudio.remove(appContext, song.id); songMenu = null
+                        })
+                    }
+                    null ->
+                        add(com.orismusic.client.ui.components.SongAction("Save for offline") {
+                            com.orismusic.client.playback.OfflineAudio.download(appContext, song.asSaved()); songMenu = null
+                        })
+                }
+                add(com.orismusic.client.ui.components.SongAction("New playlist") { newPlaylistFor = song; songMenu = null })
+                menuUserPlaylists.forEach { pl ->
+                    add(com.orismusic.client.ui.components.SongAction(pl.name) {
+                        menuPlaylists.add(pl.id, song.asSaved()); songMenu = null
+                    })
+                }
+            },
+            onDismiss = { songMenu = null },
+        )
+    }
+    newPlaylistFor?.let { song ->
+        com.orismusic.client.ui.components.CreatePlaylistDialog(
+            onCreate = { name ->
+                val id = menuPlaylists.create(name)
+                menuPlaylists.add(id, song.asSaved())
+                newPlaylistFor = null
+            },
+            onDismiss = { newPlaylistFor = null },
+        )
     }
 }
 
@@ -499,8 +573,14 @@ private fun DetailRow(
     title: String, subtitle: String, thumbnail: String?, onClick: () -> Unit,
     offline: com.orismusic.client.playback.OfflineStatus? = null,
     waiting: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onMore: (() -> Unit)? = null,
 ) {
-    com.orismusic.client.ui.components.SongRow(title = title, subtitle = subtitle, thumbnail = thumbnail, onClick = onClick) {
+    com.orismusic.client.ui.components.SongRow(
+        title = title, subtitle = subtitle, thumbnail = thumbnail, onClick = onClick,
+        onLongClick = onLongClick,
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
         if (waiting && offline == null) Icon(Icons.Filled.Schedule, contentDescription = "Waiting to download", tint = MaterialTheme.colorScheme.outline)
         when (offline) {
             com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
@@ -520,6 +600,11 @@ private fun DetailRow(
                 Icon(com.orismusic.client.ui.theme.OrisIcons.Info, contentDescription = "Offline copy not verified yet", tint = MaterialTheme.colorScheme.outline)
             null -> Unit
         }
+        if (onMore != null) IconButton(onClick = onMore) {
+            Icon(com.orismusic.client.ui.theme.OrisIcons.MoreVert, contentDescription = "Song actions",
+                tint = MaterialTheme.colorScheme.outline)
+        }
+      }
     }
 }
 
