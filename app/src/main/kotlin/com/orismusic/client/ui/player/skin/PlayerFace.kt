@@ -15,6 +15,8 @@ import com.orismusic.client.settings.PlayerSkin
 class PlayerFaceState(
     val title: String,
     val artist: String,
+    // The album, drawn as the caption line under the cover on faces that carry one.
+    val album: String? = null,
     val artUrl: String?,
     val duration: Long,
     val playing: Boolean,
@@ -37,6 +39,8 @@ class PlayerFaceState(
     val onOpenLyrics: () -> Unit,
     val onOpenTray: () -> Unit,
     val onOpenChooser: () -> Unit,
+    // Starts a radio from the song playing, so a face can offer radio without the tray.
+    val onStartRadio: () -> Unit = {},
     // The live player and its transport facts, so skins can show the same transport as the
     // default player. Absent in the chooser's previews, which draw no transport.
     val player: androidx.media3.common.Player? = null,
@@ -61,12 +65,13 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
         PlayerSkin.Poster -> { s, m -> PosterFace(s, m) }
         PlayerSkin.Type -> { s, m -> TypeFace(s, m) }
+        PlayerSkin.Wash -> { s, m -> WashFace(s, m) }
     }
 
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
 fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
     PlayerSkin.Oris, PlayerSkin.Label -> true
-    PlayerSkin.Poster, PlayerSkin.Type -> false
+    PlayerSkin.Poster, PlayerSkin.Type, PlayerSkin.Wash -> false
 }
 
 /** A short line about the look, shown under its name in the chooser. */
@@ -75,4 +80,5 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Label -> "The whole face is the record label"
     PlayerSkin.Poster -> "Big words over the artwork"
     PlayerSkin.Type -> "The words are the face"
+    PlayerSkin.Wash -> "The cover's colours wash the page"
 }

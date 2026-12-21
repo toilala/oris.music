@@ -35,7 +35,7 @@ enum class SwipeSensitivity(val label: String) { Low("Low"), Regular("Regular"),
 enum class TransportButtons(val label: String) { Three("Three buttons"), TenSeconds("Skip 10 seconds"), QueueRepeat("Queue and repeat") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Label("Label"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -52,7 +52,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Oris)
+    var skin by mutableStateOf(PlayerSkin.Wash)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
     var remaining by mutableStateOf(false)
@@ -107,7 +107,13 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        skin = p.enum("skin", PlayerSkin.Oris)
+        skin = p.enum("skin", PlayerSkin.Wash)
+        // The wash face took over as the default once, in 3.2.34: an install still wearing the
+        // old default moves across a single time, and picking it again afterwards sticks.
+        if (!p.getBoolean("skin_wash_default", false)) {
+            if (skin == PlayerSkin.Oris) skin = PlayerSkin.Wash
+            p.edit().putBoolean("skin_wash_default", true).apply()
+        }
         playButton = PlayButtonStyle.Bare
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
         remaining = p.getBoolean("remaining", false)
