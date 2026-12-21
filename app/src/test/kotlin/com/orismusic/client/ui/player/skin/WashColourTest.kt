@@ -25,7 +25,17 @@ class WashColourTest {
     fun writeTheNumbers() {
         val file = File("build/wash-colour.txt")
         file.parentFile?.mkdirs()
-        file.writeText(log.toString())
+        // Appended, not overwritten: every test's numbers have to reach the run page, not just
+        // whichever one happened to run last.
+        if (!started) {
+            file.delete()
+            started = true
+        }
+        file.appendText(log.toString())
+    }
+
+    private companion object {
+        var started = false
     }
 
     // A dark cover's lower band, a mid one, and a pale one.
