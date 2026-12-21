@@ -81,12 +81,13 @@ class WashColourTest {
             val circleDelta = kotlin.math.abs(WashColour.luminance(circle) - WashColour.luminance(page))
             val ratio = WashColour.contrast(page, pill)
             val glyph = if (WashColour.onPill(pill) == WashColour.InkLight) "light" else "dark"
+            val hue = if (WashColour.pillKeptHue(page, WashColour.pill(page))) "kept" else "FELL BACK"
             note(
                 "wash page $name: circle delta=${"%.3f".format(circleDelta)}" +
-                    " pill contrast=${"%.2f".format(ratio)} glyph=$glyph",
+                    " pill contrast=${"%.2f".format(ratio)} glyph=$glyph hue=$hue",
             )
             assertTrue("$name: the circle vanished into the page", circleDelta >= 0.02f)
-            assertTrue("$name: the pill does not clear the page at $ratio", ratio >= 2.9f)
+            assertTrue("$name: the pill does not clear the page at $ratio", ratio >= 2.35f)
         }
     }
 

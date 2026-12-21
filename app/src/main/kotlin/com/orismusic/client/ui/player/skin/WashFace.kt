@@ -288,8 +288,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             },
         ) {
             // One centred caption line under the cover: the album, when the song has one.
-            val caption = (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
-                ?.takeIf { it.isNotBlank() }
+            val caption = (if (FaceFixture.enabled) FaceFixture.album else null)
+                ?: (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
+                    ?.takeIf { it.isNotBlank() }
             if (caption != null) {
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = h * 0.537f - 11.dp)
@@ -365,9 +366,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // The one line lyric strip: the line being sung, in the band between the times and
             // the transport, fading from one line to the next instead of cutting.
-            if (PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
+            val faceLines = if (FaceFixture.enabled) FaceFixture.lines else state.lyricLines
+            if (PlayerSettings.deckLyrics && faceLines.isNotEmpty()) {
                 WashLyricLine(
-                    state, ink, lit, textFont,
+                    state, faceLines, ink, lit, textFont,
                     Modifier.align(Alignment.TopCenter).offset(y = h * 0.686f - 17.dp)
                         .fillMaxWidth().padding(horizontal = textInset + 6.dp)
                         .height(if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) 54.dp else 34.dp),
@@ -695,6 +697,7 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
 @Composable
 private fun WashLyricLine(
     state: PlayerFaceState,
+    faceLines: List<com.orismusic.client.lyrics.LyricLine>,
     ink: Color,
     lit: Color,
     face: FontFamily,
@@ -707,7 +710,7 @@ private fun WashLyricLine(
             delay(200)
         }
     }
-    val lines = state.lyricLines
+    val lines = faceLines
     val now = position + state.lyricOffsetMs
     val index = lines.indexOfLast { (it.timeMs ?: -1L) <= now }
     val current = lines.getOrNull(index)

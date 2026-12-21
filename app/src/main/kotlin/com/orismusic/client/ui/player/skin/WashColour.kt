@@ -84,28 +84,41 @@ object WashColour {
     }
 
     /**
+     * The contrast the pill must clear against the page. Enough to read, not enough to lose the
+     * colour: the accent is what ties the face to the song, so it keeps its hue and its chroma and
+     * only changes weight.
+     */
+    const val PillFloor = 2.4f
+
+    /**
      * The lit things on the page: the play pill and the seek's played part. The accent keeps its
-     * hue but takes whichever direction clears 3:1 against the page, lighter on a dark page and
-     * deeper on a pale one, and moves only as far as it must.
+     * hue and its saturation; the value moves, deeper on a light page and lighter on a dark one,
+     * only as far as the floor asks. White or black is the last resort, and the guard says so
+     * when it happens.
      */
     fun pillOn(page: Color, accent: Color): Color {
-        if (contrast(page, accent) >= 3f) return accent
-        val lighter = relativeLuminance(page) < 0.5f
+        if (contrast(page, accent) >= PillFloor) return accent
         val hsv = toHsv(accent)
-        var v = hsv[2]
-        var s = hsv[1]
-        repeat(60) {
-            if (lighter) {
-                v += 0.02f
-                s = (s - 0.01f).coerceAtLeast(0f)
-            } else {
-                v -= 0.02f
-                s = (s + 0.02f).coerceAtMost(1f)
+        val deepFirst = relativeLuminance(page) >= 0.5f
+        for (dir in if (deepFirst) listOf(-1, 1) else listOf(1, -1)) {
+            var v = hsv[2]
+            while (v > 0.03f && v < 0.99f) {
+                v += dir * 0.02f
+                val candidate = fromHsv(hsv[0], hsv[1], v.coerceIn(0f, 1f))
+                if (contrast(page, candidate) >= PillFloor) return candidate
             }
-            val candidate = fromHsv(hsv[0], s, v.coerceIn(0f, 1f))
-            if (contrast(page, candidate) >= 3f) return candidate
         }
-        return if (lighter) Color.White else Color.Black
+        // Even the deepest version of the hue cannot clear the floor on this page.
+        return if (deepFirst) Color.Black else Color.White
+    }
+
+    /** Whether the pill kept its own hue, or had to fall back to white or black. */
+    fun pillKeptHue(page: Color, accent: Color): Boolean {
+        val pill = pillOn(page, accent)
+        if (pill == Color.White || pill == Color.Black) return false
+        val a = toHsv(accent)
+        val b = toHsv(pill)
+        return kotlin.math.abs(a[0] - b[0]) < 2f
     }
 
     /** The glyph that reads on the pill itself. */
