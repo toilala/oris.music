@@ -62,6 +62,20 @@ jobs:
           echo '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031  app/src/main/res/font/inter_variable.ttf' | sha256sum -c -
           test "$(stat -c%s app/src/main/res/font/inter_variable.ttf)" -eq 876576
           grep -q 'Inter Project Authors' third_party/Inter-OFL.txt
+          # The approved frame's two faces: Bricolage Grotesque for the title, Figtree for everything
+          # else. Both OFL, both variable, pinned the same way as Inter.
+          curl -fsSL -o app/src/main/res/font/bricolage_variable.ttf \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf'
+          curl -fsSL -o app/src/main/res/font/figtree_variable.ttf \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/Figtree%5Bwght%5D.ttf'
+          curl -fsSL -o third_party/BricolageGrotesque-OFL.txt \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/OFL.txt'
+          curl -fsSL -o third_party/Figtree-OFL.txt \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/OFL.txt'
+          echo '413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682  app/src/main/res/font/bricolage_variable.ttf' | sha256sum -c -
+          echo '26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714  app/src/main/res/font/figtree_variable.ttf' | sha256sum -c -
+          test "$(stat -c%s app/src/main/res/font/bricolage_variable.ttf)" -eq 408496
+          test "$(stat -c%s app/src/main/res/font/figtree_variable.ttf)" -eq 62712
       - name: Build FOSS debug APK (verification gate)
         run: ./gradlew :app:assembleFossDebug :app:testFossDebugUnitTest --console=plain --warning-mode summary
       - name: Print the colour guard numbers
