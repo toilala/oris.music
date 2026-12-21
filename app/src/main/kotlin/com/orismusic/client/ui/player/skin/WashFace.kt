@@ -1,7 +1,13 @@
 package com.orismusic.client.ui.player.skin
 
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -280,6 +286,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .fillMaxWidth().padding(horizontal = textInset).height(18.dp),
             )
 
+            // The one line lyric strip: the line being sung, in the band between the times and
+            // the transport, fading from one line to the next instead of cutting.
+            if (PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
+                WashLyricLine(
+                    state, ink,
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.716f - 14.dp)
+                        .fillMaxWidth().padding(horizontal = textInset + 8.dp).height(28.dp),
+                )
+            }
+
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.7875f - circle / 2).width(w * 0.82f),
@@ -454,6 +470,44 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
                 cornerRadius = CornerRadius(radius),
             )
             drawCircle(ink, radius = thumb.dp.toPx(), center = Offset(size.width * fraction, middle))
+        }
+    }
+}
+
+/** The line being sung, one line, rising out as the next rises in over 340ms. */
+@Composable
+private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier) {
+    var position by remember { mutableLongStateOf(state.position()) }
+    LaunchedEffect(state.duration) {
+        while (true) {
+            position = state.position()
+            delay(200)
+        }
+    }
+    val lines = state.lyricLines
+    val now = position + state.lyricOffsetMs
+    val index = lines.indexOfLast { (it.timeMs ?: -1L) <= now }
+    val text = lines.getOrNull(index)?.text?.takeIf { it.isNotBlank() } ?: ""
+    Box(modifier, contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            targetState = text,
+            transitionSpec = {
+                (fadeIn(tween(340)) + slideInVertically(tween(340)) { it / 2 })
+                    .togetherWith(fadeOut(tween(340)) + slideOutVertically(tween(340)) { -it / 2 })
+            },
+            label = "lyric line",
+        ) { line ->
+            Text(
+                line,
+                color = ink.copy(alpha = 0.88f),
+                fontFamily = FaceInter,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
