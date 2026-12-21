@@ -359,13 +359,35 @@ fun NowPlayingScreen(
         // that went quiet.
         val roomTint = artTint ?: Color(0xFF26242B)
         val roomLight by animateFloatAsState(if (isPlaying) 1f else 0.58f, tween(560), label = "room light")
+        // The light in the room breathes. Its reach opens and closes by a few per cent and its
+        // centre drifts a hair, on two slow periods that never line up, so the bloom is never
+        // quite the same shape twice and the page reads as lit rather than painted. The clock is
+        // read in the draw phase only, so a moving light costs no recomposition. Paused, the room
+        // holds still where the breath stopped, and the dim above takes it down.
+        val breath = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        LaunchedEffect(isPlaying) {
+            if (!isPlaying) return@LaunchedEffect
+            var last = 0L
+            while (true) {
+                androidx.compose.runtime.withFrameNanos { now ->
+                    if (last != 0L) breath.floatValue += ((now - last) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    last = now
+                }
+            }
+        }
         if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Solid) {
             Box(Modifier.fillMaxSize().background(Color.Black))
         } else {
             Box(
                 Modifier.fillMaxSize().drawBehind {
-                    val centre = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.33f)
-                    val reach = size.width * 1.02f
+                    val t = breath.floatValue
+                    val centre = androidx.compose.ui.geometry.Offset(
+                        size.width * (0.5f + 0.012f * kotlin.math.sin(t * 0.21f)),
+                        size.height * (0.33f + 0.009f * kotlin.math.cos(t * 0.17f)),
+                    )
+                    // Two periods, so the swell never lands on the same beat twice.
+                    val swell = 1f + 0.040f * kotlin.math.sin(t * 0.23f) + 0.018f * kotlin.math.sin(t * 0.11f + 1.7f)
+                    val reach = size.width * 1.02f * swell
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
