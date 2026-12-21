@@ -7,7 +7,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class PlayerBackgroundStyle(val label: String) { Gradient("Artwork gradient"), Blur("Blurred artwork"), Solid("Solid black") }
+// Two looks, because there are two: the room lit by the cover's colour, or plain black. The old
+// "blurred artwork" went when the default face stopped being a photograph of the cover, and it
+// sat here doing exactly what "artwork gradient" did, which is a choice that is not a choice.
+enum class PlayerBackgroundStyle(val label: String) { Gradient("Cover glow"), Solid("Solid black") }
 enum class TransportSize(val label: String, val k: Float) { Compact("Compact", 0.85f), Regular("Regular", 1f), Large("Large", 1.15f) }
 enum class PlayGlyph(val label: String) { Rounded("Rounded"), Sharp("Sharp"), Outlined("Outline") }
 enum class SkipGlyph(val label: String) { Double("Double arrows"), Bar("Skip bar") }

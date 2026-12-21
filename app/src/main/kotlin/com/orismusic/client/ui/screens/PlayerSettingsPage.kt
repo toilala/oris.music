@@ -100,7 +100,6 @@ internal fun PlayerLookPreview(
     // text on cream. Same rule as the player: dark base, cover wash, white ink.
     val gradient = when(PlayerSettings.backgroundStyle) {
         PlayerBackgroundStyle.Gradient -> listOf(Color(0xFF4C3835), Color(0xFF20272F), Color(0xFF151515))
-        PlayerBackgroundStyle.Blur -> listOf(Color(0xFF635B4B), Color(0xFF3B4549), Color(0xFF161E22))
         PlayerBackgroundStyle.Solid -> listOf(Color.Black, Color.Black)
     }
     Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.32f)).padding(16.dp),
