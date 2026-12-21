@@ -48,6 +48,20 @@ jobs:
               p.write_bytes(base64.b64decode(f['b64']))
               print('wrote', p, p.stat().st_size, 'bytes')
           PY
+      # The player face's type: Inter's variable font with its optical size axis, and the OFL
+      # text the licence asks to travel with it. Pinned by sha256 and by size, so a changed
+      # upstream file fails the run instead of quietly shipping a different typeface.
+      - name: Fetch the face font
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/res/font third_party
+          curl -fsSL -o app/src/main/res/font/inter_variable.ttf \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf'
+          curl -fsSL -o third_party/Inter-OFL.txt \
+            'https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt'
+          echo '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031  app/src/main/res/font/inter_variable.ttf' | sha256sum -c -
+          test "$(stat -c%s app/src/main/res/font/inter_variable.ttf)" -eq 876576
+          grep -q 'Inter Project Authors' third_party/Inter-OFL.txt
       - name: Build FOSS debug APK (verification gate)
         run: ./gradlew :app:assembleFossDebug :app:testFossDebugUnitTest --console=plain --warning-mode summary
       - name: Commit and push the verified patch
