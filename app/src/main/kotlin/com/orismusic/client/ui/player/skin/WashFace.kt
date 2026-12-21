@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -85,6 +86,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +100,10 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
+import com.orismusic.client.settings.FaceFont
+import com.orismusic.client.settings.FaceIsland
+import com.orismusic.client.settings.FaceLyricLines
+import com.orismusic.client.settings.PlayerSeekBar
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
@@ -160,8 +166,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val capsuleHeight = w * 0.127f
         val coverHeight = h * 0.48f
 
-        val onPage = WashColour.lift(page, 0.12f)
-        val capsuleFill = WashColour.lift(page, 0.06f)
+        val onPage = WashColour.lift(page, PlayerSettings.faceLift.alpha)
+        val capsuleFill = when (PlayerSettings.faceIsland) {
+            FaceIsland.Off -> Color.Transparent
+            FaceIsland.Faint -> WashColour.lift(page, PlayerSettings.faceLift.alpha)
+            FaceIsland.Accent -> accent.copy(alpha = 0.12f)
+        }
+        // The frame's own pairing is Bricolage for the title and Figtree for everything else;
+        // the other two pairings are the same face in one family throughout.
+        val titleFont = if (PlayerSettings.faceFont == FaceFont.Inter) FaceInter else FaceDisplay
+        val textFont = if (PlayerSettings.faceFont == FaceFont.Inter) FaceInter else FaceText
         Box(Modifier.fillMaxSize().background(page))
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
@@ -254,7 +268,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Text(
                         caption.uppercase(),
                         color = ink.copy(alpha = 0.56f),
-                        fontFamily = FaceText,
+                        fontFamily = textFont,
                         fontSize = 11.5.sp,
                         lineHeight = 22.sp,
                         letterSpacing = 1.6.sp,
@@ -274,7 +288,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     state.artist,
                     color = ink.copy(alpha = 0.58f),
-                    fontFamily = FaceText,
+                    fontFamily = textFont,
                     fontSize = 13.sp,
                     lineHeight = 22.sp,
                     letterSpacing = 0.2.sp,
@@ -290,7 +304,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     state.title,
                     color = ink.copy(alpha = 0.95f),
-                    fontFamily = FaceDisplay,
+                    fontFamily = titleFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                     lineHeight = 32.sp,
@@ -313,7 +327,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .fillMaxWidth().padding(horizontal = textInset).height(26.dp),
             )
             WashTimes(
-                state, ink,
+                state, ink, textFont,
                 Modifier.align(Alignment.TopStart).offset(y = h * 0.646f - 9.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(18.dp),
             )
@@ -369,7 +383,13 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f)
                     .fillMaxWidth().padding(horizontal = w * 0.119f)
                     .height(capsuleHeight)
-                    .clip(RoundedCornerShape(capsuleHeight / 2)).background(capsuleFill),
+                    .clip(RoundedCornerShape(capsuleHeight / 2)).background(capsuleFill)
+                    .then(
+                        if (PlayerSettings.faceIsland == FaceIsland.Off) Modifier
+                        else Modifier.border(
+                            1.dp, ink.copy(alpha = 0.10f), RoundedCornerShape(capsuleHeight / 2),
+                        ),
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onToggleLike() }) {
@@ -517,32 +537,91 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
             // Read in the draw phase, so a moving playhead redraws the line and never recomposes it.
             val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
             val middle = size.height / 2f
-            val thickness = 4.4.dp.toPx()
-            val radius = thickness / 2f
-            drawRoundRect(
-                ink.copy(alpha = 0.30f),
-                topLeft = Offset(0f, middle - radius),
-                size = Size(size.width, thickness),
-                cornerRadius = CornerRadius(radius),
-            )
-            drawRoundRect(
-                accent,
-                topLeft = Offset(0f, middle - radius),
-                size = Size(size.width * fraction, thickness),
-                cornerRadius = CornerRadius(radius),
-            )
-            // A small white bar, not a dot: the frame's thumb is wider than it is tall.
-            val thumbW = thumb.dp.toPx() * 1.55f
-            val thumbH = thumb.dp.toPx()
-            drawRoundRect(
-                ink,
-                topLeft = Offset(
-                    (size.width * fraction - thumbW / 2f).coerceIn(0f, size.width - thumbW),
-                    middle - thumbH / 2f,
-                ),
-                size = Size(thumbW, thumbH),
-                cornerRadius = CornerRadius(thumbH / 2f),
-            )
+            when (PlayerSettings.seekBar) {
+                PlayerSeekBar.Segmented -> {
+                    // A row of small blocks: the played ones fill, the rest stay quiet.
+                    val count = 44
+                    val gap = 2.dp.toPx()
+                    val segW = (size.width - gap * (count - 1)) / count
+                    val segH = 5.dp.toPx()
+                    for (i in 0 until count) {
+                        val left = i * (segW + gap)
+                        val played = (i + 1).toFloat() / count <= fraction
+                        drawRoundRect(
+                            if (played) accent else ink.copy(alpha = 0.26f),
+                            topLeft = Offset(left, middle - segH / 2f),
+                            size = Size(segW, segH),
+                            cornerRadius = CornerRadius(segH / 2f),
+                        )
+                    }
+                }
+                PlayerSeekBar.Wave -> {
+                    // Bars whose height follows the song's own position: the played half is lit.
+                    val count = 56
+                    val gap = 1.6.dp.toPx()
+                    val barW = (size.width - gap * (count - 1)) / count
+                    for (i in 0 until count) {
+                        val wave = 0.35f + 0.65f * kotlin.math.abs(
+                            kotlin.math.sin(i * 0.55f) * kotlin.math.cos(i * 0.21f),
+                        )
+                        val h = size.height * 0.12f + size.height * 0.72f * wave
+                        val left = i * (barW + gap)
+                        val played = (i + 1).toFloat() / count <= fraction
+                        drawRoundRect(
+                            if (played) accent else ink.copy(alpha = 0.24f),
+                            topLeft = Offset(left, middle - h / 2f),
+                            size = Size(barW, h),
+                            cornerRadius = CornerRadius(barW / 2f),
+                        )
+                    }
+                }
+                else -> {
+                    val thickness = when (PlayerSettings.seekBar) {
+                        PlayerSeekBar.Slim -> 2.5.dp.toPx()
+                        PlayerSeekBar.Glass -> 7.dp.toPx()
+                        else -> 5.dp.toPx()
+                    }
+                    val radius = thickness / 2f
+                    val track = if (PlayerSettings.seekBar == PlayerSeekBar.Glass) {
+                        ink.copy(alpha = 0.16f)
+                    } else {
+                        ink.copy(alpha = 0.30f)
+                    }
+                    drawRoundRect(
+                        track,
+                        topLeft = Offset(0f, middle - radius),
+                        size = Size(size.width, thickness),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                    if (PlayerSettings.seekBar == PlayerSeekBar.Glass) {
+                        // A soft white skin over the track, so it reads as glass rather than paint.
+                        drawRoundRect(
+                            Color.White.copy(alpha = 0.10f),
+                            topLeft = Offset(0f, middle - radius),
+                            size = Size(size.width, thickness * 0.62f),
+                            cornerRadius = CornerRadius(radius),
+                        )
+                    }
+                    drawRoundRect(
+                        accent,
+                        topLeft = Offset(0f, middle - radius),
+                        size = Size(size.width * fraction, thickness),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                    // A small white bar, not a dot: the frame's thumb is wider than it is tall.
+                    val thumbW = thumb.dp.toPx() * 1.55f
+                    val thumbH = thumb.dp.toPx()
+                    drawRoundRect(
+                        ink,
+                        topLeft = Offset(
+                            (size.width * fraction - thumbW / 2f).coerceIn(0f, size.width - thumbW),
+                            middle - thumbH / 2f,
+                        ),
+                        size = Size(thumbW, thumbH),
+                        cornerRadius = CornerRadius(thumbH / 2f),
+                    )
+                }
+            }
         }
     }
 }
@@ -588,7 +667,7 @@ private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier
 
 /** Elapsed on the left, what is left on the right, said as a negative: -44:50. */
 @Composable
-private fun WashTimes(state: PlayerFaceState, ink: Color, modifier: Modifier) {
+private fun WashTimes(state: PlayerFaceState, ink: Color, face: FontFamily, modifier: Modifier) {
     var position by remember { mutableLongStateOf(state.position()) }
     LaunchedEffect(state.duration) {
         while (true) {
@@ -597,8 +676,8 @@ private fun WashTimes(state: PlayerFaceState, ink: Color, modifier: Modifier) {
         }
     }
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(clock(position), color = ink.copy(alpha = 0.55f), fontFamily = FaceText, fontSize = 12.sp)
-        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.55f), fontFamily = FaceText, fontSize = 12.sp)
+        Text(clock(position), color = ink.copy(alpha = 0.55f), fontFamily = face, fontSize = 12.sp)
+        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.55f), fontFamily = face, fontSize = 12.sp)
     }
 }
 
