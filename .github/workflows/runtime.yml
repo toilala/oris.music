@@ -9,7 +9,7 @@ on:
         description: One runtime check file to run (blank runs the committed battery)
         default: ''
 permissions:
-  contents: read
+  contents: write
 jobs:
   runtime:
     runs-on: ubuntu-latest
@@ -53,6 +53,20 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             python3 .github/runtime/playback_check.py
+      - name: Publish the frame for review
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          frames=(runtime-evidence/*.png)
+          if [ ${#frames[@]} -eq 0 ]; then
+            echo "no frame was captured, so no visual change may ship"
+            exit 1
+          fi
+          gh release view frame >/dev/null 2>&1 || gh release create frame --title frame --notes "scratch frames for review"
+          gh release upload frame "${frames[@]}" --clobber
+          echo "frames published to the frame release"
       - name: Upload runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
