@@ -457,6 +457,15 @@ fun NowPlayingScreen(
             val h = maxHeight
             val w = maxWidth
             val sideGap = 32.dp
+            // The sleeve, the line being sung, the words and the transport are one block, read
+            // from the top down. The sleeve takes what the width allows and never more than the
+            // room above the words, and the air left over sits under the transport, so the eye
+            // never crosses a dead band in the middle of the room.
+            val sleeveGap = w * 0.065f
+            val sleeveSide = minOf(w - sleeveGap * 2, h * 0.40f)
+            val blockTop = topInset + 34.dp
+            val deckTop = blockTop + sleeveSide + 18.dp
+            val wordsTop = deckTop + FlagshipDeckHeight + 16.dp
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
             if (coverShown) {
@@ -466,15 +475,10 @@ fun NowPlayingScreen(
                 // The sleeve. One object filling the room, not a picture hung on a wall: the inset
                 // is a hair either side, so it reads as the page's subject. A real shadow and a
                 // hairline of light along the top edge are what make it sit off the wall.
-                val sleeveGap = w * 0.065f
                 val sleeveShape = RoundedCornerShape(22.dp)
-                // Square, and never taller than the room it has: on a short screen a full width
-                // square would run under the title row, so the sleeve takes whichever is smaller
-                // and stays centred instead.
-                val sleeveSide = minOf(w - sleeveGap * 2, h * 0.44f)
                 Box(
                     Modifier.align(Alignment.TopCenter)
-                        .padding(top = topInset + 34.dp)
+                        .padding(top = blockTop)
                         .size(sleeveSide)
                         .shadow(34.dp, sleeveShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                 ) {
@@ -638,19 +642,18 @@ fun NowPlayingScreen(
             // Seek bar: slim, thick or wave, chosen in Player settings.
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
-            // The chrome sits on the bottom edge and wraps its own content. It used to live in a
-            // fixed 38.5 per cent band with weighted spacers, and the fixed content inside it
-            // needed more room than the weights left, so the transport overflowed its slot and
-            // the four chips were pushed off the bottom of the screen. Nothing here is weighted
-            // any more, so the gaps are the gaps and nothing can be squeezed out.
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 6.dp).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
-                Box(Modifier.fillMaxWidth()) {
+            // The block starts under the sleeve instead of hugging the bottom edge. Pinned low,
+            // it opened a dead band in the middle of the room that the eye rested on, and the sung
+            // line was left sitting on the bottom edge. The column now runs to the bottom of the
+            // room and the air it has left over falls between the transport and the chips.
+            // The page's own buttons sit at the top right of the room, over the page itself: the
+            // words block now starts under the sleeve, and these belong to the page, not to it.
                 if (pageShown) {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                     val likedSongs by library.liked.collectAsState()
                     val savedSong = remember(metadata, index) { connection.currentSavedSong() }
                     val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
-                    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = sideGap).graphicsLayer {
+                    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = sideGap, end = 16.dp).padding(top = topInset + 8.dp).graphicsLayer {
                         // Source coupling: the page's buttons live in the controls group, so the
                         // immersive scroll hides them with the seek bar and transport.
                         val hidden = controlsHidden.value
@@ -671,6 +674,8 @@ fun NowPlayingScreen(
                         }
                     }
                 }
+            Column(Modifier.align(Alignment.TopStart).fillMaxSize().navigationBarsPadding().padding(top = wordsTop).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
+                Box(Modifier.fillMaxWidth()) {
                 if (coverShown) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f).graphicsLayer { alpha = 1f - pageProgress.value },
@@ -705,7 +710,7 @@ fun NowPlayingScreen(
             }
                 }
                 }
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
+            Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
                 val hidden = controlsHidden.value
                 alpha = 1f - hidden
                 translationY = hidden * size.height * 0.55f
@@ -742,7 +747,7 @@ fun NowPlayingScreen(
             )
             }
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.weight(1f))
                 run {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                     val likedSongs by library.liked.collectAsState()
@@ -800,7 +805,7 @@ fun NowPlayingScreen(
                 morph = cardMorph,
                 transition = transition,
                 deck = deckState,
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = deckTop).padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
                         val hidden = controlsHidden.value
