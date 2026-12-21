@@ -563,7 +563,12 @@ fun NowPlayingScreen(
             // Seek bar: slim, thick or wave, chosen in Player settings.
             // Title, seek and transport share one column so a larger font pushes them apart
             // instead of overlapping; the weights keep the proportions of the reference.
-            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
+            // The chrome sits on the bottom edge and wraps its own content. It used to live in a
+            // fixed 38.5 per cent band with weighted spacers, and the fixed content inside it
+            // needed more room than the weights left, so the transport overflowed its slot and
+            // the four chips were pushed off the bottom of the screen. Nothing here is weighted
+            // any more, so the gaps are the gaps and nothing can be squeezed out.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 6.dp).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
                 Box(Modifier.fillMaxWidth()) {
                 if (pageShown) {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
@@ -625,19 +630,19 @@ fun NowPlayingScreen(
             }
                 }
                 }
-            Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
+            Column(Modifier.fillMaxWidth().onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
                 val hidden = controlsHidden.value
                 alpha = 1f - hidden
                 translationY = hidden * size.height * 0.55f
                 letTouchesThroughWhenHidden()
             }) {
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(10.dp))
             OrisSeekSection(connection, player, smoothState, duration, isPlaying, sideGap, reveal)
             // No volume fader here. It sets the phone's media volume, so it lives with the other
             // device sound controls in Settings, and the volume keys stay the in-player way to
             // change it. Under the seek bar it was a full width twin of the song's own position.
 
-                Spacer(Modifier.weight(3.4f))
+                Spacer(Modifier.height(14.dp))
             Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
             FlagshipTransportRow(
                 player = player,
@@ -662,7 +667,7 @@ fun NowPlayingScreen(
             )
             }
 
-                Spacer(Modifier.weight(0.5f))
+                Spacer(Modifier.height(6.dp))
                 run {
                     val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                     val likedSongs by library.liked.collectAsState()
@@ -685,7 +690,6 @@ fun NowPlayingScreen(
                             androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape, ghost = true)
                     }
                 }
-                Spacer(Modifier.weight(1.4f))
             }
             }
 
