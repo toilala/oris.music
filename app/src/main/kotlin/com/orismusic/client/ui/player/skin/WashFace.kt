@@ -87,6 +87,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -342,9 +347,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // the transport, fading from one line to the next instead of cutting.
             if (PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
                 WashLyricLine(
-                    state, ink,
+                    state, ink, lit, textFont,
                     Modifier.align(Alignment.TopCenter).offset(y = h * 0.686f - 17.dp)
-                        .fillMaxWidth().padding(horizontal = textInset + 6.dp).height(34.dp),
+                        .fillMaxWidth().padding(horizontal = textInset + 6.dp)
+                        .height(if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) 54.dp else 34.dp),
                 )
             }
 
@@ -663,7 +669,13 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
 
 /** The line being sung, one line, rising out as the next rises in over 340ms. */
 @Composable
-private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier) {
+private fun WashLyricLine(
+    state: PlayerFaceState,
+    ink: Color,
+    lit: Color,
+    face: FontFamily,
+    modifier: Modifier,
+) {
     var position by remember { mutableLongStateOf(state.position()) }
     LaunchedEffect(state.duration) {
         while (true) {
@@ -674,8 +686,16 @@ private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier
     val lines = state.lyricLines
     val now = position + state.lyricOffsetMs
     val index = lines.indexOfLast { (it.timeMs ?: -1L) <= now }
-    val text = lines.getOrNull(index)?.text?.takeIf { it.isNotBlank() } ?: ""
-    Box(modifier, contentAlignment = Alignment.Center) {
+    val current = lines.getOrNull(index)
+    val next = lines.getOrNull(index + 1)
+    val text = current?.text?.takeIf { it.isNotBlank() } ?: ""
+    // The sung word moves across the line as the line is sung: the highlight is drawn from the
+    // line's own span, so it travels even when the file carries no per word timings.
+    val start = current?.timeMs ?: 0L
+    val end = next?.timeMs ?: (start + 4000L)
+    val span = (end - start).coerceAtLeast(600L)
+    val sung = ((now - start).toFloat() / span).coerceIn(0f, 1f)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedContent(
             targetState = text,
             transitionSpec = {
@@ -685,9 +705,8 @@ private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier
             label = "lyric line",
         ) { line ->
             Text(
-                line,
-                color = ink.copy(alpha = 0.92f),
-                fontFamily = FaceInter,
+                sungLine(line, sung, ink, lit),
+                fontFamily = face,
                 fontWeight = FontWeight.Medium,
                 fontSize = 17.sp,
                 lineHeight = 24.sp,
@@ -696,6 +715,50 @@ private fun WashLyricLine(state: PlayerFaceState, ink: Color, modifier: Modifier
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) {
+            val after = next?.text?.takeIf { it.isNotBlank() }
+            if (after != null) {
+                Text(
+                    after,
+                    color = ink.copy(alpha = 0.34f),
+                    fontFamily = face,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The line with its sung part lit: what is past at full ink, the word being sung glowing, the rest quiet. */
+private fun sungLine(line: String, fraction: Float, ink: Color, lit: Color): AnnotatedString {
+    val words = line.split(" ").filter { it.isNotEmpty() }
+    if (words.isEmpty()) return AnnotatedString(line)
+    val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
+    val target = fraction * total
+    var acc = 0f
+    var currentIndex = words.lastIndex
+    for ((i, w) in words.withIndex()) {
+        acc += w.length + 1
+        if (acc >= target) {
+            currentIndex = i
+            break
+        }
+    }
+    return buildAnnotatedString {
+        words.forEachIndexed { i, w ->
+            val style = when {
+                i < currentIndex -> SpanStyle(color = ink.copy(alpha = 0.92f))
+                i == currentIndex -> SpanStyle(color = ink, background = lit.copy(alpha = 0.24f))
+                else -> SpanStyle(color = ink.copy(alpha = 0.34f))
+            }
+            withStyle(style) { append(w) }
+            if (i != words.lastIndex) append(" ")
         }
     }
 }
