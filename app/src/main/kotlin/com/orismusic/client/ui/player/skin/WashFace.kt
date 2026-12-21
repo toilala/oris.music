@@ -1,15 +1,24 @@
 package com.orismusic.client.ui.player.skin
 
 import android.graphics.Bitmap
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,14 +33,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,16 +60,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,15 +88,18 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
+import com.orismusic.client.settings.PlayerSettings
+import com.orismusic.client.ui.components.Artwork
+import com.orismusic.client.ui.player.PlayerInk
 import com.orismusic.client.ui.theme.FaceInter
 import kotlinx.coroutines.delay
 
 /**
- * The wash face: the cover's own colour is the whole page, the cover sits full bleed at the top
- * of it, and the controls read on that colour in ink picked from its brightness.
+ * The wash face: the cover's own colour is the whole page, the cover fills the top of the screen
+ * edge to edge, and the controls read on that colour in ink picked from its brightness.
  *
- * Every number here is measured off the reference frame (944 by 2048) and carried as a fraction
- * of the screen, so the face keeps its proportions on any phone:
+ * Every number here is measured off the reference frame and carried as a fraction of the screen,
+ * so the face keeps its proportions on any phone:
  *
  *   handle centre 8.9%      cover 0 to 47%          caption centre 50.8%
  *   artist 57.3%            title 59.9%             seek 64.2%
@@ -90,18 +110,30 @@ import kotlinx.coroutines.delay
  *   capsule height 16.1% of width
  */
 
-private val InkDark = Color(0xFF15180F)
-private val InkLight = Color(0xFFF8F8F1)
+private val InkDark = Color(0xFF11150C)
+private val InkLight = Color(0xFFFBFAF4)
 private val Cream = Color(0xFFF7F1E3)
-private val Night = Color(0xFF08110F)
-
-private class Wash(val page: Color, val accent: Color, val ink: Color)
+private val Night = Color(0xFF06100C)
 
 @Composable
 fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val dark = isSystemInDarkTheme()
-    val wash = rememberWash(state.artUrl, state.previewArt, dark)
-    val ink = wash.ink
+    val cover = rememberCoverColor(state.artUrl, state.previewArt)
+    // One colour eases to the next when the song changes, so a track change is a settle, not a cut.
+    val page by animateColorAsState(
+        targetValue = if (dark) lerp(cover, Night, 0.55f) else lerp(cover, Cream, 0.06f),
+        animationSpec = tween<Color>(700),
+        label = "wash page",
+    )
+    val accent by animateColorAsState(
+        targetValue = bright(cover, dark),
+        animationSpec = tween<Color>(700),
+        label = "wash pill",
+    )
+    val ink = if (luminance(page) > 0.55f) InkDark else InkLight
+    // The top of the cover is scrimmed here, so the status bar is always read against a dark band.
+    SideEffect { PlayerInk.dark = false }
+
     var sleepMenu by remember { mutableStateOf(false) }
     val timerEnd by SleepTimer.endsAt.collectAsState()
 
@@ -113,13 +145,33 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val pillWidth = w * 0.406f
         val pillGap = w * 0.017f
 
-        Box(Modifier.fillMaxSize().background(wash.page))
+        Box(Modifier.fillMaxSize().background(page))
 
-        // The cover: full bleed, its own bottom edge landing on the page as a hard edge.
-        Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(h * 0.47f),
-        ) {
-            FaceArtwork(state, RectangleShape, Modifier.fillMaxSize(), crop = true)
+        // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
+        // cropped away. No inset, no rounded corner, no shrink on pause.
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(h * 0.47f).clipToBounds()) {
+            val settle = remember { Animatable(1f) }
+            LaunchedEffect(state.artUrl) {
+                settle.snapTo(1.04f)
+                settle.animateTo(1f, tween(340))
+            }
+            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle.value; scaleY = settle.value }) {
+                val preview = state.previewArt
+                if (preview != null) {
+                    Image(preview, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    Artwork(
+                        state.artUrl, Modifier.fillMaxSize(), RectangleShape, state.title,
+                        px = 1200, deletterbox = true,
+                    )
+                }
+            }
+            // A scrim under the status bar, so the clock and the icons are always legible.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.52f), 0.26f to Color.Transparent),
+                ),
+            )
         }
 
         // The handle: drag it down or tap it to close.
@@ -139,158 +191,193 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 .pointerInput(Unit) { detectTapGestures { state.onCollapse() } },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.width(w * 0.142f).height(4.dp).clip(CircleShape).background(ink.copy(alpha = 0.45f)))
+            Box(Modifier.width(w * 0.142f).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)))
         }
 
-        // One centred caption line under the cover: the album, when the song has one.
-        // The album, read from the player when the caller has not handed one in.
-        val caption = (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
-            ?.takeIf { it.isNotBlank() }
-        if (caption != null) {
+        // Everything below the cover arrives together when the player opens.
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, tween(260)) }
+        val lift = with(LocalDensity.current) { 16.dp.toPx() }
+
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = enter.value
+                translationY = (1f - enter.value) * lift
+            },
+        ) {
+            // One centred caption line under the cover: the album, when the song has one.
+            val caption = (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
+                ?.takeIf { it.isNotBlank() }
+            if (caption != null) {
+                Box(
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.505f - 11.dp)
+                        .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        caption,
+                        color = ink.copy(alpha = 0.80f),
+                        fontFamily = FaceInter,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            // Artist above, the title and its menu on one row, both on the left inset.
             Box(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.508f - 11.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.566f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    caption,
-                    color = ink.copy(alpha = 0.56f),
+                    state.artist,
+                    color = ink.copy(alpha = 0.74f),
                     fontFamily = FaceInter,
-                    fontSize = 16.sp,
+                    fontSize = 14.sp,
                     lineHeight = 22.sp,
-                    textAlign = TextAlign.Center,
+                    letterSpacing = 0.2.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-
-        // Artist above, the title and its menu on one row, both on the left inset.
-        Box(
-            Modifier.align(Alignment.TopStart).offset(y = h * 0.573f - 10.dp)
-                .fillMaxWidth().padding(horizontal = textInset).height(20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                state.artist,
-                color = ink.copy(alpha = 0.62f),
-                fontFamily = FaceInter,
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                letterSpacing = 0.3.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(
-            Modifier.align(Alignment.TopStart).offset(y = h * 0.599f - 15.dp)
-                .fillMaxWidth().padding(start = textInset, end = textInset - 8.dp).height(30.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                state.title,
-                color = ink,
-                fontFamily = FaceInter,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                letterSpacing = (-0.5).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                Modifier.size(34.dp).clip(CircleShape).clickable { state.onOpenTray() },
-                contentAlignment = Alignment.Center,
+            Row(
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.593f - 19.dp)
+                    .fillMaxWidth().padding(start = textInset, end = textInset - 10.dp).height(38.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.MoreVert, "Song menu", tint = ink.copy(alpha = 0.9f), modifier = Modifier.size(20.dp))
-            }
-        }
-
-        WashSeek(
-            state, ink,
-            Modifier.align(Alignment.TopStart).offset(y = h * 0.642f - 12.dp)
-                .fillMaxWidth().padding(horizontal = textInset).height(24.dp),
-        )
-        WashTimes(
-            state, ink,
-            Modifier.align(Alignment.TopStart).offset(y = h * 0.664f - 8.dp)
-                .fillMaxWidth().padding(horizontal = textInset).height(16.dp),
-        )
-
-        // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
-        Row(
-            Modifier.align(Alignment.TopCenter).offset(y = h * 0.7875f - circle / 2).width(w * 0.82f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WashRound(
-                icon = Icons.Rounded.SkipPrevious, label = "Previous", ink = ink,
-                size = circle, enabled = state.canPrevious,
-            ) { state.onPrevious() }
-            Spacer(Modifier.width(pillGap))
-            Box(
-                Modifier.width(pillWidth).height(circle).clip(CircleShape).background(wash.accent)
-                    .clickable { state.onPlayPause() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.playing) "Pause" else "Play",
-                    tint = Color(0xFF12140E),
-                    modifier = Modifier.size(circle * 0.42f),
+                Text(
+                    state.title,
+                    color = ink,
+                    fontFamily = FaceInter,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 27.sp,
+                    lineHeight = 32.sp,
+                    letterSpacing = (-0.7).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Spacer(Modifier.width(pillGap))
-            WashRound(
-                icon = Icons.Rounded.SkipNext, label = "Next", ink = ink,
-                size = circle, enabled = state.canNext,
-            ) { state.onNext() }
-        }
-
-        // The capsule: lyrics, queue, sleep timer, spread evenly so three read as deliberate.
-        Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .fillMaxWidth().padding(horizontal = w * 0.083f).height(w * 0.161f)
-                .clip(RoundedCornerShape(w * 0.0805f)).background(ink.copy(alpha = 0.13f)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f).fillMaxSize().clickable { state.onOpenLyrics() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(w * 0.056f))
-            }
-            Box(Modifier.weight(1f).fillMaxSize().clickable { state.onOpenQueue() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(w * 0.056f))
-            }
-            Box(Modifier.weight(1f).fillMaxSize()) {
                 Box(
-                    Modifier.fillMaxSize().clickable { sleepMenu = true },
+                    Modifier.size(36.dp).clip(CircleShape).clickable { state.onOpenTray() },
                     contentAlignment = Alignment.Center,
                 ) {
+                    Icon(Icons.Rounded.MoreVert, "Song menu", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(22.dp))
+                }
+            }
+
+            WashSeek(
+                state, ink,
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.640f - 13.dp)
+                    .fillMaxWidth().padding(horizontal = textInset).height(26.dp),
+            )
+            WashTimes(
+                state, ink,
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.664f - 9.dp)
+                    .fillMaxWidth().padding(horizontal = textInset).height(18.dp),
+            )
+
+            // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
+            Row(
+                Modifier.align(Alignment.TopCenter).offset(y = h * 0.7875f - circle / 2).width(w * 0.82f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WashRound(
+                    icon = Icons.Filled.SkipPrevious, label = "Previous", ink = ink,
+                    size = circle, enabled = state.canPrevious,
+                ) { state.onPrevious() }
+                Spacer(Modifier.width(pillGap))
+                Pressable(
+                    Modifier.width(pillWidth).height(circle).clip(CircleShape).background(accent),
+                    pressedScale = 0.94f,
+                    onClick = { state.onPlayPause() },
+                ) {
                     Icon(
-                        Icons.Rounded.Bedtime, "Sleep timer",
-                        tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.92f),
-                        modifier = Modifier.size(w * 0.056f),
+                        if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        if (state.playing) "Pause" else "Play",
+                        tint = Color(0xFF10130B),
+                        modifier = Modifier.size(circle * 0.44f),
                     )
                 }
-                DropdownMenu(sleepMenu, { sleepMenu = false }) {
-                    if (timerEnd != null) {
-                        DropdownMenuItem(
-                            text = { Text("Turn off timer") },
-                            onClick = { SleepTimer.cancel(); sleepMenu = false },
+                Spacer(Modifier.width(pillGap))
+                WashRound(
+                    icon = Icons.Filled.SkipNext, label = "Next", ink = ink,
+                    size = circle, enabled = state.canNext,
+                ) { state.onNext() }
+            }
+
+            // The capsule: lyrics, queue, sleep timer, spread evenly so three read as deliberate.
+            Row(
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    .fillMaxWidth().padding(horizontal = w * 0.083f).height(w * 0.161f)
+                    .clip(RoundedCornerShape(w * 0.0805f)).background(ink.copy(alpha = 0.15f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenLyrics() }) {
+                    Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.058f))
+                }
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenQueue() }) {
+                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.058f))
+                }
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.90f, onClick = { sleepMenu = true }) {
+                        Icon(
+                            Icons.Rounded.Bedtime, "Sleep timer",
+                            tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
+                            modifier = Modifier.size(w * 0.058f),
                         )
                     }
-                    listOf(15, 30, 45, 60).forEach { minutes ->
-                        DropdownMenuItem(
-                            text = { Text("Stop after $minutes min") },
-                            onClick = {
-                                SleepTimer.start(minutes) { state.player?.pause() }
-                                sleepMenu = false
-                            },
-                        )
+                    DropdownMenu(sleepMenu, { sleepMenu = false }) {
+                        if (timerEnd != null) {
+                            DropdownMenuItem(
+                                text = { Text("Turn off timer") },
+                                onClick = { SleepTimer.cancel(); sleepMenu = false },
+                            )
+                        }
+                        listOf(15, 30, 45, 60).forEach { minutes ->
+                            DropdownMenuItem(
+                                text = { Text("Stop after $minutes min") },
+                                onClick = {
+                                    SleepTimer.start(minutes) { state.player?.pause() }
+                                    sleepMenu = false
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** A press that answers: the control dips under the finger and comes back on a short spring. */
+@Composable
+private fun Pressable(
+    modifier: Modifier,
+    pressedScale: Float = 0.93f,
+    onClick: () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 900f),
+        label = "press",
+    )
+    val haptics = LocalHapticFeedback.current
+    Box(
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = interaction, indication = null) {
+                if (PlayerSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
 }
 
 @Composable
@@ -302,25 +389,30 @@ private fun WashRound(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Box(
+    Pressable(
         Modifier.size(size).clip(CircleShape)
-            .background(ink.copy(alpha = if (enabled) 0.18f else 0.09f))
-            .clickable(enabled = enabled) { onClick() },
-        contentAlignment = Alignment.Center,
+            .background(ink.copy(alpha = if (enabled) 0.20f else 0.10f)),
+        pressedScale = 0.92f,
+        onClick = { if (enabled) onClick() },
     ) {
         Icon(
             icon, label,
-            tint = ink.copy(alpha = if (enabled) 1f else 0.35f),
-            modifier = Modifier.size(size * 0.42f),
+            tint = ink.copy(alpha = if (enabled) 1f else 0.38f),
+            modifier = Modifier.size(size * 0.50f),
         )
     }
 }
 
-/** A hairline track with a small round thumb: drag anywhere on it to seek. */
+/** A hairline track with a round thumb that grows under the finger: drag anywhere to seek. */
 @Composable
 private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
     val duration = state.duration.coerceAtLeast(1L)
     var scrub by remember { mutableStateOf<Float?>(null) }
+    val thumb by animateFloatAsState(
+        targetValue = if (scrub != null) 9f else 6f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
+        label = "thumb",
+    )
     Box(
         modifier
             .pointerInput(duration) {
@@ -350,7 +442,7 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
             val thickness = 3.dp.toPx()
             val radius = thickness / 2f
             drawRoundRect(
-                ink.copy(alpha = 0.28f),
+                ink.copy(alpha = 0.30f),
                 topLeft = Offset(0f, middle - radius),
                 size = Size(size.width, thickness),
                 cornerRadius = CornerRadius(radius),
@@ -361,7 +453,7 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, modifier: Modifier) {
                 size = Size(size.width * fraction, thickness),
                 cornerRadius = CornerRadius(radius),
             )
-            drawCircle(ink, radius = 6.dp.toPx(), center = Offset(size.width * fraction, middle))
+            drawCircle(ink, radius = thumb.dp.toPx(), center = Offset(size.width * fraction, middle))
         }
     }
 }
@@ -377,8 +469,8 @@ private fun WashTimes(state: PlayerFaceState, ink: Color, modifier: Modifier) {
         }
     }
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(clock(position), color = ink.copy(alpha = 0.62f), fontFamily = FaceInter, fontSize = 12.sp)
-        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.62f), fontFamily = FaceInter, fontSize = 12.sp)
+        Text(clock(position), color = ink.copy(alpha = 0.76f), fontFamily = FaceInter, fontSize = 12.5.sp)
+        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.76f), fontFamily = FaceInter, fontSize = 12.5.sp)
     }
 }
 
@@ -390,14 +482,13 @@ private fun clock(ms: Long): String {
 }
 
 /**
- * The page and the pill both come off the cover's own lower half, where the picture's colour
- * actually lives: the page is that colour pushed towards the theme's base, the pill is the same
- * hue carried to full brightness.
+ * The cover's own colour, saturation kept: the busiest hue family wins, weighted by how saturated
+ * it is, so a green cover gives green rather than the grey an average of everything would give.
  */
 @Composable
-private fun rememberWash(url: String?, preview: ImageBitmap?, dark: Boolean): Wash {
+private fun rememberCoverColor(url: String?, preview: ImageBitmap?): Color {
     val context = LocalContext.current
-    val halves by produceState<Pair<Color, Color>?>(null, url) {
+    val sampled by produceState<Color?>(null, url) {
         if (url == null) {
             value = null
             return@produceState
@@ -405,15 +496,45 @@ private fun rememberWash(url: String?, preview: ImageBitmap?, dark: Boolean): Wa
         val request = ImageRequest.Builder(context).data(url).size(32, 32).allowHardware(false).build()
         val result = SingletonImageLoader.get(context).execute(request)
         val bitmap: Bitmap? = (result as? SuccessResult)?.image?.toBitmap()
-        value = bitmap?.let { topAndBottom(it) }
+        value = bitmap?.let { dominantColor(it) }
     }
-    val previewHalves = remember(preview) { preview?.let { topAndBottom(it.asAndroidBitmap()) } }
-    val cover = (halves ?: previewHalves)?.second
-        ?: MaterialTheme.colorScheme.surfaceVariant
-    val page = if (dark) lerp(cover, Night, 0.62f) else lerp(cover, Cream, 0.16f)
-    val ink = if (luminance(page) > 0.55f) InkDark else InkLight
-    val accent = remember(cover, dark) { bright(cover, dark) }
-    return Wash(page, accent, ink)
+    val fromPreview = remember(preview) { preview?.let { dominantColor(it.asAndroidBitmap()) } }
+    return sampled ?: fromPreview ?: MaterialTheme.colorScheme.surfaceVariant
+}
+
+private fun dominantColor(bitmap: Bitmap): Color {
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w <= 0 || h <= 0) return Color.Gray
+    val hsv = FloatArray(3)
+    val weight = FloatArray(24)
+    val red = FloatArray(24)
+    val green = FloatArray(24)
+    val blue = FloatArray(24)
+    for (y in 0 until h) for (x in 0 until w) {
+        val p = bitmap.getPixel(x, y)
+        android.graphics.Color.colorToHSV(p, hsv)
+        if (hsv[2] < 0.12f) continue
+        val bucket = (hsv[0] / 15f).toInt().coerceIn(0, 23)
+        val wt = hsv[1] * hsv[1] * (0.35f + hsv[2])
+        if (wt <= 0f) continue
+        weight[bucket] += wt
+        red[bucket] += android.graphics.Color.red(p) * wt
+        green[bucket] += android.graphics.Color.green(p) * wt
+        blue[bucket] += android.graphics.Color.blue(p) * wt
+    }
+    var best = -1
+    var bestWeight = 0f
+    for (i in 0 until 24) if (weight[i] > bestWeight) {
+        bestWeight = weight[i]
+        best = i
+    }
+    if (best < 0 || bestWeight <= 0f) return Color.Gray
+    return Color(
+        (red[best] / bestWeight).toInt().coerceIn(0, 255),
+        (green[best] / bestWeight).toInt().coerceIn(0, 255),
+        (blue[best] / bestWeight).toInt().coerceIn(0, 255),
+    )
 }
 
 private fun luminance(color: Color): Float =
@@ -430,35 +551,7 @@ private fun bright(color: Color, dark: Boolean): Color {
         ),
         hsv,
     )
-    hsv[1] = (hsv[1] * 0.62f).coerceIn(0.20f, 0.60f)
+    hsv[1] = (hsv[1] * 0.62f).coerceIn(0.22f, 0.60f)
     hsv[2] = if (dark) 0.98f else 1f
     return Color(android.graphics.Color.HSVToColor(hsv))
-}
-
-/** Average colour of the top half and of the bottom half, leaning on the saturated pixels. */
-private fun topAndBottom(bitmap: Bitmap): Pair<Color, Color> {
-    val w = bitmap.width
-    val h = bitmap.height
-    if (w <= 0 || h <= 0) return Color.Gray to Color.DarkGray
-    val hsv = FloatArray(3)
-    fun average(from: Int, to: Int): Color {
-        var r = 0.0; var g = 0.0; var b = 0.0; var weight = 0.0
-        for (y in from until to) for (x in 0 until w) {
-            val p = bitmap.getPixel(x, y)
-            android.graphics.Color.colorToHSV(p, hsv)
-            val wt = 0.15 + hsv[1] * hsv[2]
-            r += android.graphics.Color.red(p) * wt
-            g += android.graphics.Color.green(p) * wt
-            b += android.graphics.Color.blue(p) * wt
-            weight += wt
-        }
-        if (weight == 0.0) return Color.Gray
-        return Color(
-            (r / weight).toInt().coerceIn(0, 255),
-            (g / weight).toInt().coerceIn(0, 255),
-            (b / weight).toInt().coerceIn(0, 255),
-        )
-    }
-    val half = h / 2
-    return average(0, half) to average(half, h)
 }
