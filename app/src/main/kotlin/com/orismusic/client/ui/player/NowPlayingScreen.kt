@@ -417,7 +417,13 @@ fun NowPlayingScreen(
                         .size(sleeveSide)
                         .shadow(34.dp, sleeveShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
                 ) {
-                Box(Modifier.fillMaxSize().clip(sleeveShape)) {
+                // The hairline of light along the sleeve's edge. Without it a dark sleeve on a dark
+                // room has no edge at all and reads as a rectangle of photograph, which is the
+                // framed picture this face is not.
+                Box(
+                    Modifier.fillMaxSize().clip(sleeveShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.10f), sleeveShape),
+                ) {
 
                     ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true, sleeve = true,
                         zoom = { coverZoom }, saturation = { coverSaturation },
