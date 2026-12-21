@@ -71,7 +71,8 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
 fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
     PlayerSkin.Oris, PlayerSkin.Label -> true
-    PlayerSkin.Poster, PlayerSkin.Type, PlayerSkin.Wash -> false
+    PlayerSkin.Poster, PlayerSkin.Type -> false
+    PlayerSkin.Wash -> true
 }
 
 /** A short line about the look, shown under its name in the chooser. */

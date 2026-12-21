@@ -37,6 +37,27 @@ enum class TransportButtons(val label: String) { Three("Three buttons"), TenSeco
 /** Which face the open player wears. */
 enum class PlayerSkin(val label: String) { Oris("Oris"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
 
+/** How high the wash face's bottom bar sits above the navigation inset. */
+enum class WashBar(val label: String, val liftDp: Float) {
+    Reference("Reference", 0f),
+    Higher("Higher", 12f),
+    Highest("Highest", 24f),
+}
+
+/** The wash face's play pill size, the reference being the frame's own. */
+enum class WashPillSize(val label: String, val scale: Float) {
+    Reference("Reference", 1f),
+    Larger("Larger", 1.12f),
+    Largest("Largest", 1.24f),
+}
+
+/** How much of the screen the wash face's cover takes. */
+enum class WashCoverHeight(val label: String, val scale: Float) {
+    Reference("Reference", 1f),
+    Taller("Taller", 1.05f),
+    Tallest("Tallest", 1.10f),
+}
+
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
 
@@ -65,6 +86,12 @@ object PlayerSettings {
     var meridianDot by mutableStateOf(true)
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
     var canvas by mutableStateOf(false)
+    // The wash face's own options. Every default is the reference frame's geometry, so a fresh
+    // install looks exactly like the frame until the user moves something.
+    var washBar by mutableStateOf(WashBar.Reference)
+    var washPill by mutableStateOf(WashPillSize.Reference)
+    var washCover by mutableStateOf(WashCoverHeight.Reference)
+    var washLyric by mutableStateOf(true)
     /** Muted video loop behind the artist name on artist pages. Off by default, unmetered networks only. */
     var artistVideo by mutableStateOf(false)
     var lyricsShareStyle by mutableStateOf("")
@@ -126,6 +153,10 @@ object PlayerSettings {
         meridianDot = p.getBoolean("meridian_dot", true)
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
         canvas = p.getBoolean("canvas", false)
+        washBar = p.enum("wash_bar", WashBar.Reference)
+        washPill = p.enum("wash_pill", WashPillSize.Reference)
+        washCover = p.enum("wash_cover", WashCoverHeight.Reference)
+        washLyric = p.getBoolean("wash_lyric", true)
         artistVideo = p.getBoolean("artist_video", false)
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
@@ -178,6 +209,10 @@ object PlayerSettings {
             ?.putBoolean("haptics", haptics)
             ?.putBoolean("meridian_dot", meridianDot)
             ?.putBoolean("canvas", canvas)
+            ?.putString("wash_bar", washBar.name)
+            ?.putString("wash_pill", washPill.name)
+            ?.putString("wash_cover", washCover.name)
+            ?.putBoolean("wash_lyric", washLyric)
             ?.putBoolean("artist_video", artistVideo)
             ?.putString("lyrics_share_style", lyricsShareStyle)
             ?.putBoolean("lyrics_romanize", lyricsRomanize)

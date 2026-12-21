@@ -127,7 +127,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val cover = rememberCoverColor(state.artUrl, state.previewArt)
     // One colour eases to the next when the song changes, so a track change is a settle, not a cut.
     val page by animateColorAsState(
-        targetValue = if (dark) lerp(cover, Night, 0.55f) else lerp(cover, Cream, 0.06f),
+        targetValue = washPage(cover, dark),
         animationSpec = tween<Color>(700),
         label = "wash page",
     )
@@ -148,36 +148,48 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val w = maxWidth
         val textInset = w * 0.079f
         val circle = w * 0.191f
-        val pillWidth = w * 0.406f
+        val pillWidth = w * 0.406f * PlayerSettings.washPill.scale
+        val pillHeight = circle * PlayerSettings.washPill.scale
         val pillGap = w * 0.017f
+        // The cover's height is an option; the words follow it by half as much, so the caption
+        // keeps its air and the transport and capsule never move.
+        val coverHeight = h * 0.47f * PlayerSettings.washCover.scale
+        val coverShift = (coverHeight - h * 0.47f) * 0.5f
 
         Box(Modifier.fillMaxSize().background(page))
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(h * 0.47f).clipToBounds()) {
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(coverHeight).clipToBounds()) {
             val settle = remember { Animatable(1f) }
             LaunchedEffect(state.artUrl) {
                 settle.snapTo(1.04f)
                 settle.animateTo(1f, tween(340))
             }
             Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle.value; scaleY = settle.value }) {
+                // The picture is drawn a little taller than the window and anchored at the top, so
+                // its own bottom band is cut off instead of showing as a strip above the page.
+                val trim = 1.06f
                 val preview = state.previewArt
-                if (preview != null) {
-                    Image(preview, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                } else {
-                    Artwork(
-                        state.artUrl, Modifier.fillMaxSize(), RectangleShape, state.title,
-                        px = 1200, deletterbox = true,
-                    )
+                Box(Modifier.fillMaxWidth().height(coverHeight * trim)) {
+                    if (preview != null) {
+                        Image(preview, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    } else {
+                        Artwork(
+                            state.artUrl, Modifier.fillMaxSize(), RectangleShape, state.title,
+                            px = 1200, deletterbox = true,
+                        )
+                    }
                 }
             }
             // A scrim under the status bar, so the clock and the icons are always legible.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.52f), 0.26f to Color.Transparent),
-                ),
-            )
+            if (PlayerSettings.playerStatusBar) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.52f), 0.26f to Color.Transparent),
+                    ),
+                )
+            }
         }
 
         // The handle: drag it down or tap it to close.
@@ -216,7 +228,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ?.takeIf { it.isNotBlank() }
             if (caption != null) {
                 Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.505f - 11.dp)
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.505f + coverShift - 11.dp)
                         .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -235,7 +247,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // Artist above, the title and its menu on one row, both on the left inset.
             Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.566f - 11.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.566f + coverShift - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -251,7 +263,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
             Row(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.593f - 19.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.593f + coverShift - 19.dp)
                     .fillMaxWidth().padding(start = textInset, end = textInset - 10.dp).height(38.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -277,21 +289,21 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             WashSeek(
                 state, ink,
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.640f - 13.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.640f + coverShift - 13.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(26.dp),
             )
             WashTimes(
                 state, ink,
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.664f - 9.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.664f + coverShift - 9.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(18.dp),
             )
 
             // The one line lyric strip: the line being sung, in the band between the times and
             // the transport, fading from one line to the next instead of cutting.
-            if (PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
+            if (PlayerSettings.washLyric && PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty()) {
                 WashLyricLine(
                     state, ink,
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.716f - 14.dp)
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.716f + coverShift - 14.dp)
                         .fillMaxWidth().padding(horizontal = textInset + 8.dp).height(28.dp),
                 )
             }
@@ -307,7 +319,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ) { state.onPrevious() }
                 Spacer(Modifier.width(pillGap))
                 Pressable(
-                    Modifier.width(pillWidth).height(circle).clip(CircleShape).background(accent),
+                    Modifier.width(pillWidth).height(pillHeight).clip(CircleShape).background(accent),
                     pressedScale = 0.94f,
                     onClick = { state.onPlayPause() },
                 ) {
@@ -328,7 +340,8 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // The capsule: lyrics, queue, sleep timer, spread evenly so three read as deliberate.
             Row(
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    .fillMaxWidth().padding(horizontal = w * 0.083f).height(w * 0.161f)
+                    .fillMaxWidth().padding(horizontal = w * 0.083f)
+                    .padding(bottom = PlayerSettings.washBar.liftDp.dp).height(w * 0.161f)
                     .clip(RoundedCornerShape(w * 0.0805f)).background(ink.copy(alpha = 0.15f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -591,21 +604,30 @@ private fun dominantColor(bitmap: Bitmap): Color {
     )
 }
 
+/** The cover's hue at its strongest: chroma up, brightness set for the theme, never greyed out. */
+private fun washPage(cover: Color, dark: Boolean): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(cover.toArgbInt(), hsv)
+    hsv[1] = (hsv[1] * 1.20f).coerceIn(0f, 1f)
+    hsv[2] = if (dark) (hsv[2] * 0.88f).coerceIn(0.10f, 0.55f) else (hsv[2] * 1.04f).coerceIn(0f, 0.92f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private fun Color.toArgbInt(): Int = android.graphics.Color.rgb(
+    (red * 255f).toInt().coerceIn(0, 255),
+    (green * 255f).toInt().coerceIn(0, 255),
+    (blue * 255f).toInt().coerceIn(0, 255),
+)
+
 private fun luminance(color: Color): Float =
     0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue
 
 /** The pill's colour: the cover's hue, light and saturated against a deeper page. */
 private fun bright(color: Color, dark: Boolean): Color {
     val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(
-        android.graphics.Color.rgb(
-            (color.red * 255f).toInt().coerceIn(0, 255),
-            (color.green * 255f).toInt().coerceIn(0, 255),
-            (color.blue * 255f).toInt().coerceIn(0, 255),
-        ),
-        hsv,
-    )
-    hsv[1] = (hsv[1] * 0.62f).coerceIn(0.22f, 0.60f)
-    hsv[2] = if (dark) 0.98f else 1f
+    android.graphics.Color.colorToHSV(color.toArgbInt(), hsv)
+    // Saturated and at full brightness: the one lit thing on the page, in the cover's own hue.
+    hsv[1] = (hsv[1] * 1.50f).coerceIn(0.45f, 0.92f)
+    hsv[2] = 1f
     return Color(android.graphics.Color.HSVToColor(hsv))
 }

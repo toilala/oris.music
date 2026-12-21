@@ -26,6 +26,9 @@ import com.orismusic.client.settings.PlayerBackgroundStyle
 import com.orismusic.client.settings.PlayerSeekBar
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
+import com.orismusic.client.settings.WashBar
+import com.orismusic.client.settings.WashCoverHeight
+import com.orismusic.client.settings.WashPillSize
 import com.orismusic.client.ui.screens.ChoiceRow
 import com.orismusic.client.ui.screens.ToggleRow
 
@@ -60,6 +63,27 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Label -> Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { com.orismusic.client.ui.screens.VinylOptionRows() }
+                PlayerSkin.Wash -> Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    ToggleRow(
+                        "Hide the status bar",
+                        "The clock and the icons go while the player is open. The cover runs under them either way.",
+                        !PlayerSettings.playerStatusBar,
+                    ) { PlayerSettings.playerStatusBar = !it; PlayerSettings.save() }
+                    ChoiceRow("Bottom bar height", WashBar.entries, PlayerSettings.washBar, { it.label }) {
+                        PlayerSettings.washBar = it; PlayerSettings.save()
+                    }
+                    ChoiceRow("Play pill size", WashPillSize.entries, PlayerSettings.washPill, { it.label }) {
+                        PlayerSettings.washPill = it; PlayerSettings.save()
+                    }
+                    ChoiceRow("Cover height", WashCoverHeight.entries, PlayerSettings.washCover, { it.label }) {
+                        PlayerSettings.washCover = it; PlayerSettings.save()
+                    }
+                    ToggleRow(
+                        "Lyric line on the player",
+                        "The line being sung, in the band under the times.",
+                        PlayerSettings.washLyric,
+                    ) { PlayerSettings.washLyric = it; PlayerSettings.save() }
+                }
                 else -> Text("This face has no options of its own yet.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
