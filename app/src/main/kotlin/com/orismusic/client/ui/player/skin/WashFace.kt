@@ -359,8 +359,8 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Row(
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                     .fillMaxWidth().padding(horizontal = w * 0.083f)
-                    .padding(bottom = 18.dp).height(w * 0.120f)
-                    .clip(RoundedCornerShape(w * 0.060f)).background(capsuleFill),
+                    .padding(bottom = 12.dp).height(54.dp)
+                    .clip(RoundedCornerShape(27.dp)).background(capsuleFill),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onToggleLike() }) {
@@ -368,21 +368,21 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         if (state.liked) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
                         if (state.liked) "Liked" else "Like",
                         tint = ink.copy(alpha = if (state.liked) 1f else 0.95f),
-                        modifier = Modifier.size(w * 0.044f),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenLyrics() }) {
-                    Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.044f))
+                    Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
                 Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenQueue() }) {
-                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(w * 0.044f))
+                    Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
                     Pressable(Modifier.fillMaxSize(), pressedScale = 0.90f, onClick = { sleepMenu = true }) {
                         Icon(
                             Icons.Rounded.Bedtime, "Sleep timer",
                             tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
-                            modifier = Modifier.size(w * 0.044f),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
