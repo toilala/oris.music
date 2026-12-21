@@ -338,14 +338,20 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(pillGap))
                 Pressable(
                     Modifier.width(pillWidth).height(pillHeight).clip(CircleShape).background(accent),
-                    pressedScale = 0.94f,
+                    pressedScale = 0.88f,
                     onClick = { state.onPlayPause() },
                 ) {
+                    val glyph = remember { Animatable(1f) }
+                    LaunchedEffect(state.playing) {
+                        glyph.snapTo(0.86f)
+                        glyph.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 900f))
+                    }
                     Icon(
                         if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         if (state.playing) "Pause" else "Play",
                         tint = Color(0xFF10130B),
-                        modifier = Modifier.size(circle * 0.40f),
+                        modifier = Modifier.size(circle * 0.40f)
+                            .graphicsLayer { scaleX = glyph.value; scaleY = glyph.value },
                     )
                 }
                 Spacer(Modifier.width(pillGap))
@@ -363,7 +369,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(27.dp)).background(capsuleFill),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onToggleLike() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onToggleLike() }) {
                     Icon(
                         if (state.liked) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
                         if (state.liked) "Liked" else "Like",
@@ -371,14 +377,14 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenLyrics() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onOpenLyrics() }) {
                     Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.90f, onClick = { state.onOpenQueue() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onOpenQueue() }) {
                     Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.90f, onClick = { sleepMenu = true }) {
+                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.84f, onClick = { sleepMenu = true }) {
                         Icon(
                             Icons.Rounded.Bedtime, "Sleep timer",
                             tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
@@ -418,14 +424,28 @@ private fun Pressable(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    // Down fast and hard, back with a touch of overshoot, so a tap is felt as well as seen.
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 900f),
+        animationSpec = spring(
+            dampingRatio = if (pressed) 0.72f else 0.42f,
+            stiffness = if (pressed) 1400f else 700f,
+        ),
         label = "press",
     )
+    val lift by animateFloatAsState(
+        targetValue = if (pressed) -1.5f else 0f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
+        label = "press lift",
+    )
     val haptics = LocalHapticFeedback.current
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
     Box(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+        modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            translationY = lift * density
+        }
             .clickable(interactionSource = interaction, indication = null) {
                 if (PlayerSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -447,7 +467,7 @@ private fun WashRound(
 ) {
     Pressable(
         Modifier.size(size).clip(CircleShape).background(fill),
-        pressedScale = 0.92f,
+        pressedScale = 0.86f,
         onClick = { if (enabled) onClick() },
     ) {
         Icon(
