@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.VolumeBarSettings
 import com.orismusic.client.settings.VolumeBarThumb
-import com.orismusic.client.settings.VolumeBarWeight
 import com.orismusic.client.ui.theme.OrisMotion
 
 /**
@@ -70,12 +69,13 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
     val track = accent.copy(alpha = 0.4f)
     // Regular is the seek bar's own 5dp track and 5dp by 22dp thumb; the rows only leave the
     // family when he asks them to.
-    // Regular is the seek bar's own 10dp rounded track, and None its own resting look: no thumb.
-    // The other rows are deliberate departures, not the default.
-    val strokeDp = when (VolumeBarSettings.weight) {
-        VolumeBarWeight.Thin -> 6f
-        VolumeBarWeight.Regular -> 10f
-        VolumeBarWeight.Bold -> 14f
+    // The fader is the seek bar's sibling, so it takes the seek bar's own thickness rather than
+    // carrying a second choice of its own. He asked twice for the two to match; two settings for
+    // one weight is how they stopped matching. Only the thumb is its own, and its resting look is
+    // no thumb at all, like the seek bar.
+    val strokeDp = when (com.orismusic.client.settings.PlayerSettings.seekBar) {
+        com.orismusic.client.settings.PlayerSeekBar.Thick -> 16f
+        else -> 10f
     }
     val thumbDp = when (VolumeBarSettings.thumb) {
         VolumeBarThumb.None -> 0f to 0f

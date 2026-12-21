@@ -50,7 +50,8 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Skip buttons", SkipGlyph.entries, PlayerSettings.skipGlyph, { it.label }) { PlayerSettings.skipGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Transport buttons", TransportButtons.entries, PlayerSettings.transportButtons, { it.label }) { PlayerSettings.transportButtons = it; PlayerSettings.save() }
                 ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
-                ChoiceRow("Volume bar", com.orismusic.client.settings.VolumeBarWeight.entries, com.orismusic.client.settings.VolumeBarSettings.weight, { it.label }) { com.orismusic.client.settings.VolumeBarSettings.weight = it; com.orismusic.client.settings.VolumeBarSettings.save() }
+                // No volume weight row: the fader wears the seek bar's thickness, so there is
+                // nothing here to set and nothing to disagree with the seek bar.
                 ChoiceRow("Volume thumb", com.orismusic.client.settings.VolumeBarThumb.entries, com.orismusic.client.settings.VolumeBarSettings.thumb, { it.label }) { com.orismusic.client.settings.VolumeBarSettings.thumb = it; com.orismusic.client.settings.VolumeBarSettings.save() }
                 ToggleRow("Volume vibration", "A short buzz for each step while dragging the fader.", com.orismusic.client.settings.VolumeBarSettings.haptic) { com.orismusic.client.settings.VolumeBarSettings.haptic = it; com.orismusic.client.settings.VolumeBarSettings.save() }
                 ChoiceRow("Like animation", listOf("burst", "pop", "calm"), PlayerSettings.likeAnimation, { when (it) { "pop" -> "Pop"; "calm" -> "Off"; else -> "Hearts fly" } }) { PlayerSettings.likeAnimation = it; PlayerSettings.save() }

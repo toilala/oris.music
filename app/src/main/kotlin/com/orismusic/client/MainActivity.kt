@@ -258,7 +258,12 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.LaunchedEffect(connection) {
                     com.orismusic.client.settings.PlaybackPreferences(this@MainActivity).applyTo(connection)
                 }
-                BackHandler(enabled = navigation.canGoBack) {
+                // Back from a tab closes with the system's own held-back preview, the way every
+                // current app does: hold the edge and the page shrinks and rounds under your
+                // finger. The player keeps the plain handler, because it closes with its own
+                // sheet, which is a gesture it already owns.
+                val tabBackPredictive = navigation.tabs.size > 1 && !navigation.playerOpen
+                BackHandler(enabled = navigation.canGoBack && !tabBackPredictive) {
                     navigation = navigation.back()
                 }
 
@@ -266,6 +271,11 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
+                    com.orismusic.client.ui.components.PredictiveBackLayer(
+                        enabled = tabBackPredictive,
+                        onBack = { navigation = navigation.back() },
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         var navCollapsed by remember { mutableStateOf(false) }
                         val navScroll = remember {
@@ -749,6 +759,7 @@ class MainActivity : ComponentActivity() {
                         com.orismusic.client.ui.launch.LaunchIntroOverlay(state = launchIntro, essentialsReady = connection != null)
                         }
                         }
+                    }
                     }
                 }
             }

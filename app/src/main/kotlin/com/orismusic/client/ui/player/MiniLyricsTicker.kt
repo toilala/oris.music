@@ -80,6 +80,9 @@ internal data class TickerSlot(val kind: Int, val index: Int) {
         const val EMPTY = 0
         const val LINE = 1
         const val GAP = 2
+
+        /** Lyrics with words but no timings: one line, held still, nothing to sweep. */
+        const val PLAIN = 3
     }
 }
 
@@ -90,7 +93,14 @@ internal fun tickerLineEndMs(lines: List<LyricLine>, index: Int): Long {
 }
 
 internal fun tickerSlot(lines: List<LyricLine>, positionMs: Long): TickerSlot {
-    if (lines.isEmpty() || lines.none { it.timeMs != null }) return TickerSlot(TickerSlot.EMPTY, -1)
+    if (lines.isEmpty()) return TickerSlot(TickerSlot.EMPTY, -1)
+    // A document with words but no timings used to leave the card blank, which read as broken
+    // lyrics rather than as unsynced ones. There is no clock to follow, so the first line simply
+    // stays there.
+    if (lines.none { it.timeMs != null }) {
+        val first = lines.indexOfFirst { it.text.isNotBlank() }
+        return if (first >= 0) TickerSlot(TickerSlot.PLAIN, first) else TickerSlot(TickerSlot.EMPTY, -1)
+    }
     val firstTime = lines.firstNotNullOfOrNull { it.timeMs } ?: 0L
     if (firstTime >= TickerInterludeGapMs && positionMs < firstTime) return TickerSlot(TickerSlot.GAP, -1)
     val index = activeLyric(lines, positionMs)
@@ -142,6 +152,17 @@ internal fun MiniLyricsTicker(
                     positionProvider = positionProvider,
                     playingProvider = playingProvider,
                     morph = morph,
+                )
+            }
+            TickerSlot.PLAIN -> lines.getOrNull(current.index)?.let { entry ->
+                Text(
+                    entry.text.trim(),
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = TickerFontSize,
+                    lineHeight = TickerLineHeight,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             else -> TickerDots(tickerGapProgress(lines, current, positionProvider()))
