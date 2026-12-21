@@ -321,12 +321,16 @@ fun NowPlayingScreen(
     // key, so a busy cover cannot flip the text mid-track.
     val artTint = com.orismusic.client.ui.components.rememberArtworkColor(art)
     val themeBackground = MaterialTheme.colorScheme.background
-    val darkInk = remember(artTint, themeBackground) {
+    val luminanceInk = remember(artTint, themeBackground) {
         val backdrop = artTint ?: themeBackground
         val lum = 0.2126f * backdrop.red + 0.7152f * backdrop.green + 0.0722f * backdrop.blue
         val wash = (0.45f + (lum - 0.5f).coerceIn(0f, 0.4f)).coerceIn(0f, 0.85f)
         lum * (1f - wash) > 0.55f
     }
+    // The default face paints the dark room above, so its words are always light, and that is a
+    // fact about the page it draws rather than a guess from the cover. The other faces put words
+    // on their own surfaces and keep the luminance rule.
+    val darkInk = if (activeFace == null) false else luminanceInk
     androidx.compose.runtime.SideEffect { com.orismusic.client.ui.player.PlayerInk.dark = darkInk }
     Box(
         modifier.fillMaxSize().background(playerBase)
@@ -341,6 +345,11 @@ fun NowPlayingScreen(
             }
             .sheetClosePull({ transition.page == PlayerPage.NONE && !lyricsOverlay && !queueOverlay }, onSheetPull, onSheetRelease)) {
         if (activeFace == null) {
+        // The room is dark whatever the app theme is. This face is a page lit by the record, and
+        // in light mode it used to inherit the theme's pale background, which killed the bloom,
+        // left the sleeve floating on grey and put white words on it. A face that paints its own
+        // page cannot be broken by the theme it is opened in.
+        Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)))
         val ambient = rememberAmbientColors()
         FollowPicture(ambient, art)
         // The room. The player is no longer a photograph of the cover: it is a dark page with one
@@ -348,7 +357,7 @@ fun NowPlayingScreen(
         // only the light in it, which is why a pale sleeve, a dark one and a busy one all land on
         // the same readable page. Pausing lets the light down so a paused player reads as a room
         // that went quiet.
-        val roomTint = artTint ?: themeBackground
+        val roomTint = artTint ?: Color(0xFF26242B)
         val roomLight by animateFloatAsState(if (isPlaying) 1f else 0.58f, tween(560), label = "room light")
         if (PlayerSettings.backgroundStyle == PlayerBackgroundStyle.Solid) {
             Box(Modifier.fillMaxSize().background(Color.Black))
