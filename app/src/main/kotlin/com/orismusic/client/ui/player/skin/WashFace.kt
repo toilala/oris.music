@@ -650,11 +650,10 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
                         else -> 5.dp.toPx()
                     }
                     val radius = thickness / 2f
-                    val track = if (PlayerSettings.seekBar == PlayerSeekBar.Glass) {
-                        ink.copy(alpha = 0.16f)
-                    } else {
-                        ink.copy(alpha = 0.30f)
-                    }
+                    // The unplayed track stays faint so the played part is the thing the eye
+                    // finds: the fill is the song's own colour at full strength, the track a
+                    // whisper of ink.
+                    val track = ink.copy(alpha = 0.16f)
                     drawRoundRect(
                         track,
                         topLeft = Offset(0f, middle - radius),

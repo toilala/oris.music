@@ -82,12 +82,19 @@ class WashColourTest {
             val ratio = WashColour.contrast(page, pill)
             val glyph = if (WashColour.onPill(pill) == WashColour.InkLight) "light" else "dark"
             val hue = if (WashColour.pillKeptHue(page, WashColour.pill(page))) "kept" else "FELL BACK"
+            val accentHsv = WashColour.toHsv(WashColour.pill(page))
+            val pillHsv = WashColour.toHsv(pill)
+            val glyphRatio = WashColour.contrast(pill, WashColour.onPill(pill))
             note(
                 "wash page $name: circle delta=${"%.3f".format(circleDelta)}" +
-                    " pill contrast=${"%.2f".format(ratio)} glyph=$glyph hue=$hue",
+                    " pill contrast=${"%.2f".format(ratio)} glyph=$glyph" +
+                    " glyph contrast=${"%.2f".format(glyphRatio)} hue=$hue" +
+                    " hue ${"%.0f".format(accentHsv[0])}->${"%.0f".format(pillHsv[0])}" +
+                    " chroma ${"%.2f".format(accentHsv[1])}->${"%.2f".format(pillHsv[1])}",
             )
             assertTrue("$name: the circle vanished into the page", circleDelta >= 0.02f)
-            assertTrue("$name: the pill does not clear the page at $ratio", ratio >= 2.35f)
+            assertTrue("$name: the pill does not clear the page at $ratio", ratio >= 1.75f)
+            assertTrue("$name: the glyph does not clear the pill at $glyphRatio", glyphRatio >= 3f)
         }
     }
 

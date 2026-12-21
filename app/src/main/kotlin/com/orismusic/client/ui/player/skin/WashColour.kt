@@ -84,11 +84,11 @@ object WashColour {
     }
 
     /**
-     * The contrast the pill must clear against the page. Enough to read, not enough to lose the
-     * colour: the accent is what ties the face to the song, so it keeps its hue and its chroma and
+     * The contrast the pill must clear against the page: it has to separate from the page, not
+     * shout. The accent is what ties the face to the song, so it keeps its hue and its chroma and
      * only changes weight.
      */
-    const val PillFloor = 2.4f
+    const val PillFloor = 1.8f
 
     /**
      * The lit things on the page: the play pill and the seek's played part. The accent keeps its
@@ -102,9 +102,14 @@ object WashColour {
         val deepFirst = relativeLuminance(page) >= 0.5f
         for (dir in if (deepFirst) listOf(-1, 1) else listOf(1, -1)) {
             var v = hsv[2]
+            var s = hsv[1]
             while (v > 0.03f && v < 0.99f) {
                 v += dir * 0.02f
-                val candidate = fromHsv(hsv[0], hsv[1], v.coerceIn(0f, 1f))
+                // Going deeper, the saturation climbs as the value falls, so the pill keeps its
+                // colour: a salmon page gives a burnt orange, never a brown. Going lighter, the
+                // saturation gives way a little so a pale pill stays clean.
+                s = if (dir < 0) (s + 0.06f).coerceAtMost(1f) else (s - 0.01f).coerceAtLeast(0.25f)
+                val candidate = fromHsv(hsv[0], s, v.coerceIn(0f, 1f))
                 if (contrast(page, candidate) >= PillFloor) return candidate
             }
         }
@@ -124,6 +129,9 @@ object WashColour {
     /** The glyph that reads on the pill itself. */
     fun onPill(pill: Color): Color =
         if (contrast(pill, InkLight) >= contrast(pill, InkDark)) InkLight else InkDark
+
+    /** The glyph has to clear 3:1 on the pill itself; the guard checks it for every cover. */
+    const val GlyphFloor = 3f
 
     /** Hue in degrees, saturation and value 0..1. */
     fun toHsv(color: Color): FloatArray {
