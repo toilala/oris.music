@@ -116,6 +116,67 @@ val FaceInter: FontFamily = FontFamily(
     ),
 )
 
+/**
+ * The approved face's display type: Bricolage Grotesque, variable over optical size, width and
+ * weight. A long title still has to sit on one line, so the width axis is pulled in a touch at
+ * display sizes. Bundled with its licence: app/src/main/res/font/bricolage_variable.ttf and
+ * third_party/BricolageGrotesque-OFL.txt, unmodified, under the SIL Open Font License 1.1.
+ */
+@OptIn(ExperimentalTextApi::class)
+val FaceDisplay: FontFamily = FontFamily(
+    Font(
+        resId = R.font.bricolage_variable,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(500),
+            FontVariation.width(96f),
+            FontVariation.Setting("opsz", 24f),
+        ),
+    ),
+    Font(
+        resId = R.font.bricolage_variable,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(600),
+            FontVariation.width(96f),
+            FontVariation.Setting("opsz", 32f),
+        ),
+    ),
+    Font(
+        resId = R.font.bricolage_variable,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.width(96f),
+            FontVariation.Setting("opsz", 40f),
+        ),
+    ),
+)
+
+/**
+ * The face's text type: Figtree, variable over weight only. Every small line on the face, the
+ * album line, the artist, the times and the lyric strip. Bundled with its licence:
+ * app/src/main/res/font/figtree_variable.ttf and third_party/Figtree-OFL.txt, under the OFL 1.1.
+ */
+@OptIn(ExperimentalTextApi::class)
+val FaceText: FontFamily = FontFamily(
+    Font(
+        resId = R.font.figtree_variable,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+    ),
+    Font(
+        resId = R.font.figtree_variable,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+        resId = R.font.figtree_variable,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
+)
+
 /** The heavy display face for big page titles: the bundled variable font pulled heavy and a touch condensed. */
 @OptIn(ExperimentalTextApi::class)
 val DisplayHeavy: FontFamily = FontFamily(
