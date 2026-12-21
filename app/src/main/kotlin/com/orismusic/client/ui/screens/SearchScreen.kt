@@ -182,6 +182,12 @@ fun SearchScreen(
                 add(com.orismusic.client.ui.components.SongAction(
                     if (liked.any { it.id == sg.id }) "Remove from liked" else "Like",
                 ) { libraryStore.toggleLike(sg); menuFor = null })
+                // The two rows a library row offers, so a song found by search can be queued
+                // without going back to the library to find it again.
+                if (!unmatched) connection?.let { c ->
+                    add(com.orismusic.client.ui.components.SongAction("Play next") { c.playNext(sg.toPlayableItem()); menuFor = null })
+                    add(com.orismusic.client.ui.components.SongAction("Add to queue") { c.addToQueue(sg.toPlayableItem()); menuFor = null })
+                }
                 if (!unmatched) when (com.orismusic.client.playback.offlineRowStatus(
                     sg.id, savedOffline.any { it.id == sg.id }, offlineBusy, offlineFailed, offlineStatus)) {
                     com.orismusic.client.playback.OfflineStatus.DOWNLOADING ->
