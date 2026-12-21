@@ -55,18 +55,28 @@ jobs:
             python3 .github/runtime/playback_check.py
       - name: Publish the frame for review
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          shopt -s nullglob
-          frames=(runtime-evidence/*.png)
-          if [ ${#frames[@]} -eq 0 ]; then
-            echo "no frame was captured, so no visual change may ship"
-            exit 1
-          fi
-          gh release view frame >/dev/null 2>&1 || gh release create frame --title frame --notes "scratch frames for review"
-          gh release upload frame "${frames[@]}" --clobber
-          echo "frames published to the frame release"
+          {
+            echo '### frame export'
+            shopt -s nullglob
+            frames=(runtime-evidence/*.png)
+            echo "png files: ${#frames[@]}"
+            if [ ${#frames[@]} -eq 0 ]; then
+              echo 'no frame was captured, so no visual change may ship'
+              ls -la runtime-evidence || true
+              exit 1
+            fi
+            git config user.name toilala
+            git config user.email 129511137+toilala@users.noreply.github.com
+            git checkout -B frames
+            mkdir -p frames
+            cp "${frames[@]}" frames/
+            git add -f frames
+            git commit -m "frames ${GITHUB_RUN_ID}" || echo 'nothing new to commit'
+            git push --force origin frames
+            echo "pushed ${#frames[@]} frames to the frames branch"
+            echo "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/frames/frames/$(basename "${frames[0]}")"
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
