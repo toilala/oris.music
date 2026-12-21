@@ -515,6 +515,20 @@ fun NowPlayingScreen(
                   maxHeight = h,
                   glareProvider = ambient::glare,
               )
+              // The way out, in the corner every other face puts it. This face had no visible
+              // control at all: the sheet swipe was the only way back, which is not a thing to
+              // make anyone guess at. The disc keeps it legible on a pale sleeve.
+              Box(
+                  Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 8.dp, top = 4.dp)
+                      .size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.26f))
+                      .pressClickable(onCollapse, 0.9f),
+                  contentAlignment = Alignment.Center,
+              ) {
+                  Icon(
+                      Icons.Rounded.KeyboardArrowDown, "Collapse",
+                      tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(22.dp),
+                  )
+              }
                 Box(Modifier.align(Alignment.TopStart).offset(y = topInset + 24.dp)) {
                     DiagnosticFailureBanner(
                         currentMediaId = mediaId,
