@@ -74,6 +74,48 @@ val InterFontFamily: FontFamily get() = LookFont.family
 
 val DisplaySerif: FontFamily get() = InterFontFamily
 
+/**
+ * The player face's own type: Inter's variable font with its optical size axis, which does the
+ * job SF does between text and display sizes. The face only. The app keeps Google Sans.
+ * The font and its licence travel together: app/src/main/res/font/inter_variable.ttf and
+ * third_party/Inter-OFL.txt, unmodified, under the SIL Open Font License 1.1.
+ */
+@OptIn(ExperimentalTextApi::class)
+val FaceInter: FontFamily = FontFamily(
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(400),
+            FontVariation.Setting("opsz", 14f),
+        ),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(500),
+            FontVariation.Setting("opsz", 17f),
+        ),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(700),
+            FontVariation.Setting("opsz", 24f),
+        ),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(800),
+            FontVariation.Setting("opsz", 32f),
+        ),
+    ),
+)
+
 /** The heavy display face for big page titles: the bundled variable font pulled heavy and a touch condensed. */
 @OptIn(ExperimentalTextApi::class)
 val DisplayHeavy: FontFamily = FontFamily(

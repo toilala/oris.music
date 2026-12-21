@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
@@ -72,8 +71,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
-import com.orismusic.client.settings.PlaybackPreferences
-import com.orismusic.client.ui.theme.DisplayHeavy
+import com.orismusic.client.ui.theme.FaceInter
 import kotlinx.coroutines.delay
 
 /**
@@ -104,10 +102,6 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val dark = isSystemInDarkTheme()
     val wash = rememberWash(state.artUrl, state.previewArt, dark)
     val ink = wash.ink
-    val context = LocalContext.current
-    val prefs = remember { PlaybackPreferences(context) }
-    var speed by remember { mutableStateOf(prefs.playbackSpeed) }
-    var speedMenu by remember { mutableStateOf(false) }
     var sleepMenu by remember { mutableStateOf(false) }
     val timerEnd by SleepTimer.endsAt.collectAsState()
 
@@ -149,7 +143,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         // One centred caption line under the cover: the album, when the song has one.
-        val caption = state.album?.takeIf { it.isNotBlank() }
+        // The album, read from the player when the caller has not handed one in.
+        val caption = (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
+            ?.takeIf { it.isNotBlank() }
         if (caption != null) {
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.508f - 11.dp)
@@ -159,6 +155,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     caption,
                     color = ink.copy(alpha = 0.56f),
+                    fontFamily = FaceInter,
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
@@ -177,6 +174,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Text(
                 state.artist,
                 color = ink.copy(alpha = 0.62f),
+                fontFamily = FaceInter,
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.3.sp,
@@ -192,11 +190,11 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Text(
                 state.title,
                 color = ink,
-                fontFamily = DisplayHeavy,
-                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FaceInter,
+                fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 lineHeight = 26.sp,
-                letterSpacing = (-0.4).sp,
+                letterSpacing = (-0.5).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -249,39 +247,15 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) { state.onNext() }
         }
 
-        // The capsule: five controls, every one of them doing its own job.
+        // The capsule: lyrics, queue, sleep timer, spread evenly so three read as deliberate.
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                 .fillMaxWidth().padding(horizontal = w * 0.083f).height(w * 0.161f)
                 .clip(RoundedCornerShape(w * 0.0805f)).background(ink.copy(alpha = 0.13f)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).fillMaxSize()) {
-                Box(Modifier.fillMaxSize().clickable { speedMenu = true }, contentAlignment = Alignment.Center) {
-                    Text(
-                        speedLabel(speed), color = ink.copy(alpha = 0.92f),
-                        fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    )
-                }
-                DropdownMenu(speedMenu, { speedMenu = false }) {
-                    PlaybackPreferences.SPEEDS.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(speedLabel(option)) },
-                            onClick = {
-                                speed = option
-                                prefs.playbackSpeed = option
-                                state.player?.setPlaybackSpeed(option)
-                                speedMenu = false
-                            },
-                        )
-                    }
-                }
-            }
             Box(Modifier.weight(1f).fillMaxSize().clickable { state.onOpenLyrics() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(w * 0.056f))
-            }
-            Box(Modifier.weight(1f).fillMaxSize().clickable { state.onStartRadio() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Radio, "Radio", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(w * 0.056f))
             }
             Box(Modifier.weight(1f).fillMaxSize().clickable { state.onOpenQueue() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(w * 0.056f))
@@ -403,8 +377,8 @@ private fun WashTimes(state: PlayerFaceState, ink: Color, modifier: Modifier) {
         }
     }
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(clock(position), color = ink.copy(alpha = 0.62f), fontSize = 12.sp)
-        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.62f), fontSize = 12.sp)
+        Text(clock(position), color = ink.copy(alpha = 0.62f), fontFamily = FaceInter, fontSize = 12.sp)
+        Text("-" + clock((state.duration - position).coerceAtLeast(0L)), color = ink.copy(alpha = 0.62f), fontFamily = FaceInter, fontSize = 12.sp)
     }
 }
 
@@ -414,9 +388,6 @@ private fun clock(ms: Long): String {
     val seconds = total % 60
     return if (seconds < 10) "$minutes:0$seconds" else "$minutes:$seconds"
 }
-
-private fun speedLabel(speed: Float): String =
-    if (speed == speed.toInt().toFloat()) "${speed.toInt()}.0x" else "${speed}x"
 
 /**
  * The page and the pill both come off the cover's own lower half, where the picture's colour

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -131,6 +132,29 @@ internal fun PlayerTray(
                     connection.startRadioSeamlessly()
                     android.widget.Toast.makeText(context, "Radio started from this song", android.widget.Toast.LENGTH_SHORT).show()
                     onDismiss()
+                }
+                // Speed left the face's capsule, so it lives here now as well as in Settings.
+                Box(Modifier.weight(1f)) {
+                    var speedMenu by remember { mutableStateOf(false) }
+                    val speedNow = player.playbackParameters.speed
+                    val speedPrefs = remember { com.orismusic.client.settings.PlaybackPreferences(context) }
+                    ActionTile(
+                        Icons.Rounded.Speed,
+                        if (speedNow == 1f) "Speed" else "Speed " + speedNow + "x",
+                        speedNow != 1f, 88.dp, Modifier.fillMaxWidth(),
+                    ) { speedMenu = true }
+                    DropdownMenu(speedMenu, { speedMenu = false }) {
+                        com.orismusic.client.settings.PlaybackPreferences.SPEEDS.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(if (option == 1f) "Normal speed" else option.toString() + "x") },
+                                onClick = {
+                                    player.setPlaybackSpeed(option)
+                                    speedPrefs.playbackSpeed = option
+                                    speedMenu = false
+                                },
+                            )
+                        }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
