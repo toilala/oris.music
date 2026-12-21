@@ -64,6 +64,14 @@ jobs:
           grep -q 'Inter Project Authors' third_party/Inter-OFL.txt
       - name: Build FOSS debug APK (verification gate)
         run: ./gradlew :app:assembleFossDebug :app:testFossDebugUnitTest --console=plain --warning-mode summary
+      - name: Print the colour guard numbers
+        if: always()
+        run: |
+          if [ -f app/build/wash-colour.txt ]; then
+            { echo '### wash page colour'; echo '```'; cat app/build/wash-colour.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'the colour guard printed nothing' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Commit and push the verified patch
         run: |
           git config user.name toilala
