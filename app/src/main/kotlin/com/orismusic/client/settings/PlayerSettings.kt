@@ -44,6 +44,9 @@ enum class FaceLift(val label: String, val alpha: Float) { Low("Low", 0.05f), Me
 /** The type pairing the face wears. The frame's own is Bricolage for the title, Figtree for the rest. */
 enum class FaceFont(val label: String) { Frame("Bricolage and Figtree"), Inter("Inter"), Figtree("Figtree") }
 
+/** How the transport circles and the utility capsule are drawn. */
+enum class FaceButtons(val label: String) { Glass("Glass"), Solid("Solid"), Outline("Outline") }
+
 /** How many lyric lines the face shows at once. */
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
@@ -72,6 +75,7 @@ object PlayerSettings {
     var faceLift by mutableStateOf(FaceLift.Medium)
     var faceFont by mutableStateOf(FaceFont.Frame)
     var faceLyricLines by mutableStateOf(FaceLyricLines.One)
+    var faceButtons by mutableStateOf(FaceButtons.Glass)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -141,6 +145,7 @@ object PlayerSettings {
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
         faceLyricLines = p.enum("face_lyric_lines", FaceLyricLines.One)
+        faceButtons = p.enum("face_buttons", FaceButtons.Glass)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.665f)
         remaining = p.getBoolean("remaining", false)
@@ -202,6 +207,7 @@ object PlayerSettings {
                         ?.putString("face_lift", faceLift.name)
                         ?.putString("face_font", faceFont.name)
                         ?.putString("face_lyric_lines", faceLyricLines.name)
+                        ?.putString("face_buttons", faceButtons.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)

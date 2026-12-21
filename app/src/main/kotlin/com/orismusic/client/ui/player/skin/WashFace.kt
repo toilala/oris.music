@@ -106,6 +106,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
+import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLyricLines
@@ -176,6 +177,18 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // The lift follows the ink, so the circles and the island stay visible on a pale page as
         // well as a dark one, and the lit things clear 3:1 whatever the cover gives us.
         val onPage = WashColour.lift(page, ink, PlayerSettings.faceLift.alpha)
+        // The button set: glass is the page lifted with a hairline, solid is a heavier lift with
+        // no edge, outline is no fill at all with a stronger edge.
+        val circleFill = when (PlayerSettings.faceButtons) {
+            FaceButtons.Glass -> onPage
+            FaceButtons.Solid -> WashColour.lift(page, ink, PlayerSettings.faceLift.alpha * 2f)
+            FaceButtons.Outline -> Color.Transparent
+        }
+        val circleEdge = when (PlayerSettings.faceButtons) {
+            FaceButtons.Solid -> Color.Transparent
+            FaceButtons.Outline -> ink.copy(alpha = 0.28f)
+            FaceButtons.Glass -> ink.copy(alpha = 0.10f)
+        }
         val lit = WashColour.pillOn(page, accent)
         val onLit = WashColour.onPill(lit)
         val capsuleFill = when (PlayerSettings.faceIsland) {
@@ -391,7 +404,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) {
                 WashRound(
                     icon = Icons.Filled.SkipPrevious, label = "Previous", ink = ink,
-                    fill = onPage, size = circle, enabled = state.canPrevious,
+                    fill = circleFill, edge = circleEdge, size = circle, enabled = state.canPrevious,
                 ) { state.onPrevious() }
                 Spacer(Modifier.width(pillGap))
                 Pressable(
@@ -415,7 +428,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(pillGap))
                 WashRound(
                     icon = Icons.Filled.SkipNext, label = "Next", ink = ink,
-                    fill = onPage, size = circle, enabled = state.canNext,
+                    fill = circleFill, edge = circleEdge, size = circle, enabled = state.canNext,
                 ) { state.onNext() }
             }
 
@@ -525,12 +538,14 @@ private fun WashRound(
     label: String,
     ink: Color,
     fill: Color,
+    edge: Color,
     size: androidx.compose.ui.unit.Dp,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Pressable(
-        Modifier.size(size).clip(CircleShape).background(fill),
+        Modifier.size(size).clip(CircleShape).background(fill)
+            .then(if (edge == Color.Transparent) Modifier else Modifier.border(1.dp, edge, CircleShape)),
         pressedScale = 0.86f,
         onClick = { if (enabled) onClick() },
     ) {

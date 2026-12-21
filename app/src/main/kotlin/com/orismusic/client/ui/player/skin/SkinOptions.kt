@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerBackgroundStyle
 import com.orismusic.client.settings.PlayerSeekBar
+import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLift
@@ -70,6 +71,7 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Island and buttons", FaceLift.entries, PlayerSettings.faceLift, { it.label }) { PlayerSettings.faceLift = it; PlayerSettings.save() }
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
+                    ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
                     ToggleRow("Lyric line", "The line being sung, shown between the times and the transport.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
                     ChoiceRow("Lyric lines", FaceLyricLines.entries, PlayerSettings.faceLyricLines, { it.label }) { PlayerSettings.faceLyricLines = it; PlayerSettings.save() }
                     ToggleRow(
