@@ -1,6 +1,8 @@
 package com.orismusic.client.ui.player.skin
 
 import androidx.compose.ui.graphics.Color
+import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,6 +12,21 @@ import org.junit.Test
  * it is; if these numbers drift apart again the build fails here instead of on his phone.
  */
 class WashColourTest {
+
+    private val log = StringBuilder()
+
+    /** Every number goes to the test log and to a file the workflow prints on the run page. */
+    private fun note(line: String) {
+        println(line)
+        log.appendLine(line)
+    }
+
+    @After
+    fun writeTheNumbers() {
+        val file = File("build/wash-colour.txt")
+        file.parentFile?.mkdirs()
+        file.writeText(log.toString())
+    }
 
     // A dark cover's lower band, a mid one, and a pale one.
     private val covers = listOf(
@@ -25,7 +42,7 @@ class WashColourTest {
             val dr = kotlin.math.abs(page.red - cover.red) * 255f
             val dg = kotlin.math.abs(page.green - cover.green) * 255f
             val db = kotlin.math.abs(page.blue - cover.blue) * 255f
-            println(
+            note(
                 "wash page $name: band=(${(cover.red * 255).toInt()},${(cover.green * 255).toInt()},${(cover.blue * 255).toInt()})" +
                     " page=(${(page.red * 255).toInt()},${(page.green * 255).toInt()},${(page.blue * 255).toInt()})" +
                     " delta=(${dr.toInt()},${dg.toInt()},${db.toInt()})",
@@ -45,7 +62,7 @@ class WashColourTest {
         val mid = Color(0xFF6B6B6B)
         val page = WashColour.page(mid)
         val delta = kotlin.math.abs(WashColour.luminance(page) - WashColour.luminance(mid))
-        println("wash page band nudge: $delta")
+        note("wash page band nudge: $delta")
         assertTrue("nudge is visible: $delta", delta < 0.08f)
     }
 }
