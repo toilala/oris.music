@@ -70,6 +70,11 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
                     ToggleRow("Lyric line", "The line being sung, shown between the times and the transport.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
+                    ToggleRow(
+                        "Volume bar",
+                        "A second bar for the phone's volume, off unless you turn it on. Drag its speaker up or down the page to put it where you want it.",
+                        PlayerSettings.faceVolumeBar,
+                    ) { PlayerSettings.faceVolumeBar = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Label -> Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { com.orismusic.client.ui.screens.VinylOptionRows() }
                 else -> Text("This face has no options of its own yet.",

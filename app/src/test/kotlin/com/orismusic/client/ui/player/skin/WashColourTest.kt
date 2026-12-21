@@ -57,6 +57,29 @@ class WashColourTest {
         assertEquals(WashColour.InkDark, WashColour.inkFor(Color(0xFFE9E2CF)))
     }
 
+    /**
+     * The elevation has to hold on a pale page as well as a dark one: the lift follows the ink, and
+     * the lit things clear 3:1 against the page whatever the cover gives.
+     */
+    @Test
+    fun lift_and_pill_hold_on_every_page() {
+        for ((name, cover) in covers) {
+            val page = WashColour.page(cover)
+            val ink = WashColour.inkFor(page)
+            val circle = WashColour.lift(page, ink, 0.12f)
+            val pill = WashColour.pillOn(page, WashColour.pill(page))
+            val circleDelta = kotlin.math.abs(WashColour.luminance(circle) - WashColour.luminance(page))
+            val ratio = WashColour.contrast(page, pill)
+            val glyph = if (WashColour.onPill(pill) == WashColour.InkLight) "light" else "dark"
+            note(
+                "wash page $name: circle delta=${"%.3f".format(circleDelta)}" +
+                    " pill contrast=${"%.2f".format(ratio)} glyph=$glyph",
+            )
+            assertTrue("$name: the circle vanished into the page", circleDelta >= 0.02f)
+            assertTrue("$name: the pill does not clear the page at $ratio", ratio >= 2.9f)
+        }
+    }
+
     @Test
     fun dead_band_nudge_is_small() {
         val mid = Color(0xFF6B6B6B)

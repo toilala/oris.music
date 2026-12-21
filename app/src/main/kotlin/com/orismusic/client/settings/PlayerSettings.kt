@@ -3,6 +3,7 @@ package com.orismusic.client.settings
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -71,6 +72,10 @@ object PlayerSettings {
     var faceLift by mutableStateOf(FaceLift.Medium)
     var faceFont by mutableStateOf(FaceFont.Frame)
     var faceLyricLines by mutableStateOf(FaceLyricLines.One)
+    /** The optional volume bar on the wash face. Off unless he turns it on. */
+    var faceVolumeBar by mutableStateOf(false)
+    /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
+    var faceVolumeY by mutableFloatStateOf(0.665f)
     var remaining by mutableStateOf(false)
     var lyricSize by mutableStateOf(LyricSize.Regular)
     var lyricsCentered by mutableStateOf(false)
@@ -136,6 +141,8 @@ object PlayerSettings {
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
         faceLyricLines = p.enum("face_lyric_lines", FaceLyricLines.One)
+        faceVolumeBar = p.getBoolean("face_volume_bar", false)
+        faceVolumeY = p.getFloat("face_volume_y", 0.665f)
         remaining = p.getBoolean("remaining", false)
         lyricSize = p.enum("lyric_size", LyricSize.Regular)
         lyricsCentered = p.getBoolean("lyrics_centered", false)
@@ -195,6 +202,8 @@ object PlayerSettings {
                         ?.putString("face_lift", faceLift.name)
                         ?.putString("face_font", faceFont.name)
                         ?.putString("face_lyric_lines", faceLyricLines.name)
+                        ?.putBoolean("face_volume_bar", faceVolumeBar)
+                        ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)
             ?.putString("lyric_size", lyricSize.name)?.putBoolean("lyrics_centered", lyricsCentered)
             ?.putBoolean("lyrics_tap_seek", lyricsTapSeek)?.putBoolean("lyrics_auto_scroll", lyricsAutoScroll)

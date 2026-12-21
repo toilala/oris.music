@@ -55,13 +55,62 @@ object WashColour {
         return fromHsv(hsv[0], (hsv[1] * 0.72f).coerceIn(0.18f, 0.55f), 0.84f)
     }
 
-    /** The circles and the capsule: the page with a little white in it, so they belong to it. */
-    fun lift(page: Color, white: Float): Color = Color(
-        red = page.red + (1f - page.red) * white,
-        green = page.green + (1f - page.green) * white,
-        blue = page.blue + (1f - page.blue) * white,
-        alpha = 1f,
-    )
+    /**
+     * The circles and the capsule: the page plus a little of the ink's own direction. A white lift
+     * on a pale page is nothing at all, so the lift follows the ink: white ink lifts toward white,
+     * dark ink deepens toward black, and the element stays visible on any cover.
+     */
+    fun lift(page: Color, ink: Color, amount: Float): Color {
+        val toward = if (relativeLuminance(ink) > relativeLuminance(page)) 1f else 0f
+        return Color(
+            red = page.red + (toward - page.red) * amount,
+            green = page.green + (toward - page.green) * amount,
+            blue = page.blue + (toward - page.blue) * amount,
+            alpha = 1f,
+        )
+    }
+
+    /** WCAG contrast ratio, 1 to 21. */
+    fun contrast(a: Color, b: Color): Float {
+        val la = relativeLuminance(a)
+        val lb = relativeLuminance(b)
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+
+    private fun relativeLuminance(c: Color): Float {
+        fun lin(v: Float): Float =
+            if (v <= 0.04045f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+        return 0.2126f * lin(c.red) + 0.7152f * lin(c.green) + 0.0722f * lin(c.blue)
+    }
+
+    /**
+     * The lit things on the page: the play pill and the seek's played part. The accent keeps its
+     * hue but takes whichever direction clears 3:1 against the page, lighter on a dark page and
+     * deeper on a pale one, and moves only as far as it must.
+     */
+    fun pillOn(page: Color, accent: Color): Color {
+        if (contrast(page, accent) >= 3f) return accent
+        val lighter = relativeLuminance(page) < 0.5f
+        val hsv = toHsv(accent)
+        var v = hsv[2]
+        var s = hsv[1]
+        repeat(60) {
+            if (lighter) {
+                v += 0.02f
+                s = (s - 0.01f).coerceAtLeast(0f)
+            } else {
+                v -= 0.02f
+                s = (s + 0.02f).coerceAtMost(1f)
+            }
+            val candidate = fromHsv(hsv[0], s, v.coerceIn(0f, 1f))
+            if (contrast(page, candidate) >= 3f) return candidate
+        }
+        return if (lighter) Color.White else Color.Black
+    }
+
+    /** The glyph that reads on the pill itself. */
+    fun onPill(pill: Color): Color =
+        if (contrast(pill, InkLight) >= contrast(pill, InkDark)) InkLight else InkDark
 
     /** Hue in degrees, saturation and value 0..1. */
     fun toHsv(color: Color): FloatArray {

@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -107,6 +108,7 @@ import com.orismusic.client.settings.PlayerSeekBar
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
+import com.orismusic.client.ui.player.HorizontalVolumeSlider
 import com.orismusic.client.ui.theme.FaceDisplay
 import com.orismusic.client.ui.theme.FaceInter
 import com.orismusic.client.ui.theme.FaceText
@@ -166,11 +168,15 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val capsuleHeight = w * 0.127f
         val coverHeight = h * 0.48f
 
-        val onPage = WashColour.lift(page, PlayerSettings.faceLift.alpha)
+        // The lift follows the ink, so the circles and the island stay visible on a pale page as
+        // well as a dark one, and the lit things clear 3:1 whatever the cover gives us.
+        val onPage = WashColour.lift(page, ink, PlayerSettings.faceLift.alpha)
+        val lit = WashColour.pillOn(page, accent)
+        val onLit = WashColour.onPill(lit)
         val capsuleFill = when (PlayerSettings.faceIsland) {
             FaceIsland.Off -> Color.Transparent
-            FaceIsland.Faint -> WashColour.lift(page, PlayerSettings.faceLift.alpha)
-            FaceIsland.Accent -> accent.copy(alpha = 0.12f)
+            FaceIsland.Faint -> WashColour.lift(page, ink, PlayerSettings.faceLift.alpha * 0.8f)
+            FaceIsland.Accent -> lit.copy(alpha = 0.12f)
         }
         // The frame's own pairing is Bricolage for the title and Figtree for everything else;
         // the other two pairings are the same face in one family throughout.
@@ -322,7 +328,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
 
             WashSeek(
-                state, ink, accent,
+                state, ink, lit,
                 Modifier.align(Alignment.TopStart).offset(y = h * 0.628f - 13.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(26.dp),
             )
@@ -342,6 +348,35 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
 
+            // The optional volume bar: off unless he turns it on, and its speaker is the grip
+            // that drags it up or down the page. The fader keeps horizontal drags, so the two
+            // gestures never fight over the same finger.
+            if (PlayerSettings.faceVolumeBar) {
+                val hPx = with(LocalDensity.current) { h.toPx() }
+                Row(
+                    Modifier.align(Alignment.TopCenter)
+                        .offset(y = h * PlayerSettings.faceVolumeY - 22.dp)
+                        .fillMaxWidth().padding(horizontal = textInset).height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(30.dp).pointerInput(hPx) {
+                            detectVerticalDragGestures { _, dy ->
+                                PlayerSettings.faceVolumeY =
+                                    (PlayerSettings.faceVolumeY + dy / hPx).coerceIn(0.30f, 0.92f)
+                            }
+                        }.pointerInput(Unit) { detectTapGestures { PlayerSettings.save() } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.VolumeUp, "Move the volume bar",
+                            tint = ink.copy(alpha = 0.50f), modifier = Modifier.size(14.dp),
+                        )
+                    }
+                    HorizontalVolumeSlider(Modifier.weight(1f))
+                }
+            }
+
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.767f - circle / 2).fillMaxWidth(),
@@ -354,7 +389,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ) { state.onPrevious() }
                 Spacer(Modifier.width(pillGap))
                 Pressable(
-                    Modifier.width(pillWidth).height(pillHeight).clip(CircleShape).background(accent),
+                    Modifier.width(pillWidth).height(pillHeight).clip(CircleShape).background(lit),
                     pressedScale = 0.88f,
                     onClick = { state.onPlayPause() },
                 ) {
@@ -366,7 +401,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Icon(
                         if (state.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         if (state.playing) "Pause" else "Play",
-                        tint = Color(0xFF10130B),
+                        tint = onLit,
                         modifier = Modifier.size(circle * 0.40f)
                             .graphicsLayer { scaleX = glyph.value; scaleY = glyph.value },
                     )
