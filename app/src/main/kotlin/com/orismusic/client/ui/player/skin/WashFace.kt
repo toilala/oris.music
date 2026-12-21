@@ -240,6 +240,12 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 }
             }
+            // A feather at the cover's bottom edge: the picture dissolves into the page over the
+            // last 44dp instead of ending on a hard line.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
+                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 1f to page)),
+            )
             // A scrim under the status bar, so the clock and the icons are always legible.
             if (PlayerSettings.playerStatusBar) {
                 Box(
