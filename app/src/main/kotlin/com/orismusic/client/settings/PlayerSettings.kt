@@ -47,6 +47,13 @@ enum class FaceFont(val label: String) { Frame("Bricolage and Figtree"), Inter("
 /** How the transport circles and the utility capsule are drawn. */
 enum class FaceButtons(val label: String) { Glass("Glass"), Solid("Solid"), Outline("Outline") }
 
+/** How round the island is. Round is the approved frame's own full pill. */
+enum class FaceRadius(val label: String, val factor: Float) {
+    Tight("Tight", 0.18f),
+    Regular("Regular", 0.34f),
+    Round("Round", 0.5f),
+}
+
 /** How many lyric lines the face shows at once. */
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
@@ -76,6 +83,7 @@ object PlayerSettings {
     var faceFont by mutableStateOf(FaceFont.Frame)
     var faceLyricLines by mutableStateOf(FaceLyricLines.One)
     var faceButtons by mutableStateOf(FaceButtons.Glass)
+    var faceRadius by mutableStateOf(FaceRadius.Round)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -146,6 +154,7 @@ object PlayerSettings {
         faceFont = p.enum("face_font", FaceFont.Frame)
         faceLyricLines = p.enum("face_lyric_lines", FaceLyricLines.One)
         faceButtons = p.enum("face_buttons", FaceButtons.Glass)
+        faceRadius = p.enum("face_radius", FaceRadius.Round)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.665f)
         remaining = p.getBoolean("remaining", false)
@@ -208,6 +217,7 @@ object PlayerSettings {
                         ?.putString("face_font", faceFont.name)
                         ?.putString("face_lyric_lines", faceLyricLines.name)
                         ?.putString("face_buttons", faceButtons.name)
+                        ?.putString("face_radius", faceRadius.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)

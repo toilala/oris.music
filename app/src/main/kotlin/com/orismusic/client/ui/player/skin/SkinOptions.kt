@@ -28,6 +28,7 @@ import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLift
+import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceLyricLines
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
@@ -69,6 +70,7 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                 ) {
                     ChoiceRow("Island", FaceIsland.entries, PlayerSettings.faceIsland, { it.label }) { PlayerSettings.faceIsland = it; PlayerSettings.save() }
                     ChoiceRow("Island and buttons", FaceLift.entries, PlayerSettings.faceLift, { it.label }) { PlayerSettings.faceLift = it; PlayerSettings.save() }
+                    ChoiceRow("Island radius", FaceRadius.entries, PlayerSettings.faceRadius, { it.label }) { PlayerSettings.faceRadius = it; PlayerSettings.save() }
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }

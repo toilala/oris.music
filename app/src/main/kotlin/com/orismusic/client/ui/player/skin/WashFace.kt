@@ -107,6 +107,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.FaceButtons
+import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLyricLines
@@ -437,11 +438,13 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f)
                     .fillMaxWidth().padding(horizontal = w * 0.119f)
                     .height(capsuleHeight)
-                    .clip(RoundedCornerShape(capsuleHeight / 2)).background(capsuleFill)
+                    .clip(RoundedCornerShape(capsuleHeight * PlayerSettings.faceRadius.factor))
+                    .background(capsuleFill)
                     .then(
                         if (PlayerSettings.faceIsland == FaceIsland.Off) Modifier
                         else Modifier.border(
-                            1.dp, ink.copy(alpha = 0.10f), RoundedCornerShape(capsuleHeight / 2),
+                            1.dp, ink.copy(alpha = 0.10f),
+                            RoundedCornerShape(capsuleHeight * PlayerSettings.faceRadius.factor),
                         ),
                     ),
                 verticalAlignment = Alignment.CenterVertically,
