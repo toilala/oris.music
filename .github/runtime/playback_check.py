@@ -473,5 +473,13 @@ if __name__ == '__main__':
         subprocess.run(['adb', 'shell', 'svc', 'data', 'enable'], capture_output=True)
         result = subprocess.run(['python3', '.github/runtime/'+check])
         if result.returncode: failures.append(check)
+    # The app's own words about a crash, so a red run says why instead of leaving a launcher shot.
+    try:
+        raw = adb('logcat', '-d', '-v', 'brief')
+        text = raw.decode('utf-8', 'replace') if isinstance(raw, bytes) else raw
+        open(os.path.join(OUT, 'logcat.txt'), 'w').write(text)
+        print('logcat written to ' + os.path.join(OUT, 'logcat.txt'), flush=True)
+    except Exception as e:
+        print('logcat dump failed: %s' % e, flush=True)
     if failure is not None: raise SystemExit(1)
     if failures: raise AssertionError('Runtime checks failed: '+', '.join(failures))
