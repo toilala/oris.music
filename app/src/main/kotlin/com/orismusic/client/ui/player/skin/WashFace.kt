@@ -132,16 +132,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val cover = rememberCoverColor(state.artUrl, state.previewArt)
     // One colour eases to the next when the song changes, so a track change is a settle, not a cut.
     val page by animateColorAsState(
-        targetValue = washPage(cover, dark),
+        targetValue = WashColour.page(cover),
         animationSpec = tween<Color>(700),
         label = "wash page",
     )
     val accent by animateColorAsState(
-        targetValue = bright(cover, dark),
+        targetValue = WashColour.pill(WashColour.page(cover)),
         animationSpec = tween<Color>(700),
         label = "wash pill",
     )
-    val ink = if (luminance(page) > 0.55f) InkDark else InkLight
+    val ink = WashColour.inkFor(page)
     // The top of the cover is scrimmed here, so the status bar is always read against a dark band.
     SideEffect { PlayerInk.dark = false }
 
@@ -158,8 +158,8 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val pillGap = w * 0.017f
         val coverHeight = h * 0.47f
 
-        val onPage = lerp(page, Color.White, 0.12f)
-        val capsuleFill = lerp(page, Color.White, 0.10f)
+        val onPage = WashColour.lift(page, 0.12f)
+        val capsuleFill = WashColour.lift(page, 0.10f)
         Box(Modifier.fillMaxSize().background(page))
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
