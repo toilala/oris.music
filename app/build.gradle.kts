@@ -249,5 +249,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.absolutePath)
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    // The face's colour guard prints the artwork band and the page it produces; those two numbers must reach the log.
+    testLogging.showStandardStreams = true
 }
 
