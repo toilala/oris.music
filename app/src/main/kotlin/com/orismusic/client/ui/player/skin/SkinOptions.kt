@@ -37,7 +37,6 @@ import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLift
 import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
-import com.orismusic.client.settings.FaceTransport
 import com.orismusic.client.settings.SeekDesign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceLyricLines
@@ -122,7 +121,6 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
                     ChoiceRow("Title position", FaceTitleAlign.entries, PlayerSettings.faceTitleAlign, { it.label }) { PlayerSettings.faceTitleAlign = it; PlayerSettings.save() }
                     ChoiceRow("Artist position", FaceArtistAlign.entries, PlayerSettings.faceArtistAlign, { it.label }) { PlayerSettings.faceArtistAlign = it; PlayerSettings.save() }
-                    ChoiceRow("Transport", FaceTransport.entries, PlayerSettings.faceTransport, { it.label }) { PlayerSettings.faceTransport = it; PlayerSettings.save() }
                     ChoiceRow("Seek shape", SeekDesign.entries, PlayerSettings.seekDesign, { it.label }) { PlayerSettings.seekDesign = it; PlayerSettings.save() }
                     ToggleRow("Album line", "The tracked album name above the artist.", PlayerSettings.faceAlbum) { PlayerSettings.faceAlbum = it; PlayerSettings.save() }
                     ToggleRow("Artist line", "The artist name above the title.", PlayerSettings.faceArtist) { PlayerSettings.faceArtist = it; PlayerSettings.save() }

@@ -1,6 +1,10 @@
 package com.orismusic.client.ui.player.skin
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.layout.WindowInsets
+import com.orismusic.client.ui.utils.stableStatusBars
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -12,9 +16,14 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -22,6 +31,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +52,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pause
@@ -57,7 +68,6 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,10 +90,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -115,6 +141,7 @@ import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
+import com.orismusic.client.settings.SeekDesign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
@@ -126,9 +153,8 @@ import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
 import com.orismusic.client.ui.player.HeartBurstIcon
 import com.orismusic.client.ui.player.HorizontalVolumeSlider
-import com.orismusic.client.ui.theme.FaceDisplay
-import com.orismusic.client.ui.theme.FaceInter
-import com.orismusic.client.ui.theme.FaceText
+import com.orismusic.client.ui.theme.faceTextFamily
+import com.orismusic.client.ui.theme.faceTitleFamily
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
@@ -156,7 +182,9 @@ private val Night = Color(0xFF06100C)
 @Composable
 fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val dark = isSystemInDarkTheme()
-    val cover = rememberCoverColor(state.artUrl, state.previewArt)
+    val tone = rememberCoverTone(state.artUrl, state.previewArt)
+    val cover = tone.dominant
+    val coverTop = tone.top
     // One colour eases to the next when the song changes, so a track change is a settle, not a cut.
     val page by animateColorAsState(
         targetValue = WashColour.page(cover),
@@ -227,55 +255,23 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
         // The frame's own pairing is Bricolage for the title and Figtree for everything else;
         // the other two pairings are the same face in one family throughout.
-        val titleFont = if (PlayerSettings.faceFont == FaceFont.Inter) FaceInter else FaceDisplay
-        val textFont = if (PlayerSettings.faceFont == FaceFont.Inter) FaceInter else FaceText
-        Box(Modifier.fillMaxSize().background(page))
+        val titleFont = faceTitleFamily()
+        val textFont = faceTextFamily()
+        WashBackdrop(page, state.playing, Modifier.fillMaxSize())
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.
-        // The cover answers the same swipe as the rest of the family: up for the words, down to
-        // close. It claims only a clearly vertical pull, so a sideways seek never turns into a page.
+        // The cover carries no swipe of its own: the player page's router owns vertical drags, so
+        // an upward pull anywhere, the artwork included, opens the words and a downward one closes.
         Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(coverHeight).clipToBounds()
-                .pointerInput(state.duration) {
-                    val commitPx = 40.dp.toPx()
-                    val flingPx = 600.dp.toPx()
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var vertical = false
-                        var horizontal = false
-                        val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
-                            val dy = change.position.y - change.previousPosition.y
-                            val dx = change.position.x - change.previousPosition.x
-                            if (abs(dy) > abs(dx) * 1.4f) {
-                                vertical = true
-                                change.consume()
-                            } else {
-                                horizontal = true
-                            }
-                        }
-                        if (slop == null || !vertical || horizontal) return@awaitEachGesture
-                        val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
-                        tracker.addPointerInputChange(slop)
-                        var pulled = 0f
-                        drag(slop.id) { change ->
-                            change.consume()
-                            tracker.addPointerInputChange(change)
-                            pulled += change.position.y - change.previousPosition.y
-                        }
-                        val velocity = tracker.calculateVelocity().y
-                        val quick = abs(velocity) > flingPx && abs(pulled) > 8.dp.toPx() && (pulled > 0f) == (velocity > 0f)
-                        if (pulled < -commitPx || (pulled < 0f && quick)) state.onOpenLyrics()
-                        else if (pulled > commitPx || (pulled > 0f && quick)) state.onCollapse()
-                    }
-                },
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(coverHeight).clipToBounds(),
         ) {
-            val settle = remember { Animatable(1f) }
-            LaunchedEffect(state.artUrl) {
-                settle.snapTo(1.04f)
-                settle.animateTo(1f, tween(340))
-            }
-            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle.value; scaleY = settle.value }) {
+            val settle by animateFloatAsState(
+                targetValue = if (state.playing) PlayerMotion.CoverPlaying else PlayerMotion.CoverPaused,
+                animationSpec = PlayerMotion.CoverSpec,
+                label = "cover magnify",
+            )
+            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle; scaleY = settle }) {
                 // The picture is drawn a little taller than the window and anchored at the top, so
                 // its own bottom band is cut off instead of showing as a strip above the page.
                 val trim = 1.06f
@@ -310,34 +306,17 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
                     .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 1f to page)),
             )
-            // A scrim under the status bar, so the clock and the icons are always legible.
-            if (PlayerSettings.playerStatusBar) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.52f), 0.26f to Color.Transparent),
+            // The strip under the clock is the cover's own top colour at the page's own value: the
+            // picture reads as continuing up behind the clock instead of a black band sitting over
+            // it, and the white icons still clear the contrast on a pale cover.
+            val band = WashColour.page(coverTop)
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .height(with(LocalDensity.current) { WindowInsets.stableStatusBars.getTop(this).toDp() } + 8.dp)
+                    .background(
+                        Brush.verticalGradient(0f to band, 0.74f to band, 1f to band.copy(alpha = 0f)),
                     ),
-                )
-            }
-        }
-
-        // The handle: drag it down or tap it to close.
-        var pulled by remember { mutableFloatStateOf(0f) }
-        Box(
-            Modifier.align(Alignment.TopCenter).offset(y = h * 0.097f - 18.dp)
-                .size(80.dp, 36.dp)
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (pulled > 60.dp.toPx()) state.onCollapse()
-                            pulled = 0f
-                        },
-                        onDragCancel = { pulled = 0f },
-                    ) { _, dy -> pulled += dy }
-                }
-                .pointerInput(Unit) { detectTapGestures { state.onCollapse() } },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.width(w * 0.136f).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)))
+            )
         }
 
         // Everything below the cover arrives together when the player opens.
@@ -541,7 +520,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onToggleLike() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = PlayerMotion.PressScale, onClick = { state.onToggleLike() }) {
                     // The heart has its own motion: it snaps small and pops back with a ring that
                     // widens and fades, so a like is felt on the page and not only in the list.
                     HeartBurstIcon(
@@ -550,14 +529,14 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         Modifier.size(16.dp),
                     )
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onOpenLyrics() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = PlayerMotion.PressScale, onClick = { state.onOpenLyrics() }) {
                     Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onOpenQueue() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = PlayerMotion.PressScale, onClick = { state.onOpenQueue() }) {
                     Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.80f, onClick = { sleepMenu = true }) {
+                    Pressable(Modifier.fillMaxSize(), pressedScale = PlayerMotion.PressScale, onClick = { sleepMenu = true }) {
                         Icon(
                             Icons.Rounded.Bedtime, "Sleep timer",
                             tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
@@ -591,7 +570,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 @Composable
 private fun Pressable(
     modifier: Modifier,
-    pressedScale: Float = 0.90f,
+    pressedScale: Float = PlayerMotion.PressScale,
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -600,24 +579,14 @@ private fun Pressable(
     // Down fast and hard, back with a touch of overshoot, so a tap is felt as well as seen.
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = spring(
-            dampingRatio = if (pressed) 0.70f else 0.34f,
-            stiffness = if (pressed) 1600f else 900f,
-        ),
+        animationSpec = PlayerMotion.Press,
         label = "press",
     )
-    val lift by animateFloatAsState(
-        targetValue = if (pressed) -1.5f else 0f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
-        label = "press lift",
-    )
     val haptics = LocalHapticFeedback.current
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
     Box(
         modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
-            translationY = lift * density
         }
             .clickable(interactionSource = interaction, indication = null) {
                 if (PlayerSettings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -691,6 +660,10 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
             // Read in the draw phase, so a moving playhead redraws the line and never recomposes it.
             val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
             val middle = size.height / 2f
+            if (PlayerSettings.seekDesign == SeekDesign.Wave) {
+                drawWaveSeek(fraction, middle, accent, ink)
+                return@Canvas
+            }
             // One line, at the weight he picked. The played part is the song's own colour at full
             // strength, the unplayed track a whisper of ink, and the thumb sits in ink unless he
             // asked it to wait for a finger.
@@ -762,6 +735,9 @@ private fun WashLyricLine(
             },
             label = "lyric line",
         ) { line ->
+            // One line, and the whole of it: a line wider than the page slides through at a
+            // readable pace instead of losing its end. The lit span rides along inside the text,
+            // so the sung word keeps moving while the line scrolls.
             Text(
                 sungLine(line, sung, ink).text,
                 fontFamily = face,
@@ -770,8 +746,15 @@ private fun WashLyricLine(
                 lineHeight = 24.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                softWrap = false,
+                overflow = TextOverflow.Visible,
+                modifier = Modifier.fillMaxWidth().basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    velocity = 34.dp,
+                    initialDelayMillis = 1400,
+                    repeatDelayMillis = 1600,
+                    spacing = MarqueeSpacing(56.dp),
+                ),
             )
         }
         if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) {
@@ -860,9 +843,9 @@ private fun clock(ms: Long): String {
  * photograph gets a blue page even when a smaller warm cluster is more saturated.
  */
 @Composable
-private fun rememberCoverColor(url: String?, preview: ImageBitmap?): Color {
+private fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
     val context = LocalContext.current
-    val sampled by produceState<Color?>(null, url) {
+    val sampled by produceState<CoverTone?>(null, url) {
         if (url == null) {
             value = null
             return@produceState
@@ -870,19 +853,41 @@ private fun rememberCoverColor(url: String?, preview: ImageBitmap?): Color {
         val request = ImageRequest.Builder(context).data(url).size(32, 32).allowHardware(false).build()
         val result = SingletonImageLoader.get(context).execute(request)
         val bitmap: Bitmap? = (result as? SuccessResult)?.image?.toBitmap()
-        value = bitmap?.let { dominantColor(it) }
+        value = bitmap?.let { toneOf(it) }
     }
-    val fromPreview = remember(preview) { preview?.let { dominantColor(it.asAndroidBitmap()) } }
-    return sampled ?: fromPreview ?: MaterialTheme.colorScheme.surfaceVariant
+    val fromPreview = remember(preview) { preview?.let { toneOf(it.asAndroidBitmap()) } }
+    return sampled ?: fromPreview
+        ?: CoverTone(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
 }
 
-private fun dominantColor(bitmap: Bitmap): Color {
+/** The cover's hue family, and the colour of the rows the clock sits over. */
+private class CoverTone(val dominant: Color, val top: Color)
+
+private fun toneOf(bitmap: Bitmap): CoverTone {
     val w = bitmap.width
     val h = bitmap.height
-    if (w <= 0 || h <= 0) return Color.Gray
+    if (w <= 0 || h <= 0) return CoverTone(Color.Gray, Color.Gray)
     val pixels = IntArray(w * h)
     bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-    return WashColour.pickCover(pixels, w, h)
+    val dominant = WashColour.pickCover(pixels, w, h)
+    // The picture's own top edge: the first eighth of the rows, averaged, so the band above the
+    // artwork is the colour that is actually there rather than the whole picture's average.
+    val rows = (h / 8).coerceIn(1, h)
+    var r = 0f
+    var g = 0f
+    var b = 0f
+    var n = 0
+    for (y in 0 until rows) {
+        for (x in 0 until w) {
+            val c = pixels[y * w + x]
+            r += android.graphics.Color.red(c)
+            g += android.graphics.Color.green(c)
+            b += android.graphics.Color.blue(c)
+            n += 1
+        }
+    }
+    val top = if (n == 0) dominant else Color(r / n / 255f, g / n / 255f, b / n / 255f)
+    return CoverTone(dominant, top)
 }
 
 /** The cover's hue at its strongest: chroma up, brightness set for the theme, never greyed out. */
@@ -915,4 +920,120 @@ private fun bright(color: Color, dark: Boolean): Color {
     hsv[1] = (hsv[1] * 0.72f).coerceIn(0.22f, 0.55f)
     hsv[2] = 0.82f
     return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** The Material expressive seek: a sine wave clipped to the elapsed time, a rounded-rect playhead
+ *  standing on it, and the rest of the song as a plain round-capped line. */
+private fun DrawScope.drawWaveSeek(fraction: Float, middle: Float, accent: Color, ink: Color) {
+    val line = PlayerSettings.seekWeight.weightDp.dp.toPx()
+    val amp = size.height * 0.16f
+    val steps = 96
+    val last = (steps * fraction).toInt()
+    val path = Path()
+    for (i in 0..last) {
+        val f = i / steps.toFloat()
+        val x = size.width * f
+        val y = middle + amp * kotlin.math.sin(f * 20f)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    if (last > 0) {
+        drawPath(path, accent, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    drawLine(
+        ink.copy(alpha = 0.18f),
+        Offset(size.width * fraction, middle), Offset(size.width, middle),
+        strokeWidth = line, cap = StrokeCap.Round,
+    )
+    val pw = 4.dp.toPx()
+    val ph = size.height * 0.62f
+    drawRoundRect(
+        ink,
+        topLeft = Offset(size.width * fraction - pw / 2f, middle - ph / 2f),
+        size = Size(pw, ph),
+        cornerRadius = CornerRadius(pw / 2f),
+    )
+}
+
+
+/**
+ * The page behind the words: two or three tones of the cover's own hue and chroma, drifting
+ * against each other on a twenty second cycle while the song plays, and settling to rest when it
+ * stops. A fine grain sits on top so the field reads as material instead of a flat fill. Every
+ * tone stays within the page's own value band, so the ink and the contrast guard are unchanged.
+ */
+@Composable
+private fun WashBackdrop(page: Color, playing: Boolean, modifier: Modifier = Modifier) {
+    val dark = luminance(page) < 0.5f
+    val tones = remember(page) { backdropTones(page, dark) }
+    val drift = rememberInfiniteTransition(label = "page drift")
+    val cycle by drift.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(20_000, easing = LinearEasing), RepeatMode.Restart),
+        label = "page drift phase",
+    )
+    // Paused, the page comes to rest instead of carrying on drifting under a still song.
+    val moving by animateFloatAsState(if (playing) 1f else 0f, tween(900), label = "page settle")
+    val phase = cycle * moving
+    val grain = remember { grainShader() }
+    Canvas(modifier) {
+        drawRect(tones.base)
+        val w = size.width
+        val h = size.height
+        val angle = phase * 2f * kotlin.math.PI.toFloat()
+        val first = Offset(
+            x = w * (0.34f + 0.20f * kotlin.math.cos(angle)),
+            y = h * (0.26f + 0.10f * kotlin.math.sin(angle)),
+        )
+        val second = Offset(
+            x = w * (0.68f + 0.18f * kotlin.math.cos(angle + 2.2f)),
+            y = h * (0.58f + 0.12f * kotlin.math.sin(angle + 2.2f)),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(tones.warm.copy(alpha = 0.55f), Color.Transparent),
+                center = first,
+                radius = w * 0.95f,
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(tones.cool.copy(alpha = 0.45f), Color.Transparent),
+                center = second,
+                radius = w * 0.85f,
+            ),
+        )
+        grain?.let { drawRect(brush = it, alpha = 0.055f) }
+    }
+}
+
+/** Three tones of one hue: the page, a warmer neighbour and a cooler one, all inside its band. */
+private class BackdropTones(val base: Color, val warm: Color, val cool: Color)
+
+private fun backdropTones(page: Color, dark: Boolean): BackdropTones {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(page.toArgbInt(), hsv)
+    fun tone(hueShift: Float, valueShift: Float, satShift: Float): Color {
+        val h = (hsv[0] + hueShift + 360f) % 360f
+        val sat = (hsv[1] + satShift).coerceIn(0.18f, 0.95f)
+        val value = (hsv[2] + valueShift).coerceIn(if (dark) 0.20f else 0.34f, 0.62f)
+        return Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, value)))
+    }
+    return BackdropTones(page, tone(7f, 0.05f, 0.05f), tone(-9f, -0.05f, -0.02f))
+}
+
+/** A tiled noise field, one 96px cell, built once and repeated by the shader. */
+private fun grainShader(): ShaderBrush? {
+    val n = 96
+    val pixels = IntArray(n * n)
+    var seed = 0x5EED1234
+    for (i in pixels.indices) {
+        seed = seed * 1103515245 + 12345
+        val v = (seed ushr 16) and 0xFF
+        pixels[i] = android.graphics.Color.argb(255, v, v, v)
+    }
+    val bitmap = android.graphics.Bitmap.createBitmap(pixels, n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    return runCatching {
+        ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+    }.getOrNull()
 }
