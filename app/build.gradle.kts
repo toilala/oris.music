@@ -21,9 +21,8 @@ android {
         applicationId = "toilala.oris"
         minSdk = 26
         targetSdk = 37
-        versionCode = 222
-        versionName = "3.2.42"
-        versionName = "3.2.41"
+        versionCode = 223
+        versionName = "3.2.43"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
