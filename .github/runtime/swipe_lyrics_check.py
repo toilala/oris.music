@@ -6,11 +6,16 @@ a dead zone. Both must land on the lyrics page, asserted from the tree, and both
 """
 import time
 
-from playback_check import adb, PKG, resumed, screen, tree, wait_label
+from playback_check import adb, PKG, screen, tree, wait_label
 
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 LYRICS = 'Lyrics page'
+
+
+def resumed():
+    out = adb('shell', 'dumpsys', 'activity', 'activities').decode()
+    return out.split('mResumedActivity:')[-1].splitlines()[0]
 
 
 def has_label(fragment):
