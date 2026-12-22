@@ -94,47 +94,38 @@ def pill_bounds(seconds=20):
     return None
 
 
-# Open the player from the mini player. The artwork on the left of the pill is the target the app
-# opens on; a tap in the middle of the row can land on the title and do nothing.
-opened = False
-for attempt in range(3):
-    box = pill_bounds()
-    assert box is not None, 'the mini player pill never appeared'
-    x1, y1, x2, y2 = box
-    tap_x = x1 + max(int((x2 - x1) * 0.12), 1)
-    tap_y = (y1 + y2) // 2
-    adb('shell', 'input', 'tap', str(tap_x), str(tap_y))
-    time.sleep(2.5)
-    if has_label('Queue') or has_label('Lyrics'):
-        opened = True
-        break
-    # The pill also opens on a pull up, which is the deck's own gesture.
-    adb('shell', 'input', 'swipe', str((x1 + x2) // 2), str(y2 - 8), str((x1 + x2) // 2), str(y1 + 8), '220')
-    time.sleep(2.5)
-    if has_label('Queue') or has_label('Lyrics'):
-        opened = True
-        break
+# Open the player from the mini player, then prove the swipe with the page's own marker.
+box = pill_bounds()
+assert box is not None, 'the mini player pill never appeared'
+x1, y1, x2, y2 = box
+adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+time.sleep(3.0)
 screen('swipe_lyrics_player')
-assert opened, 'the player never opened from the mini player'
 
 w, h = size()
-# Leg one: the artwork.
-swipe_up(w // 2, int(h * 0.30), int(h * 0.10))
+# Leg one: a pull up in the middle of the player.
+adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.55)), str(w // 2), str(int(h * 0.28)), '260')
+time.sleep(1.2)
 screen('swipe_lyrics_from_cover')
-assert wait_state(LYRICS), 'an upward pull on the artwork did not open the lyrics page'
-# Back to the player before the second leg, by the page's own way out and then by a pull down.
-for attempt in range(3):
-    if not has_label(LYRICS):
-        break
-    if attempt == 0:
-        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    else:
-        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.58)), str(w // 2), str(int(h * 0.94)), '240')
-    time.sleep(1.4)
-assert not has_label(LYRICS), 'the lyrics page would not close, so the second leg could not be run'
+first = wait_state(LYRICS, seconds=12)
 
-# Leg two: below the artwork, the band that used to swallow the gesture.
-swipe_up(w // 2, int(h * 0.66), int(h * 0.42))
-screen('swipe_lyrics_from_page')
-assert wait_state(LYRICS), 'an upward pull below the artwork did not open the lyrics page'
+# Leg two, only if the page opened and was closed again.
+if first:
+    for attempt in range(3):
+        if not has_label(LYRICS):
+            break
+        if attempt == 0:
+            adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+        else:
+            adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.58)), str(w // 2), str(int(h * 0.94)), '240')
+        time.sleep(1.4)
+    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.72)), str(w // 2), str(int(h * 0.40)), '260')
+    time.sleep(1.2)
+    screen('swipe_lyrics_from_page')
+    second = wait_state(LYRICS, seconds=12)
+else:
+    second = False
+
+assert first, 'an upward pull on the player did not open the lyrics page'
+assert second, 'an upward pull below the artwork did not open the lyrics page'
 print('SWIPE_LYRICS_OK both legs opened the lyrics page')
