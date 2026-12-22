@@ -18,6 +18,10 @@ enum class SkipGlyph(val label: String) { Double("Double arrows"), Bar("Skip bar
 enum class ArtworkStyle(val label: String) { Classic("Classic"), Soft("Soft square"), Disc("Record"), Halo("Halo"), Arch("Arch"), Tilt("Offbeat"), Ticket("Ticket"), Float("Floating") }
 enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit ring"), Disc("Plain disc"), Pebble("Soft pebble"), Bloom("Bloom"), Ripple("Quiet ripple") }
 enum class PlayerSeekBar(val label: String) { Slim("Hairline"), Thick("Bold"), Glass("Liquid glass"), Segmented("Segmented"), Wave("Wave") }
+/** The seek line's weight. One line, three weights; the picture's own is Thin. */
+enum class SeekWeight(val label: String, val weightDp: Float) { Thin("Thin", 2.5f), Medium("Medium", 4f), Thick("Thick", 6f) }
+/** Whether the seek carries its thumb at rest, or only while a finger is on it. */
+enum class SeekThumb(val label: String) { Always("Always visible"), Drag("Only while dragging") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
 
@@ -81,6 +85,8 @@ object PlayerSettings {
     var skin by mutableStateOf(PlayerSkin.Wash)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
+    var seekWeight by mutableStateOf(SeekWeight.Thin)
+    var seekThumb by mutableStateOf(SeekThumb.Always)
     var faceIsland by mutableStateOf(FaceIsland.Off)
     var faceLift by mutableStateOf(FaceLift.Medium)
     var faceFont by mutableStateOf(FaceFont.Frame)
@@ -157,6 +163,8 @@ object PlayerSettings {
         }
         playButton = PlayButtonStyle.Bare
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
+        seekWeight = p.enum("seek_weight", SeekWeight.Thin)
+        seekThumb = p.enum("seek_thumb", SeekThumb.Always)
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
@@ -223,6 +231,8 @@ object PlayerSettings {
             ?.putString("background_style", backgroundStyle.name)
             ?.putString("skin", skin.name)
                         ?.putString("seek_bar", seekBar.name)
+                        ?.putString("seek_weight", seekWeight.name)
+                        ?.putString("seek_thumb", seekThumb.name)
                         ?.putString("face_island", faceIsland.name)
                         ?.putString("face_lift", faceLift.name)
                         ?.putString("face_font", faceFont.name)
@@ -272,7 +282,7 @@ object PlayerSettings {
     fun reset() {
         skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
         transportButtons = TransportButtons.Three
-        backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim
+        backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekBar = PlayerSeekBar.Slim; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""

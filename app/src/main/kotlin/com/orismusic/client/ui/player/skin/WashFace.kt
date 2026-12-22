@@ -113,7 +113,8 @@ import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLyricLines
-import com.orismusic.client.settings.PlayerSeekBar
+import com.orismusic.client.settings.SeekThumb
+import com.orismusic.client.settings.SeekWeight
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
@@ -588,8 +589,10 @@ private fun WashRound(
 private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier: Modifier) {
     val duration = state.duration.coerceAtLeast(1L)
     var scrub by remember { mutableStateOf<Float?>(null) }
+    // The line at rest either carries its thumb or waits for a finger; the weight is its own setting.
+    val resting = if (PlayerSettings.seekThumb == SeekThumb.Always) 9f else 0f
     val thumb by animateFloatAsState(
-        targetValue = if (scrub != null) 11f else 9f,
+        targetValue = if (scrub != null) 11f else resting,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
         label = "thumb",
     )
@@ -619,89 +622,34 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
             // Read in the draw phase, so a moving playhead redraws the line and never recomposes it.
             val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
             val middle = size.height / 2f
-            when (PlayerSettings.seekBar) {
-                PlayerSeekBar.Segmented -> {
-                    // A row of small blocks: the played ones fill, the rest stay quiet.
-                    val count = 44
-                    val gap = 2.dp.toPx()
-                    val segW = (size.width - gap * (count - 1)) / count
-                    val segH = 5.dp.toPx()
-                    for (i in 0 until count) {
-                        val left = i * (segW + gap)
-                        val played = (i + 1).toFloat() / count <= fraction
-                        drawRoundRect(
-                            if (played) accent else ink.copy(alpha = 0.26f),
-                            topLeft = Offset(left, middle - segH / 2f),
-                            size = Size(segW, segH),
-                            cornerRadius = CornerRadius(segH / 2f),
-                        )
-                    }
-                }
-                PlayerSeekBar.Wave -> {
-                    // Bars whose height follows the song's own position: the played half is lit.
-                    val count = 56
-                    val gap = 1.6.dp.toPx()
-                    val barW = (size.width - gap * (count - 1)) / count
-                    for (i in 0 until count) {
-                        val wave = 0.35f + 0.65f * kotlin.math.abs(
-                            kotlin.math.sin(i * 0.55f) * kotlin.math.cos(i * 0.21f),
-                        )
-                        val h = size.height * 0.12f + size.height * 0.72f * wave
-                        val left = i * (barW + gap)
-                        val played = (i + 1).toFloat() / count <= fraction
-                        drawRoundRect(
-                            if (played) accent else ink.copy(alpha = 0.24f),
-                            topLeft = Offset(left, middle - h / 2f),
-                            size = Size(barW, h),
-                            cornerRadius = CornerRadius(barW / 2f),
-                        )
-                    }
-                }
-                else -> {
-                    val thickness = when (PlayerSettings.seekBar) {
-                        PlayerSeekBar.Slim -> 2.5.dp.toPx()
-                        PlayerSeekBar.Glass -> 7.dp.toPx()
-                        else -> 5.dp.toPx()
-                    }
-                    val radius = thickness / 2f
-                    // The unplayed track stays faint so the played part is the thing the eye
-                    // finds: the fill is the song's own colour at full strength, the track a
-                    // whisper of ink.
-                    val track = ink.copy(alpha = 0.16f)
-                    drawRoundRect(
-                        track,
-                        topLeft = Offset(0f, middle - radius),
-                        size = Size(size.width, thickness),
-                        cornerRadius = CornerRadius(radius),
-                    )
-                    if (PlayerSettings.seekBar == PlayerSeekBar.Glass) {
-                        // A soft white skin over the track, so it reads as glass rather than paint.
-                        drawRoundRect(
-                            Color.White.copy(alpha = 0.10f),
-                            topLeft = Offset(0f, middle - radius),
-                            size = Size(size.width, thickness * 0.62f),
-                            cornerRadius = CornerRadius(radius),
-                        )
-                    }
-                    drawRoundRect(
-                        accent,
-                        topLeft = Offset(0f, middle - radius),
-                        size = Size(size.width * fraction, thickness),
-                        cornerRadius = CornerRadius(radius),
-                    )
-                    // A small white bar, not a dot: the frame's thumb is wider than it is tall.
-                    val thumbW = thumb.dp.toPx()
-                    val thumbH = thumb.dp.toPx()
-                    drawRoundRect(
-                        ink,
-                        topLeft = Offset(
-                            (size.width * fraction - thumbW / 2f).coerceIn(0f, size.width - thumbW),
-                            middle - thumbH / 2f,
-                        ),
-                        size = Size(thumbW, thumbH),
-                        cornerRadius = CornerRadius(thumbH / 2f),
-                    )
-                }
+            // One line, at the weight he picked. The played part is the song's own colour at full
+            // strength, the unplayed track a whisper of ink, and the thumb sits in ink unless he
+            // asked it to wait for a finger.
+            val thickness = PlayerSettings.seekWeight.weightDp * density
+            val radius = thickness / 2f
+            drawRoundRect(
+                ink.copy(alpha = 0.16f),
+                topLeft = Offset(0f, middle - radius),
+                size = Size(size.width, thickness),
+                cornerRadius = CornerRadius(radius),
+            )
+            drawRoundRect(
+                accent,
+                topLeft = Offset(0f, middle - radius),
+                size = Size(size.width * fraction, thickness),
+                cornerRadius = CornerRadius(radius),
+            )
+            if (thumb > 0.5f) {
+                val thumbDp = thumb.dp.toPx()
+                drawRoundRect(
+                    ink,
+                    topLeft = Offset(
+                        (size.width * fraction - thumbDp / 2f).coerceIn(0f, size.width - thumbDp),
+                        middle - thumbDp / 2f,
+                    ),
+                    size = Size(thumbDp, thumbDp),
+                    cornerRadius = CornerRadius(thumbDp / 2f),
+                )
             }
         }
     }
