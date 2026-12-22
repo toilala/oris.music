@@ -68,6 +68,8 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         Box(
             modifier
                 .fillMaxSize()
+                // Up for the words, down to close, as on every other face.
+                .facePull(state)
                 .background(base)
                 // The wash stops above the words: it is there to tint the header, and a tint under
                 // the type would undo the contrast the ink rule just chose.
@@ -149,6 +151,7 @@ internal fun TypeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     letterSpacing = 4.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.artistTap(state),
                 )
                 // The rule under the name draws itself out from the centre on every track, so the
                 // face has one piece of punctuation that arrives rather than fades.

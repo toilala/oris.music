@@ -616,6 +616,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                 color = PlayerTextButtonColor.copy(alpha = 0.7f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.artistTap(state),
             )
         }
     }

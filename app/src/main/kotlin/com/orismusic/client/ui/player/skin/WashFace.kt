@@ -203,7 +203,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     var sleepMenu by remember { mutableStateOf(false) }
     val timerEnd by SleepTimer.endsAt.collectAsState()
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    // The page's own pull, so an upward swipe opens the words and a downward one closes the
+    // player on this face as well: it used to be the one face where that gesture did nothing.
+    BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
         val h = maxHeight
         val w = maxWidth
         val textInset = w * 0.079f
@@ -394,7 +396,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     letterSpacing = 0.2.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(if (artistCentred) 0.86f else 1f),
+                    modifier = Modifier
+                        .fillMaxWidth(if (artistCentred) 0.86f else 1f)
+                        .then(Modifier.artistTap(state)),
                 )
             }
             Box(

@@ -115,6 +115,7 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
     val glideState = remember(state) {
         PlayerFaceState(
             title = state.title, artist = state.artist, artUrl = state.artUrl, duration = state.duration,
+            artistId = state.artistId, onOpenArtist = state.onOpenArtist,
             playing = state.playing, liked = state.liked, nextTitle = state.nextTitle, nextArtUrl = state.nextArtUrl,
             badgeText = state.badgeText, position = { glidePos.floatValue.toLong() },
             onPlayPause = state.onPlayPause, onNext = state.onNext, onPrevious = state.onPrevious,
@@ -315,6 +316,7 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
                         color = PlayerTextButtonColor.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.artistTap(state),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
