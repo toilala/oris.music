@@ -74,14 +74,16 @@ def pill_centre(seconds=20):
     return None
 
 
-if not has_label('Collapse player'):
-    for attempt in range(3):
-        pill = pill_centre()
-        assert pill is not None, 'the mini player pill never appeared'
-        adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
-        if wait_state('Collapse player', seconds=8):
-            break
-assert has_label('Collapse player'), 'the player did not open'
+# Open the player from the mini player pill. The face has no "Collapse player" label any more,
+# so the proof is the frame plus the lyrics page marker after the swipe, not a chrome label.
+for attempt in range(3):
+    pill = pill_centre()
+    assert pill is not None, 'the mini player pill never appeared'
+    adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+    time.sleep(2.5)
+    if has_label('Queue') or has_label('Lyrics'):
+        break
+screen('swipe_lyrics_player')
 
 w, h = size()
 # Leg one: the artwork.
