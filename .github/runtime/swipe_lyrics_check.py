@@ -38,19 +38,33 @@ def swipe_up(x, y_from, y_to, ms=260):
 
 adb('shell', 'am', 'start', '-n', COMPONENT)
 wait_label('Local audio playing', seconds=45)
-time.sleep(1.5)
-# Open the player from the mini pill.
+
+
+def pill_centre(seconds=20):
+    """The mini player's own bounds, found the way the morph check finds them: the tone's
+    label sits inside a clickable row, and that row is the pill."""
+    end_at = time.monotonic() + seconds
+    while time.monotonic() < end_at:
+        root = tree()
+        parents = {c: p for p in root.iter('node') for c in p}
+        for label_node in [n for n in root.iter('node') if (n.get('text') or '') == 'Runtime local tone']:
+            node = label_node
+            while node is not None and node.get('clickable') != 'true':
+                node = parents.get(node)
+            if node is None:
+                continue
+            import re
+            x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+        time.sleep(0.5)
+    return None
+
+
 if not has_label('Collapse player'):
-    node = None
-    for n in tree().iter('node'):
-        if (n.get('text') or '') == 'Runtime local tone':
-            node = n
-            break
-    assert node is not None, 'the tone pill never appeared'
-    import re
-    x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
-    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(2.0)
+    pill = pill_centre()
+    assert pill is not None, 'the mini player pill never appeared'
+    adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+    time.sleep(2.5)
 assert has_label('Collapse player'), 'the player did not open'
 
 w, h = size()
