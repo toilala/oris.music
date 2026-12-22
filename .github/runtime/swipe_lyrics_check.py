@@ -6,9 +6,10 @@ a dead zone. Both must land on the lyrics page, asserted from the tree, and both
 """
 import time
 
-from playback_check import adb, PKG, screen, tree, wait_label
+from playback_check import adb, PKG, resumed, screen, tree, wait_label
 
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
+MAIN = PKG + '/com.orismusic.client.MainActivity'
 LYRICS = 'Lyrics page'
 
 
@@ -36,8 +37,16 @@ def swipe_up(x, y_from, y_to, ms=260):
     time.sleep(0.9)
 
 
+# A local tone playing, then the app in front, so the mini player exists to open the player from.
+adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', COMPONENT)
-wait_label('Local audio playing', seconds=45)
+wait_label('Local audio playing', seconds=30)
+time.sleep(2)
+for _ in range(3):
+    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+    time.sleep(2)
+    if 'MainActivity' in resumed():
+        break
 
 
 def pill_centre(seconds=20):
