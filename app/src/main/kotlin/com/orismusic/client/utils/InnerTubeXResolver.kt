@@ -325,6 +325,8 @@ object InnerTubeXResolver {
     val quality =
       when {
         requireM4a -> AudioQuality.MP4
+        // No cap: ask for the best rung the host will give this connection.
+        maxKbps <= 0 -> AudioQuality.HIGH
         maxKbps <= LOW_KBPS -> AudioQuality.LOW
         maxKbps > 160 -> AudioQuality.HIGH
         else -> AudioQuality.AUTO

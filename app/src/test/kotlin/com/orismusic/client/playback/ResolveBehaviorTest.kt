@@ -86,7 +86,8 @@ class ResolveBehaviorTest {
     @Test
     fun `fresh cache is served with no network and no resolver call`() = runTest {
         val cached = PlaybackData(streamUrl = "https://cached/stream", cacheKey = "key", mimeType = "audio/mp4", bitrate = 128000)
-        YTPlayerUtils.resolved["vid-cached|128"] = System.currentTimeMillis() to cached
+        // Auto resolves with no ceiling now, so its cache key carries 0 rather than a tier.
+        YTPlayerUtils.resolved["vid-cached|0"] = System.currentTimeMillis() to cached
         YTPlayerUtils.networkOnline = { false }
         YTPlayerUtils.resolveStage = { _, _, _, _ -> error("must not run") }
         val data = YTPlayerUtils.getPlaybackData("vid-cached", AudioQuality.AUTO, ctx)

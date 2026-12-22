@@ -73,7 +73,8 @@ object YTPlayerUtils {
         val strictAac = preferAacFor.contains(videoId)
         fun playable(mime: String?): Boolean = canDecode(mime) && !(strictAac && isOpusMime(mime))
         val usable = formats.filter { playable(it.mimeType) }.ifEmpty { formats }
-        val under = usable.filter { it.bitrate.toLong() <= maxKbps.toLong() * 1000 }.ifEmpty { usable }
+        // No cap means every playable format is in play; a cap keeps the highest one under it.
+        val under = if (maxKbps <= 0) usable else usable.filter { it.bitrate.toLong() <= maxKbps.toLong() * 1000 }.ifEmpty { usable }
         val format = under.maxWithOrNull(compareBy({ playable(it.mimeType) }, { it.bitrate })) ?: return null
         val url = format.url ?: return null
         val uri = android.net.Uri.parse(url)
@@ -232,7 +233,9 @@ object YTPlayerUtils {
     ): PlaybackData {
         val maxKbps = when (audioQuality) {
             AudioQuality.LOW -> 64
-            AudioQuality.AUTO, AudioQuality.MEDIUM -> 128
+            AudioQuality.MEDIUM -> 128
+            // Auto asks for the best stream the host offers; the player takes what arrives.
+            AudioQuality.AUTO -> 0
             AudioQuality.HIGH -> 256
             else -> Int.MAX_VALUE
         }
@@ -290,6 +293,10 @@ object YTPlayerUtils {
         quiet: Boolean,
     ): PlaybackData = withContext(IO) {
         if (!quiet) PlaybackDiagnostic.report("Resolving selected song anonymously...")
+        if (!quiet) {
+            val tier = if (maxKbps <= 0) "none, best the host offers" else "$maxKbps kbps"
+            PlaybackDiagnostic.note("stream cap: $tier")
+        }
         val attempt = PlaybackDiagnostic.beginResolveAttempt(videoId)
         Timber.tag(TAG).d("Resolving stream for $videoId (maxKbps=$maxKbps, attempt=r$attempt)")
         // Fail fast when the OS reports no network at all. OS state can only prove
@@ -395,7 +402,7 @@ object YTPlayerUtils {
                     Timber.tag(TAG).i("stage direct won in ${leg.ms}ms for $videoId")
                     lastResolvedMime = leg.data.mimeType
                     PlaybackDiagnostic.endResolveAttempt(videoId, attempt, "ok VISIONOS-direct")
-                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct. Listen and check that the playback time advances.")
+                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through VISIONOS-direct at ${leg.data.bitrate / 1000} kbps. Listen and check that the playback time advances.")
                     winner = leg.data
                 }
                 is Leg.DirectEmpty -> Timber.tag(TAG).i("stage direct empty in ${leg.ms}ms for $videoId")
@@ -412,7 +419,7 @@ object YTPlayerUtils {
                         "ok ${leg.extracted.clientName} pot=${InnerTubeXResolver.poTokenReady}",
                     )
                     Timber.tag(TAG).d("Resolved $videoId via ${leg.extracted.clientName} (${leg.extracted.kbps}kbps ${leg.extracted.mimeType})")
-                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${leg.extracted.clientName}. Listen and check that playback time advances.")
+                    if (!quiet) PlaybackDiagnostic.report("Stream resolved through ${leg.extracted.clientName} at ${leg.extracted.kbps} kbps. Listen and check that playback time advances.")
                     winner = playbackDataOf(videoId, leg.extracted)
                 }
                 is Leg.CatalogEmpty -> {
