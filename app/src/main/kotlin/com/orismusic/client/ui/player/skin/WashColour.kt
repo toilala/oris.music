@@ -25,6 +25,69 @@ object WashColour {
         0.2126f * color.red + 0.7152f * color.green + 0.0722f * color.blue
 
     /**
+     * The cover's colour: the hue family that covers the picture, weighted by area, not the most
+     * saturated cluster. A portrait's skin is one tight warm cluster while its blues split across
+     * several, so by area the blues win and a blue photograph gets a blue page. Near black and
+     * near white families are ignored while a colour family covers enough of the picture, and a
+     * genuinely monochrome picture falls back to its own neutral.
+     */
+    fun pickCover(pixels: IntArray): Color {
+        val n = IntArray(12)
+        val r = FloatArray(12)
+        val g = FloatArray(12)
+        val b = FloatArray(12)
+        var darkN = 0
+        var darkR = 0f
+        var darkG = 0f
+        var darkB = 0f
+        var lightN = 0
+        var lightR = 0f
+        var lightG = 0f
+        var lightB = 0f
+        for (p in pixels) {
+            if (((p ushr 24) and 0xFF) < 8) continue
+            val rr = ((p shr 16) and 0xFF) / 255f
+            val gg = ((p shr 8) and 0xFF) / 255f
+            val bb = (p and 0xFF) / 255f
+            val hsv = toHsv(Color(rr, gg, bb, 1f))
+            when {
+                hsv[2] < 0.12f -> {
+                    darkN++
+                    darkR += rr
+                    darkG += gg
+                    darkB += bb
+                }
+                hsv[2] > 0.92f && hsv[1] < 0.12f -> {
+                    lightN++
+                    lightR += rr
+                    lightG += gg
+                    lightB += bb
+                }
+                else -> {
+                    val bin = (((hsv[0] + 15f) / 30f).toInt()) % 12
+                    n[bin]++
+                    r[bin] += rr
+                    g[bin] += gg
+                    b[bin] += bb
+                }
+            }
+        }
+        val colourCount = n.sum()
+        val total = colourCount + darkN + lightN
+        if (total == 0) return Color(0xFF14140F)
+        val best = (0 until 12).maxByOrNull { n[it] } ?: -1
+        if (best >= 0 && n[best] > 0 && n[best] >= total * 0.10f) {
+            return Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
+        }
+        // A monochrome picture has no family to pick: it is its own neutral.
+        if (darkN >= lightN && darkN > 0) {
+            return Color(darkR / darkN, darkG / darkN, darkB / darkN, 1f)
+        }
+        if (lightN > 0) return Color(lightR / lightN, lightG / lightN, lightB / lightN, 1f)
+        return Color(0xFF14140F)
+    }
+
+    /**
      * The page, which is the artwork's own colour. Outside the dead band it is returned untouched;
      * inside it the value moves the least it can to one side, which is the one adjustment allowed.
      */

@@ -856,8 +856,8 @@ private fun clock(ms: Long): String {
 }
 
 /**
- * The cover's own colour, saturation kept: the busiest hue family wins, weighted by how saturated
- * it is, so a green cover gives green rather than the grey an average of everything would give.
+ * The cover's own colour: the hue family that covers the picture, weighted by area, so a blue
+ * photograph gets a blue page even when a smaller warm cluster is more saturated.
  */
 @Composable
 private fun rememberCoverColor(url: String?, preview: ImageBitmap?): Color {
@@ -880,37 +880,9 @@ private fun dominantColor(bitmap: Bitmap): Color {
     val w = bitmap.width
     val h = bitmap.height
     if (w <= 0 || h <= 0) return Color.Gray
-    val hsv = FloatArray(3)
-    val weight = FloatArray(24)
-    val red = FloatArray(24)
-    val green = FloatArray(24)
-    val blue = FloatArray(24)
-    // The picture's lower band, so the cover's bottom edge and the page are the same colour.
-    val from = (h * 0.72f).toInt().coerceIn(0, (h - 1).coerceAtLeast(0))
-    for (y in from until h) for (x in 0 until w) {
-        val p = bitmap.getPixel(x, y)
-        android.graphics.Color.colorToHSV(p, hsv)
-        if (hsv[2] < 0.12f) continue
-        val bucket = (hsv[0] / 15f).toInt().coerceIn(0, 23)
-        val wt = hsv[1] * hsv[1] * (0.35f + hsv[2])
-        if (wt <= 0f) continue
-        weight[bucket] += wt
-        red[bucket] += android.graphics.Color.red(p) * wt
-        green[bucket] += android.graphics.Color.green(p) * wt
-        blue[bucket] += android.graphics.Color.blue(p) * wt
-    }
-    var best = -1
-    var bestWeight = 0f
-    for (i in 0 until 24) if (weight[i] > bestWeight) {
-        bestWeight = weight[i]
-        best = i
-    }
-    if (best < 0 || bestWeight <= 0f) return Color.Gray
-    return Color(
-        (red[best] / bestWeight).toInt().coerceIn(0, 255),
-        (green[best] / bestWeight).toInt().coerceIn(0, 255),
-        (blue[best] / bestWeight).toInt().coerceIn(0, 255),
-    )
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    return WashColour.pickCover(pixels)
 }
 
 /** The cover's hue at its strongest: chroma up, brightness set for the theme, never greyed out. */

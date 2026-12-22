@@ -98,6 +98,42 @@ class WashColourTest {
         }
     }
 
+    private fun argb(r: Int, g: Int, b: Int): Int = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+
+    /**
+     * The picker has to choose the family that covers the picture, not the most saturated cluster.
+     * A portrait's skin is one tight warm cluster while its blues split across several.
+     */
+    @Test
+    fun the_cover_colour_is_the_family_that_covers_the_picture() {
+        val portrait = ArrayList<Int>()
+        repeat(150) { portrait.add(argb(182, 111, 79)) }
+        repeat(150) { portrait.add(argb(133, 143, 179)) }
+        repeat(90) { portrait.add(argb(79, 102, 147)) }
+        repeat(130) { portrait.add(argb(28, 30, 52)) }
+        repeat(160) { portrait.add(argb(18, 20, 34)) }
+        repeat(320) { portrait.add(argb(8, 8, 10)) }
+        val ph = WashColour.toHsv(WashColour.pickCover(portrait.toIntArray()))
+        note("cover pick portrait: hue=${"%.0f".format(ph[0])} chroma=${"%.2f".format(ph[1])} value=${"%.2f".format(ph[2])}")
+        assertTrue("a blue portrait picked hue ${ph[0]}", ph[0] > 180f && ph[0] < 260f)
+
+        val green = ArrayList<Int>()
+        repeat(600) { green.add(argb(46, 107, 63)) }
+        repeat(200) { green.add(argb(233, 226, 207)) }
+        repeat(200) { green.add(argb(12, 12, 12)) }
+        val gh = WashColour.toHsv(WashColour.pickCover(green.toIntArray()))
+        note("cover pick green: hue=${"%.0f".format(gh[0])} chroma=${"%.2f".format(gh[1])}")
+        assertTrue("a green cover picked hue ${gh[0]}", gh[0] > 90f && gh[0] < 160f)
+
+        // A monochrome picture has no colour family: it falls back to its own neutral.
+        val mono = ArrayList<Int>()
+        repeat(900) { mono.add(argb(12, 12, 14)) }
+        repeat(100) { mono.add(argb(240, 240, 238)) }
+        val mh = WashColour.toHsv(WashColour.pickCover(mono.toIntArray()))
+        note("cover pick monochrome: value=${"%.2f".format(mh[2])}")
+        assertTrue("a monochrome cover went bright", mh[2] < 0.3f)
+    }
+
     @Test
     fun dead_band_nudge_is_small() {
         val mid = Color(0xFF6B6B6B)
