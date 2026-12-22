@@ -65,19 +65,35 @@ def player_line():
     return ' | '.join(seen[:3])[:160]
 
 
-def frame_ms():
+def stats():
+    """`dumpsys gfxinfo` summary: the numbers Android itself keeps for frame health."""
+    out = adb('shell', 'dumpsys', 'gfxinfo', PKG).decode(errors='replace')
+    def num(pattern, default=None):
+        m = re.search(pattern, out)
+        return float(m.group(1)) if m else default
+    total = num(r'Total frames rendered: (\d+)')
+    janky = num(r'Janky frames: (\d+)')
+    pct = {}
+    for name, val in re.findall(r'(\d+)(?:th|st|nd|rd) percentile: (\d+)ms', out):
+        pct[int(name)] = int(val)
+    buckets = [int(v) for v in re.findall(r'^\s+(\d+)ms\s+(\d+)\s*$', out, re.M)]
+    return total, janky, pct, buckets
+
+
+def worst_frame():
+    """The exact slowest frame from framestats, when the device gives it up."""
     out = adb('shell', 'dumpsys', 'gfxinfo', PKG, 'framestats').decode(errors='replace')
     marks = [m.start() for m in re.finditer('---PROFILEDATA---', out)]
     if len(marks) < 2:
-        return []
+        return None
     block = out[marks[0] + len('---PROFILEDATA---'):marks[1]].strip().splitlines()
     if len(block) < 2:
-        return []
+        return None
     head = block[0].split(',')
     try:
         i_v, i_c = head.index('IntendedVsync'), head.index('FrameCompleted')
     except ValueError:
-        return []
+        return None
     vals = []
     for line in block[1:]:
         parts = line.split(',')
@@ -87,7 +103,7 @@ def frame_ms():
             continue
         if 0 < ms < 2000:
             vals.append(ms)
-    return vals
+    return round(max(vals), 1) if vals else None
 
 
 def measure(name):
@@ -96,14 +112,14 @@ def measure(name):
     end = time.monotonic() + WINDOW
     while time.monotonic() < end:
         time.sleep(0.5)
-    vals = sorted(frame_ms())
-    if len(vals) < 60:
-        raise AssertionError(name + ': only ' + str(len(vals)) + ' frames in the window')
-    pick = lambda q: vals[min(len(vals) - 1, int(round(q * (len(vals) - 1))))]
-    print('LYRIC_FRAMES %s n=%d p50=%.1f p95=%.1f worst=%.1f over=%d line=%r'
-          % (name, len(vals), pick(0.5), pick(0.95), vals[-1],
-             len([v for v in vals if v > 16.7]), player_line()), flush=True)
-    return pick(0.5), pick(0.95), vals[-1]
+    total, janky, pct, buckets = stats()
+    if not total or total < 60:
+        raise AssertionError(name + ': only ' + str(total) + ' frames in the window')
+    jank = ('%.1f%%' % (100.0 * (janky or 0) / total)) if janky is not None else 'n/a'
+    print('LYRIC_FRAMES %s frames=%d janky=%s p50=%sms p90=%sms p95=%sms p99=%sms '
+          'slowest_bucket=%sms exact_worst=%sms line=%r'
+          % (name, int(total), jank, pct.get(50), pct.get(90), pct.get(95), pct.get(99),
+             (str(max(buckets)) if buckets else 'n/a'), worst_frame(), player_line()), flush=True)
 
 
 def open_player():
