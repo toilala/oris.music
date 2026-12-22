@@ -15,6 +15,7 @@ import androidx.media3.datasource.cache.CacheWriter
 import com.orismusic.client.di.DownloadCache
 import com.orismusic.client.library.SavedSong
 import com.orismusic.client.library.isUnmatchedImport
+import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.StreamQuality
 import com.orismusic.client.utils.YTPlayerUtils
 import dagger.hilt.EntryPoint
@@ -262,8 +263,9 @@ object OfflineAudio {
         registry(app).start(song.id, song) {
             val cache: Cache = EntryPointAccessors.fromApplication(app, OfflineCacheEntryPoint::class.java).downloadCache()
             // A song with its own download quality resolves at that tier; the rest follow the
-            // streaming choice, so nothing changes for songs he never picked a quality for.
+            // download default, and only when that is Auto do they follow the streaming choice.
             val tier = qualityFlow.value[song.id]
+                ?: PlayerSettings.downloadQuality.takeIf { it != StreamQuality.Auto }
             val upstream = if (tier != null) {
                 createDownloadResolvingFactory(app, StreamQualityPicker.capForTier(tier))
             } else {

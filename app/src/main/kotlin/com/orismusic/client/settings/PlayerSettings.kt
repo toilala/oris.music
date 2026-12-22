@@ -147,7 +147,13 @@ object PlayerSettings {
     var songCrossfadeMs by mutableIntStateOf(0)
     /** Pause when another app takes the sound, and resume when it lets go. */
     var focusPause by mutableStateOf(true)
+    /** The ceiling on Wi-Fi. Auto asks the host for the best stream it has. */
     var streamQuality by mutableStateOf(StreamQuality.Auto)
+    /** The ceiling on mobile data, kept apart from the Wi-Fi one because a metered line is
+     *  where a cap actually matters; both default to Auto so nothing is capped unasked. */
+    var streamQualityMobile by mutableStateOf(StreamQuality.Auto)
+    /** The default tier a download resolves at. Auto follows the streaming ceiling. */
+    var downloadQuality by mutableStateOf(StreamQuality.Auto)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -231,6 +237,8 @@ object PlayerSettings {
             else p.enum("song_crossfade", FadeLength.Off).ms.toInt()
         focusPause = p.getBoolean("focus_pause", true)
         streamQuality = p.enum("stream_quality", StreamQuality.Auto)
+        streamQualityMobile = p.enum("stream_quality_mobile", StreamQuality.Auto)
+        downloadQuality = p.enum("download_quality", StreamQuality.Auto)
         LyricTiming.init(context)
     }
 
@@ -295,6 +303,8 @@ object PlayerSettings {
             ?.putInt("song_crossfade_ms", songCrossfadeMs)
             ?.putBoolean("focus_pause", focusPause)
             ?.putString("stream_quality", streamQuality.name)
+            ?.putString("stream_quality_mobile", streamQualityMobile.name)
+            ?.putString("download_quality", downloadQuality.name)
             ?.putString("tap_open", tapOpen.name)
             ?.apply()
     }
@@ -310,7 +320,8 @@ object PlayerSettings {
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
-        transportFade = FadeLength.Short; focusPause = true; streamQuality = StreamQuality.Auto; songCrossfadeMs = 0
+        transportFade = FadeLength.Short; focusPause = true; songCrossfadeMs = 0
+        streamQuality = StreamQuality.Auto; streamQualityMobile = StreamQuality.Auto; downloadQuality = StreamQuality.Auto
         save()
     }
 }

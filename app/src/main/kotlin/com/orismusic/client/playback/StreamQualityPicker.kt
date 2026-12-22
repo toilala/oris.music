@@ -1,5 +1,7 @@
 package com.orismusic.client.playback
 
+import android.content.Context
+import android.net.ConnectivityManager
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.StreamQuality
 import java.util.concurrent.ConcurrentHashMap
@@ -45,11 +47,22 @@ object StreamQualityPicker {
         StreamQuality.Auto -> 0
     }
 
-    /** The bitrate cap (kbps) a fresh resolve for [videoId] should use right now. The context is
-     *  kept so every call site stays as it was; nothing about the connection is read any more. */
-    @Suppress("UNUSED_PARAMETER")
-    fun maxKbps(context: android.content.Context, videoId: String): Int =
-        capFor(PlayerSettings.streamQuality, failSteps(videoId))
+    /** The ceiling in force right now: mobile data has its own, so a cap set for a metered line
+     *  never quietly slows a Wi-Fi stream down and the other way round. */
+    fun settingFor(context: Context): StreamQuality =
+        if (onMeteredNetwork(context)) PlayerSettings.streamQualityMobile else PlayerSettings.streamQuality
+
+    /** Whether the line carrying playback is metered. A failed read counts as unmetered, which
+     *  keeps the Wi-Fi ceiling rather than capping a connection we could not identify. */
+    fun onMeteredNetwork(context: Context): Boolean = runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        manager.isActiveNetworkMetered
+    }.getOrDefault(false)
+
+    /** The bitrate cap (kbps) a fresh resolve for [videoId] should use right now: the ceiling for
+     *  this connection, stepped down by this song's own recent failures. */
+    fun maxKbps(context: Context, videoId: String): Int =
+        capFor(settingFor(context), failSteps(videoId))
 
     /** How many tiers this song has recently been stepped down, 0 to 2. */
     fun failSteps(videoId: String): Int =

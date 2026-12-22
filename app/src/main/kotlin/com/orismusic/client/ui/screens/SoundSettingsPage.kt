@@ -54,9 +54,11 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                 preferences.audioOffload = it
                 offload = it
             }
-            ChoiceRow("Stream quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }) { PlayerSettings.streamQuality = it; PlayerSettings.save() }
+            ChoiceRow("Streaming on Wi-Fi", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }) { PlayerSettings.streamQuality = it; PlayerSettings.save() }
+            ChoiceRow("Streaming on mobile data", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQualityMobile, { it.label }) { PlayerSettings.streamQualityMobile = it; PlayerSettings.save() }
+            ChoiceRow("Download quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.downloadQuality, { it.label }) { PlayerSettings.downloadQuality = it; PlayerSettings.save() }
             Text(
-                "Auto steps quality up or down with the connection.",
+                "Auto asks for the best stream the host has. Each connection has its own ceiling, and a download follows the download quality, or the stream it would have played at when that is Auto.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
