@@ -76,14 +76,46 @@ def pill_centre(seconds=20):
 
 # Open the player from the mini player pill. The face has no "Collapse player" label any more,
 # so the proof is the frame plus the lyrics page marker after the swipe, not a chrome label.
+def pill_bounds(seconds=20):
+    end_at = time.monotonic() + seconds
+    while time.monotonic() < end_at:
+        root = tree()
+        parents = {c: p for p in root.iter('node') for c in p}
+        for label_node in [n for n in root.iter('node') if (n.get('text') or '') == 'Runtime local tone']:
+            node = label_node
+            while node is not None and node.get('clickable') != 'true':
+                node = parents.get(node)
+            if node is None:
+                continue
+            import re
+            x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
+            return x1, y1, x2, y2
+        time.sleep(0.5)
+    return None
+
+
+# Open the player from the mini player. The artwork on the left of the pill is the target the app
+# opens on; a tap in the middle of the row can land on the title and do nothing.
+opened = False
 for attempt in range(3):
-    pill = pill_centre()
-    assert pill is not None, 'the mini player pill never appeared'
-    adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+    box = pill_bounds()
+    assert box is not None, 'the mini player pill never appeared'
+    x1, y1, x2, y2 = box
+    tap_x = x1 + max(int((x2 - x1) * 0.12), 1)
+    tap_y = (y1 + y2) // 2
+    adb('shell', 'input', 'tap', str(tap_x), str(tap_y))
     time.sleep(2.5)
     if has_label('Queue') or has_label('Lyrics'):
+        opened = True
+        break
+    # The pill also opens on a pull up, which is the deck's own gesture.
+    adb('shell', 'input', 'swipe', str((x1 + x2) // 2), str(y2 - 8), str((x1 + x2) // 2), str(y1 + 8), '220')
+    time.sleep(2.5)
+    if has_label('Queue') or has_label('Lyrics'):
+        opened = True
         break
 screen('swipe_lyrics_player')
+assert opened, 'the player never opened from the mini player'
 
 w, h = size()
 # Leg one: the artwork.
