@@ -54,6 +54,9 @@ enum class FaceRadius(val label: String, val factor: Float) {
     Round("Round", 0.5f),
 }
 
+/** Where the title sits on its row. */
+enum class FaceTitleAlign(val label: String) { Left("Left"), Centre("Centre") }
+
 /** How many lyric lines the face shows at once. */
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
@@ -84,10 +87,15 @@ object PlayerSettings {
     var faceLyricLines by mutableStateOf(FaceLyricLines.One)
     var faceButtons by mutableStateOf(FaceButtons.Glass)
     var faceRadius by mutableStateOf(FaceRadius.Round)
+    /** The tracked album line at the top of the page. */
+    var faceAlbum by mutableStateOf(true)
+    /** The artist line above the title. */
+    var faceArtist by mutableStateOf(true)
+    var faceTitleAlign by mutableStateOf(FaceTitleAlign.Left)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
-    var faceVolumeY by mutableFloatStateOf(0.665f)
+    var faceVolumeY by mutableFloatStateOf(0.945f)
     var remaining by mutableStateOf(false)
     var lyricSize by mutableStateOf(LyricSize.Regular)
     var lyricsCentered by mutableStateOf(false)
@@ -155,8 +163,11 @@ object PlayerSettings {
         faceLyricLines = p.enum("face_lyric_lines", FaceLyricLines.One)
         faceButtons = p.enum("face_buttons", FaceButtons.Glass)
         faceRadius = p.enum("face_radius", FaceRadius.Round)
+        faceAlbum = p.getBoolean("face_album", true)
+        faceArtist = p.getBoolean("face_artist", true)
+        faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Left)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
-        faceVolumeY = p.getFloat("face_volume_y", 0.665f)
+        faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
         lyricSize = p.enum("lyric_size", LyricSize.Regular)
         lyricsCentered = p.getBoolean("lyrics_centered", false)
@@ -218,6 +229,9 @@ object PlayerSettings {
                         ?.putString("face_lyric_lines", faceLyricLines.name)
                         ?.putString("face_buttons", faceButtons.name)
                         ?.putString("face_radius", faceRadius.name)
+                        ?.putBoolean("face_album", faceAlbum)
+                        ?.putBoolean("face_artist", faceArtist)
+                        ?.putString("face_title_align", faceTitleAlign.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)

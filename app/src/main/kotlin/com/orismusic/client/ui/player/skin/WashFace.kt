@@ -109,6 +109,7 @@ import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceRadius
+import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLyricLines
@@ -292,7 +293,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             val caption = (if (FaceFixture.enabled) FaceFixture.album else null)
                 ?: (state.album ?: state.player?.mediaMetadata?.albumTitle?.toString())
                     ?.takeIf { it.isNotBlank() }
-            if (caption != null) {
+            if (PlayerSettings.faceAlbum && caption != null) {
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = h * 0.537f - 11.dp)
                         .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
@@ -313,7 +314,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
 
             // Artist above, the title and its menu on one row, both on the left inset.
-            Box(
+            if (PlayerSettings.faceArtist) Box(
                 Modifier.align(Alignment.TopStart).offset(y = h * 0.576f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                 contentAlignment = Alignment.CenterStart,
@@ -341,6 +342,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                     lineHeight = 32.sp,
+                    textAlign = if (PlayerSettings.faceTitleAlign == FaceTitleAlign.Centre) TextAlign.Center else TextAlign.Start,
                     letterSpacing = (-0.7).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -368,7 +370,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // The one line lyric strip: the line being sung, in the band between the times and
             // the transport, fading from one line to the next instead of cutting.
             val faceLines = if (FaceFixture.enabled) FaceFixture.lines else state.lyricLines
-            if (PlayerSettings.deckLyrics && faceLines.isNotEmpty()) {
+            // A track with no timed lyrics has no row to fill, so the transport and the island
+            // rise to close the gap instead of leaving a hole in the middle of the face.
+            val hasLyric = PlayerSettings.deckLyrics && faceLines.isNotEmpty()
+            if (hasLyric) {
                 WashLyricLine(
                     state, faceLines, ink, lit, textFont,
                     Modifier.align(Alignment.TopCenter).offset(y = h * 0.686f - 17.dp)
@@ -392,7 +397,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         Modifier.size(30.dp).pointerInput(hPx) {
                             detectVerticalDragGestures { _, dy ->
                                 PlayerSettings.faceVolumeY =
-                                    (PlayerSettings.faceVolumeY + dy / hPx).coerceIn(0.30f, 0.92f)
+                                    (PlayerSettings.faceVolumeY + dy / hPx).coerceIn(0.86f, 0.975f)
                             }
                         }.pointerInput(Unit) { detectTapGestures { PlayerSettings.save() } },
                         contentAlignment = Alignment.Center,
@@ -408,7 +413,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.767f + 8.dp - circle / 2).fillMaxWidth(),
+                Modifier.align(Alignment.TopCenter)
+                    .offset(y = h * (if (hasLyric) 0.767f else 0.722f) + 8.dp - circle / 2)
+                    .fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -444,7 +451,8 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // The capsule: like, lyrics, queue and sleep timer, spread evenly across the frame's capsule.
             Row(
-                Modifier.align(Alignment.TopCenter).offset(y = h * 0.843f + 8.dp)
+                Modifier.align(Alignment.TopCenter)
+                    .offset(y = h * (if (hasLyric) 0.843f else 0.798f) + 8.dp)
                     .fillMaxWidth().padding(horizontal = w * 0.119f)
                     .height(capsuleHeight)
                     .clip(RoundedCornerShape(capsuleHeight * PlayerSettings.faceRadius.factor))
@@ -882,7 +890,7 @@ private fun dominantColor(bitmap: Bitmap): Color {
     if (w <= 0 || h <= 0) return Color.Gray
     val pixels = IntArray(w * h)
     bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
-    return WashColour.pickCover(pixels)
+    return WashColour.pickCover(pixels, w, h)
 }
 
 /** The cover's hue at its strongest: chroma up, brightness set for the theme, never greyed out. */

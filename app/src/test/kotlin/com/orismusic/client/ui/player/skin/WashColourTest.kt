@@ -113,15 +113,16 @@ class WashColourTest {
         repeat(130) { portrait.add(argb(28, 30, 52)) }
         repeat(160) { portrait.add(argb(18, 20, 34)) }
         repeat(320) { portrait.add(argb(8, 8, 10)) }
-        val ph = WashColour.toHsv(WashColour.pickCover(portrait.toIntArray()))
+        val ph = WashColour.toHsv(WashColour.pickCover(portrait.toIntArray(), 25, 40))
         note("cover pick portrait: hue=${"%.0f".format(ph[0])} chroma=${"%.2f".format(ph[1])} value=${"%.2f".format(ph[2])}")
         assertTrue("a blue portrait picked hue ${ph[0]}", ph[0] > 180f && ph[0] < 260f)
+        assertTrue("the portrait page invented chroma at ${ph[1]}", ph[1] <= 0.60f)
 
         val green = ArrayList<Int>()
         repeat(600) { green.add(argb(46, 107, 63)) }
         repeat(200) { green.add(argb(233, 226, 207)) }
         repeat(200) { green.add(argb(12, 12, 12)) }
-        val gh = WashColour.toHsv(WashColour.pickCover(green.toIntArray()))
+        val gh = WashColour.toHsv(WashColour.pickCover(green.toIntArray(), 25, 40))
         note("cover pick green: hue=${"%.0f".format(gh[0])} chroma=${"%.2f".format(gh[1])}")
         assertTrue("a green cover picked hue ${gh[0]}", gh[0] > 90f && gh[0] < 160f)
 
@@ -129,9 +130,10 @@ class WashColourTest {
         val mono = ArrayList<Int>()
         repeat(900) { mono.add(argb(12, 12, 14)) }
         repeat(100) { mono.add(argb(240, 240, 238)) }
-        val mh = WashColour.toHsv(WashColour.pickCover(mono.toIntArray()))
-        note("cover pick monochrome: value=${"%.2f".format(mh[2])}")
+        val mh = WashColour.toHsv(WashColour.pickCover(mono.toIntArray(), 25, 40))
+        note("cover pick monochrome: value=${"%.2f".format(mh[2])} chroma=${"%.2f".format(mh[1])}")
         assertTrue("a monochrome cover went bright", mh[2] < 0.3f)
+        assertTrue("a monochrome cover invented chroma at ${mh[1]}", mh[1] < 0.15f)
     }
 
     @Test

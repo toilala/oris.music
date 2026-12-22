@@ -31,11 +31,13 @@ object WashColour {
      * near white families are ignored while a colour family covers enough of the picture, and a
      * genuinely monochrome picture falls back to its own neutral.
      */
-    fun pickCover(pixels: IntArray): Color {
-        val n = IntArray(12)
+    fun pickCover(pixels: IntArray, width: Int, height: Int): Color {
+        val n = FloatArray(12)
         val r = FloatArray(12)
         val g = FloatArray(12)
         val b = FloatArray(12)
+        val vSum = FloatArray(12)
+        val rows = height.coerceAtLeast(1)
         var darkN = 0
         var darkR = 0f
         var darkG = 0f
@@ -44,12 +46,26 @@ object WashColour {
         var lightR = 0f
         var lightG = 0f
         var lightB = 0f
-        for (p in pixels) {
+        // The artwork's own chroma, area weighted, and its 75th percentile: the page never carries
+        // more saturation than the picture has, so a greyscale cover gives a greyscale page.
+        val satHist = IntArray(101)
+        var satSum = 0f
+        var satCount = 0
+        for ((index, p) in pixels.withIndex()) {
             if (((p ushr 24) and 0xFF) < 8) continue
+            // The lower the pixel, the more it counts: the page has to meet the artwork's own
+            // bottom edge, where the feather is, so the family that lives there carries weight.
+            val y = if (width > 0) (index / width).toFloat() / (rows - 1).coerceAtLeast(1) else 0.5f
+            val weight = 0.35f + 0.65f * y
             val rr = ((p shr 16) and 0xFF) / 255f
             val gg = ((p shr 8) and 0xFF) / 255f
             val bb = (p and 0xFF) / 255f
             val hsv = toHsv(Color(rr, gg, bb, 1f))
+            if (hsv[2] >= 0.10f) {
+                satHist[(hsv[1] * 100f).toInt().coerceIn(0, 100)]++
+                satSum += hsv[1]
+                satCount++
+            }
             when {
                 hsv[2] < 0.12f -> {
                     darkN++
@@ -65,26 +81,46 @@ object WashColour {
                 }
                 else -> {
                     val bin = (((hsv[0] + 15f) / 30f).toInt()) % 12
-                    n[bin]++
-                    r[bin] += rr
-                    g[bin] += gg
-                    b[bin] += bb
+                    n[bin] += weight
+                    r[bin] += rr * weight
+                    g[bin] += gg * weight
+                    b[bin] += bb * weight
+                    vSum[bin] += hsv[2] * weight
                 }
             }
         }
-        val colourCount = n.sum()
-        val total = colourCount + darkN + lightN
-        if (total == 0) return Color(0xFF14140F)
+        val total = n.sum() + darkN + lightN
+        if (total <= 0f) return Color(0xFF14140F)
+        // The artwork's own saturation, held to its 75th percentile.
+        var p75 = 1f
+        if (satCount > 0) {
+            val target = (satCount * 3) / 4
+            var acc = 0
+            for (i in 0..100) {
+                acc += satHist[i]
+                if (acc >= target) {
+                    p75 = i / 100f
+                    break
+                }
+            }
+        }
+        val ownSat = if (satCount > 0) minOf(satSum / satCount, p75) else 0f
         val best = (0 until 12).maxByOrNull { n[it] } ?: -1
-        if (best >= 0 && n[best] > 0 && n[best] >= total * 0.10f) {
-            return Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
+        if (best >= 0 && n[best] > 0f && n[best] >= total * 0.10f) {
+            val mean = Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
+            val hue = toHsv(mean)[0]
+            val value = (vSum[best] / n[best]).coerceIn(0.08f, 0.98f)
+            // Hue from the family that covers the picture, chroma from the picture itself.
+            return fromHsv(hue, ownSat, value)
         }
-        // A monochrome picture has no family to pick: it is its own neutral.
-        if (darkN >= lightN && darkN > 0) {
-            return Color(darkR / darkN, darkG / darkN, darkB / darkN, 1f)
+        // A monochrome picture has no colour family: it is its own neutral.
+        val neutral = when {
+            darkN >= lightN && darkN > 0 ->
+                Color(darkR / darkN, darkG / darkN, darkB / darkN, 1f)
+            lightN > 0 -> Color(lightR / lightN, lightG / lightN, lightB / lightN, 1f)
+            else -> Color(0xFF14140F)
         }
-        if (lightN > 0) return Color(lightR / lightN, lightG / lightN, lightB / lightN, 1f)
-        return Color(0xFF14140F)
+        return fromHsv(toHsv(neutral)[0], ownSat, toHsv(neutral)[2].coerceIn(0.08f, 0.98f))
     }
 
     /**
@@ -115,7 +151,9 @@ object WashColour {
     /** The pill: the page's own hue lifted to a pale tone with the saturation softened. */
     fun pill(page: Color): Color {
         val hsv = toHsv(page)
-        return fromHsv(hsv[0], (hsv[1] * 0.72f).coerceIn(0.18f, 0.55f), 0.84f)
+        // The pill is a pale tint of the page's own hue, and it never invents chroma the page does
+        // not have: a greyscale cover gives a grey pill.
+        return fromHsv(hsv[0], (hsv[1] * 0.90f).coerceIn(0.04f, 0.75f), 0.84f)
     }
 
     /**

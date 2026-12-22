@@ -29,6 +29,7 @@ import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLift
 import com.orismusic.client.settings.FaceRadius
+import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceLyricLines
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
@@ -74,6 +75,9 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
+                    ChoiceRow("Title position", FaceTitleAlign.entries, PlayerSettings.faceTitleAlign, { it.label }) { PlayerSettings.faceTitleAlign = it; PlayerSettings.save() }
+                    ToggleRow("Album line", "The tracked album name above the artist.", PlayerSettings.faceAlbum) { PlayerSettings.faceAlbum = it; PlayerSettings.save() }
+                    ToggleRow("Artist line", "The artist name above the title.", PlayerSettings.faceArtist) { PlayerSettings.faceArtist = it; PlayerSettings.save() }
                     ToggleRow("Lyric line", "The line being sung, shown between the times and the transport.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
                     ChoiceRow("Lyric lines", FaceLyricLines.entries, PlayerSettings.faceLyricLines, { it.label }) { PlayerSettings.faceLyricLines = it; PlayerSettings.save() }
                     ToggleRow(
