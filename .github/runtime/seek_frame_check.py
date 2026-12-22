@@ -49,19 +49,28 @@ def first_card():
 
 
 head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-put('player_look', head + '<string name="skin">Label</string></map>')
+# Written whole, the way the frame checks do it: a player_look map that carries only one key
+# leaves the rest of the look unset, and the app reads that as a half-written file.
+put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Label</string></map>')
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
 wait_label('Home', seconds=60)
 wait_label('Quick picks', seconds=60)
 time.sleep(2)
 
+print('RESUMED ' + str(adb('shell', 'dumpsys', 'activity', 'activities').decode().split('mResumedActivity:')[-1].splitlines()[0]), flush=True)
 card = first_card()
 assert card is not None, 'no song card on the feed to play'
 adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
 time.sleep(5)
 
-spot = pill()
+# The feed can be slow to start the song; give the pill a real window rather than one look.
+spot = None
+end = time.monotonic() + 25
+while spot is None and time.monotonic() < end:
+    spot = pill()
+    if spot is None:
+        time.sleep(1)
 assert spot is not None, 'the mini player pill never appeared after starting a song'
 adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
 time.sleep(3)
