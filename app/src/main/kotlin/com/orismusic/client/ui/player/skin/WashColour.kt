@@ -113,17 +113,10 @@ object WashColour {
         if (best >= 0 && n[best] > 0f && n[best] >= total * 0.10f) {
             val mean = Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
             val hue = toHsv(mean)[0]
-            val half = (n[best] / 2f)
-            var acc = 0f
-            var medianV = vSum[best] / n[best]
-            for (i in 0..100) {
-                acc += vHist[best][i]
-                if (acc >= half) {
-                    medianV = i / 100f
-                    break
-                }
-            }
-            val value = medianV.coerceIn(0.08f, 0.98f)
+            // The family's depth is the depth of its mean colour: averaging the pixels' own values
+            // lets a pale tail brighten the page, while the mean colour is the tone the family
+            // actually reads as.
+            val value = toHsv(mean)[2].coerceIn(0.08f, 0.98f)
             // Hue from the family that covers the picture, chroma from the picture itself.
             return fromHsv(hue, ownSat, value)
         }
