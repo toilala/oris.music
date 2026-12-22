@@ -34,6 +34,7 @@ Read `half` as "the shape is there and something in the ask is not".
 | Artwork motion, copied from the reference (11 Dec) | done | `skin/PlayerMotion.kt`, `docs/motion.md` | Numbers taken from the reference's own motion file, carried as tokens. |
 | The cover's own colour is the page, text readable on it (3 Dec, 17 Dec) | done | `skin/WashColour.kt` | Ink is chosen from the page's luminance, not the cover's. |
 | Volume bar built like the seek bar (11 Dec, 17 Dec) | done | `ui/player/HorizontalVolumeSlider.kt` | One control, two places. |
+| The seek bar, drawn by the app rather than the toolkit (22 Dec) | done | `ui/player/skin/FaceChrome.kt` `SkinSeekRow`, `NowPlayingScreen.kt` `OrisSeekSection` | Same slim line, same weight, the played part in full ink, and the playhead read in the draw phase so a moving bar never recomposes. The shared row is verified by the `skin_poster` frame; Wash keeps its own bar, untouched. |
 | Video in the player at its own aspect ratio, cut to the song (1 Dec, 10 Dec) | done | `NowPlayingScreen` `VideoModeSurface` | |
 | Like animation in every player (9 Dec) | done | `ui/player/LikeBurst.kt`, `HeartBurstIcon` on the faces | |
 | One lyric line on the player (9 Dec, 17 Dec) | done | `WashFace` `WashLyricLine`, `PlayerSettings.deckLyrics` | |
@@ -76,14 +77,14 @@ Read `half` as "the shape is there and something in the ask is not".
 | --- | --- | --- | --- |
 | One live queue, dragging to reorder (3 Dec, 17 Dec) | done | `ui/screens/QueueScreen.kt` drag rows | |
 | Queue top bar blurred like the rest (5 Dec) | done | `QueueScreen` | |
-| Multi-select, swipe to remove with undo (22 Dec) | missing | none | Not built tonight. |
+| Multi-select, swipe to remove with undo (22 Dec) | done | `ui/screens/QueueScreen.kt` selection state, bar above the first row, `QueueUndo` | Long press starts selection, a tap adds or drops a row, the bar above the first row carries the count, Done and Remove, the playing song is never removed, and both the bar and a swipe left keep what they took with its place so Undo restores it where it was. |
 | Keep this queue: save queue, song and position, restore after a close (17 Dec) | missing | none | Agreed on 17 Dec, never built. |
 
 ## Artist page
 
 | Ask | Status | Evidence | Note |
 | --- | --- | --- | --- |
-| Going through an artist's songs works (7 Dec) | half | `ui/screens/DetailScreen.kt` artist branch, `ui/screens/ArtistHero.kt` | Hero with a moving clip, subscriber count, subscribe, play and shuffle, top songs with this phone's play counts, then shelves of albums and related artists. Apple and Spotify lead with numbered top songs and separate albums from singles; the headings here are whatever the source calls them. |
+| Going through an artist's songs works (7 Dec) | half | `ui/screens/DetailScreen.kt` artist branch, `ui/screens/ArtistHero.kt` | Hero with a moving clip, subscriber count, subscribe, play and shuffle, the top five songs numbered one to five with this phone's play counts, then shelves of albums and singles. The shelf headings are still whatever the source calls them. |
 | Subscribe to an artist (10 Dec) | done | `DetailScreen` `YouTube.subscribeChannel` | |
 | No invented numbers on the page (10 Dec) | done | play counts come from `LibraryStore.playCounts` | Nothing shows a count the app did not measure. |
 
@@ -124,5 +125,5 @@ Read `half` as "the shape is there and something in the ask is not".
 | Thumbnails at the size they are drawn, never upscaled (17:11) | done | `ui/components/Components.kt` `ytimgRung`, `Precision.INEXACT` | 320, 480, 640, 1280 rungs; the request asks for the nearest available. |
 | Dead taps across the player, mini player, Home and the sheets (17:23) | done, today | `PlayerFace.kt` `artistTap`, `facePull`; `EchoHome` logo tap draws no ripple | The artist name was the dead one, on every skin face. The sweep found no other control that looks tappable and does nothing. The swipe was the same class of bug and is fixed with it. |
 | Lyric motion with a measured frame cost (17:23) | missing | none | Not measured yet. |
-| The Material set (17:09) | missing | `app/build.gradle.kts` compose BOM | The app runs material3 1.3.0 today: the version catalog's 1.5.0 line is dead config, and the Compose BOM is what pins it. The BOM bump to 2026.12.00 does reach 1.5.0 and stops on one call: in 1.5.0 the seek bar's track lambda is no longer composable, so `FaceChrome.kt` needs its track drawn without a composable inside. That is a redrawn seek bar and wants a frame before it ships. |
+| The Material set (17:09) | missing, out of this build | `app/build.gradle.kts` compose BOM, `gradle/libs.versions.toml` AGP | The app runs material3 1.3.0 because the Compose BOM pins it; the catalog's 1.5.0 line is read by nothing. The BOM bump reaches 1.5.0 and needs two things this build did not have: both seek bars redrawn without a composable in the track lambda (done, below), and Android Gradle plugin 9.1.0 because Compose 1.13.1 refuses 9.0.0. Raising the plugin also failed before compiling, so the set waits for its own pass with the build toolchain. |
 | One consolidated build in the morning (17:24) | pending | this file | Nothing publishes until the whole list is in. |
