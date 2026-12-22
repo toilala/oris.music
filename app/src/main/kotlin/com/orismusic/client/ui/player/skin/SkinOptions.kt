@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +72,17 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
             Text(skin.label + " options", style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(10.dp))
+            // The face itself, small, from a still state: every row below changes it in place, so
+            // a setting is seen here instead of being carried out to the player to check.
+            Box(
+                Modifier.fillMaxWidth().height(230.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black),
+            ) {
+                val preview = remember { sheetFaceState() }
+                faceOrNull(skin)?.invoke(preview, Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.height(12.dp))
             when (skin) {
                 PlayerSkin.Oris -> {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
@@ -107,4 +119,28 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
             Spacer(Modifier.height(12.dp))
         }
     }
+}
+
+/** A still face for the sheet's preview: fixed song, fixed position, no playback behind it. */
+private fun sheetFaceState(): PlayerFaceState {
+    val covers = PreviewCovers.all()
+    return PlayerFaceState(
+        title = "Slow Orbit",
+        artist = "Fields of June",
+        artUrl = null,
+        duration = 214_000L,
+        playing = true,
+        liked = true,
+        nextTitle = "Window Seat",
+        nextArtUrl = null,
+        position = { 68_000L },
+        onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},
+        onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {}, onOpenTray = {}, onOpenChooser = {},
+        previewArt = covers[0],
+        previewArtNext = covers[1],
+        lyricLines = listOf(
+            com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
+            com.orismusic.client.lyrics.LyricLine(66_000L, "round the corners of the sun"),
+        ),
+    )
 }
