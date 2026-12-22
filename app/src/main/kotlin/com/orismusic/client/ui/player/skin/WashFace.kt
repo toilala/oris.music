@@ -290,13 +290,15 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         val quick = remember(state.artUrl) {
                             ImageRequest.Builder(context)
                                 .data(upscaleCover(state.artUrl, 320))
-                                .size(480)
+                                .size(320)
+                                .precision(coil3.size.Precision.INEXACT)
                                 .build()
                         }
                         val full = remember(state.artUrl) {
                             ImageRequest.Builder(context)
                                 .data(upscaleCover(state.artUrl, 1800))
                                 .size(1800)
+                                .precision(coil3.size.Precision.INEXACT)
                                 .crossfade(true)
                                 .build()
                         }

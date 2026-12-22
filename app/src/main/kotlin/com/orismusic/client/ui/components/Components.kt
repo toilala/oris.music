@@ -233,6 +233,14 @@ private val ytimgQuality = Regex("(default|mqdefault|hqdefault|sddefault|maxresd
 private val bareGoogleHost = Regex("https://lh\\d+\\.googleusercontent\\.com/.*")
 
 // Requested sizes round UP into a few buckets, so nothing fetches smaller than it draws and
+/** The smallest still the host publishes that still covers [px] drawn pixels. */
+private fun ytimgRung(px: Int): String = when {
+    px <= 320 -> "mqdefault.jpg"
+    px <= 480 -> "hqdefault.jpg"
+    px <= 640 -> "sddefault.jpg"
+    else -> "maxresdefault.jpg"
+}
+
 private fun coverBucket(px: Int): Int = when {
     px <= 256 -> 256
     px <= 544 -> 544
@@ -243,9 +251,12 @@ private fun coverBucket(px: Int): Int = when {
 fun upscaleCover(url: String?, px: Int): String? {
     if (url.isNullOrBlank()) return url
     if (url.contains("i.ytimg.com")) {
-        // Anything drawn above 320px asks for the full frame; the fallback ladder in
-        // YouTubeThumbnailFallbackInterceptor steps down when a video has no top-resolution still.
-        return url.replace(ytimgQuality, if (px > 320) "maxresdefault.jpg" else "hqdefault.jpg")
+        // The host offers these stills and nothing in between: 320, 480, 640 and 1280 wide. Take
+        // the smallest one that is at least as big as the space it is drawn in, so a 120dp tile
+        // does not pull a 1280px frame and a full width cover does not settle for 480. The
+        // fallback ladder in YouTubeThumbnailFallbackInterceptor steps down when a video has no
+        // top-resolution still.
+        return url.replace(ytimgQuality, ytimgRung(px))
     }
     val size = coverBucket(px)
     if (url.contains("googleusercontent.com") && url.contains("=w")) {
@@ -309,6 +320,7 @@ fun Artwork(
             if (rawOnly) memoryCacheKey(url?.let { "oris-cover-retry:$it" })
             if (px <= 200) {
                 size(px)
+                precision(coil3.size.Precision.INEXACT)
                 // One stable key per song, so bigger placements can reuse this decode as their placeholder.
                 memoryCacheKey(url?.let { "oris-cover-thumb:$it" })
             } else {
