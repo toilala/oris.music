@@ -6,7 +6,7 @@ a dead zone. Both must land on the lyrics page, asserted from the tree, and both
 """
 import time
 
-from playback_check import adb, PKG, screen, tree, wait_label
+from playback_check import adb, PKG, screen, tree, wait_label, tap_mini_any
 
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 MAIN = PKG + '/com.orismusic.client.MainActivity'
@@ -54,53 +54,13 @@ for _ in range(3):
         break
 
 
-def pill_centre(seconds=20):
-    """The mini player's own bounds, found the way the morph check finds them: the tone's
-    label sits inside a clickable row, and that row is the pill."""
-    end_at = time.monotonic() + seconds
-    while time.monotonic() < end_at:
-        root = tree()
-        parents = {c: p for p in root.iter('node') for c in p}
-        for label_node in [n for n in root.iter('node') if (n.get('text') or '') == 'Runtime local tone']:
-            node = label_node
-            while node is not None and node.get('clickable') != 'true':
-                node = parents.get(node)
-            if node is None:
-                continue
-            import re
-            x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
-            return (x1 + x2) // 2, (y1 + y2) // 2
-        time.sleep(0.5)
-    return None
-
-
-# Open the player from the mini player pill. The face has no "Collapse player" label any more,
-# so the proof is the frame plus the lyrics page marker after the swipe, not a chrome label.
-def pill_bounds(seconds=20):
-    end_at = time.monotonic() + seconds
-    while time.monotonic() < end_at:
-        root = tree()
-        parents = {c: p for p in root.iter('node') for c in p}
-        for label_node in [n for n in root.iter('node') if (n.get('text') or '') == 'Runtime local tone']:
-            node = label_node
-            while node is not None and node.get('clickable') != 'true':
-                node = parents.get(node)
-            if node is None:
-                continue
-            import re
-            x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
-            return x1, y1, x2, y2
-        time.sleep(0.5)
-    return None
-
-
-# Open the player from the mini player, then prove the swipe with the page's own marker.
-box = pill_bounds()
-assert box is not None, 'the mini player pill never appeared'
-x1, y1, x2, y2 = box
-adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-time.sleep(3.0)
+# Open the player from the mini player with the tap every other check uses: the pill's clickable
+# ancestor that owns a transport button. The old local finder took the first clickable ancestor,
+# tapped a container, and this check spent every run photographing Home.
+tap_mini_any(['Runtime local tone'])
+time.sleep(2.5)
 screen('swipe_lyrics_player')
+assert wait_state('Sleep timer', seconds=20), 'the player did not open from the mini player'
 
 w, h = size()
 # Leg one: a pull up in the middle of the player.

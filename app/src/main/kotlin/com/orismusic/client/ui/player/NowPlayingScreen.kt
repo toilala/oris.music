@@ -988,7 +988,11 @@ fun NowPlayingScreen(
     if (lyricsOverlay) {
         // The back gesture holds this page and shrinks it, so the player shows through behind.
         val lyricsBack = com.orismusic.client.ui.components.rememberBackProgress(true) { lyricsOverlay = false }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })
+        // The words are the words on either path, so the overlay carries the same page marker the
+        // transition page does: a check or a reader that looks for the words finds them here too.
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .semantics { contentDescription = "Lyrics page" }
+            .pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })
             .graphicsLayer {
                 val p = lyricsBack.value
                 val k = 1f - 0.08f * p
