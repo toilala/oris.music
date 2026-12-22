@@ -257,7 +257,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // the other two pairings are the same face in one family throughout.
         val titleFont = faceTitleFamily()
         val textFont = faceTextFamily()
-        WashBackdrop(page, state.playing, Modifier.fillMaxSize())
+        WashBackdrop(page, tone.picture, state.playing, Modifier.fillMaxSize())
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.
@@ -278,12 +278,22 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val preview = state.previewArt
                 Box(Modifier.fillMaxWidth().height(coverHeight * trim)) {
                     if (preview != null) {
-                        Image(preview, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        // Fitted, never cropped: the picture keeps its whole self, including any
+                        // title the album printed inside it.
+                        Image(preview, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     } else {
-                        // The largest still the host will give, drawn with a high quality filter,
-                        // so a full width cover is never a soft stretch of a small picture.
+                        // Two layers: the small still lands first and fills the frame at once, and
+                        // the full one fades in over it when it arrives. A cold start then shows a
+                        // real picture immediately instead of an empty band, and a slow or failed
+                        // large fetch can never leave the top of the player blank.
                         val context = LocalContext.current
-                        val request = remember(state.artUrl) {
+                        val quick = remember(state.artUrl) {
+                            ImageRequest.Builder(context)
+                                .data(upscaleCover(state.artUrl, 320))
+                                .size(480)
+                                .build()
+                        }
+                        val full = remember(state.artUrl) {
                             ImageRequest.Builder(context)
                                 .data(upscaleCover(state.artUrl, 1800))
                                 .size(1800)
@@ -291,9 +301,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                                 .build()
                         }
                         AsyncImage(
-                            model = request,
+                            model = quick,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            filterQuality = FilterQuality.Medium,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        AsyncImage(
+                            model = full,
                             contentDescription = state.title,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             filterQuality = FilterQuality.High,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -860,8 +877,9 @@ private fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
         ?: CoverTone(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
 }
 
-/** The cover's hue family, and the colour of the rows the clock sits over. */
-private class CoverTone(val dominant: Color, val top: Color)
+/** The cover's hue family, the colour of the rows the clock sits over, and a tiny copy of the
+ *  picture itself: the page is built from that copy, so it always belongs to the cover. */
+private class CoverTone(val dominant: Color, val top: Color, val picture: ImageBitmap? = null)
 
 private fun toneOf(bitmap: Bitmap): CoverTone {
     val w = bitmap.width
@@ -887,7 +905,7 @@ private fun toneOf(bitmap: Bitmap): CoverTone {
         }
     }
     val top = if (n == 0) dominant else Color(r / n / 255f, g / n / 255f, b / n / 255f)
-    return CoverTone(dominant, top)
+    return CoverTone(dominant, top, bitmap.asImageBitmap())
 }
 
 /** The cover's hue at its strongest: chroma up, brightness set for the theme, never greyed out. */
@@ -962,7 +980,7 @@ private fun DrawScope.drawWaveSeek(fraction: Float, middle: Float, accent: Color
  * tone stays within the page's own value band, so the ink and the contrast guard are unchanged.
  */
 @Composable
-private fun WashBackdrop(page: Color, playing: Boolean, modifier: Modifier = Modifier) {
+private fun WashBackdrop(page: Color, picture: ImageBitmap?, playing: Boolean, modifier: Modifier = Modifier) {
     val dark = luminance(page) < 0.5f
     val tones = remember(page) { backdropTones(page, dark) }
     val drift = rememberInfiniteTransition(label = "page drift")
@@ -978,6 +996,24 @@ private fun WashBackdrop(page: Color, playing: Boolean, modifier: Modifier = Mod
     val grain = remember { grainShader() }
     Canvas(modifier) {
         drawRect(tones.base)
+        // The cover itself, drawn from the tiny copy: scaled up it has no detail left, so the page
+        // is the picture receding behind itself rather than a colour derived from it. The page's
+        // own value goes over it, which keeps the ink and the contrast guard exactly as they were.
+        if (picture != null) {
+            val drift = 1.06f + 0.05f * phase
+            val w0 = size.width * drift
+            val h0 = size.height * drift
+            drawImage(
+                image = picture,
+                dstOffset = androidx.compose.ui.unit.IntOffset(
+                    ((size.width - w0) / 2f).toInt(),
+                    ((size.height - h0) / 2f).toInt(),
+                ),
+                dstSize = androidx.compose.ui.unit.IntSize(w0.toInt(), h0.toInt()),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+            )
+            drawRect(page.copy(alpha = 0.74f))
+        }
         val w = size.width
         val h = size.height
         val angle = phase * 2f * kotlin.math.PI.toFloat()

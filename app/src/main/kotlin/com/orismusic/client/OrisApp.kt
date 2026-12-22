@@ -73,6 +73,13 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
         }
     }
 
+    /** How many times each address has been asked for again after a failure. */
+    private val retryCount = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    private val retryScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+    )
+
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(this).apply {
             components {
@@ -85,6 +92,21 @@ class OrisApp : Application(), SingletonImageLoader.Factory {
             // notification then answer from memory instead of fetching the thumbnail again.
             eventListener(
                 object : coil3.EventListener() {
+                    // A picture that failed is asked for again, twice, instead of leaving a hole
+                    // where artwork should be. Covers and list thumbnails both come through here.
+                    override fun onError(request: coil3.request.ImageRequest, result: coil3.request.ErrorResult) {
+                        val url = request.data as? String ?: return
+                        if (!url.startsWith("http")) return
+                        val tries = retryCount[url] ?: 0
+                        if (tries >= 2) return
+                        retryCount[url] = tries + 1
+                        Timber.tag("OrisCover").i("retry ${tries + 1} for ${url.substringAfter("//").substringBefore("/")}")
+                        retryScope.launch {
+                            kotlinx.coroutines.delay(1200L * (tries + 1))
+                            SingletonImageLoader.get(this@OrisApp).execute(request)
+                        }
+                    }
+
                     override fun onSuccess(request: coil3.request.ImageRequest, result: coil3.request.SuccessResult) {
                         val url = request.data as? String ?: return
                         if (!url.startsWith("http")) return
