@@ -174,9 +174,24 @@ class MainActivity : ComponentActivity() {
     /** A fresh launch from the launcher plays the launch intro (ui/launch/LaunchIntro.kt). */
     private var introPlays = false
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.orismusic.client.playback.LinkIntake.offer(linkText(intent))
+    }
+
+    /** The text a link arrives as: the address itself, or the shared text around it. */
+    private fun linkText(intent: android.content.Intent?): String? = when (intent?.action) {
+        android.content.Intent.ACTION_VIEW -> intent.dataString
+        android.content.Intent.ACTION_SEND -> intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+        else -> null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().handOffToLaunchIntro { introPlays }
         super.onCreate(savedInstanceState)
+        // A link that opened the app: the song is taken out here and played once the player is up.
+        com.orismusic.client.playback.LinkIntake.offer(linkText(intent))
         introPlays = savedInstanceState == null && intent?.action == android.content.Intent.ACTION_MAIN
         if (introPlays) com.orismusic.client.ui.launch.LaunchGate.begin() else com.orismusic.client.ui.launch.LaunchGate.skip()
         com.orismusic.client.ui.navigation.PlayerLaunch.activityRecreated = savedInstanceState != null
@@ -221,6 +236,26 @@ class MainActivity : ComponentActivity() {
                 }
                 var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
                 val connection = connectionState.value
+                // A shared or opened link plays as soon as there is a player to play it on.
+                val linkPending by com.orismusic.client.playback.LinkIntake.pending.collectAsState()
+                androidx.compose.runtime.LaunchedEffect(connection, linkPending) {
+                    val id = linkPending ?: return@LaunchedEffect
+                    val ready = connection ?: return@LaunchedEffect
+                    com.orismusic.client.playback.LinkIntake.take()
+                    val info = com.music.innertube.YouTube.getMediaInfo(id).getOrNull()
+                    val song = com.music.innertube.models.SongItem(
+                        id = id,
+                        title = info?.title?.takeIf { it.isNotBlank() } ?: "YouTube song",
+                        artists = listOf(
+                            com.music.innertube.models.Artist(info?.author.orEmpty(), info?.authorId),
+                        ),
+                        thumbnail = "https://i.ytimg.com/vi/$id/hqdefault.jpg",
+                    )
+                    ready.playQueue(
+                        com.orismusic.client.playback.queues.MusicRadioQueue(song.title, listOf(song), song.id),
+                    )
+                    com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
+                }
                 val artUrl = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
                 androidx.compose.runtime.LaunchedEffect(artUrl) {
                     if (artUrl != null) com.orismusic.client.settings.ArtAccent.url = artUrl
