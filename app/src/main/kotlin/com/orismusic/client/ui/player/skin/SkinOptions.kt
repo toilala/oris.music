@@ -23,7 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerBackgroundStyle
-import com.orismusic.client.settings.PlayerSeekBar
+import com.orismusic.client.settings.SeekThumb
+import com.orismusic.client.settings.SeekWeight
 import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
@@ -64,7 +65,8 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                 PlayerSkin.Oris -> {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                     ToggleRow("Lyric line on the player", "The line being sung, shown on the card under the song without opening the lyrics.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
-                    ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
+                    ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) { PlayerSettings.seekWeight = it; PlayerSettings.save() }
+                    ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) { PlayerSettings.seekThumb = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Wash -> Column(
                     Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
@@ -72,7 +74,8 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Island", FaceIsland.entries, PlayerSettings.faceIsland, { it.label }) { PlayerSettings.faceIsland = it; PlayerSettings.save() }
                     ChoiceRow("Island and buttons", FaceLift.entries, PlayerSettings.faceLift, { it.label }) { PlayerSettings.faceLift = it; PlayerSettings.save() }
                     ChoiceRow("Island radius", FaceRadius.entries, PlayerSettings.faceRadius, { it.label }) { PlayerSettings.faceRadius = it; PlayerSettings.save() }
-                    ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
+                    ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) { PlayerSettings.seekWeight = it; PlayerSettings.save() }
+                    ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) { PlayerSettings.seekThumb = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
                     ChoiceRow("Title position", FaceTitleAlign.entries, PlayerSettings.faceTitleAlign, { it.label }) { PlayerSettings.faceTitleAlign = it; PlayerSettings.save() }

@@ -49,7 +49,8 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
                 ChoiceRow("Play glyph", PlayGlyph.entries, PlayerSettings.playGlyph, { it.label }) { PlayerSettings.playGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Skip buttons", SkipGlyph.entries, PlayerSettings.skipGlyph, { it.label }) { PlayerSettings.skipGlyph = it; PlayerSettings.save() }
                 ChoiceRow("Transport buttons", TransportButtons.entries, PlayerSettings.transportButtons, { it.label }) { PlayerSettings.transportButtons = it; PlayerSettings.save() }
-                ChoiceRow("Seek bar", PlayerSeekBar.entries, PlayerSettings.seekBar, { it.label }) { PlayerSettings.seekBar = it; PlayerSettings.save() }
+                ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) { PlayerSettings.seekWeight = it; PlayerSettings.save() }
+                ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) { PlayerSettings.seekThumb = it; PlayerSettings.save() }
                 // No volume weight row: the fader wears the seek bar's thickness, so there is
                 // nothing here to set and nothing to disagree with the seek bar.
                 ChoiceRow("Volume thumb", com.orismusic.client.settings.VolumeBarThumb.entries, com.orismusic.client.settings.VolumeBarSettings.thumb, { it.label }) { com.orismusic.client.settings.VolumeBarSettings.thumb = it; com.orismusic.client.settings.VolumeBarSettings.save() }
@@ -113,7 +114,6 @@ internal fun PlayerLookPreview(
             OrbitPlayButton(playing, { playing = !playing }, icon = if(playing) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
                 contentDescription = "Preview play", style = PlayerSettings.playButton)
         }
-        if (PlayerSettings.seekBar == PlayerSeekBar.Wave) SeekPreview(progress, MaterialTheme.colorScheme.primary) { progress = it }
-        else Slider(progress, { progress = it }, modifier = Modifier.height(32.dp))
+        Slider(progress, { progress = it }, modifier = Modifier.height(32.dp))
     }
 }
