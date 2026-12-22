@@ -1009,14 +1009,20 @@ internal fun LyricRow(
         }
     }
     val rowAnim = com.orismusic.client.settings.PlayerSettings.lyricsLineAnim
-    val alpha by animateFloatAsState(restingAlphaOf(lineState), OrisMotion.standard(), label = "line alpha")
-    val scale by animateFloatAsState(if (rowAnim == LyricAnim.Glow) restingScaleOf(lineState) else 1f, OrisMotion.standard(), label = "line scale")
+    // The OS "remove animations" switch stills the line's own motion: the sung word still lights
+    // as it is sung, but nothing swells, rises, blurs or slides. Every other piece of motion in
+    // the app reads that switch, so the words do too.
+    val stillLine = com.orismusic.client.ui.components.rememberReducedMotion()
+    val lineSpec: androidx.compose.animation.core.AnimationSpec<Float> = if (stillLine) androidx.compose.animation.core.snap<Float>() else OrisMotion.standard()
+    val riseSpec: androidx.compose.animation.core.AnimationSpec<Float> = if (stillLine) androidx.compose.animation.core.snap<Float>() else spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow)
+    val alpha by animateFloatAsState(restingAlphaOf(lineState), lineSpec, label = "line alpha")
+    val scale by animateFloatAsState(if (rowAnim == LyricAnim.Glow) restingScaleOf(lineState) else 1f, lineSpec, label = "line scale")
     val wordless = line.words.isNullOrEmpty()
     // A line without word timing sits a little below its place while it waits and rises into
     // place as it becomes active; word-synced lines rise word by word instead.
     val drop by animateFloatAsState(
         if (selected || !timed || !wordless || rowAnim == LyricAnim.Calm) 0f else 1f,
-        spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
+        riseSpec,
         label = "line rise",
     )
     val settings = com.orismusic.client.settings.PlayerSettings
@@ -1036,7 +1042,7 @@ internal fun LyricRow(
     val density = androidx.compose.ui.platform.LocalDensity.current
     // The blur eases between stages instead of jumping as lines change distance.
     val blurTarget = if (!timed || rowAnim != LyricAnim.Glow) 0f else BlurStageRadii[blurStage.coerceIn(0, BlurStageRadii.lastIndex)]
-    val blurRadius by animateFloatAsState(blurTarget, OrisMotion.standard(), label = "line blur")
+    val blurRadius by animateFloatAsState(blurTarget, lineSpec, label = "line blur")
     val blurDp = with(density) { blurRadius.toDp() }
     val lineModifier = Modifier
         .fillMaxWidth()
@@ -1162,12 +1168,12 @@ internal fun LyricRow(
                 // word takes over, the way a held note reads in the reference player.
                 val held by animateFloatAsState(
                     if (isCurrent && sung) 1f else 0f,
-                    tween(durationMillis = 320),
+                    if (stillLine) androidx.compose.animation.core.snap<Float>() else tween(durationMillis = 320),
                     label = "word swell",
                 )
                 val rise by animateFloatAsState(
                     if (sung) 0f else 1f,
-                    spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
+                    riseSpec,
                     label = "word rise",
                 )
                 Text(

@@ -132,10 +132,14 @@ internal fun MiniLyricsTicker(
     morph: CardMorphState?,
     modifier: Modifier = Modifier,
 ) {
+    // The OS "remove animations" switch stills the line: a new line simply replaces the old one
+    // instead of sliding and fading. Every other piece of motion in the app reads that switch.
+    val still = com.orismusic.client.ui.components.rememberReducedMotion()
     AnimatedContent(
         targetState = slot,
         transitionSpec = {
-            (slideInVertically(LineChangeSpring) { it } + fadeIn(LineFadeSpring))
+            if (still) androidx.compose.animation.EnterTransition.None.togetherWith(androidx.compose.animation.ExitTransition.None)
+            else (slideInVertically(LineChangeSpring) { it } + fadeIn(LineFadeSpring))
                 .togetherWith(slideOutVertically(LineChangeSpring) { -it } + fadeOut(LineFadeSpring))
                 .using(SizeTransform(clip = false))
         },
@@ -296,14 +300,17 @@ private fun TickerLine(
             } else {
                 // The karaoke sweep: sung words rise and brighten one by one.
                 Row {
+                    val stillWords = com.orismusic.client.ui.components.rememberReducedMotion()
                     words.forEachIndexed { wi, w ->
                         val sung = clockPos.longValue >= w.startMs
+                        // Word by word still lights as it is sung; with the OS switch on it does
+                        // not rise into place, it is simply lit.
                         val rise by animateFloatAsState(
                             if (sung) 0f else 1f,
-                            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
+                            if (stillWords) androidx.compose.animation.core.snap<Float>() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
                             label = "ticker word rise",
                         )
-                        val ink by animateFloatAsState(if (sung) 1f else 0.45f, tween(220), label = "ticker word ink")
+                        val ink by animateFloatAsState(if (sung) 1f else 0.45f, if (stillWords) androidx.compose.animation.core.snap<Float>() else tween(220), label = "ticker word ink")
                         Text(
                             text = w.text,
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = TickerFontSize, lineHeight = TickerLineHeight, fontFamily = com.orismusic.client.ui.theme.AppFonts.familyFor(com.orismusic.client.settings.PlayerSettings.lyricsFont) ?: com.orismusic.client.ui.theme.InterFontFamily),
