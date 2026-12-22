@@ -2,6 +2,7 @@ package com.orismusic.client.ui.player.skin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,14 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(MaterialTheme.colorScheme.surface)
                 .pointerInput(Unit) { detectTapGestures { } }
+                // The sheet owns every swipe that lands on it. Without this a short downward pull
+                // on the sheet fell through to the player behind it and closed the whole face,
+                // which dropped him on Home with the sheet still open in his head.
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(onDragStart = {}, onDragEnd = {}, onDragCancel = {}) { change, _ ->
+                        change.consume()
+                    }
+                }
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
             Text(skin.label + " options", style = MaterialTheme.typography.titleMedium,

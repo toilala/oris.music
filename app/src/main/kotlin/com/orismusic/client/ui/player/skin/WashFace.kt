@@ -183,6 +183,23 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val pillHeight = circle
         val pillGap = w * 0.020f
         val capsuleHeight = w * 0.127f
+        // The blank band under the capsule, clear of the island above it and of the navigation bar
+        // below, is where the volume bar belongs when he turns it on.
+        fun volumeHome(lyric: Boolean): Float {
+            val islandBottom = h * (if (lyric) 0.843f else 0.798f) + 8.dp + capsuleHeight
+            val centre = minOf(islandBottom + 30.dp, h - 56.dp)
+            return (centre / h).coerceIn(0.80f, 0.975f)
+        }
+        // Placing the bar happens on the way in, not on every open: a bar he dragged somewhere
+        // himself stays where he put it until the next time he switches it on.
+        var volumeWasOn by remember { mutableStateOf(PlayerSettings.faceVolumeBar) }
+        LaunchedEffect(PlayerSettings.faceVolumeBar) {
+            if (PlayerSettings.faceVolumeBar && !volumeWasOn) {
+                PlayerSettings.faceVolumeY = volumeHome(PlayerSettings.deckLyrics && state.lyricLines.isNotEmpty())
+                PlayerSettings.save()
+            }
+            volumeWasOn = PlayerSettings.faceVolumeBar
+        }
         val coverHeight = h * 0.48f
 
         // The lift follows the ink, so the circles and the island stay visible on a pale page as
