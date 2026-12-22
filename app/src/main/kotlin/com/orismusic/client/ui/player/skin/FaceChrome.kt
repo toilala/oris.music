@@ -1,6 +1,10 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,15 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerSettings
@@ -24,10 +32,8 @@ import com.orismusic.client.ui.player.ClusterButton
 import com.orismusic.client.ui.player.FlagshipTransportRow
 import com.orismusic.client.ui.player.GhostSkipButton
 import com.orismusic.client.ui.player.OrbitPlayButton
-import com.orismusic.client.ui.player.InvisibleSliderThumb
 import com.orismusic.client.ui.player.PlayerChipShape
 import com.orismusic.client.ui.player.PlayerTextButtonColor
-import com.orismusic.client.ui.player.SlimSliderTrack
 import com.orismusic.client.ui.theme.OrisIcons
 import com.orismusic.client.utils.formatTime
 
@@ -36,39 +42,72 @@ import com.orismusic.client.utils.formatTime
  * the default player shows, and the soft-square chips. Skins move and resize these pieces to
  * fit their own layout; they never invent new ones.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SkinSeekRow(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val view = LocalView.current
-    val sliderPosition = remember { mutableStateOf<Float?>(null) }
-    val lastTick = remember { mutableStateOf(-1) }
+    var scrub by remember { mutableStateOf<Float?>(null) }
+    var lastTick by remember { mutableStateOf(-1) }
     val duration = state.duration.coerceAtLeast(1L)
-    val fraction = (sliderPosition.value ?: (state.position().toFloat() / duration)).coerceIn(0f, 1f)
+    val ink = PlayerTextButtonColor
+    // The times read the same position the bar draws, including a finger mid scrub.
+    val shown = (scrub ?: (state.position().toFloat() / duration)).coerceIn(0f, 1f)
     Column(modifier.fillMaxWidth()) {
-        Slider(
-            value = fraction,
-            onValueChange = { v ->
-                sliderPosition.value = v
-                val tick = (v * 20).toInt()
-                if (tick != lastTick.value) {
-                    lastTick.value = tick
-                    if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        // The bar is ours, not the toolkit's: the same line, weight and 44dp band the faces had,
+        // drawn and read in the draw phase so a moving playhead never recomposes it. Material's
+        // Slider stopped taking a composable track, and a seek bar is too much of the player's
+        // character to hand to whatever the toolkit decides it should look like.
+        Box(
+            Modifier.fillMaxWidth().height(44.dp)
+                .pointerInput(duration) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { at -> scrub = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
+                        onDragEnd = {
+                            scrub?.let { state.onSeekTo((it * duration).toLong()) }
+                            scrub = null
+                            lastTick = -1
+                        },
+                        onDragCancel = { scrub = null; lastTick = -1 },
+                    ) { change, _ ->
+                        change.consume()
+                        val f = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        scrub = f
+                        val tick = (f * 20).toInt()
+                        if (tick != lastTick) {
+                            lastTick = tick
+                            if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        }
+                    }
                 }
-            },
-            onValueChangeFinished = {
-                sliderPosition.value?.let { state.onSeekTo((it * duration).toLong()) }
-                sliderPosition.value = null
-                lastTick.value = -1
-            },
-            thumb = { InvisibleSliderThumb() },
-            // The line stays slim, the band you can hit it in does not: a 20dp strip on a full
-            // screen face is under a fingertip, and every miss was a tap on the artwork.
-            track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(44.dp), PlayerSettings.seekWeight.weightDp.dp) },
-            modifier = Modifier.fillMaxWidth().height(44.dp),
-        )
+                .pointerInput(duration) {
+                    detectTapGestures { at ->
+                        state.onSeekTo(((at.x / size.width.toFloat()).coerceIn(0f, 1f) * duration).toLong())
+                    }
+                },
+        ) {
+            Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+                val fraction = (scrub ?: (state.position().toFloat() / duration)).coerceIn(0f, 1f)
+                val middle = size.height / 2f
+                val thickness = PlayerSettings.seekWeight.weightDp * density
+                val radius = thickness / 2f
+                drawRoundRect(
+                    ink.copy(alpha = 0.4f),
+                    topLeft = Offset(0f, middle - radius),
+                    size = Size(size.width, thickness),
+                    cornerRadius = CornerRadius(radius),
+                )
+                if (fraction > 0f) {
+                    drawRoundRect(
+                        ink,
+                        topLeft = Offset(0f, middle - radius),
+                        size = Size(size.width * fraction, thickness),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth()) {
-            Text(formatTime((fraction * duration).toLong()), style = MaterialTheme.typography.labelMedium,
+            Text(formatTime((shown * duration).toLong()), style = MaterialTheme.typography.labelMedium,
                 color = PlayerTextButtonColor.copy(alpha = 0.85f))
             Spacer(Modifier.weight(1f))
             Text(formatTime(state.duration), style = MaterialTheme.typography.labelMedium,
