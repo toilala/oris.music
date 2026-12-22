@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.orismusic.client.settings.PlayerSettings
@@ -21,15 +22,11 @@ class PlayerSkinCheckActivity : ComponentActivity() {
         super.onCreate(state)
         val skinName = intent.getStringExtra("skin") ?: "meridian"
         val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Label
-        // The seek's own two settings, so a frame can show each state without a finger on the glass.
-        intent.getStringExtra("seekWeight")?.let { name ->
-            SeekWeight.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekWeight = it }
-        }
-        intent.getStringExtra("seekThumb")?.let { name ->
-            SeekThumb.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekThumb = it }
-        }
         setContent {
             OrisTheme {
+                // OrisTheme reads the saved settings when it composes, so the extras go on after it
+                // has, never before: set in onCreate they were read back to their saved values.
+                LaunchedEffect(Unit) { applySeek(intent) }
                 val covers = remember { PreviewCovers.all() }
                 val faceState = remember {
                     PlayerFaceState(
@@ -57,5 +54,15 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                 faceOrNull(skin)?.invoke(faceState, Modifier.fillMaxSize())
             }
         }
+    }
+}
+
+/** The seek's own two settings, so a frame can show each state without a finger on the glass. */
+private fun applySeek(intent: android.content.Intent) {
+    intent.getStringExtra("seekWeight")?.let { name ->
+        SeekWeight.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekWeight = it }
+    }
+    intent.getStringExtra("seekThumb")?.let { name ->
+        SeekThumb.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekThumb = it }
     }
 }
