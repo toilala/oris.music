@@ -6,7 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
+import com.orismusic.client.settings.SeekThumb
+import com.orismusic.client.settings.SeekWeight
 import com.orismusic.client.ui.player.skin.PreviewCovers
 import com.orismusic.client.ui.player.skin.PlayerFaceState
 import com.orismusic.client.ui.player.skin.faceOrNull
@@ -18,6 +21,13 @@ class PlayerSkinCheckActivity : ComponentActivity() {
         super.onCreate(state)
         val skinName = intent.getStringExtra("skin") ?: "meridian"
         val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Label
+        // The seek's own two settings, so a frame can show each state without a finger on the glass.
+        intent.getStringExtra("seekWeight")?.let { name ->
+            SeekWeight.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekWeight = it }
+        }
+        intent.getStringExtra("seekThumb")?.let { name ->
+            SeekThumb.entries.firstOrNull { it.name.equals(name, true) }?.let { PlayerSettings.seekThumb = it }
+        }
         setContent {
             OrisTheme {
                 val covers = remember { PreviewCovers.all() }
