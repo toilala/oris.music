@@ -59,6 +59,10 @@ enum class FaceRadius(val label: String, val factor: Float) {
 
 /** Where the title sits on its row. */
 enum class FaceTitleAlign(val label: String) { Left("Left"), Centre("Centre") }
+/** How the transport and the like are drawn. Default is the frame's own circles and pill. */
+enum class FaceTransport(val label: String) { Default("Circles and pill"), Expressive("Material expressive") }
+/** The seek's own shape. Hairline is the line he sent; Wave is the Material expressive sine. */
+enum class SeekDesign(val label: String) { Hairline("Hairline"), Wave("Wave") }
 /** Where the artist line sits. Match the title keeps the two in one column, whatever the title does. */
 enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("Left"), Centre("Centre") }
 
@@ -99,6 +103,8 @@ object PlayerSettings {
     var faceArtist by mutableStateOf(false)
     var faceTitleAlign by mutableStateOf(FaceTitleAlign.Centre)
     var faceArtistAlign by mutableStateOf(FaceArtistAlign.Match)
+    var faceTransport by mutableStateOf(FaceTransport.Default)
+    var seekDesign by mutableStateOf(SeekDesign.Hairline)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -184,6 +190,8 @@ object PlayerSettings {
         faceArtist = p.getBoolean("face_artist", false)
         faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Centre)
         faceArtistAlign = p.enum("face_artist_align", FaceArtistAlign.Match)
+        faceTransport = p.enum("face_transport", FaceTransport.Default)
+        seekDesign = p.enum("seek_design", SeekDesign.Hairline)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
@@ -252,6 +260,8 @@ object PlayerSettings {
                         ?.putBoolean("face_artist", faceArtist)
                         ?.putString("face_title_align", faceTitleAlign.name)
                         ?.putString("face_artist_align", faceArtistAlign.name)
+                        ?.putString("face_transport", faceTransport.name)
+                        ?.putString("seek_design", seekDesign.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)

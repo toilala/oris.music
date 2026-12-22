@@ -307,10 +307,21 @@ internal fun HeartBurstIcon(liked: Boolean, tint: Color, modifier: Modifier = Mo
     LaunchedEffect(liked) {
         if (first) { first = false; return@LaunchedEffect }
         if (liked) {
-            scale.snapTo(0.6f)
+            // The reference's like: a quick pop past the size, then a loose spring back to rest,
+            // while the ring keeps its own slower spread.
+            scale.snapTo(1f)
             ring.snapTo(0f)
             kotlinx.coroutines.coroutineScope {
-                launch { scale.animateTo(1f, OrisMotion.press()) }
+                launch {
+                    scale.animateTo(
+                        com.orismusic.client.ui.player.skin.PlayerMotion.LikePopScale,
+                        androidx.compose.animation.core.tween(
+                            com.orismusic.client.ui.player.skin.PlayerMotion.LikePopMs,
+                            easing = androidx.compose.animation.core.LinearOutSlowInEasing,
+                        ),
+                    )
+                    scale.animateTo(1f, com.orismusic.client.ui.player.skin.PlayerMotion.LikeSettle)
+                }
                 launch { ring.animateTo(1f, OrisMotion.standard()) }
             }
         }

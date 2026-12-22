@@ -48,10 +48,10 @@ internal enum class PlayerPage { NONE, LYRICS, QUEUE }
  * Opening from the player: a little give at the end, so the page lands rather than stops. A fling
  * carries its speed into it (see [PlayerPageTransition.release]).
  */
-private val OpenSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 230f, visibilityThreshold = 0.0005f)
+private val OpenSpring = com.orismusic.client.ui.player.skin.PlayerMotion.PageOpen
 
 /** Closing back into the card: no bounce - it settles into its slot. */
-private val CloseSpring = spring<Float>(dampingRatio = 1f, stiffness = 280f, visibilityThreshold = 0.0005f)
+private val CloseSpring = com.orismusic.client.ui.player.skin.PlayerMotion.PageClose
 
 /** Switching straight from one page to the other, under a header that stays put. */
 private val SwitchTween = tween<Float>(durationMillis = 420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f))

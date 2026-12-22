@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerBackgroundStyle
@@ -33,6 +37,8 @@ import com.orismusic.client.settings.FaceIsland
 import com.orismusic.client.settings.FaceLift
 import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
+import com.orismusic.client.settings.FaceTransport
+import com.orismusic.client.settings.SeekDesign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceLyricLines
 import com.orismusic.client.settings.PlayerSettings
@@ -74,13 +80,27 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             // The face itself, small, from a still state: every row below changes it in place, so
             // a setting is seen here instead of being carried out to the player to check.
-            Box(
+            // The face is laid out at the player's own size and then scaled down to fit, so the
+            // sheet shows a small player rather than a full one with its rows piled on each other.
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().height(230.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.Black),
+                contentAlignment = Alignment.Center,
             ) {
                 val preview = remember { sheetFaceState() }
-                faceOrNull(skin)?.invoke(preview, Modifier.fillMaxSize())
+                val frameWidth = 393.dp
+                val frameHeight = 852.dp
+                val fit = minOf(maxWidth / frameWidth, maxHeight / frameHeight)
+                Box(
+                    Modifier.size(frameWidth, frameHeight).graphicsLayer {
+                        scaleX = fit
+                        scaleY = fit
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    },
+                ) {
+                    faceOrNull(skin)?.invoke(preview, Modifier.fillMaxSize())
+                }
             }
             Spacer(Modifier.height(12.dp))
             when (skin) {
@@ -102,6 +122,8 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
                     ChoiceRow("Title position", FaceTitleAlign.entries, PlayerSettings.faceTitleAlign, { it.label }) { PlayerSettings.faceTitleAlign = it; PlayerSettings.save() }
                     ChoiceRow("Artist position", FaceArtistAlign.entries, PlayerSettings.faceArtistAlign, { it.label }) { PlayerSettings.faceArtistAlign = it; PlayerSettings.save() }
+                    ChoiceRow("Transport", FaceTransport.entries, PlayerSettings.faceTransport, { it.label }) { PlayerSettings.faceTransport = it; PlayerSettings.save() }
+                    ChoiceRow("Seek shape", SeekDesign.entries, PlayerSettings.seekDesign, { it.label }) { PlayerSettings.seekDesign = it; PlayerSettings.save() }
                     ToggleRow("Album line", "The tracked album name above the artist.", PlayerSettings.faceAlbum) { PlayerSettings.faceAlbum = it; PlayerSettings.save() }
                     ToggleRow("Artist line", "The artist name above the title.", PlayerSettings.faceArtist) { PlayerSettings.faceArtist = it; PlayerSettings.save() }
                     ToggleRow("Lyric line", "The line being sung, shown between the times and the transport.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
