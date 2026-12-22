@@ -411,6 +411,10 @@ internal fun DetailPage(
                             // source does not carry one, so none is invented.
                             title = if (target.kind == "album") {
                                 song.trackNumber?.let { "$it.  ${song.title}" } ?: song.title
+                            } else if (isArtist && index < 5) {
+                                // The first five are the artist's top songs, numbered the way every
+                                // artist page numbers them, so the order is read at a glance.
+                                "${index + 1}.  ${song.title}"
                             } else song.title,
                             subtitle = song.artists.joinToString { it.name } + when {
                                 plays <= 0 -> ""
