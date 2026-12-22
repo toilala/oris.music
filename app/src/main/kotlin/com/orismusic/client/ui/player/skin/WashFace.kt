@@ -745,11 +745,8 @@ private fun WashLyricLine(
             },
             label = "lyric line",
         ) { line ->
-            val styled = sungLine(line, sung, ink)
-            var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
             Text(
-                styled.text,
-                onTextLayout = { layout = it },
+                sungLine(line, sung, ink).text,
                 fontFamily = face,
                 fontWeight = FontWeight.Medium,
                 fontSize = 17.sp,
@@ -757,35 +754,7 @@ private fun WashLyricLine(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().drawBehind {
-                    val box = layout ?: return@drawBehind
-                    if (styled.end <= styled.start) return@drawBehind
-                    val first = box.getBoundingBox(styled.start)
-                    val last = box.getBoundingBox((styled.end - 1).coerceAtLeast(styled.start))
-                    val padX = 10.dp.toPx()
-                    val padY = 6.dp.toPx()
-                    val left = minOf(first.left, last.left) - padX
-                    val right = maxOf(first.right, last.right) + padX
-                    val top = minOf(first.top, last.top) - padY
-                    val bottom = maxOf(first.bottom, last.bottom) + padY
-                    val center = Offset((left + right) / 2f, (top + bottom) / 2f)
-                    // A soft blob rather than a box: the light fades out on every side, so the word
-                    // reads as lit and not as selected.
-                    drawRoundRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                lit.copy(alpha = 0.34f),
-                                lit.copy(alpha = 0.22f),
-                                lit.copy(alpha = 0f),
-                            ),
-                            center = center,
-                            radius = maxOf(right - left, bottom - top) * 0.62f,
-                        ),
-                        topLeft = Offset(left, top),
-                        size = Size(right - left, bottom - top),
-                        cornerRadius = CornerRadius((bottom - top) / 2f),
-                    )
-                },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         if (PlayerSettings.faceLyricLines == FaceLyricLines.Two) {
@@ -832,7 +801,7 @@ private fun sungLine(line: String, fraction: Float, ink: Color): SungLine {
             val from = length
             val style = when {
                 i < currentIndex -> SpanStyle(color = ink.copy(alpha = 0.92f))
-                i == currentIndex -> SpanStyle(color = ink)
+                i == currentIndex -> SpanStyle(color = ink, fontWeight = FontWeight.SemiBold)
                 else -> SpanStyle(color = ink.copy(alpha = 0.34f))
             }
             withStyle(style) { append(w) }
