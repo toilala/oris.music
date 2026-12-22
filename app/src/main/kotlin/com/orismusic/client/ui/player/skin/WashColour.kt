@@ -40,6 +40,12 @@ object WashColour {
         // The value of each family, bucketed, so the page can take the family's median depth
         // rather than a mean that a pale tail drags upward.
         val vHist = Array(12) { IntArray(101) }
+        // Inside a family, the tone that covers most of it: the navy a photograph reads as, not
+        // the average of that navy and the pale sky behind it.
+        val toneN = Array(12) { FloatArray(10) }
+        val toneR = Array(12) { FloatArray(10) }
+        val toneG = Array(12) { FloatArray(10) }
+        val toneB = Array(12) { FloatArray(10) }
         val rows = height.coerceAtLeast(1)
         var darkN = 0
         var darkR = 0f
@@ -90,6 +96,11 @@ object WashColour {
                     b[bin] += bb * weight
                     vSum[bin] += hsv[2] * weight
                     vHist[bin][(hsv[2] * 100f).toInt().coerceIn(0, 100)]++
+                    val tone = (hsv[2] * 10f).toInt().coerceIn(0, 9)
+                    toneN[bin][tone] += weight
+                    toneR[bin][tone] += rr * weight
+                    toneG[bin][tone] += gg * weight
+                    toneB[bin][tone] += bb * weight
                 }
             }
         }
@@ -111,7 +122,15 @@ object WashColour {
         val ownSat = if (satCount > 0) minOf(satSum / satCount, p75) else 0f
         val best = (0 until 12).maxByOrNull { n[it] } ?: -1
         if (best >= 0 && n[best] > 0f && n[best] >= total * 0.10f) {
-            val mean = Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
+            // The tone that covers the family, not the family's average.
+            var tone = 0
+            for (i in 1..9) if (toneN[best][i] > toneN[best][tone]) tone = i
+            val mean = Color(
+                toneR[best][tone] / toneN[best][tone],
+                toneG[best][tone] / toneN[best][tone],
+                toneB[best][tone] / toneN[best][tone],
+                1f,
+            )
             val hue = toHsv(mean)[0]
             // The family's depth is the depth of its mean colour: averaging the pixels' own values
             // lets a pale tail brighten the page, while the mean colour is the tone the family
