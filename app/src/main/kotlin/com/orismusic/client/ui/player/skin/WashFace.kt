@@ -330,10 +330,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(
+            Box(
                 Modifier.align(Alignment.TopStart).offset(y = h * 0.599f - 19.dp)
                     .fillMaxWidth().padding(start = textInset, end = textInset - 10.dp).height(38.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     state.title,
@@ -346,10 +345,17 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     letterSpacing = (-0.7).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .align(
+                            if (PlayerSettings.faceTitleAlign == FaceTitleAlign.Centre) Alignment.Center
+                            else Alignment.CenterStart,
+                        )
+                        .fillMaxWidth(
+                            if (PlayerSettings.faceTitleAlign == FaceTitleAlign.Centre) 0.86f else 0.92f,
+                        ),
                 )
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).clickable { state.onOpenTray() },
+                    Modifier.align(Alignment.CenterEnd).size(36.dp).clip(CircleShape).clickable { state.onOpenTray() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Rounded.MoreVert, "Song menu", tint = ink.copy(alpha = 0.92f), modifier = Modifier.size(18.dp))
@@ -684,7 +690,7 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
                         cornerRadius = CornerRadius(radius),
                     )
                     // A small white bar, not a dot: the frame's thumb is wider than it is tall.
-                    val thumbW = thumb.dp.toPx() * 1.55f
+                    val thumbW = thumb.dp.toPx()
                     val thumbH = thumb.dp.toPx()
                     drawRoundRect(
                         ink,

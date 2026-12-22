@@ -45,7 +45,7 @@ enum class FaceLift(val label: String, val alpha: Float) { Low("Low", 0.05f), Me
 enum class FaceFont(val label: String) { Frame("Bricolage and Figtree"), Inter("Inter"), Figtree("Figtree") }
 
 /** How the transport circles and the utility capsule are drawn. */
-enum class FaceButtons(val label: String) { Glass("Glass"), Solid("Solid"), Outline("Outline") }
+enum class FaceButtons(val label: String) { Glass("Glass"), Solid("Solid"), Outline("Hairline") }
 
 /** How round the island is. Round is the approved frame's own full pill. */
 enum class FaceRadius(val label: String, val factor: Float) {
@@ -81,17 +81,17 @@ object PlayerSettings {
     var skin by mutableStateOf(PlayerSkin.Wash)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekBar by mutableStateOf(PlayerSeekBar.Slim)
-    var faceIsland by mutableStateOf(FaceIsland.Faint)
+    var faceIsland by mutableStateOf(FaceIsland.Off)
     var faceLift by mutableStateOf(FaceLift.Medium)
     var faceFont by mutableStateOf(FaceFont.Frame)
     var faceLyricLines by mutableStateOf(FaceLyricLines.One)
-    var faceButtons by mutableStateOf(FaceButtons.Glass)
+    var faceButtons by mutableStateOf(FaceButtons.Outline)
     var faceRadius by mutableStateOf(FaceRadius.Round)
     /** The tracked album line at the top of the page. */
-    var faceAlbum by mutableStateOf(true)
+    var faceAlbum by mutableStateOf(false)
     /** The artist line above the title. */
-    var faceArtist by mutableStateOf(true)
-    var faceTitleAlign by mutableStateOf(FaceTitleAlign.Left)
+    var faceArtist by mutableStateOf(false)
+    var faceTitleAlign by mutableStateOf(FaceTitleAlign.Centre)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -157,15 +157,15 @@ object PlayerSettings {
         }
         playButton = PlayButtonStyle.Bare
         seekBar = p.enum("seek_bar", PlayerSeekBar.Slim)
-        faceIsland = p.enum("face_island", FaceIsland.Faint)
+        faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
         faceLyricLines = p.enum("face_lyric_lines", FaceLyricLines.One)
-        faceButtons = p.enum("face_buttons", FaceButtons.Glass)
+        faceButtons = p.enum("face_buttons", FaceButtons.Outline)
         faceRadius = p.enum("face_radius", FaceRadius.Round)
-        faceAlbum = p.getBoolean("face_album", true)
-        faceArtist = p.getBoolean("face_artist", true)
-        faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Left)
+        faceAlbum = p.getBoolean("face_album", false)
+        faceArtist = p.getBoolean("face_artist", false)
+        faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Centre)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
