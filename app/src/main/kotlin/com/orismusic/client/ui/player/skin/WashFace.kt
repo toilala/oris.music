@@ -124,6 +124,7 @@ import com.orismusic.client.settings.SeekWeight
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.upscaleCover
 import com.orismusic.client.ui.player.PlayerInk
+import com.orismusic.client.ui.player.HeartBurstIcon
 import com.orismusic.client.ui.player.HorizontalVolumeSlider
 import com.orismusic.client.ui.theme.FaceDisplay
 import com.orismusic.client.ui.theme.FaceInter
@@ -540,22 +541,23 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onToggleLike() }) {
-                    Icon(
-                        if (state.liked) Icons.Filled.Favorite else Icons.Rounded.FavoriteBorder,
-                        if (state.liked) "Liked" else "Like",
-                        tint = ink.copy(alpha = if (state.liked) 1f else 0.95f),
-                        modifier = Modifier.size(16.dp),
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onToggleLike() }) {
+                    // The heart has its own motion: it snaps small and pops back with a ring that
+                    // widens and fades, so a like is felt on the page and not only in the list.
+                    HeartBurstIcon(
+                        state.liked,
+                        ink.copy(alpha = if (state.liked) 1f else 0.95f),
+                        Modifier.size(16.dp),
                     )
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onOpenLyrics() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onOpenLyrics() }) {
                     Icon(Icons.Rounded.FormatQuote, "Lyrics", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
-                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.84f, onClick = { state.onOpenQueue() }) {
+                Pressable(Modifier.weight(1f).fillMaxSize(), pressedScale = 0.80f, onClick = { state.onOpenQueue() }) {
                     Icon(Icons.Rounded.QueueMusic, "Queue", tint = ink.copy(alpha = 0.95f), modifier = Modifier.size(16.dp))
                 }
                 Box(Modifier.weight(1f).fillMaxSize()) {
-                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.84f, onClick = { sleepMenu = true }) {
+                    Pressable(Modifier.fillMaxSize(), pressedScale = 0.80f, onClick = { sleepMenu = true }) {
                         Icon(
                             Icons.Rounded.Bedtime, "Sleep timer",
                             tint = ink.copy(alpha = if (timerEnd != null) 1f else 0.95f),
@@ -589,7 +591,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 @Composable
 private fun Pressable(
     modifier: Modifier,
-    pressedScale: Float = 0.93f,
+    pressedScale: Float = 0.90f,
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -599,8 +601,8 @@ private fun Pressable(
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = if (pressed) 0.72f else 0.42f,
-            stiffness = if (pressed) 1400f else 700f,
+            dampingRatio = if (pressed) 0.70f else 0.34f,
+            stiffness = if (pressed) 1600f else 900f,
         ),
         label = "press",
     )
