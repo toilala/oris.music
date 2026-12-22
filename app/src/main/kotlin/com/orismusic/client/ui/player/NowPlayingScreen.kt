@@ -632,7 +632,10 @@ fun NowPlayingScreen(
                         if (transition.page == com.orismusic.client.ui.player.PlayerPage.LYRICS || transition.lyricsProgress > 0.001f) {
                             LyricsPane(connection, onClose = { transition.close() }, embedded = true, onImmersiveChange = { lyricsImmersive = it },
                                 pageProgress = { transition.lyricsProgress }, morph = cardMorph,
-                                modifier = Modifier.pageTransitionLayer(com.orismusic.client.ui.player.PlayerPage.LYRICS, transition, cardMorph, modulateAlpha = true) { transition.lyricsProgress })
+                                modifier = Modifier.pageTransitionLayer(com.orismusic.client.ui.player.PlayerPage.LYRICS, transition, cardMorph, modulateAlpha = true) { transition.lyricsProgress }
+                                    // A named state for the gesture check: the page is open only when
+                                    // this node is in the tree, whatever the lyrics themselves say.
+                                    .semantics { contentDescription = "Lyrics page" })
                         }
                     }
                 }
@@ -1407,7 +1410,10 @@ private fun Modifier.pageSwipeRouter(
                 val up = sum.y < 0f
                 mode = when {
                     transition.page == PlayerPage.NONE ->
-                        if (up && controlsHidden() < 0.5f && transition.beginDrag(deck.focusedPage)) 1 else -1
+                        // An upward drag anywhere on the player opens the words, the cover included.
+                        // The page owns this swipe, so there is no patch of screen where a pull up
+                        // does nothing and no second detector competing with the cover for it.
+                        if (up && controlsHidden() < 0.5f && transition.beginDrag(PlayerPage.LYRICS)) 1 else -1
                     controlsHidden() < 0.5f && !seekTop[0].isNaN() && start.y >= seekTop[0] ->
                         // On the seek row the scrubber owns the gesture: a finger that drifts up or
                         // down before it moves sideways is aiming at the bar, not at a page or the
