@@ -37,19 +37,20 @@ def swipe_up(x, y_from, y_to, ms=260):
 
 
 adb('shell', 'am', 'start', '-n', COMPONENT)
-time.sleep(6)
-# Open the player from the pill.
+wait_label('Local audio playing', seconds=45)
+time.sleep(1.5)
+# Open the player from the mini pill.
 if not has_label('Collapse player'):
-    wait_label('Runtime local tone')
     node = None
     for n in tree().iter('node'):
         if (n.get('text') or '') == 'Runtime local tone':
             node = n
-    if node is not None:
-        import re
-        x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
-        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-        time.sleep(2)
+            break
+    assert node is not None, 'the tone pill never appeared'
+    import re
+    x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(2.0)
 assert has_label('Collapse player'), 'the player did not open'
 
 w, h = size()
