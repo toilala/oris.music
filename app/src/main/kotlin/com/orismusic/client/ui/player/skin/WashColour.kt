@@ -37,6 +37,9 @@ object WashColour {
         val g = FloatArray(12)
         val b = FloatArray(12)
         val vSum = FloatArray(12)
+        // The value of each family, bucketed, so the page can take the family's median depth
+        // rather than a mean that a pale tail drags upward.
+        val vHist = Array(12) { IntArray(101) }
         val rows = height.coerceAtLeast(1)
         var darkN = 0
         var darkR = 0f
@@ -86,6 +89,7 @@ object WashColour {
                     g[bin] += gg * weight
                     b[bin] += bb * weight
                     vSum[bin] += hsv[2] * weight
+                    vHist[bin][(hsv[2] * 100f).toInt().coerceIn(0, 100)]++
                 }
             }
         }
@@ -109,7 +113,17 @@ object WashColour {
         if (best >= 0 && n[best] > 0f && n[best] >= total * 0.10f) {
             val mean = Color(r[best] / n[best], g[best] / n[best], b[best] / n[best], 1f)
             val hue = toHsv(mean)[0]
-            val value = (vSum[best] / n[best]).coerceIn(0.08f, 0.98f)
+            val half = (n[best] / 2f)
+            var acc = 0f
+            var medianV = vSum[best] / n[best]
+            for (i in 0..100) {
+                acc += vHist[best][i]
+                if (acc >= half) {
+                    medianV = i / 100f
+                    break
+                }
+            }
+            val value = medianV.coerceIn(0.08f, 0.98f)
             // Hue from the family that covers the picture, chroma from the picture itself.
             return fromHsv(hue, ownSat, value)
         }
@@ -127,20 +141,24 @@ object WashColour {
      * The page, which is the artwork's own colour. Outside the dead band it is returned untouched;
      * inside it the value moves the least it can to one side, which is the one adjustment allowed.
      */
+    /** The ink floor: the page and the words on it have to separate by at least this much. */
+    const val InkFloor = 3f
+
+    /**
+     * The page is the artwork's own colour at its own depth. The ink follows the page: white on a
+     * deep page, dark on a light one. The value moves only when neither ink can read on the page,
+     * and then the smallest amount, away from the ink rather than always upward.
+     */
     fun page(cover: Color): Color {
-        val lum = luminance(cover)
-        if (lum <= DeadLow || lum >= DeadHigh) return cover
+        if (contrast(cover, inkFor(cover)) >= InkFloor) return cover
         val hsv = toHsv(cover)
-        val target = if (lum < InkFlip) DeadLow else DeadHigh
-        // Walk the value until the perceived lightness crosses to the target side.
+        val away = if (relativeLuminance(inkFor(cover)) > relativeLuminance(cover)) -1f else 1f
         var v = hsv[2]
         var step = 0
-        while (step < 40) {
-            v += if (target < lum) -0.01f else 0.01f
-            val candidate = fromHsv(hsv[0], hsv[1], v.coerceIn(0f, 1f))
-            if ((target < lum && luminance(candidate) <= DeadLow) || (target >= lum && luminance(candidate) >= DeadHigh)) {
-                return candidate
-            }
+        while (step < 45) {
+            v = (v + away * 0.01f).coerceIn(0f, 1f)
+            val candidate = fromHsv(hsv[0], hsv[1], v)
+            if (contrast(candidate, inkFor(candidate)) >= InkFloor) return candidate
             step++
         }
         return cover

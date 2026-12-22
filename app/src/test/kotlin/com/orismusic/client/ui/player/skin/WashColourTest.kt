@@ -136,6 +136,31 @@ class WashColourTest {
         assertTrue("a monochrome cover invented chroma at ${mh[1]}", mh[1] < 0.15f)
     }
 
+    /**
+     * The page keeps the artwork's own depth. A pale sky in the same hue family must not drag the
+     * page bright, and the ink follows the page rather than the page being lifted for the ink.
+     */
+    @Test
+    fun the_page_keeps_the_artworks_depth() {
+        val px = ArrayList<Int>()
+        repeat(200) { px.add(argb(170, 200, 235)) }
+        repeat(300) { px.add(argb(58, 77, 121)) }
+        repeat(300) { px.add(argb(20, 24, 34)) }
+        val page = WashColour.page(WashColour.pickCover(px.toIntArray(), 20, 40))
+        val hsv = WashColour.toHsv(page)
+        val ink = WashColour.inkFor(page)
+        note(
+            "page depth: hue=${"%.0f".format(hsv[0])} chroma=${"%.2f".format(hsv[1])}" +
+                " value=${"%.2f".format(hsv[2])} ink=${if (ink == WashColour.InkLight) "light" else "dark"}",
+        )
+        assertTrue("the page brightened to ${hsv[2]}", hsv[2] < 0.60f)
+        assertEquals(WashColour.InkLight, ink)
+        assertTrue(
+            "the page and its ink are too close",
+            WashColour.contrast(page, ink) >= WashColour.InkFloor,
+        )
+    }
+
     @Test
     fun dead_band_nudge_is_small() {
         val mid = Color(0xFF6B6B6B)
