@@ -157,23 +157,27 @@ object WashColour {
     const val InkFloor = 3f
 
     /**
-     * The page is the artwork's own colour at its own depth. The ink follows the page: white on a
-     * deep page, dark on a light one. The value moves only when neither ink can read on the page,
-     * and then the smallest amount, away from the ink rather than always upward.
+     * The page is a background, not a sample. The artwork supplies the hue and the colour's own
+     * strength; the page sits at background depth so the artwork floats on it, the way every player
+     * he compares us to does. Calibrated on his green frame: cover rgb(3,59,3) at value 0.23 gives
+     * a page of rgb(3,64,3) here, against the rgb(5,63,5) he approved.
      */
+    const val BackgroundValue = 0.25f
+
     fun page(cover: Color): Color {
-        if (contrast(cover, inkFor(cover)) >= InkFloor) return cover
         val hsv = toHsv(cover)
-        val away = if (relativeLuminance(inkFor(cover)) > relativeLuminance(cover)) -1f else 1f
-        var v = hsv[2]
+        val held = fromHsv(hsv[0], hsv[1], BackgroundValue)
+        if (contrast(held, inkFor(held)) >= InkFloor) return held
+        // Never expected at background depth, but the page still has to carry its ink.
+        var v = BackgroundValue
         var step = 0
-        while (step < 45) {
-            v = (v + away * 0.01f).coerceIn(0f, 1f)
+        while (step < 40) {
+            v = (v - 0.01f).coerceIn(0f, 1f)
             val candidate = fromHsv(hsv[0], hsv[1], v)
             if (contrast(candidate, inkFor(candidate)) >= InkFloor) return candidate
             step++
         }
-        return cover
+        return held
     }
 
     fun inkFor(page: Color): Color = if (luminance(page) < InkFlip) InkLight else InkDark

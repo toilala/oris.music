@@ -45,20 +45,45 @@ class WashColourTest {
         "pale" to Color(0xFFE9E2CF),
     )
 
+    /**
+     * The page is a background, not a sample: the artwork supplies the hue and the colour's own
+     * strength, the page sits at background depth, and the words are white on it. Calibrated on the
+     * green frame he approved.
+     */
     @Test
-    fun page_is_the_artwork_colour_itself() {
+    fun page_sits_at_background_depth_in_the_artworks_hue() {
         for ((name, cover) in covers) {
             val page = WashColour.page(cover)
-            val dr = kotlin.math.abs(page.red - cover.red) * 255f
-            val dg = kotlin.math.abs(page.green - cover.green) * 255f
-            val db = kotlin.math.abs(page.blue - cover.blue) * 255f
+            val coverHsv = WashColour.toHsv(cover)
+            val pageHsv = WashColour.toHsv(page)
+            val ink = WashColour.inkFor(page)
             note(
-                "wash page $name: band=(${(cover.red * 255).toInt()},${(cover.green * 255).toInt()},${(cover.blue * 255).toInt()})" +
-                    " page=(${(page.red * 255).toInt()},${(page.green * 255).toInt()},${(page.blue * 255).toInt()})" +
-                    " delta=(${dr.toInt()},${dg.toInt()},${db.toInt()})",
+                "wash page $name: hue ${"%.0f".format(coverHsv[0])}->${"%.0f".format(pageHsv[0])}" +
+                    " chroma ${"%.2f".format(coverHsv[1])}->${"%.2f".format(pageHsv[1])}" +
+                    " value ${"%.2f".format(pageHsv[2])} ink=${if (ink == WashColour.InkLight) "light" else "dark"}" +
+                    " contrast=${"%.1f".format(WashColour.contrast(page, ink))}",
             )
-            assertTrue("$name page drifted from its artwork band: $dr $dg $db", dr <= 2f && dg <= 2f && db <= 2f)
+            assertTrue("$name: the page left the background band at ${pageHsv[2]}", pageHsv[2] in 0.22f..0.28f)
+            assertEquals(coverHsv[0], pageHsv[0], 2f)
+            assertEquals(coverHsv[1], pageHsv[1], 0.02f)
+            assertEquals(WashColour.InkLight, ink)
+            assertTrue(
+                "$name: the page and its ink are too close",
+                WashColour.contrast(page, ink) >= WashColour.InkFloor,
+            )
         }
+    }
+
+    @Test
+    fun the_approved_green_frame_reproduces() {
+        // His green frame: cover rgb(3,59,3) at value 0.23, page rgb(5,63,5) at 0.25.
+        val page = WashColour.page(Color(3, 59, 3))
+        note(
+            "green frame: page rgb(${(page.red * 255).toInt()},${(page.green * 255).toInt()},${(page.blue * 255).toInt()})",
+        )
+        assertEquals(3f, page.red * 255f, 6f)
+        assertEquals(64f, page.green * 255f, 8f)
+        assertEquals(3f, page.blue * 255f, 6f)
     }
 
     @Test
@@ -161,12 +186,4 @@ class WashColourTest {
         )
     }
 
-    @Test
-    fun dead_band_nudge_is_small() {
-        val mid = Color(0xFF6B6B6B)
-        val page = WashColour.page(mid)
-        val delta = kotlin.math.abs(WashColour.luminance(page) - WashColour.luminance(mid))
-        note("wash page band nudge: $delta")
-        assertTrue("nudge is visible: $delta", delta < 0.08f)
-    }
 }
