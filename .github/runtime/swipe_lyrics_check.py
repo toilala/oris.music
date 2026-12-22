@@ -75,10 +75,12 @@ def pill_centre(seconds=20):
 
 
 if not has_label('Collapse player'):
-    pill = pill_centre()
-    assert pill is not None, 'the mini player pill never appeared'
-    adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
-    time.sleep(2.5)
+    for attempt in range(3):
+        pill = pill_centre()
+        assert pill is not None, 'the mini player pill never appeared'
+        adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+        if wait_state('Collapse player', seconds=8):
+            break
 assert has_label('Collapse player'), 'the player did not open'
 
 w, h = size()
