@@ -13,6 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +78,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +106,9 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -1745,25 +1749,61 @@ private fun OrisSeekSection(
         var lastTick by remember { mutableStateOf(-1) }
         // One line at the weight he picked in settings; there is no other seek design.
         val thickness = PlayerSettings.seekWeight.weightDp.dp
-        Slider(
-            value = fraction,
-            onValueChange = { v ->
-                sliderPosition = v
-                val tick = (v * 20).toInt()
-                if (tick != lastTick) {
-                    lastTick = tick
-                    if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        // The bar is drawn here rather than handed to the toolkit: the line is the player's own
+        // design, and it is read in the draw phase so a moving playhead never recomposes it.
+        // The ink is read here, in the composable scope, because the colour is a theme read and a
+        // draw lambda cannot make one.
+        val barInk = PlayerTextButtonColor
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp)
+                .pointerInput(safeDuration) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { at -> sliderPosition = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
+                        onDragEnd = {
+                            sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
+                            sliderPosition = null
+                            lastTick = -1
+                        },
+                        onDragCancel = { sliderPosition = null; lastTick = -1 },
+                    ) { change, _ ->
+                        change.consume()
+                        val f = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        sliderPosition = f
+                        val tick = (f * 20).toInt()
+                        if (tick != lastTick) {
+                            lastTick = tick
+                            if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        }
+                    }
                 }
-            },
-            onValueChangeFinished = {
-                sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
-                sliderPosition = null
-                lastTick = -1
-            },
-            thumb = { InvisibleSliderThumb() },
-            track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp), thickness) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp),
-        )
+                .pointerInput(safeDuration) {
+                    detectTapGestures { at ->
+                        if (safeDuration > 0) {
+                            connection.seekTo(((at.x / size.width.toFloat()).coerceIn(0f, 1f) * safeDuration).toLong())
+                        }
+                    }
+                },
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val middle = size.height / 2f
+                val px = thickness.toPx()
+                val radius = px / 2f
+                drawRoundRect(
+                    barInk.copy(alpha = 0.4f),
+                    topLeft = Offset(0f, middle - radius),
+                    size = Size(size.width, px),
+                    cornerRadius = CornerRadius(radius),
+                )
+                if (fraction > 0f) {
+                    drawRoundRect(
+                        barInk,
+                        topLeft = Offset(0f, middle - radius),
+                        size = Size(size.width * fraction, px),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
             Text(formatTime(shownPosition), style = MaterialTheme.typography.labelMedium, color = PlayerTextButtonColor.copy(alpha = 0.85f))
