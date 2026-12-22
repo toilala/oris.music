@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Prove the upward swipe opens the words, with real touches through the app's own detector.
+
+Two legs: a pull up on the artwork, and a pull up on the lower half of the page, which used to be
+a dead zone. Both must land on the lyrics page, asserted from the tree, and both are screenshotted.
+"""
+import time
+
+from playback_check import adb, PKG, screen, tree, wait_label
+
+COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
+LYRICS = 'Lyrics page'
+
+
+def has_label(fragment):
+    return any(fragment in (n.get('text'), n.get('content-desc')) for n in tree().iter('node'))
+
+
+def wait_state(fragment, seconds=12):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if has_label(fragment):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def size():
+    out = adb('shell', 'wm', 'size').decode()
+    w, h = out.strip().split(' ')[-1].split('x')
+    return int(w), int(h)
+
+
+def swipe_up(x, y_from, y_to, ms=260):
+    adb('shell', 'input', 'swipe', str(x), str(y_from), str(x), str(y_to), str(ms))
+    time.sleep(0.9)
+
+
+adb('shell', 'am', 'start', '-n', COMPONENT)
+time.sleep(6)
+# Open the player from the pill.
+if not has_label('Collapse player'):
+    wait_label('Runtime local tone')
+    node = None
+    for n in tree().iter('node'):
+        if (n.get('text') or '') == 'Runtime local tone':
+            node = n
+    if node is not None:
+        import re
+        x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', node.get('bounds')))
+        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(2)
+assert has_label('Collapse player'), 'the player did not open'
+
+w, h = size()
+# Leg one: the artwork.
+swipe_up(w // 2, int(h * 0.30), int(h * 0.10))
+screen('swipe_lyrics_from_cover')
+assert wait_state(LYRICS), 'an upward pull on the artwork did not open the lyrics page'
+if has_label('Back to player'):
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+else:
+    swipe_up(w // 2, int(h * 0.62), int(h * 0.90))
+time.sleep(1.2)
+
+# Leg two: below the artwork, the band that used to swallow the gesture.
+swipe_up(w // 2, int(h * 0.66), int(h * 0.42))
+screen('swipe_lyrics_from_page')
+assert wait_state(LYRICS), 'an upward pull below the artwork did not open the lyrics page'
+print('SWIPE_LYRICS_OK both legs opened the lyrics page')

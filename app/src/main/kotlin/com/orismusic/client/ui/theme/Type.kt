@@ -208,3 +208,19 @@ fun appTypography(font: FontFamily) = Typography(
     labelMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp),
     labelSmall = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp)
 )
+
+/** The face's type pairing, the one source the player and the lyrics page both read. */
+fun faceTitleFamily(): FontFamily =
+    if (com.orismusic.client.settings.PlayerSettings.faceFont == com.orismusic.client.settings.FaceFont.Inter) {
+        FaceInter
+    } else {
+        FaceDisplay
+    }
+
+/** The text half of the same pairing. */
+fun faceTextFamily(): FontFamily =
+    if (com.orismusic.client.settings.PlayerSettings.faceFont == com.orismusic.client.settings.FaceFont.Inter) {
+        FaceInter
+    } else {
+        FaceText
+    }
