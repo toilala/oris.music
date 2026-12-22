@@ -107,19 +107,21 @@ def worst_frame():
 
 
 def measure(name):
-    adb('shell', 'dumpsys', 'gfxinfo', PKG, 'reset')
-    time.sleep(1)
-    end = time.monotonic() + WINDOW
-    while time.monotonic() < end:
-        time.sleep(0.5)
+    # The counter is read twice and differenced rather than reset: on the CI emulator
+    # `gfxinfo reset` came back with no counter at all, which read as zero frames.
+    before = stats()[0] or 0
+    time.sleep(WINDOW)
     total, janky, pct, buckets = stats()
-    if not total or total < 60:
-        raise AssertionError(name + ': only ' + str(total) + ' frames in the window')
-    jank = ('%.1f%%' % (100.0 * (janky or 0) / total)) if janky is not None else 'n/a'
-    print('LYRIC_FRAMES %s frames=%d janky=%s p50=%sms p90=%sms p95=%sms p99=%sms '
-          'slowest_bucket=%sms exact_worst=%sms line=%r'
-          % (name, int(total), jank, pct.get(50), pct.get(90), pct.get(95), pct.get(99),
-             (str(max(buckets)) if buckets else 'n/a'), worst_frame(), player_line()), flush=True)
+    frames = int((total or 0) - before)
+    if frames < 60:
+        raise AssertionError(name + ': only ' + str(frames) + ' frames in the window ('
+                             + str(total) + ' since launch)')
+    jank = ('%.1f%%' % (100.0 * (janky or 0) / total)) if janky else 'n/a'
+    print('LYRIC_FRAMES %s window_frames=%d since_launch=%d janky=%s p50=%sms p90=%sms '
+          'p95=%sms p99=%sms slowest_bucket=%sms exact_worst=%sms line=%r'
+          % (name, frames, int(total or 0), jank, pct.get(50), pct.get(90), pct.get(95),
+             pct.get(99), (str(max(buckets)) if buckets else 'n/a'), worst_frame(),
+             player_line()), flush=True)
 
 
 def open_player():
