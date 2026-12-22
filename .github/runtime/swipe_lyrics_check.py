@@ -72,11 +72,16 @@ w, h = size()
 swipe_up(w // 2, int(h * 0.30), int(h * 0.10))
 screen('swipe_lyrics_from_cover')
 assert wait_state(LYRICS), 'an upward pull on the artwork did not open the lyrics page'
-if has_label('Back to player'):
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-else:
-    swipe_up(w // 2, int(h * 0.62), int(h * 0.90))
-time.sleep(1.2)
+# Back to the player before the second leg, by the page's own way out and then by a pull down.
+for attempt in range(3):
+    if not has_label(LYRICS):
+        break
+    if attempt == 0:
+        adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    else:
+        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.58)), str(w // 2), str(int(h * 0.94)), '240')
+    time.sleep(1.4)
+assert not has_label(LYRICS), 'the lyrics page would not close, so the second leg could not be run'
 
 # Leg two: below the artwork, the band that used to swallow the gesture.
 swipe_up(w // 2, int(h * 0.66), int(h * 0.42))
