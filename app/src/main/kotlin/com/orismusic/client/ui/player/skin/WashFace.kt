@@ -84,6 +84,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -173,6 +175,10 @@ import kotlinx.coroutines.delay
  *   circle 19.8% of width      pill 39% wide, same height, gaps 2%
  *   capsule 76.2% of width, height 12.7% of width
  */
+
+// Where the cover starts dissolving into its own blurred backdrop, as a fraction of the cover's
+// height. Low enough that the fade reads as depth and not as an edge.
+private const val CoverFeatherFrom = 0.58f
 
 private val InkDark = Color(0xFF11150C)
 private val InkLight = Color(0xFFFBFAF4)
@@ -273,7 +279,25 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 animationSpec = PlayerMotion.CoverSpec,
                 label = "cover magnify",
             )
-            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = settle; scaleY = settle }) {
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { scaleX = settle; scaleY = settle }
+                    // The picture is erased into the backdrop it sits on, not faded to a flat
+                    // colour: the same image, blurred, is already behind it, so the two meet in
+                    // the middle instead of on a rule. The fade runs over the bottom of the cover
+                    // rather than the last 44dp, which is what left the line he could see.
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Black,
+                                CoverFeatherFrom to Color.Black,
+                                1f to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
+            ) {
                 // The picture is drawn a little taller than the window and anchored at the top, so
                 // its own bottom band is cut off instead of showing as a strip above the page.
                 val trim = 1.06f
@@ -321,12 +345,6 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            // A feather at the cover's bottom edge: the picture dissolves into the page over the
-            // last 44dp instead of ending on a hard line.
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp)
-                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 1f to page)),
-            )
             // The strip under the clock is the cover's own top colour at the page's own value: the
             // picture reads as continuing up behind the clock instead of a black band sitting over
             // it, and the white icons still clear the contrast on a pale cover.
