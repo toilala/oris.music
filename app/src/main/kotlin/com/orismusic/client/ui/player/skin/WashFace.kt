@@ -17,7 +17,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -87,6 +91,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.text.AnnotatedString
@@ -109,6 +114,7 @@ import coil3.toBitmap
 import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceRadius
+import com.orismusic.client.settings.FaceArtistAlign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
@@ -122,6 +128,7 @@ import com.orismusic.client.ui.player.HorizontalVolumeSlider
 import com.orismusic.client.ui.theme.FaceDisplay
 import com.orismusic.client.ui.theme.FaceInter
 import com.orismusic.client.ui.theme.FaceText
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 /**
@@ -208,7 +215,43 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(coverHeight).clipToBounds()) {
+        // The cover answers the same swipe as the rest of the family: up for the words, down to
+        // close. It claims only a clearly vertical pull, so a sideways seek never turns into a page.
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(coverHeight).clipToBounds()
+                .pointerInput(state.duration) {
+                    val commitPx = 40.dp.toPx()
+                    val flingPx = 600.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var vertical = false
+                        var horizontal = false
+                        val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                            val dy = change.position.y - change.previousPosition.y
+                            val dx = change.position.x - change.previousPosition.x
+                            if (abs(dy) > abs(dx) * 1.4f) {
+                                vertical = true
+                                change.consume()
+                            } else {
+                                horizontal = true
+                            }
+                        }
+                        if (slop == null || !vertical || horizontal) return@awaitEachGesture
+                        val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                        tracker.addPointerInputChange(slop)
+                        var pulled = 0f
+                        drag(slop.id) { change ->
+                            change.consume()
+                            tracker.addPointerInputChange(change)
+                            pulled += change.position.y - change.previousPosition.y
+                        }
+                        val velocity = tracker.calculateVelocity().y
+                        val quick = abs(velocity) > flingPx && abs(pulled) > 8.dp.toPx() && (pulled > 0f) == (velocity > 0f)
+                        if (pulled < -commitPx || (pulled < 0f && quick)) state.onOpenLyrics()
+                        else if (pulled > commitPx || (pulled > 0f && quick)) state.onCollapse()
+                    }
+                },
+        ) {
             val settle = remember { Animatable(1f) }
             LaunchedEffect(state.artUrl) {
                 settle.snapTo(1.04f)
@@ -314,11 +357,16 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Artist above, the title and its menu on one row, both on the left inset.
+            // Artist above the title, in the same column as it unless he moves it somewhere else.
+            val artistCentred = when (PlayerSettings.faceArtistAlign) {
+                FaceArtistAlign.Match -> PlayerSettings.faceTitleAlign == FaceTitleAlign.Centre
+                FaceArtistAlign.Centre -> true
+                FaceArtistAlign.Left -> false
+            }
             if (PlayerSettings.faceArtist) Box(
                 Modifier.align(Alignment.TopStart).offset(y = h * 0.576f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
-                contentAlignment = Alignment.CenterStart,
+                contentAlignment = if (artistCentred) Alignment.Center else Alignment.CenterStart,
             ) {
                 Text(
                     state.artist,
@@ -326,9 +374,11 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     fontFamily = textFont,
                     fontSize = 13.sp,
                     lineHeight = 22.sp,
+                    textAlign = if (artistCentred) TextAlign.Center else TextAlign.Start,
                     letterSpacing = 0.2.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(if (artistCentred) 0.86f else 1f),
                 )
             }
             Box(
@@ -749,7 +799,7 @@ private fun sungLine(line: String, fraction: Float, ink: Color): SungLine {
             val from = length
             val style = when {
                 i < currentIndex -> SpanStyle(color = ink.copy(alpha = 0.92f))
-                i == currentIndex -> SpanStyle(color = ink, fontWeight = FontWeight.SemiBold)
+                i == currentIndex -> SpanStyle(color = ink, fontWeight = FontWeight.Bold)
                 else -> SpanStyle(color = ink.copy(alpha = 0.34f))
             }
             withStyle(style) { append(w) }

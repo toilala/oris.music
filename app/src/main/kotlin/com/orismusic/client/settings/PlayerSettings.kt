@@ -59,6 +59,8 @@ enum class FaceRadius(val label: String, val factor: Float) {
 
 /** Where the title sits on its row. */
 enum class FaceTitleAlign(val label: String) { Left("Left"), Centre("Centre") }
+/** Where the artist line sits. Match the title keeps the two in one column, whatever the title does. */
+enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("Left"), Centre("Centre") }
 
 /** How many lyric lines the face shows at once. */
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
@@ -96,6 +98,7 @@ object PlayerSettings {
     /** The artist line above the title. */
     var faceArtist by mutableStateOf(false)
     var faceTitleAlign by mutableStateOf(FaceTitleAlign.Centre)
+    var faceArtistAlign by mutableStateOf(FaceArtistAlign.Match)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -180,6 +183,7 @@ object PlayerSettings {
         faceAlbum = p.getBoolean("face_album", false)
         faceArtist = p.getBoolean("face_artist", false)
         faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Centre)
+        faceArtistAlign = p.enum("face_artist_align", FaceArtistAlign.Match)
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
@@ -247,6 +251,7 @@ object PlayerSettings {
                         ?.putBoolean("face_album", faceAlbum)
                         ?.putBoolean("face_artist", faceArtist)
                         ?.putString("face_title_align", faceTitleAlign.name)
+                        ?.putString("face_artist_align", faceArtistAlign.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)
