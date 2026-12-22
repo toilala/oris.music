@@ -920,6 +920,8 @@ fun NowPlayingScreen(
             }
             val faceState = com.orismusic.client.ui.player.skin.PlayerFaceState(
                 title = title, artist = artist, artUrl = art,
+                // The face's artist line opens the artist too, not only the default player's.
+                artistId = artistId, onOpenArtist = onOpenArtist,
                 badgeText = if (PlayerSettings.showFormatBadge) faceBadge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) } else null,
                 duration = duration.coerceAtLeast(0L), playing = isPlaying,
                 liked = savedSong != null && likedSongs.any { it.id == savedSong.id },

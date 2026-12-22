@@ -1,9 +1,18 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.PlayerSkin
 
 /**
@@ -15,6 +24,10 @@ import com.orismusic.client.settings.PlayerSkin
 class PlayerFaceState(
     val title: String,
     val artist: String,
+    // The artist the song is credited to, and the way to their page. Absent on the chooser's
+    // previews, where there is nobody to open; present in the player so the name is not a dead tap.
+    val artistId: String? = null,
+    val onOpenArtist: (String, String) -> Unit = { _, _ -> },
     // The album, drawn as the caption line under the cover on faces that carry one.
     val album: String? = null,
     val artUrl: String?,
@@ -57,6 +70,56 @@ class PlayerFaceState(
     val lyricLines: List<com.orismusic.client.lyrics.LyricLine> = emptyList(),
     val lyricOffsetMs: Long = 0L,
 )
+
+/**
+ * The face's own page pull: down closes the player, up opens the words. Label and Poster carry
+ * their own copy of this because their pull moves their artwork; a face that draws no pull of its
+ * own was left with a page where the one gesture every player has did nothing, so the face takes
+ * this one. It claims a drag only once it is clearly vertical, so the seek bar, the volume grip
+ * and the cover keep their own gestures, and a tap never reaches it.
+ */
+fun Modifier.facePull(state: PlayerFaceState): Modifier = this.pointerInput(Unit) {
+    val commitPx = 40.dp.toPx()
+    val flingPx = 600.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var vertical = false
+        var horizontal = false
+        val slop = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+            val dy = change.position.y - change.previousPosition.y
+            val dx = change.position.x - change.previousPosition.x
+            if (kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.4f) {
+                vertical = true
+                change.consume()
+            } else {
+                horizontal = true
+            }
+        }
+        if (slop == null || !vertical || horizontal) return@awaitEachGesture
+        var pulled = 0f
+        val tracker = VelocityTracker()
+        tracker.addPointerInputChange(slop)
+        drag(slop.id) { change ->
+            change.consume()
+            tracker.addPointerInputChange(change)
+            pulled += change.position.y - change.previousPosition.y
+        }
+        val velocity = tracker.calculateVelocity().y
+        val quick = kotlin.math.abs(velocity) > flingPx && kotlin.math.abs(pulled) > 8.dp.toPx() && (pulled > 0f) == (velocity > 0f)
+        if (pulled > commitPx || (pulled > 0f && quick)) state.onCollapse()
+        else if (pulled < -commitPx || (pulled < 0f && quick)) state.onOpenLyrics()
+    }
+}
+
+/**
+ * The artist line on a face is a way into the artist, not a label: a tap opens the artist's page
+ * when the song names one. A song without an artist id keeps plain text, so nothing looks tappable
+ * and then does nothing.
+ */
+fun Modifier.artistTap(state: PlayerFaceState): Modifier {
+    val id = state.artistId ?: return this
+    return clickable { state.onOpenArtist(id, state.artist) }
+}
 
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
 fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
