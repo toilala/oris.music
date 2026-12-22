@@ -73,10 +73,9 @@ fun HorizontalVolumeSlider(modifier: Modifier = Modifier) {
     // carrying a second choice of its own. He asked twice for the two to match; two settings for
     // one weight is how they stopped matching. Only the thumb is its own, and its resting look is
     // no thumb at all, like the seek bar.
-    val strokeDp = when (com.orismusic.client.settings.PlayerSettings.seekBar) {
-        com.orismusic.client.settings.PlayerSeekBar.Thick -> 16f
-        else -> 10f
-    }
+    // The seek is one line at one of three weights now; the fader keeps the weight it has always
+    // had next to it, so the two still read as one family.
+    val strokeDp = 10f
     val thumbDp = when (VolumeBarSettings.thumb) {
         VolumeBarThumb.None -> 0f to 0f
         VolumeBarThumb.Small -> 18f to 4f

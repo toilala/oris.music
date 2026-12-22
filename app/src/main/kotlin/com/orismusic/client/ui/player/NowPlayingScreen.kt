@@ -127,7 +127,6 @@ import com.orismusic.client.extensions.metadata
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.settings.PlayButtonStyle
 import com.orismusic.client.settings.PlayerBackgroundStyle
-import com.orismusic.client.settings.PlayerSeekBar
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.SwipeSensitivity
 import com.orismusic.client.playback.SleepMode
@@ -1729,54 +1728,43 @@ private fun OrisSeekSection(
     val safeDuration = duration.coerceAtLeast(0L)
     val shownPosition = sliderPosition?.let { (it * safeDuration).toLong() } ?: smoothState.value.coerceAtLeast(0L)
     val fraction = if (safeDuration > 0) (shownPosition.toFloat() / safeDuration).coerceIn(0f, 1f) else 0f
-        Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
-            if (PlayerSettings.seekBar == PlayerSeekBar.Wave) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = sideGap)) {
-                    WaveSeekBar(
-                        player = player,
-                        durationMs = safeDuration,
-                        isPlaying = isPlaying,
-                        onSeek = { connection.seekTo(it) },
-                        accent = PlayerTextButtonColor,
-                    )
+    Column(Modifier.fillMaxWidth().stage(reveal, 0.35f, 0.7f)) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        var lastTick by remember { mutableStateOf(-1) }
+        // One line at the weight he picked in settings; there is no other seek design.
+        val thickness = PlayerSettings.seekWeight.weightDp.dp
+        Slider(
+            value = fraction,
+            onValueChange = { v ->
+                sliderPosition = v
+                val tick = (v * 20).toInt()
+                if (tick != lastTick) {
+                    lastTick = tick
+                    if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 }
-            } else {
-                val view = androidx.compose.ui.platform.LocalView.current
-                var lastTick by remember { mutableStateOf(-1) }
-                val thickness = if (PlayerSettings.seekBar == PlayerSeekBar.Thick) 16.dp else 10.dp
-                Slider(
-                    value = fraction,
-                    onValueChange = { v ->
-                        sliderPosition = v
-                        val tick = (v * 20).toInt()
-                        if (tick != lastTick) {
-                            lastTick = tick
-                            if (PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                        }
-                    },
-                    onValueChangeFinished = {
-                        sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
-                        sliderPosition = null
-                        lastTick = -1
-                    },
-                    thumb = { InvisibleSliderThumb() },
-                    track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp), thickness) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp),
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
-                    Text(formatTime(shownPosition), style = MaterialTheme.typography.labelMedium, color = PlayerTextButtonColor.copy(alpha = 0.85f))
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (safeDuration <= 0) ""
-                        else if (PlayerSettings.remaining) "-" + formatTime((safeDuration - shownPosition).coerceAtLeast(0))
-                        else formatTime(safeDuration),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = PlayerTextButtonColor.copy(alpha = 0.85f),
-                    )
-                }
-            }
+            },
+            onValueChangeFinished = {
+                sliderPosition?.let { connection.seekTo((it * safeDuration).toLong()) }
+                sliderPosition = null
+                lastTick = -1
+            },
+            thumb = { InvisibleSliderThumb() },
+            track = { SlimSliderTrack(fraction, Modifier.fillMaxWidth().height(20.dp), thickness) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).height(20.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
+            Text(formatTime(shownPosition), style = MaterialTheme.typography.labelMedium, color = PlayerTextButtonColor.copy(alpha = 0.85f))
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (safeDuration <= 0) ""
+                else if (PlayerSettings.remaining) "-" + formatTime((safeDuration - shownPosition).coerceAtLeast(0))
+                else formatTime(safeDuration),
+                style = MaterialTheme.typography.labelMedium,
+                color = PlayerTextButtonColor.copy(alpha = 0.85f),
+            )
         }
+    }
 }
 
 /** Reads the page transition's header progress without recomposing the caller as it moves. */
