@@ -60,6 +60,9 @@ import com.orismusic.client.playback.PlayerConnection
 // Queue row artwork anchor: SongRow's thumbnail sits 8dp below the row's top.
 private val QueueArtAnchorY = 8.dp
 
+/** What a removal took and where each song sat, so undo puts it back in its own place. */
+private data class QueueUndo(val items: List<Pair<Int, androidx.media3.common.MediaItem>>)
+
 /**
  * Up-next queue: every loaded queue item, current one highlighted, tap any
  * row to jump to it. Genuine Oris code.
@@ -118,6 +121,10 @@ fun QueueScreen(
     }
     val player = connection?.player
     var version by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Selection: a long press starts it, a tap adds or drops a row, the bar above the first row
+    // removes them together, and every removal can be taken back.
+    var selection by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet()) }
+    var undoBatch by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<QueueUndo?>(null) }
     val automix by androidx.compose.runtime.remember(connection) {
         connection?.service?.automixItems ?: kotlinx.coroutines.flow.flowOf(emptyList<androidx.media3.common.MediaItem>())
     }.collectAsState(initial = emptyList())
@@ -174,6 +181,29 @@ fun QueueScreen(
 
         val queueTitle = connection.queueTitle.collectAsState().value
         val currentIndex = connection.currentWindowIndex.collectAsState().value
+        fun removeSelected() {
+            val p = player ?: return
+            val taken = mutableListOf<Pair<Int, androidx.media3.common.MediaItem>>()
+            for (i in 0 until runCatching { p.mediaItemCount }.getOrDefault(0)) {
+                val item = runCatching { p.getMediaItemAt(i) }.getOrNull() ?: continue
+                // The song playing stays: removing the row under the needle would stop the music.
+                if (item.mediaId in selection && i != currentIndex) taken.add(i to item)
+            }
+            if (taken.isEmpty()) {
+                selection = emptySet()
+                return
+            }
+            for ((i, _) in taken.sortedByDescending { it.first }) runCatching { p.removeMediaItem(i) }
+            undoBatch = QueueUndo(taken)
+            selection = emptySet()
+            version++
+        }
+        androidx.compose.runtime.LaunchedEffect(undoBatch) {
+            if (undoBatch != null) {
+                kotlinx.coroutines.delay(6000)
+                undoBatch = null
+            }
+        }
         val view = androidx.compose.ui.platform.LocalView.current
         // The song the card shows as "Next song": its row is what the card grows into.
         val queueDensity = androidx.compose.ui.platform.LocalDensity.current
@@ -267,6 +297,9 @@ fun QueueScreen(
                                 if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart && !isNow) {
                                     if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                                     try { player.removeMediaItem(index) } catch (e: Exception) { }
+                                    // Kept with its place, so the undo puts it back where it was rather
+                                    // than at the end of the queue.
+                                    undoBatch = QueueUndo(listOf(index to item))
                                     version++
                                     true
                                 } else false
@@ -301,13 +334,28 @@ fun QueueScreen(
                                     title = item.mediaMetadata.title?.toString().orEmpty(),
                                     subtitle = item.mediaMetadata.artist?.toString().orEmpty(),
                                     thumbnail = item.mediaMetadata.artworkUri?.toString(),
-                                    onClick = { connection.seekToIndex(index) },
+                                    onClick = {
+                                        if (selection.isEmpty()) connection.seekToIndex(index)
+                                        else selection = if (item.mediaId in selection) selection - item.mediaId else selection + item.mediaId
+                                    },
+                                    // A long press starts selection, the way every list does it.
+                                    onLongClick = {
+                                        if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                        selection = if (item.mediaId in selection) selection - item.mediaId else selection + item.mediaId
+                                    },
                                     highlight = isNow && !inSheet,
                                     // In the player sheet the backdrop is the artwork wash, never the app
                                     // theme: the rows wear the player's white like every other player page.
                                     titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White else null,
                                     subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else null,
                                     trailing = {
+                                        if (item.mediaId in selection) {
+                                            Icon(
+                                                com.orismusic.client.ui.theme.OrisIcons.Check, "Selected",
+                                                tint = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
                                         // Drag the handle to move an upcoming song; it lands where the finger lets go.
                                         if (index > currentIndex) Box(
                                             Modifier.size(44.dp).pointerInput(index, count, automix.size) {
@@ -350,6 +398,33 @@ fun QueueScreen(
                     }
                 }
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else EchoDims.AppBar, bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
+                    if (selection.isNotEmpty()) {
+                        // Above the first row, never at the bottom: the bar is about the list under
+                        // it, and a bar at the foot of the screen reads as another control.
+                        item(key = "select-bar") {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .padding(horizontal = if (inSheet) 20.dp else 12.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    if (selection.size == 1) "1 song selected" else "${selection.size} songs selected",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                androidx.compose.material3.TextButton(onClick = { selection = emptySet() }) {
+                                    Text("Done", color = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurface)
+                                }
+                                androidx.compose.material3.TextButton(onClick = { removeSelected() }) {
+                                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
                     if (!queueTitle.isNullOrBlank()) {
                         item(key = "h-title") {
                             Text(
@@ -462,6 +537,30 @@ fun QueueScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+        undoBatch?.let { batch ->
+            androidx.compose.material3.Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 3.dp,
+            ) {
+                Row(Modifier.padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (batch.items.size == 1) "1 song removed" else "${batch.items.size} songs removed",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    androidx.compose.material3.TextButton(onClick = {
+                        val p = player
+                        if (p != null) {
+                            for ((i, item) in batch.items.sortedBy { it.first }) runCatching { p.addMediaItem(i, item) }
+                        }
+                        undoBatch = null
+                        version++
+                    }) { Text("Undo") }
                 }
             }
         }
