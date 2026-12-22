@@ -6,7 +6,7 @@ a dead zone. Both must land on the lyrics page, asserted from the tree, and both
 """
 import time
 
-from playback_check import adb, PKG, screen, tree, wait_label, tap_mini_any
+from playback_check import adb, PKG, screen, tree, wait_label, tap, tap_mini_any
 
 COMPONENT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 MAIN = PKG + '/com.orismusic.client.MainActivity'
@@ -63,6 +63,9 @@ screen('swipe_lyrics_player')
 assert wait_state('Sleep timer', seconds=20), 'the player did not open from the mini player'
 
 w, h = size()
+# What the player is offering, before any swipe: if the words are one tap away but not one pull
+# away, the difference is the gesture, not the page.
+print('DESCS ' + ' | '.join(sorted({d for n in tree().iter('node') for d in [n.get('content-desc')] if d})), flush=True)
 # Leg one: a pull up in the middle of the player.
 adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.55)), str(w // 2), str(int(h * 0.28)), '260')
 time.sleep(1.2)
@@ -86,6 +89,14 @@ if first:
 else:
     second = False
 
+if not first:
+    # Fall back to the capsule's own lyrics control: if the words open from there, the page is
+    # fine and only the pull is missing, which is what the frame then shows.
+    tap('Lyrics')
+    time.sleep(1.5)
+    screen('swipe_lyrics_tap_fallback')
+    print('TAP FALLBACK opened=' + str(has_label(LYRICS)), flush=True)
+    print('DESCS AFTER TAP ' + ' | '.join(sorted({d for n in tree().iter('node') for d in [n.get('content-desc')] if d})), flush=True)
 assert first, 'an upward pull on the player did not open the lyrics page'
 assert second, 'an upward pull below the artwork did not open the lyrics page'
 print('SWIPE_LYRICS_OK both legs opened the lyrics page')
