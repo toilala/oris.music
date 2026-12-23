@@ -1,10 +1,10 @@
 {
-  "skin": "Cover",
+  "skin": "Metrolist",
   "buttons": "Copy",
   "skins": [
-    "Cover",
-    "Hero",
-    "Vinyl",
+    "Metrolist",
+    "LastWave",
+    "Label",
     "Tiles"
   ],
   "seeks": [
