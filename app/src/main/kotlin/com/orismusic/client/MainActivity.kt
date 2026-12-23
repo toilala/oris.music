@@ -856,6 +856,16 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
         MainTab.Queue -> com.orismusic.client.ui.theme.OrisIcons.QueueMusic
     }
     if (embedded) {
+        // The embedded cluster is where Home puts the bar, so the second language has to be
+        // handled here too, or the numbers never appear on the screen that matters.
+        if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+            com.orismusic.client.ui.screens.BrutalistDock(
+                count = tabs.size,
+                selected = tabs.indexOfFirst { it.ordinal == selected },
+                onSelect = { onSelect(tabs[it]) },
+            )
+            return
+        }
         com.orismusic.client.ui.components.OrisDock(
             count = tabs.size,
             selected = tabs.indexOfFirst { it.ordinal == selected },
