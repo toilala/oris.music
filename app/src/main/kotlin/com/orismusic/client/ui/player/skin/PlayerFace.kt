@@ -131,6 +131,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Wash -> { s, m -> WashFace(s, m) }
         PlayerSkin.Metrolist -> { s, m -> MetrolistFace(s, m) }
         PlayerSkin.LastWave -> { s, m -> LastWaveFace(s, m) }
+        PlayerSkin.Tiles -> { s, m -> TilesFace(s, m) }
     }
 
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
@@ -140,6 +141,7 @@ fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
     PlayerSkin.Wash -> true
     PlayerSkin.Metrolist -> false
     PlayerSkin.LastWave -> true
+    PlayerSkin.Tiles -> false
 }
 
 /** A short line about the look, shown under its name in the chooser. */
@@ -151,4 +153,5 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Wash -> "The cover's colours wash the page"
     PlayerSkin.Metrolist -> "A square cover, the words under it"
     PlayerSkin.LastWave -> "The cover fills the top and fades into the page"
+    PlayerSkin.Tiles -> "Three pills, one split capsule"
 }

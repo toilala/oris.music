@@ -80,6 +80,8 @@ internal fun FaceSeek(
     showTimes: Boolean = true,
     timeLeft: Boolean = false,
     timeAlpha: Float = 0.85f,
+    // A face's own chip or badge, drawn between the two times.
+    centerSlot: (@Composable () -> Unit)? = null,
 ) {
     val duration = state.duration.coerceAtLeast(1L)
     var scrub by remember { mutableStateOf<Float?>(null) }
@@ -141,6 +143,9 @@ internal fun FaceSeek(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                 )
+                if (centerSlot != null) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { centerSlot() }
+                }
                 Text(
                     if (timeLeft) "\u2212" + faceClock((duration - elapsed).coerceAtLeast(0L)) else faceClock(duration),
                     color = ink.copy(alpha = timeAlpha),
@@ -222,7 +227,7 @@ private fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Color
         path.moveTo(0f, middle)
         var x = 0f
         while (x < thumbX) {
-            val envelope = minOf(1f, x / edge, (thumbX - x) / edge)
+            val envelope = minOf(1f, (thumbX - x) / edge)
             path.lineTo(x, middle - kotlin.math.sin(x / (14.dp.toPx())) * amp * envelope)
             x += step
         }
@@ -443,11 +448,9 @@ private fun DrawScope.drawFaceWave(fraction: Float, ink: Color, accent: Color) {
             path.moveTo(0f, topY)
             var x = 0f
             while (x < thumbX) {
-                val envelope = if (inverse > 0f) {
-                    smootherstep(x * inverse) * smootherstep((thumbX - x) * inverse)
-                } else {
-                    1f
-                }
+                // Flatten only at the playhead: an envelope on both ends turned the first few
+                // centimetres into a hill instead of a wave.
+                val envelope = if (inverse > 0f) smootherstep((thumbX - x) * inverse) else 1f
                 path.lineTo(x, topY - (0.5f + 0.5f * kotlin.math.sin(x * k - phase)) * amplitude * envelope)
                 x += step
             }

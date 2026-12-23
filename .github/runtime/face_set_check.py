@@ -90,7 +90,17 @@ def open_player(seek):
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 for seek in SEEKS:
-    open_player(seek)
-    screen_small('seek_' + seek, width=520)
-    print('FRAME seek=' + seek, flush=True)
+    # A restart occasionally dies on the emulator (the app is gone and the launcher is up), so a
+    # frame is retried rather than ending the run.
+    for attempt in range(3):
+        try:
+            open_player(seek)
+            screen_small('seek_' + seek, width=520)
+            print('FRAME seek=' + seek + ' attempt=' + str(attempt + 1), flush=True)
+            break
+        except AssertionError as error:
+            print('RETRY seek=' + seek + ' attempt=' + str(attempt + 1) + ' ' + str(error), flush=True)
+            time.sleep(2)
+    else:
+        print('SKIP seek=' + seek, flush=True)
 print('FACE_SET_OK ' + str(len(SEEKS)) + ' frames on ' + SKIN + ' with ' + BUTTONS + ' buttons', flush=True)

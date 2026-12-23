@@ -84,7 +84,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Cover"), LastWave("Hero"), Wash("Wash"), Label("Vinyl"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Cover"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -191,7 +191,7 @@ object PlayerSettings {
         // Oris face until its replacement port lands.
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave && skin != PlayerSkin.Label) skin = PlayerSkin.Metrolist
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave && skin != PlayerSkin.Label && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest

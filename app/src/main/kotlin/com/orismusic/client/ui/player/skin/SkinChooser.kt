@@ -52,7 +52,7 @@ private val Warm = Color(0xFFE8B4A0)
 private fun availableSkins(): List<PlayerSkin> =
     // Only the faces that are copies of a real player. The four I drew myself are out of the
     // picker on his word: each port is added here the day its frame is on main.
-    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.LastWave)
+    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.LastWave, PlayerSkin.Tiles)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens
