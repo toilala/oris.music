@@ -276,10 +276,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // the other two pairings are the same face in one family throughout.
         val titleFont = faceTitleFamily()
         val textFont = faceTextFamily()
-        // The page is the cover's own glow by default; the blurred photograph behind it is a
-        // choice in the face sheet, not the default.
-        val backdropPicture = if (PlayerSettings.backgroundStyle == com.orismusic.client.settings.PlayerBackgroundStyle.Artwork) tone.picture else null
-        WashBackdrop(page, backdropPicture, state.playing, Modifier.fillMaxSize())
+        // The page is the cover's own blurred picture, to BitChord's now-playing screen: the
+        // picture scaled up has no detail left, so it reads as the cover carried down the page
+        // rather than a photograph, and the page's own colour and grain sit over it.
+        WashBackdrop(page, tone.picture, state.playing, Modifier.fillMaxSize())
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.
@@ -352,9 +352,12 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .height(coverHeight * (1f - CoverFeatherFrom))
                     .background(
                         Brush.verticalGradient(
-                            colorStops = Array(17) { i ->
-                                val t = i / 16f
-                                t to page.copy(alpha = washSmootherStep(t))
+                            // smootherstep over the first 85 percent, then flat page colour to the
+                            // band's edge: the fade has arrived before the foot, so there is no step
+                            // left where the band meets the page.
+                            colorStops = Array(19) { i ->
+                                val t = (i / 18f) / 0.85f
+                                t.coerceIn(0f, 1f) to page.copy(alpha = washSmootherStep(t))
                             },
                         ),
                     ),
@@ -420,7 +423,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) {
                 Text(
                     state.artist,
-                    color = ink.copy(alpha = 0.58f),
+                    color = ink.copy(alpha = 0.78f),
                     fontFamily = textFont,
                     fontSize = 13.sp,
                     lineHeight = 22.sp,
@@ -1050,7 +1053,7 @@ private fun WashBackdrop(page: Color, picture: ImageBitmap?, playing: Boolean, m
                 dstSize = androidx.compose.ui.unit.IntSize(w0.toInt(), h0.toInt()),
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
             )
-            drawRect(page.copy(alpha = 0.74f))
+            drawRect(page.copy(alpha = 0.62f))
         }
         val w = size.width
         val h = size.height

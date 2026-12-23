@@ -8,6 +8,7 @@ saves the frame as cover_wide.
 import re
 import time
 
+from nav_shots import put
 from playback_check import adb, PKG, screen, tree, wait_label
 
 CONTROLS = {'Play', 'Pause', 'Replay', 'Search', 'Library', 'Home', 'Oris', 'Shuffle', 'More',
@@ -49,6 +50,10 @@ def first_card():
 
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
+# The artist line under the title is off by default; the reference has it, so the frame needs it on.
+head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Wash</string>'
+    '<boolean name="face_artist" value="true" /></map>')
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
 wait_label('Home', seconds=60)
