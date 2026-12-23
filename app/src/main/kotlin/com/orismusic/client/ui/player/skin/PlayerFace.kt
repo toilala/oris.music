@@ -149,6 +149,6 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Poster -> "Big words over the artwork"
     PlayerSkin.Type -> "The words are the face"
     PlayerSkin.Wash -> "The cover's colours wash the page"
-    PlayerSkin.Metrolist -> "Metrolist's now playing, copied"
-    PlayerSkin.LastWave -> "LastWave's now playing, copied"
+    PlayerSkin.Metrolist -> "A square cover, the words under it"
+    PlayerSkin.LastWave -> "The cover fills the top and fades into the page"
 }

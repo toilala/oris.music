@@ -22,9 +22,9 @@ enum class SeekWeight(val label: String, val weightDp: Float) { Thin("Thin", 2.5
 /** Whether the seek carries its thumb at rest, or only while a finger is on it. */
 enum class SeekThumb(val label: String) { Always("Always visible"), Drag("Only while dragging") }
 /** How the LastWave copy draws its transport: Oris's own glyphs in their style, or their buttons. */
-enum class LastWaveButtons(val label: String) { Ours("Ours in their style"), Theirs("LastWave's own") }
+enum class LastWaveButtons(val label: String) { Ours("Our buttons, their style"), Theirs("The copy's own") }
 /** The LastWave copy's seek: our line, or their wave. */
-enum class LastWaveSeek(val label: String) { Line("Our line"), Wave("Their wave") }
+enum class LastWaveSeek(val label: String) { Line("Our line"), Wave("The wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
 
@@ -76,7 +76,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Metrolist"), LastWave("LastWave"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Cover"), LastWave("Hero"), Wash("Wash"), Label("Vinyl"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -182,7 +182,7 @@ object PlayerSettings {
         // Oris face until its replacement port lands.
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave) skin = PlayerSkin.Metrolist
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave && skin != PlayerSkin.Label) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
