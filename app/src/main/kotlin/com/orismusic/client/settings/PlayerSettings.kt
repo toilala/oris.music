@@ -8,10 +8,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-// Two looks, because there are two: the room lit by the cover's colour, or plain black. The old
-// "blurred artwork" went when the default face stopped being a photograph of the cover, and it
-// sat here doing exactly what "artwork gradient" did, which is a choice that is not a choice.
-enum class PlayerBackgroundStyle(val label: String) { Gradient("Cover glow"), Solid("Solid black") }
+// The room lit by the cover's colour is the default, because a hard blurred photograph behind the
+// page reads as a smudge on a photographic cover and costs the page its structure. The artwork
+// backdrop is still here as its own choice, for flat graphic covers where it does work.
+enum class PlayerBackgroundStyle(val label: String) { Gradient("Cover glow"), Solid("Solid black"), Artwork("Cover art") }
 enum class TransportSize(val label: String, val k: Float) { Compact("Compact", 0.85f), Regular("Regular", 1f), Large("Large", 1.15f) }
 enum class PlayGlyph(val label: String) { Rounded("Rounded"), Sharp("Sharp"), Outlined("Outline") }
 enum class SkipGlyph(val label: String) { Double("Double arrows"), Bar("Skip bar") }

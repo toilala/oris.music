@@ -265,7 +265,10 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // the other two pairings are the same face in one family throughout.
         val titleFont = faceTitleFamily()
         val textFont = faceTextFamily()
-        WashBackdrop(page, tone.picture, state.playing, Modifier.fillMaxSize())
+        // The page is the cover's own glow by default; the blurred photograph behind it is a
+        // choice in the face sheet, not the default.
+        val backdropPicture = if (PlayerSettings.backgroundStyle == com.orismusic.client.settings.PlayerBackgroundStyle.Artwork) tone.picture else null
+        WashBackdrop(page, backdropPicture, state.playing, Modifier.fillMaxSize())
 
         // The cover: edge to edge, top of the screen down to its hard edge, whatever does not fit
         // cropped away. No inset, no rounded corner, no shrink on pause.

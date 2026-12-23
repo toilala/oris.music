@@ -102,6 +102,7 @@ internal fun PlayerLookPreview(
     val gradient = when(PlayerSettings.backgroundStyle) {
         PlayerBackgroundStyle.Gradient -> listOf(Color(0xFF4C3835), Color(0xFF20272F), Color(0xFF151515))
         PlayerBackgroundStyle.Solid -> listOf(Color.Black, Color.Black)
+        PlayerBackgroundStyle.Artwork -> listOf(Color(0xFF2A2A2A), Color(0xFF151515))
     }
     Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.32f)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

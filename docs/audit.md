@@ -120,7 +120,7 @@ Read `half` as "the shape is there and something in the ask is not".
 | --- | --- | --- | --- |
 | A link opens Oris and plays it (17:09) | done | `playback/PlayLink.kt`, `PlayLinkTest.kt`, `MainActivity` VIEW and SEND filters | |
 | Cold cache must not leave the artwork blank; a failed fetch retries (17:17) | half | `OrisApp` `onError` retry twice, `WashFace` two-layer cover | Fixed in code, not seen on his phone yet. |
-| The page backdrop is the artwork itself (17:11) | done | `WashFace` `WashBackdrop`, `WashColour.page` | Scaled, blurred, darkened into the guard band, drifting, with grain. |
+| The page backdrop is the artwork itself (17:11) | reverted on his word | `WashFace` `WashBackdrop`, `PlayerBackgroundStyle` | He saw 3.2.46 and said the player still looks wrong and that the live gradient read better. He is right: a hard blurred photograph behind the page is a smudge on a photographic cover. The drifting glow in the cover's own hue is the default again, and the blurred artwork is now its own choice in the face sheet, "Cover art", where a flat graphic cover can use it. |
 | Artwork never cropped (17:11) | done | `ContentScale.Fit` on the cover and the detail banner | |
 | Thumbnails at the size they are drawn, never upscaled (17:11) | done | `ui/components/Components.kt` `ytimgRung`, `Precision.INEXACT` | 320, 480, 640, 1280 rungs; the request asks for the nearest available. |
 | Dead taps across the player, mini player, Home and the sheets (17:23) | done, today | `PlayerFace.kt` `artistTap`, `facePull`; `EchoHome` logo tap draws no ripple | The artist name was the dead one, on every skin face. The sweep found no other control that looks tappable and does nothing. The swipe was the same class of bug and is fixed with it. |
