@@ -895,11 +895,13 @@ private fun NavItem(
     tab: MainTab, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean,
     showLabel: Boolean, onSelect: (MainTab) -> Unit, modifier: Modifier,
 ) {
+    // The selected pill wears the app's accent, so the colour picked in Theme & colors shows up
+    // on the bar rather than staying behind the play key.
     val fill by androidx.compose.animation.animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.tertiary else androidx.compose.ui.graphics.Color.Transparent,
+        if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
         OrisMotion.quick(), label = "nav fill",
     )
-    val tint = if (selected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+    val tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     val expanded = selected && showLabel
     androidx.compose.foundation.layout.Row(
         modifier = modifier

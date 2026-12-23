@@ -384,6 +384,28 @@ fun HomeScreen(
                             },
                         )
                     }
+                    if (selectedMood == null && moods.isNotEmpty()) {
+                        // Large tinted tiles, one per mood, so the moods read as places to go
+                        // rather than as chips tucked beside the search bar.
+                        item(key = "mood-tiles") {
+                            Column(Modifier.animateItem()) {
+                                EchoTitle(title = "Moods & genres")
+                                androidx.compose.foundation.lazy.LazyRow(
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    items(moods.take(8).size) { index ->
+                                        val mood = moods[index]
+                                        EchoMoodTile(
+                                            label = mood.title,
+                                            index = index,
+                                            onClick = { selectedMood = mood },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (selectedMood != null) {
                         val page = moodPage
                         when {
@@ -606,6 +628,35 @@ private fun EchoMoodButton(label: String, active: Boolean, onClick: () -> Unit) 
             style = MaterialTheme.typography.labelMedium,
             color = if (active) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** One mood as a large tinted tile: a place on the page, not a chip in a row. */
+@androidx.compose.runtime.Composable
+private fun EchoMoodTile(label: String, index: Int, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val tints = listOf(
+        androidx.compose.ui.graphics.lerp(scheme.primary, scheme.surface, 0.55f),
+        androidx.compose.ui.graphics.lerp(scheme.tertiary, scheme.surface, 0.55f),
+        androidx.compose.ui.graphics.lerp(scheme.secondary, scheme.surface, 0.50f),
+        androidx.compose.ui.graphics.lerp(scheme.primary, scheme.surfaceContainerHigh, 0.70f),
+    )
+    Box(
+        Modifier.width(152.dp).height(96.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .background(tints[index % tints.size])
+            .pressClickable(onClick, 0.96f)
+            .padding(14.dp),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            color = scheme.onSurface,
+            maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
