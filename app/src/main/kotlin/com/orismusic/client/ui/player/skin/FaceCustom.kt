@@ -43,6 +43,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.orismusic.client.settings.FaceButtonDesign
 import com.orismusic.client.settings.FaceSeekDesign
+import com.orismusic.client.settings.FaceSeekThumb
 import com.orismusic.client.settings.PlayGlyph
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.SeekThumb
@@ -102,6 +103,13 @@ internal fun FaceSeek(
                     FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb)
                     FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
                     FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
+                    FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, scrub != null)
+                    FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, scrub != null, thumb)
+                    FaceSeekDesign.Bars -> drawFaceBars(fraction, ink, accent)
+                    FaceSeekDesign.Squiggle -> drawFaceSquiggle(fraction, ink, accent, scrub != null)
+                    FaceSeekDesign.Lens -> drawFaceLens(fraction, ink, accent)
+                    FaceSeekDesign.Settle -> drawFaceSettle(fraction, ink, accent, scrub != null)
+                    FaceSeekDesign.Block -> drawFaceBlock(fraction, ink, accent)
                 }
             }
         }
@@ -151,18 +159,204 @@ private fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, t
         size = Size(size.width * fraction, thickness),
         cornerRadius = CornerRadius(radius),
     )
-    if (thumb > 0.5f) {
-        val t = thumb.dp.toPx()
+    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink)
+}
+
+/** The thumb a line-type seek carries, at the playhead. */
+private fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color) {
+    val cx = centerX.coerceIn(0f, size.width)
+    when (PlayerSettings.faceSeekThumb) {
+        FaceSeekThumb.Hidden -> Unit
+        FaceSeekThumb.Dot -> drawCircle(color, 5.5.dp.toPx(), Offset(cx, middle))
+        FaceSeekThumb.Bar -> drawRoundRect(
+            color,
+            topLeft = Offset(cx - 2.5.dp.toPx(), middle - 9.dp.toPx()),
+            size = Size(5.dp.toPx(), 18.dp.toPx()),
+            cornerRadius = CornerRadius(2.5.dp.toPx()),
+        )
+        FaceSeekThumb.Pill -> drawRoundRect(
+            color,
+            topLeft = Offset(cx - 6.dp.toPx(), middle - 6.dp.toPx()),
+            size = Size(12.dp.toPx(), 12.dp.toPx()),
+            cornerRadius = CornerRadius(6.dp.toPx()),
+        )
+        FaceSeekThumb.Spinner -> {
+            drawCircle(color.copy(alpha = 0.30f), 7.dp.toPx(), Offset(cx, middle), style = Stroke(2.dp.toPx()))
+            drawArc(
+                color, 20f, 120f, false,
+                topLeft = Offset(cx - 7.dp.toPx(), middle - 7.dp.toPx()),
+                size = Size(14.dp.toPx(), 14.dp.toPx()),
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+    }
+}
+
+/** A wave whose thumb stretches while a finger is on it. */
+private fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+    val width = size.width
+    val middle = size.height / 2f
+    val thumbX = fraction.coerceIn(0f, 1f) * width
+    val track = 5.dp.toPx()
+    drawLine(ink.copy(alpha = 0.22f), Offset(0f, middle), Offset(width, middle), track, StrokeCap.Round)
+    if (thumbX > 0f) {
+        val amp = 9.dp.toPx()
+        val step = 1.5.dp.toPx()
+        val edge = 18.dp.toPx().coerceAtLeast(1f)
+        val path = Path()
+        path.moveTo(0f, middle)
+        var x = 0f
+        while (x < thumbX) {
+            val envelope = minOf(1f, x / edge, (thumbX - x) / edge)
+            path.lineTo(x, middle - kotlin.math.sin(x / (14.dp.toPx())) * amp * envelope)
+            x += step
+        }
+        path.lineTo(thumbX, middle)
+        drawPath(path, accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(accent, Offset(0f, middle), Offset(thumbX, middle), track, StrokeCap.Round)
+    }
+    val halfWidth = (if (dragging) 10.dp else 5.dp).toPx()
+    val halfHeight = (if (dragging) 9.dp else 11.dp).toPx()
+    val left = (thumbX - halfWidth).coerceIn(0f, (width - halfWidth * 2f).coerceAtLeast(0f))
+    drawRoundRect(
+        accent,
+        topLeft = Offset(left, middle - halfHeight),
+        size = Size(halfWidth * 2f, halfHeight * 2f),
+        cornerRadius = CornerRadius(halfWidth),
+    )
+}
+
+/** A flat bar that thickens under a finger, so the seek reads while it is being dragged. */
+private fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color, dragging: Boolean, thumb: Float) {
+    val middle = size.height / 2f
+    val base = PlayerSettings.seekWeight.weightDp * density
+    val thickness = if (dragging) base * 2.6f else base
+    val radius = thickness / 2f
+    drawRoundRect(
+        ink.copy(alpha = 0.18f),
+        topLeft = Offset(0f, middle - radius),
+        size = Size(size.width, thickness),
+        cornerRadius = CornerRadius(radius),
+    )
+    drawRoundRect(
+        accent,
+        topLeft = Offset(0f, middle - radius),
+        size = Size(size.width * fraction, thickness),
+        cornerRadius = CornerRadius(radius),
+    )
+    if (thumb > 0.5f || dragging) drawFaceThumb(size.width * fraction, middle, ink)
+}
+
+/** Bars: the song drawn as a waveform, played bars at full colour. */
+private fun DrawScope.drawFaceBars(fraction: Float, ink: Color, accent: Color) {
+    val count = 44
+    val gap = 2.dp.toPx()
+    val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+    val middle = size.height / 2f
+    val played = (count * fraction.coerceIn(0f, 1f)).toInt()
+    for (i in 0 until count) {
+        val height = (0.30f + 0.70f * kotlin.math.abs(kotlin.math.sin(i * 0.7f) * kotlin.math.cos(i * 0.23f))) * size.height * 0.62f
         drawRoundRect(
-            ink,
-            topLeft = Offset(
-                (size.width * fraction - t / 2f).coerceIn(0f, size.width - t),
-                middle - t / 2f,
-            ),
-            size = Size(t, t),
-            cornerRadius = CornerRadius(t / 2f),
+            if (i < played) accent else ink.copy(alpha = 0.22f),
+            topLeft = Offset(i * (barWidth + gap), middle - height / 2f),
+            size = Size(barWidth, height),
+            cornerRadius = CornerRadius(barWidth / 2f),
         )
     }
+}
+
+/** A squiggle running the width of the seek, travelling with the playhead. */
+private fun DrawScope.drawFaceSquiggle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+    val middle = size.height / 2f
+    val amplitude = (if (dragging) 3.dp else 6.dp).toPx()
+    val period = (26.dp).toPx().coerceAtLeast(1f)
+    val split = size.width * fraction.coerceIn(0f, 1f)
+    fun contour(from: Float, to: Float): Path {
+        val path = Path()
+        var x = from
+        path.moveTo(x, middle + kotlin.math.sin(x / period * 6.2832f) * amplitude)
+        val step = 1.5.dp.toPx()
+        while (x < to) {
+            x += step
+            path.lineTo(x, middle + kotlin.math.sin(x / period * 6.2832f) * amplitude)
+        }
+        return path
+    }
+    drawPath(contour(split, size.width), ink.copy(alpha = 0.24f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+    if (split > 0f) drawPath(contour(0f, split), accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+    drawCircle(accent, 5.dp.toPx(), Offset(split, middle))
+}
+
+/** A glass lens riding the track, with the light on its shoulder. */
+private fun DrawScope.drawFaceLens(fraction: Float, ink: Color, accent: Color) {
+    val middle = size.height / 2f
+    val track = PlayerSettings.seekWeight.weightDp * density
+    drawRoundRect(
+        ink.copy(alpha = 0.16f),
+        topLeft = Offset(0f, middle - track / 2f),
+        size = Size(size.width, track),
+        cornerRadius = CornerRadius(track / 2f),
+    )
+    val x = size.width * fraction.coerceIn(0f, 1f)
+    drawRoundRect(
+        accent,
+        topLeft = Offset(0f, middle - track / 2f),
+        size = Size(x, track),
+        cornerRadius = CornerRadius(track / 2f),
+    )
+    val radius = 11.dp.toPx()
+    drawCircle(ink.copy(alpha = 0.18f), radius, Offset(x, middle))
+    drawCircle(ink.copy(alpha = 0.55f), radius, Offset(x, middle), style = Stroke(1.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = 0.75f), radius * 0.32f, Offset(x - radius * 0.30f, middle - radius * 0.35f))
+}
+
+/** A squiggle that settles into a line as it reaches the playhead. */
+private fun DrawScope.drawFaceSettle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+    val middle = size.height / 2f
+    val thumbX = size.width * fraction.coerceIn(0f, 1f)
+    val track = (PlayerSettings.seekWeight.weightDp * density).coerceAtLeast(2.dp.toPx())
+    drawRoundRect(
+        ink.copy(alpha = 0.16f),
+        topLeft = Offset(0f, middle - track / 2f),
+        size = Size(size.width, track),
+        cornerRadius = CornerRadius(track / 2f),
+    )
+    if (thumbX > 0f) {
+        val amplitude = (if (dragging) 2.dp else 5.dp).toPx()
+        val period = (22.dp).toPx().coerceAtLeast(1f)
+        val settle = (30.dp).toPx().coerceAtLeast(1f)
+        val path = Path()
+        path.moveTo(0f, middle)
+        var x = 0f
+        val step = 1.5.dp.toPx()
+        while (x < thumbX) {
+            val envelope = ((thumbX - x) / settle).coerceIn(0f, 1f)
+            path.lineTo(x, middle - kotlin.math.sin(x / period * 6.2832f) * amplitude * envelope)
+            x += step
+        }
+        path.lineTo(thumbX, middle)
+        drawPath(path, accent, style = Stroke(track, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    drawCircle(ink, 5.dp.toPx(), Offset(thumbX, middle))
+}
+
+/** A block seek: one thick bar, the played part solid. */
+private fun DrawScope.drawFaceBlock(fraction: Float, ink: Color, accent: Color) {
+    val middle = size.height / 2f
+    val track = 20.dp.toPx()
+    val corner = CornerRadius(7.dp.toPx())
+    drawRoundRect(
+        ink.copy(alpha = 0.16f),
+        topLeft = Offset(0f, middle - track / 2f),
+        size = Size(size.width, track),
+        cornerRadius = corner,
+    )
+    drawRoundRect(
+        accent,
+        topLeft = Offset(0f, middle - track / 2f),
+        size = Size((size.width * fraction).coerceAtLeast(track * 0.5f), track),
+        cornerRadius = corner,
+    )
 }
 
 /** A thick capsule with a gap either side of a standing pill, and a dot at the far end. */
@@ -301,8 +495,8 @@ internal fun FaceCustomRows() {
     ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) {
         PlayerSettings.seekWeight = it; PlayerSettings.save()
     }
-    ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) {
-        PlayerSettings.seekThumb = it; PlayerSettings.save()
+    ChoiceRow("Seek thumb", FaceSeekThumb.entries, PlayerSettings.faceSeekThumb, { it.label }) {
+        PlayerSettings.faceSeekThumb = it; PlayerSettings.save()
     }
     ChoiceRow("Buttons", FaceButtonDesign.entries, PlayerSettings.faceButtonDesign, { it.label }) {
         PlayerSettings.faceButtonDesign = it; PlayerSettings.save()

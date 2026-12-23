@@ -22,7 +22,12 @@ enum class SeekWeight(val label: String, val weightDp: Float) { Thin("Thin", 2.5
 /** Whether the seek carries its thumb at rest, or only while a finger is on it. */
 enum class SeekThumb(val label: String) { Always("Always visible"), Drag("Only while dragging") }
 /** The seek every face draws: our line, a thick capsule, or the wave. */
-enum class FaceSeekDesign(val label: String) { Line("Line"), Capsule("Capsule"), Wave("Wave") }
+enum class FaceSeekDesign(val label: String) {
+    Line("Line"), Capsule("Capsule"), Wave("Wave"), Stretch("Stretch"), Thicken("Thicken"),
+    Bars("Bars"), Squiggle("Squiggle"), Lens("Lens"), Settle("Settle"), Block("Block"),
+}
+/** The thumb a line-type seek carries: none, a dot, a standing bar, a pill, or a spinner. */
+enum class FaceSeekThumb(val label: String) { Dot("Dot"), Bar("Bar"), Pill("Pill"), Spinner("Spinner"), Hidden("Hidden") }
 /** Whose transport a face draws: ours, or the copy's own. */
 enum class FaceButtonDesign(val label: String) { Ours("Ours"), Copy("The copy's own") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
@@ -95,6 +100,7 @@ object PlayerSettings {
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
     var skin by mutableStateOf(PlayerSkin.Metrolist)
     var faceSeekDesign by mutableStateOf(FaceSeekDesign.Line)
+    var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
@@ -196,6 +202,7 @@ object PlayerSettings {
         }
         seekThumb = p.enum("seek_thumb", SeekThumb.Always)
         faceSeekDesign = p.enum("face_seek_design", FaceSeekDesign.Line)
+        faceSeekThumb = p.enum("face_seek_thumb", FaceSeekThumb.Dot)
         faceButtonDesign = p.enum("face_button_design", FaceButtonDesign.Ours)
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
@@ -269,6 +276,7 @@ object PlayerSettings {
             ?.putString("background_style", backgroundStyle.name)
             ?.putString("skin", skin.name)
             ?.putString("face_seek_design", faceSeekDesign.name)
+            ?.putString("face_seek_thumb", faceSeekThumb.name)
             ?.putString("face_button_design", faceButtonDesign.name)
                         ?.putString("seek_weight", seekWeight.name)
                         ?.putString("seek_thumb", seekThumb.name)
@@ -327,7 +335,7 @@ object PlayerSettings {
         skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
         transportButtons = TransportButtons.Three
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
-        faceSeekDesign = FaceSeekDesign.Line; faceButtonDesign = FaceButtonDesign.Ours
+        faceSeekDesign = FaceSeekDesign.Line; faceSeekThumb = FaceSeekThumb.Dot; faceButtonDesign = FaceButtonDesign.Ours
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
