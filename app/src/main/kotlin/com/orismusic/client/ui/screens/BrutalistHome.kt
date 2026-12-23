@@ -197,9 +197,14 @@ fun BrutalistDock(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Opaque, and painted before anything else in the band: the feed scrolls under this, and a
+    // see-through dock would put song titles behind the numbers.
     Column(modifier.fillMaxWidth().background(PAPER)) {
-        Rule()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
+        Row(
+            Modifier.fillMaxWidth().background(PAPER).padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             for (i in 0 until count) {
                 val on = i == selected
                 Box(
