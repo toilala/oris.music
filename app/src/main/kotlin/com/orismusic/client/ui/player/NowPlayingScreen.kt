@@ -981,7 +981,16 @@ fun NowPlayingScreen(
                 queueOpen = queueOpen, ended = playbackState == Player.STATE_ENDED,
                 lyricLines = faceLyrics, lyricOffsetMs = com.orismusic.client.settings.LyricTiming.offset(mediaId).toLong(),
             )
-            activeFace(faceState, Modifier.fillMaxSize())
+            if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+                // The second language sets the song as a page: type, hairlines and numbers.
+                com.orismusic.client.ui.player.BrutalistPlayer(
+                    title = title, artist = artist, position = position, duration = duration,
+                    playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
+                    onPlayPause = { connection.togglePlayPause() },
+                    onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
+                    onCollapse = onCollapse,
+                )
+            } else activeFace(faceState, Modifier.fillMaxSize())
         }
     }
 
