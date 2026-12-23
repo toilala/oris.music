@@ -6,6 +6,10 @@
   "picker": false,
   "screens": [
     [
+      "__brutalist__",
+      "home_brutalist"
+    ],
+    [
       "__home__",
       "home"
     ],

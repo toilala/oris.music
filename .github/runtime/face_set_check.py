@@ -40,6 +40,20 @@ def screen_size():
     return (int(match.group(1)), int(match.group(2))) if match else (1080, 2400)
 
 
+def write_appearance(brutalist):
+    """The look is read once per process, so a frame that changes it writes the file first and
+    lets the caller restart the app."""
+    head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+    put('appearance', head
+        + '<string name="theme">Light</string>'
+        + '<boolean name="dynamic" value="false" />'
+        + '<boolean name="adaptive" value="false" />'
+        + '<string name="mode">Solid</string>'
+        + '<string name="accent">Amber</string>'
+        + '<boolean name="artwork_color" value="false" />'
+        + '<boolean name="brutalist" value="' + ('true' if brutalist else 'false') + '" /></map>')
+
+
 def pill():
     best, best_area = None, 0
     for node in tree().iter('node'):
@@ -152,8 +166,19 @@ if SCREENS:
     for label, name in SCREENS:
         for attempt in range(3):
             try:
+                if label == '__brutalist__':
+                    # The second look is a saved setting, so the frame writes it, restarts the app
+                    # and puts the normal look back afterwards.
+                    write_appearance(brutalist=True)
                 adb('shell', 'am', 'force-stop', PKG)
                 adb('shell', 'am', 'start', '-n', MAIN)
+                if label == '__brutalist__':
+                    wait_label('ORIS', seconds=90)
+                    time.sleep(3)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
                 wait_label('Home', seconds=60)
                 wait_label('Quick picks', seconds=60)
                 time.sleep(2)
