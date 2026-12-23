@@ -21,6 +21,10 @@
       "settings_theme"
     ],
     [
+      "Player",
+      "settings_player"
+    ],
+    [
       "__home__",
       "home"
     ],
