@@ -188,14 +188,28 @@ if SCREENS:
                         raise AssertionError('no pill for lyrics')
                     adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
                     time.sleep(3)
-                    try:
-                        wait_label('Sleep timer', seconds=20)
-                    except AssertionError:
-                        raise AssertionError('the player did not open from the mini player')
-                    w, h = screen_size()
-                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.55)),
-                        str(w // 2), str(int(h * 0.28)), '260')
-                    time.sleep(2)
+                    # The words page is a row in the player's own menu, which is the one route
+                    # that does not depend on a gesture landing on the right pane.
+                    opened = False
+                    for node in tree().iter('node'):
+                        desc = (node.get('content-desc') or '').strip()
+                        if desc in ('Song options', 'Player menu', 'More'):
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(2)
+                            opened = True
+                            break
+                    hit = False
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t == 'Lyrics':
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(3)
+                            hit = True
+                            break
+                    if not (opened and hit):
+                        raise AssertionError('no lyrics route menu=' + str(opened) + ' row=' + str(hit))
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break
@@ -206,6 +220,18 @@ if SCREENS:
                 w, h = screen_size()
                 adb('shell', 'input', 'tap', str(int(w * 0.91)), str(int(h * 0.055) + 40))
                 time.sleep(3)
+                # The badge opens the settings screen on the profile page, so the list is not up
+                # yet: one back press puts it back without leaving settings.
+                def list_up():
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t in ('Looks', 'Theme & colors', 'Text & icons', 'Player', 'Lyrics & sing',
+                                 'Home & library', 'Tabs & mini player', 'Playback'):
+                            return True
+                    return False
+                if not list_up():
+                    adb('shell', 'input', 'keyevent', '4')
+                    time.sleep(2)
                 found = False
                 for _ in range(8):
                     for node in tree().iter('node'):
