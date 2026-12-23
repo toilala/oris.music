@@ -34,6 +34,8 @@ def screen_size():
     """The panel's own pixel size, so a corner tap lands on the badge whatever the emulator's
     density is."""
     out = adb('shell', 'wm', 'size')
+    if isinstance(out, bytes):
+        out = out.decode('utf-8', 'replace')
     match = re.search(r'(\d+)x(\d+)', out or '')
     return (int(match.group(1)), int(match.group(2))) if match else (1080, 2400)
 
