@@ -19,6 +19,8 @@ CONFIG = json.load(open(os.path.join(os.path.dirname(__file__), 'face_set.json')
 SKIN = CONFIG.get('skin') or 'Cover'
 BUTTONS = CONFIG.get('buttons') or 'Copy'
 SEEKS = CONFIG.get('seeks') or ['Line']
+SKINS = CONFIG.get('skins') or [SKIN]
+PICKER = bool(CONFIG.get('picker'))
 CONTROLS = {'Play', 'Pause', 'Replay', 'Search', 'Library', 'Home', 'Oris', 'Shuffle', 'More',
             'Settings', 'Queue', 'Lyrics', 'Sleep timer', 'Back', 'Next', 'Previous', 'Like'}
 
@@ -56,13 +58,13 @@ def first_card():
     return best
 
 
-def open_player(seek):
+def open_player(seek, skin=None):
     """The player open on the fixture tone, so every frame shows a real duration and a moving
     playhead instead of 0:00 with the thumb parked at the start."""
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     put('player_look', head
         + '<string name="background_style">Gradient</string>'
-        + '<string name="skin">' + SKIN + '</string>'
+        + '<string name="skin">' + (skin or SKIN) + '</string>'
         + '<string name="face_seek_design">' + seek + '</string>'
         + '<string name="face_button_design">' + BUTTONS + '</string>'
         + '<boolean name="face_artist" value="true" /></map>')
@@ -89,18 +91,49 @@ def open_player(seek):
 
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
-for seek in SEEKS:
-    # A restart occasionally dies on the emulator (the app is gone and the launcher is up), so a
-    # frame is retried rather than ending the run.
+
+# A frame of every face on the real song, then the picker itself.
+for skin in SKINS:
     for attempt in range(3):
         try:
-            open_player(seek)
-            screen_small('seek_' + seek, width=520)
-            print('FRAME seek=' + seek + ' attempt=' + str(attempt + 1), flush=True)
+            open_player(SEEKS[0], skin=skin)
+            screen_small('face_' + skin, width=520)
+            print('FRAME face=' + skin + ' attempt=' + str(attempt + 1), flush=True)
             break
         except AssertionError as error:
-            print('RETRY seek=' + seek + ' attempt=' + str(attempt + 1) + ' ' + str(error), flush=True)
+            print('RETRY face=' + skin + ' ' + str(error), flush=True)
             time.sleep(2)
     else:
-        print('SKIP seek=' + seek, flush=True)
-print('FACE_SET_OK ' + str(len(SEEKS)) + ' frames on ' + SKIN + ' with ' + BUTTONS + ' buttons', flush=True)
+        print('SKIP face=' + skin, flush=True)
+
+if PICKER:
+    for attempt in range(3):
+        try:
+            open_player(SEEKS[0], skin=SKINS[0])
+            opened = False
+            for node in tree().iter('node'):
+                desc = (node.get('content-desc') or '').strip()
+                if desc in ('Song options', 'Player menu', 'More'):
+                    x1, y1, x2, y2 = bounds(node)
+                    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                    time.sleep(2)
+                    opened = True
+                    break
+            for node in tree().iter('node'):
+                label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                if 'Player design' in label or 'Player style' in label:
+                    x1, y1, x2, y2 = bounds(node)
+                    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                    time.sleep(2)
+                    break
+            print('PICKER menu_opened=' + str(opened), flush=True)
+            screen_small('picker', width=520)
+            print('FRAME picker attempt=' + str(attempt + 1), flush=True)
+            break
+        except AssertionError as error:
+            print('RETRY picker ' + str(error), flush=True)
+            time.sleep(2)
+    else:
+        print('SKIP picker', flush=True)
+
+print('FACE_SET_OK ' + str(len(SKINS)) + ' faces on ' + BUTTONS + ' buttons', flush=True)

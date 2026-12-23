@@ -1,16 +1,14 @@
 {
   "skin": "Cover",
   "buttons": "Copy",
+  "skins": [
+    "Cover",
+    "Hero",
+    "Vinyl",
+    "Tiles"
+  ],
   "seeks": [
-    "Line",
-    "Capsule",
-    "Wave",
-    "Stretch",
-    "Thicken",
-    "Bars",
-    "Squiggle",
-    "Lens",
-    "Settle",
-    "Block"
-  ]
+    "Line"
+  ],
+  "picker": true
 }
