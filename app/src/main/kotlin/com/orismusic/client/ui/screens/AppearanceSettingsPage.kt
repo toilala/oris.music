@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -62,8 +65,53 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
         ) {
             SurfacePreview()
             GroupLabel("Theme")
-            ChoiceRow("App theme", com.orismusic.client.settings.ThemeMode.entries.toList(), look.themeMode, { it.label }) {
-                look.themeMode = it; look.save()
+            // Named themes as picture previews with a tick on the one in use, so the choice is
+            // made by looking at it rather than by reading a row.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.orismusic.client.settings.ThemeMode.entries.forEach { mode ->
+                    val picked = look.themeMode == mode
+                    Column(Modifier.weight(1f)) {
+                        Box(
+                            Modifier.fillMaxWidth().height(96.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        when (mode) {
+                                            com.orismusic.client.settings.ThemeMode.Dark -> listOf(Color(0xFF1B1B22), Color(0xFF2E2A44))
+                                            com.orismusic.client.settings.ThemeMode.Light -> listOf(Color(0xFFF6F2EA), Color(0xFFE7DFD2))
+                                            else -> listOf(Color(0xFF243040), Color(0xFF3A2E3E))
+                                        },
+                                    ),
+                                )
+                                .then(
+                                    if (picked) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                                    else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)),
+                                )
+                                .clickable { look.themeMode = mode; look.save() },
+                        ) {
+                            // A small page inside the preview: a bar, a card, a play key.
+                            Box(Modifier.padding(10.dp).fillMaxWidth().height(10.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)))
+                            Box(Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary))
+                            if (picked) {
+                                Icon(
+                                    Icons.Rounded.CheckCircle,
+                                    contentDescription = "In use",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            mode.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (picked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             ChoiceRow("App font", com.orismusic.client.ui.theme.AppFonts.keys, look.appFont, { com.orismusic.client.ui.theme.AppFonts.labelFor(it) }) {
                 look.appFont = it; look.save()

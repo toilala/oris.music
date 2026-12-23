@@ -21,6 +21,7 @@ BUTTONS = CONFIG.get('buttons') or 'Copy'
 SEEKS = CONFIG.get('seeks') or ['Line']
 SKINS = CONFIG.get('skins') or [SKIN]
 PICKER = bool(CONFIG.get('picker'))
+SCREENS = [tuple(pair) for pair in (CONFIG.get('screens') or [])]
 CONTROLS = {'Play', 'Pause', 'Replay', 'Search', 'Library', 'Home', 'Oris', 'Shuffle', 'More',
             'Settings', 'Queue', 'Lyrics', 'Sleep timer', 'Back', 'Next', 'Previous', 'Like'}
 
@@ -135,5 +136,71 @@ if PICKER:
             time.sleep(2)
     else:
         print('SKIP picker', flush=True)
+
+if SCREENS:
+    # The settings screens the build changed, shot the same way.
+    for label, name in SCREENS:
+        for attempt in range(3):
+            try:
+                adb('shell', 'am', 'force-stop', PKG)
+                adb('shell', 'am', 'start', '-n', MAIN)
+                wait_label('Home', seconds=60)
+                wait_label('Quick picks', seconds=60)
+                time.sleep(2)
+                if label == '__home__':
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    break
+                if label == 'Lyrics':
+                    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+                    wait_label('Local audio playing', seconds=30)
+                    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+                    time.sleep(3)
+                    spot = None
+                    end = time.monotonic() + 20
+                    while spot is None and time.monotonic() < end:
+                        spot = pill()
+                        if spot is None:
+                            time.sleep(1)
+                    if spot is None:
+                        raise AssertionError('no pill for lyrics')
+                    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+                    time.sleep(3)
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t == 'Lyrics':
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(3)
+                            break
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    break
+                tapped = False
+                for node in tree().iter('node'):
+                    t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                    if t == 'Settings':
+                        x1, y1, x2, y2 = bounds(node)
+                        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                        time.sleep(2)
+                        tapped = True
+                        break
+                if not tapped and label != '__home__':
+                    raise AssertionError('no Settings tab')
+                for node in tree().iter('node'):
+                    t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                    if t == label:
+                        x1, y1, x2, y2 = bounds(node)
+                        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                        time.sleep(2)
+                        break
+                screen_small(name, width=520)
+                print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                break
+            except AssertionError as error:
+                print('RETRY ' + name + ' ' + str(error), flush=True)
+                time.sleep(2)
+        else:
+            print('SKIP ' + name, flush=True)
 
 print('FACE_SET_OK ' + str(len(SKINS)) + ' faces on ' + BUTTONS + ' buttons', flush=True)

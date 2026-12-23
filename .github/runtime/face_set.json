@@ -10,5 +10,23 @@
   "seeks": [
     "Line"
   ],
-  "picker": true
+  "picker": true,
+  "screens": [
+    [
+      "Playback",
+      "settings_playback"
+    ],
+    [
+      "Theme & colors",
+      "settings_theme"
+    ],
+    [
+      "__home__",
+      "home"
+    ],
+    [
+      "Lyrics",
+      "lyrics_page"
+    ]
+  ]
 }
