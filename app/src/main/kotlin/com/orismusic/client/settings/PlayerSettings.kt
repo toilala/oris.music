@@ -72,7 +72,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Metrolist"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -89,7 +89,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Oris)
+    var skin by mutableStateOf(PlayerSkin.Metrolist)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
     var seekThumb by mutableStateOf(SeekThumb.Always)
@@ -169,12 +169,14 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        skin = p.enum("skin", PlayerSkin.Oris)
+        skin = p.enum("skin", PlayerSkin.Metrolist)
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
         // The four faces I drew myself are gone from the picker, so a saved one reads back as the
         // Oris face until its replacement port lands.
-        if (skin != PlayerSkin.Oris) skin = PlayerSkin.Oris
+        // Only the faces that are copies of a real player are offered; anything else reads back as
+        // the Metrolist copy, which is the default.
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest

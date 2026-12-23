@@ -129,6 +129,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Poster -> { s, m -> PosterFace(s, m) }
         PlayerSkin.Type -> { s, m -> TypeFace(s, m) }
         PlayerSkin.Wash -> { s, m -> WashFace(s, m) }
+        PlayerSkin.Metrolist -> { s, m -> MetrolistFace(s, m) }
     }
 
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
@@ -136,6 +137,7 @@ fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
     PlayerSkin.Oris, PlayerSkin.Label -> true
     PlayerSkin.Poster, PlayerSkin.Type -> false
     PlayerSkin.Wash -> true
+    PlayerSkin.Metrolist -> false
 }
 
 /** A short line about the look, shown under its name in the chooser. */
@@ -145,4 +147,5 @@ fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Poster -> "Big words over the artwork"
     PlayerSkin.Type -> "The words are the face"
     PlayerSkin.Wash -> "The cover's colours wash the page"
+    PlayerSkin.Metrolist -> "Metrolist's now playing, copied"
 }

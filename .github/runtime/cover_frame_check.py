@@ -52,7 +52,7 @@ adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 # The artist line under the title is off by default; the reference has it, so the frame needs it on.
 head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Wash</string>'
+put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Metrolist</string>'
     '<boolean name="face_artist" value="true" /></map>')
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', PKG + '/com.orismusic.client.MainActivity')
