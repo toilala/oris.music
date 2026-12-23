@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Close
@@ -1041,10 +1042,53 @@ fun NowPlayingScreen(
             // The same backdrop the face sits on, so the lyrics keep its colours.
             CoverBlurBackdrop(art, Modifier.fillMaxSize())
             CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
+            // The page is the player continued, so it keeps the song's own header: the cover, the
+            // title, the artist and the way back. The words start below it and end above the seek.
+            Row(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().stableStatusBarsPadding()
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.orismusic.client.ui.components.Artwork(
+                    art, Modifier.size(40.dp),
+                    androidx.compose.foundation.shape.RoundedCornerShape(10.dp), title,
+                )
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(artist, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                androidx.compose.material3.IconButton(onClick = { lyricsOverlay = false }) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
+            }
             com.orismusic.client.ui.player.LyricsPane(
                 connection, onClose = { lyricsOverlay = false }, embedded = true,
-                modifier = Modifier.stableStatusBarsPadding().padding(bottom = 96.dp),
+                modifier = Modifier.stableStatusBarsPadding().padding(top = 64.dp, bottom = 132.dp),
             )
+            // The seek sits directly under the words, with both times, above the transport row.
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
+            ) {
+                val span = duration.coerceAtLeast(1L)
+                androidx.compose.material3.Slider(
+                    value = (position.toFloat() / span).coerceIn(0f, 1f),
+                    onValueChange = { fraction -> connection.seekTo((fraction * span).toLong()) },
+                    modifier = Modifier.fillMaxWidth().height(28.dp),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(com.orismusic.client.utils.formatTime(position),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(com.orismusic.client.utils.formatTime(duration),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (activeFace != null) {
                 val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                 val likedSongs by library.liked.collectAsState()
