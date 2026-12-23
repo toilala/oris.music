@@ -54,11 +54,15 @@ fun BrutalistHome(
     modifier: Modifier = Modifier,
 ) {
     val sections = page?.sections.orEmpty().filter { it.items.isNotEmpty() }
-    // The list has to end above the two bands, not run under them: the mini player and the
-    // numbers band are painted over the page, so without this the last row is cut by the mini
-    // player's top hairline. With no song loaded the mini player is gone and only the dock is left.
-    val bottomRoom = if (connection == null) 150.dp else 210.dp
-    LazyColumn(modifier.fillMaxSize().background(PAPER), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = bottomRoom)) {
+    // In this language the list ends above the two bands instead of passing under them: a flat
+    // sheet with hairlines has no elevation, so a row cut by a band reads as broken rather than as
+    // something floating over it. The room below is the mini player, the gap, the numbers and the
+    // nav strip; with no song loaded the mini player is gone and only the dock is left.
+    val bottomRoom = if (connection == null) 115.dp else 230.dp
+    LazyColumn(
+        modifier.fillMaxSize().background(PAPER).padding(bottom = bottomRoom),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
+    ) {
         item(key = "masthead") {
             Column {
                 Row(
