@@ -471,7 +471,7 @@ fun NowPlayingScreen(
             val blockTop = topInset
             // The title and artist sit in the cover's fade, the way the reference puts them there,
             // and everything under them keeps the place it already had.
-            val deckTop = blockTop + coverSide - FlagshipDeckHeight - 24.dp
+            val deckTop = blockTop + coverSide * 0.90f - FlagshipDeckHeight + 8.dp
             val wordsTopFixed = blockTop + coverSide * 0.80f + FlagshipDeckHeight + 16.dp
             val wordsTop = wordsTopFixed
 
@@ -580,7 +580,8 @@ fun NowPlayingScreen(
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.55f to ambient.seam().copy(alpha = 0.62f),
+                                0.45f to ambient.seam().copy(alpha = 0.55f),
+                                0.85f to ambient.seam(),
                                 1f to ambient.seam(),
                             ),
                         ),
