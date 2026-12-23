@@ -35,8 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.NavAccent
 import com.orismusic.client.settings.NavEffect
@@ -97,6 +100,20 @@ fun NavigationSettings(onBack: () -> Unit) {
 internal val LocalInSettingsCard = androidx.compose.runtime.compositionLocalOf { false }
 
 /** The rounded card a run of settings rows sits in. */
+/** The coloured mark that leads a settings row: one feature, one colour, one glyph. */
+@Composable
+internal fun SettingsRowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color?) {
+    val color = tint ?: MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.layout.Box(
+        Modifier.padding(end = 14.dp).size(34.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp))
+            .background(color.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(19.dp))
+    }
+}
+
 @Composable
 internal fun SettingsCard(content: @Composable () -> Unit) {
     Surface(
@@ -111,13 +128,21 @@ internal fun SettingsCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun ToggleRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    onChange: (Boolean) -> Unit,
+) {
     val view = androidx.compose.ui.platform.LocalView.current
     val change: (Boolean) -> Unit = { v ->
         if (com.orismusic.client.settings.PlayerSettings.haptics) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
         onChange(v)
     }
     Row(Modifier.fillMaxWidth().clickable { change(!checked) }.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) SettingsRowIcon(icon, tint)
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall,
@@ -128,13 +153,22 @@ internal fun ToggleRow(title: String, detail: String, checked: Boolean, onChange
 }
 
 @Composable
-internal fun <T> ChoiceRow(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> ChoiceRow(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    onPick: (T) -> Unit,
+) {
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
     val inCard = LocalInSettingsCard.current
     Surface(onClick = { open = true },
         color = if (inCard) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = com.orismusic.client.ui.theme.OrisShapes.Row) {
         Row(Modifier.fillMaxWidth().padding(horizontal = if (inCard) 4.dp else 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) SettingsRowIcon(icon, tint)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(label(selected), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 12.dp).widthIn(max = 150.dp), maxLines = 2)

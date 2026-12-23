@@ -13,6 +13,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedTextField
@@ -68,6 +74,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 "Background play",
                 "Music keeps going after you swipe the app away.",
                 keepPlaying,
+                icon = Icons.Rounded.PlayCircle,
+                tint = androidx.compose.ui.graphics.Color(0xFF6ED1A8),
             ) {
                 preferences.keepPlayingAfterTaskRemoval = it
                 keepPlaying = it
@@ -76,6 +84,8 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
                 "Swipe away stops only when paused",
                 "",
                 stopOnlyWhenPaused,
+                icon = Icons.Rounded.TouchApp,
+                tint = androidx.compose.ui.graphics.Color(0xFF7FB2F0),
             ) {
                 preferences.stopOnlyWhenPaused = it
                 stopOnlyWhenPaused = it
@@ -180,12 +190,16 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             }
             }
             SettingsGroup("Listening") {
-            ToggleRow("Skip silence", "Jumps over quiet gaps in songs and between tracks.", skipSilence) {
+            ToggleRow("Skip silence", "Jumps over quiet gaps in songs and between tracks.", skipSilence,
+                icon = Icons.Rounded.Equalizer,
+                tint = androidx.compose.ui.graphics.Color(0xFFF2C14E)) {
                 preferences.skipSilence = it
                 skipSilence = it
                 preferences.applyTo(connection)
             }
-            ToggleRow("Skip failed songs", "Walk to the next song when one fails for good. Off pauses on the failed song instead.", skipFailed) {
+            ToggleRow("Skip failed songs", "Walk to the next song when one fails for good. Off pauses on the failed song instead.", skipFailed,
+                icon = Icons.Rounded.SkipNext,
+                tint = androidx.compose.ui.graphics.Color(0xFFE88C6A)) {
                 preferences.skipFailedSongs = it
                 skipFailed = it
             }
@@ -197,7 +211,9 @@ fun PlaybackSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.pl
             val resumeBt by remember(context) {
                 context.dataStore.data.map { it[com.orismusic.client.constants.ResumeOnBluetoothConnectKey] ?: false }
             }.collectAsState(initial = false)
-            ToggleRow("Resume on Bluetooth", "Start playing again when a Bluetooth speaker or headphones connect.", resumeBt) { v ->
+            ToggleRow("Resume on Bluetooth", "Start playing again when a Bluetooth speaker or headphones connect.", resumeBt,
+                icon = Icons.Rounded.Bluetooth,
+                tint = androidx.compose.ui.graphics.Color(0xFF9C8CF0)) { v ->
                 btScope.launch { context.dataStore.edit { it[com.orismusic.client.constants.ResumeOnBluetoothConnectKey] = v } }
             }
             ToggleRow(
