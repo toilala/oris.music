@@ -39,8 +39,6 @@ import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceLyricLines
-import com.orismusic.client.settings.LastWaveButtons
-import com.orismusic.client.settings.LastWaveSeek
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
 import com.orismusic.client.ui.screens.ChoiceRow
@@ -103,21 +101,18 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+            // Every face carries the same set at the foot of its own rows, drawn in the preview
+            // above them, so no face is a screen you can only look at.
+            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
             when (skin) {
                 PlayerSkin.Oris -> {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
                     ToggleRow("Lyric line on the player", "The line being sung, shown on the card under the song without opening the lyrics.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
-                    ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) { PlayerSettings.seekWeight = it; PlayerSettings.save() }
-                    ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) { PlayerSettings.seekThumb = it; PlayerSettings.save() }
                 }
-                PlayerSkin.Wash -> Column(
-                    Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                ) {
+                PlayerSkin.Wash -> Column {
                     ChoiceRow("Island", FaceIsland.entries, PlayerSettings.faceIsland, { it.label }) { PlayerSettings.faceIsland = it; PlayerSettings.save() }
                     ChoiceRow("Island and buttons", FaceLift.entries, PlayerSettings.faceLift, { it.label }) { PlayerSettings.faceLift = it; PlayerSettings.save() }
                     ChoiceRow("Island radius", FaceRadius.entries, PlayerSettings.faceRadius, { it.label }) { PlayerSettings.faceRadius = it; PlayerSettings.save() }
-                    ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) { PlayerSettings.seekWeight = it; PlayerSettings.save() }
-                    ChoiceRow("Seek thumb", SeekThumb.entries, PlayerSettings.seekThumb, { it.label }) { PlayerSettings.seekThumb = it; PlayerSettings.save() }
                     ChoiceRow("Type", FaceFont.entries, PlayerSettings.faceFont, { it.label }) { PlayerSettings.faceFont = it; PlayerSettings.save() }
                     ChoiceRow("Buttons", FaceButtons.entries, PlayerSettings.faceButtons, { it.label }) { PlayerSettings.faceButtons = it; PlayerSettings.save() }
                     ChoiceRow("Title position", FaceTitleAlign.entries, PlayerSettings.faceTitleAlign, { it.label }) { PlayerSettings.faceTitleAlign = it; PlayerSettings.save() }
@@ -132,15 +127,10 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                         PlayerSettings.faceVolumeBar,
                     ) { PlayerSettings.faceVolumeBar = it; PlayerSettings.save() }
                 }
-                PlayerSkin.Label -> Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { com.orismusic.client.ui.screens.VinylOptionRows() }
-                PlayerSkin.LastWave -> Column {
-                    // Their screen is copied as it stands; the two rows choose whose buttons and
-                    // whose seek it draws, so their exact version is one pick away.
-                    ChoiceRow("Buttons", LastWaveButtons.entries, PlayerSettings.lastWaveButtons, { it.label }) { PlayerSettings.lastWaveButtons = it; PlayerSettings.save() }
-                    ChoiceRow("Seek", LastWaveSeek.entries, PlayerSettings.lastWaveSeek, { it.label }) { PlayerSettings.lastWaveSeek = it; PlayerSettings.save() }
-                }
-                else -> Text("This face has no options of its own yet.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PlayerSkin.Label -> com.orismusic.client.ui.screens.VinylOptionRows()
+                else -> Unit
+            }
+            FaceCustomRows()
             }
             Spacer(Modifier.height(12.dp))
         }

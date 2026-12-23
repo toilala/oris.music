@@ -84,8 +84,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.orismusic.client.settings.LastWaveButtons
-import com.orismusic.client.settings.LastWaveSeek
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.SeekThumb
 import com.orismusic.client.ui.components.pressClickable
@@ -134,11 +132,10 @@ fun LastWaveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.weight(1f))
             LwTitle(state)
             Spacer(Modifier.height(10.dp))
-            LwSeek(state)
-            Spacer(Modifier.height(2.dp))
-            LwTimes(state)
+            // The shared seek and transport, so this face carries the same customization as the rest.
+            FaceSeek(state, LwInk, timeLeft = true)
             Spacer(Modifier.height(6.dp))
-            LwTransport(state)
+            FaceTransport(state) { m -> LwPlateRow(state, m) }
             Spacer(Modifier.height(14.dp))
             LwUtility(state)
             Spacer(Modifier.height(20.dp))
@@ -257,184 +254,15 @@ private fun LwTitle(state: PlayerFaceState) {
     }
 }
 
-/** Their seek: our line, or their wave, both scrubbed the same way. */
+/** The copy's own transport: its two side circles and the play plate between them. */
 @Composable
-private fun LwSeek(state: PlayerFaceState) {
-    val duration = state.duration.coerceAtLeast(1L)
-    var scrub by remember { mutableStateOf<Float?>(null) }
-    val resting = if (PlayerSettings.seekThumb == SeekThumb.Always) 9f else 0f
-    val thumb by animateFloatAsState(
-        targetValue = if (scrub != null) 11f else resting,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
-        label = "lwThumb",
-    )
-    val wave = PlayerSettings.lastWaveSeek == LastWaveSeek.Wave
-    Box(
-        Modifier.fillMaxWidth().height(44.dp)
-            .pointerInput(duration) {
-                detectHorizontalDragGestures(
-                    onDragStart = { at -> scrub = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
-                    onDragEnd = {
-                        scrub?.let { state.onSeekTo((it * duration).toLong()) }
-                        scrub = null
-                    },
-                    onDragCancel = { scrub = null },
-                ) { change, _ ->
-                    scrub = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
-                }
-            }
-            .pointerInput(duration) {
-                detectTapGestures { at ->
-                    state.onSeekTo(((at.x / size.width.toFloat()).coerceIn(0f, 1f) * duration).toLong())
-                }
-            },
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            // Drawn in the draw phase, so the playhead moves without a recomposition.
-            val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
-            if (wave) drawLastWaveWave(fraction, LwInk) else drawLastWaveLine(fraction, LwInk, thumb)
-        }
-    }
-}
-
-/** One line at the weight he picked: the played part in ink, the rest a whisper of it. */
-private fun DrawScope.drawLastWaveLine(fraction: Float, ink: Color, thumb: Float) {
-    val middle = size.height / 2f
-    val thickness = PlayerSettings.seekWeight.weightDp * density
-    val radius = thickness / 2f
-    drawRoundRect(
-        ink.copy(alpha = 0.16f),
-        topLeft = Offset(0f, middle - radius),
-        size = Size(size.width, thickness),
-        cornerRadius = CornerRadius(radius),
-    )
-    drawRoundRect(
-        ink,
-        topLeft = Offset(0f, middle - radius),
-        size = Size(size.width * fraction, thickness),
-        cornerRadius = CornerRadius(radius),
-    )
-    if (thumb > 0.5f) {
-        val t = thumb.dp.toPx()
-        drawRoundRect(
-            ink,
-            topLeft = Offset(
-                (size.width * fraction - t / 2f).coerceIn(0f, size.width - t),
-                middle - t / 2f,
-            ),
-            size = Size(t, t),
-            cornerRadius = CornerRadius(t / 2f),
-        )
-    }
-}
-
-/** Their wave: three lobes over the played part, flattened at both ends, with a round thumb. */
-private fun DrawScope.drawLastWaveWave(fraction: Float, ink: Color) {
-    val width = size.width
-    val centerY = size.height / 2f + 7.dp.toPx()
-    val thumbX = (fraction.coerceIn(0f, 1f) * width).coerceIn(0f, width)
-    val trackPx = 4.5.dp.toPx()
-    val half = trackPx / 2f
-    val topY = centerY - half
-    drawLine(ink.copy(alpha = 0.24f), Offset(0f, centerY), Offset(width, centerY), trackPx, StrokeCap.Round)
-    if (thumbX > 0f) {
-        val transition = minOf(44.dp.toPx(), thumbX * 0.48f)
-        val inverse = if (transition > 0f) 1f / transition else 0f
-        val step = 1.5.dp.toPx()
-        fun smootherstep(t: Float): Float {
-            val c = t.coerceIn(0f, 1f)
-            return c * c * c * (c * (c * 6f - 15f) + 10f)
-        }
-        fun contour(wavelengthDp: Float, amplitudeDp: Float, phase: Float): Path {
-            val amplitude = amplitudeDp.dp.toPx()
-            val k = (2 * kotlin.math.PI / wavelengthDp.dp.toPx()).toFloat()
-            val path = Path()
-            path.moveTo(0f, topY)
-            var x = 0f
-            while (x < thumbX) {
-                val envelope = if (inverse > 0f) {
-                    smootherstep(x * inverse) * smootherstep((thumbX - x) * inverse)
-                } else {
-                    1f
-                }
-                path.lineTo(x, topY - (0.5f + 0.5f * kotlin.math.sin(x * k - phase)) * amplitude * envelope)
-                x += step
-            }
-            path.lineTo(thumbX, topY)
-            return path
-        }
-        clipRect(left = -half, right = thumbX + half) {
-            drawPath(
-                contour(160f, 13f, 2.2f),
-                ink.copy(alpha = 0.40f),
-                style = Stroke(1.0.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            drawPath(
-                contour(125f, 10f, 1.2f),
-                ink.copy(alpha = 0.68f),
-                style = Stroke(1.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            drawPath(
-                contour(95f, 7.5f, 0f),
-                ink.copy(alpha = 0.95f),
-                style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            drawLine(ink, Offset(0f, centerY), Offset(thumbX, centerY), trackPx, StrokeCap.Round)
-        }
-    }
-    val thumbRadius = 7.5.dp.toPx()
-    val center = Offset(thumbX, centerY)
-    drawCircle(ink.copy(alpha = 0.35f), thumbRadius + 3.5.dp.toPx(), center)
-    drawCircle(ink, thumbRadius, center)
-    drawCircle(ink.copy(alpha = 0.55f), thumbRadius, center, style = Stroke(1.2.dp.toPx()))
-}
-
-/** Their times: elapsed at the left, the time left at the right, ticking while it plays. */
-@Composable
-private fun LwTimes(state: PlayerFaceState) {
-    var elapsed by remember { mutableLongStateOf(state.position()) }
-    LaunchedEffect(state.playing, state.title) {
-        while (true) {
-            elapsed = state.position()
-            kotlinx.coroutines.delay(if (state.playing) 500L else 1000L)
-        }
-    }
-    val duration = state.duration.coerceAtLeast(0L)
-    val shown = elapsed.coerceIn(0L, if (duration > 0L) duration else Long.MAX_VALUE)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            lwTime(shown),
-            color = LwInk.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-        )
-        Text(
-            if (duration > 0L) "\u2212" + lwTime((duration - shown).coerceAtLeast(0L)) else "--:--",
-            color = LwInk.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-private fun lwTime(ms: Long): String {
-    val total = (ms.coerceAtLeast(0L) / 1000L)
-    return "%d:%02d".format(total / 60, total % 60)
-}
-
-/** Their transport: the two side circles and the play plate between them. */
-@Composable
-private fun LwTransport(state: PlayerFaceState) {
-    val theirs = PlayerSettings.lastWaveButtons == LastWaveButtons.Theirs
-    val side = if (theirs) 54.dp else 58.dp
-    val gap = if (theirs) 18.dp else 16.dp
-    val plateHeight = if (theirs) 56.dp else 60.dp
-    val sideGlyph = if (theirs) 28.dp else 31.dp
+private fun LwPlateRow(state: PlayerFaceState, modifier: Modifier) {
+    val side = 58.dp
+    val gap = 16.dp
+    val plateHeight = 60.dp
+    val sideGlyph = 31.dp
     val corner by animateDpAsState(if (state.playing) 18.dp else 30.dp, label = "lwPlate")
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val plateWidth = (maxWidth - side * 2 - gap * 2).coerceIn(112.dp, 188.dp)
         Row(
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -446,7 +274,7 @@ private fun LwTransport(state: PlayerFaceState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (theirs) Icons.Rounded.SkipPrevious else PlayerSettings.skipGlyph.previous(),
+                    Icons.Rounded.SkipPrevious,
                     "Previous",
                     tint = LwInk,
                     modifier = Modifier.size(sideGlyph),
@@ -459,11 +287,7 @@ private fun LwTransport(state: PlayerFaceState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (theirs) {
-                        if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-                    } else {
-                        if (state.playing) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play()
-                    },
+                    if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     if (state.playing) "Pause" else "Play",
                     tint = Color(0xFF14110F),
                     modifier = Modifier.size(30.dp),
@@ -475,7 +299,7 @@ private fun LwTransport(state: PlayerFaceState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (theirs) Icons.Rounded.SkipNext else PlayerSettings.skipGlyph.next(),
+                    Icons.Rounded.SkipNext,
                     "Next",
                     tint = LwInk,
                     modifier = Modifier.size(sideGlyph),
