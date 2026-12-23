@@ -166,7 +166,7 @@ if SCREENS:
     for label, name in SCREENS:
         for attempt in range(3):
             try:
-                if label == '__brutalist__':
+                if label in ('__brutalist__', '__brutalist_player__'):
                     # The second look is a saved setting, so the frame writes it, restarts the app
                     # and puts the normal look back afterwards.
                     write_appearance(brutalist=True)
@@ -175,6 +175,27 @@ if SCREENS:
                 if label == '__brutalist__':
                     wait_label('ORIS', seconds=90)
                     time.sleep(3)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
+                if label == '__brutalist_player__':
+                    # The player in the second language, on the fixture tone so it has a real
+                    # duration and a moving playhead.
+                    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+                    wait_label('Local audio playing', seconds=30)
+                    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+                    time.sleep(3)
+                    spot = None
+                    end = time.monotonic() + 25
+                    while spot is None and time.monotonic() < end:
+                        spot = pill()
+                        if spot is None:
+                            time.sleep(1)
+                    if spot is None:
+                        raise AssertionError('no pill for the brutalist player')
+                    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+                    time.sleep(4)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     write_appearance(brutalist=False)

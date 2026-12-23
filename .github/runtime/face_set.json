@@ -10,12 +10,12 @@
       "home_brutalist"
     ],
     [
-      "__home__",
-      "home"
+      "__brutalist_player__",
+      "player_brutalist"
     ],
     [
-      "Lyrics",
-      "lyrics_page"
+      "__home__",
+      "home"
     ]
   ]
 }
