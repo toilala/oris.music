@@ -41,6 +41,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.settings.FaceButtonDesign
 import com.orismusic.client.settings.FaceSeekDesign
 import com.orismusic.client.settings.FaceSeekThumb
@@ -472,6 +487,7 @@ private fun DrawScope.drawFaceWave(fraction: Float, ink: Color, accent: Color) {
 @Composable
 internal fun FaceTransport(
     state: PlayerFaceState,
+    ink: Color,
     modifier: Modifier = Modifier,
     copyButtons: @Composable (Modifier) -> Unit,
 ) {
@@ -479,7 +495,135 @@ internal fun FaceTransport(
         when (PlayerSettings.faceButtonDesign) {
             FaceButtonDesign.Ours -> SkinTransportRow(state, Modifier.fillMaxWidth())
             FaceButtonDesign.Copy -> copyButtons(Modifier.fillMaxWidth())
+            FaceButtonDesign.Plate -> FacePlateTransport(state, ink)
+            FaceButtonDesign.Bare -> FaceBareTransport(state, ink)
+            FaceButtonDesign.Corner -> FaceCornerTransport(state, ink)
+            FaceButtonDesign.Morph -> FaceMorphTransport(state, ink)
         }
+    }
+}
+
+/** A white plate between bare glyphs, the way a deck's own transport reads. */
+@Composable
+private fun FacePlateTransport(state: PlayerFaceState, ink: Color) {
+    val k = PlayerSettings.transportSize.k
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.SkipPrevious, "Previous", tint = ink.copy(alpha = 0.88f),
+            modifier = Modifier.size((30 * k).dp).pressClickable({ state.onPrevious() }, 0.88f),
+        )
+        Box(
+            Modifier.size((66 * k).dp, (52 * k).dp)
+                .clip(RoundedCornerShape((16 * k).dp)).background(ink)
+                .pressClickable({ state.onPlayPause() }, 0.92f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (state.playing) "Pause" else "Play",
+                tint = Color(0xFF14110F),
+                modifier = Modifier.size((30 * k).dp),
+            )
+        }
+        Icon(
+            Icons.Rounded.SkipNext, "Next", tint = ink.copy(alpha = 0.88f),
+            modifier = Modifier.size((30 * k).dp).pressClickable({ state.onNext() }, 0.88f),
+        )
+    }
+}
+
+/** No containers at all: three glyphs with room around them. */
+@Composable
+private fun FaceBareTransport(state: PlayerFaceState, ink: Color) {
+    val k = PlayerSettings.transportSize.k
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.SkipPrevious, "Previous", tint = ink.copy(alpha = 0.80f),
+            modifier = Modifier.size((32 * k).dp).pressClickable({ state.onPrevious() }, 0.88f),
+        )
+        Icon(
+            if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            if (state.playing) "Pause" else "Play",
+            tint = ink,
+            modifier = Modifier.size((40 * k).dp).pressClickable({ state.onPlayPause() }, 0.9f),
+        )
+        Icon(
+            Icons.Rounded.SkipNext, "Next", tint = ink.copy(alpha = 0.80f),
+            modifier = Modifier.size((32 * k).dp).pressClickable({ state.onNext() }, 0.88f),
+        )
+    }
+}
+
+/** One container whose corner follows the play state: round while playing, squarer when paused. */
+@Composable
+private fun FaceCornerTransport(state: PlayerFaceState, ink: Color) {
+    val k = PlayerSettings.transportSize.k
+    val corner by animateDpAsState(if (state.playing) 26.dp else 40.dp, label = "cornerTransport")
+    Row(
+        Modifier.fillMaxWidth().height((58 * k).dp).clip(RoundedCornerShape(corner))
+            .background(ink.copy(alpha = 0.12f)).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).fillMaxHeight().pressClickable({ state.onPrevious() }, 0.92f), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.SkipPrevious, "Previous", tint = ink.copy(alpha = 0.88f), modifier = Modifier.size((28 * k).dp))
+        }
+        Box(Modifier.weight(1.4f).fillMaxHeight().pressClickable({ state.onPlayPause() }, 0.92f), contentAlignment = Alignment.Center) {
+            Icon(
+                if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (state.playing) "Pause" else "Play",
+                tint = ink,
+                modifier = Modifier.size((32 * k).dp),
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxHeight().pressClickable({ state.onNext() }, 0.92f), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.SkipNext, "Next", tint = ink.copy(alpha = 0.88f), modifier = Modifier.size((28 * k).dp))
+        }
+    }
+}
+
+/** Bare glyphs whose play mark breathes between the two states instead of swapping. */
+@Composable
+private fun FaceMorphTransport(state: PlayerFaceState, ink: Color) {
+    val k = PlayerSettings.transportSize.k
+    val scale by animateFloatAsState(
+        targetValue = if (state.playing) 1f else 0.86f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "morphGlyph",
+    )
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.SkipPrevious, "Previous", tint = ink.copy(alpha = 0.85f),
+            modifier = Modifier.size((30 * k).dp).pressClickable({ state.onPrevious() }, 0.88f),
+        )
+        Box(
+            Modifier.size((56 * k).dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (state.playing) "Pause" else "Play",
+                tint = ink,
+                modifier = Modifier.size((38 * k).dp).pressClickable({ state.onPlayPause() }, 0.9f),
+            )
+        }
+        Icon(
+            Icons.Rounded.SkipNext, "Next", tint = ink.copy(alpha = 0.85f),
+            modifier = Modifier.size((30 * k).dp).pressClickable({ state.onNext() }, 0.88f),
+        )
     }
 }
 

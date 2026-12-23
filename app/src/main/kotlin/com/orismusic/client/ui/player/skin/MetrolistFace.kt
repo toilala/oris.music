@@ -142,7 +142,7 @@ fun MetrolistFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(16.dp))
 
             // The shared transport: ours, or this copy's own three controls, on the same setting.
-            FaceTransport(state) { m -> MetrolistPlateRow(state, m) }
+            FaceTransport(state, ink) { m -> MetrolistPlateRow(state, m) }
 
             Spacer(Modifier.height(8.dp))
             // Its action row, on the same 48dp targets it uses.

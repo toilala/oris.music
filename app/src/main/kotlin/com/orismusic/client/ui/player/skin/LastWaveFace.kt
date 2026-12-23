@@ -135,7 +135,7 @@ fun LastWaveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // The shared seek and transport, so this face carries the same customization as the rest.
             FaceSeek(state, LwInk, timeLeft = true)
             Spacer(Modifier.height(6.dp))
-            FaceTransport(state) { m -> LwPlateRow(state, m) }
+            FaceTransport(state, LwInk) { m -> LwPlateRow(state, m) }
             Spacer(Modifier.height(14.dp))
             LwUtility(state)
             Spacer(Modifier.height(20.dp))

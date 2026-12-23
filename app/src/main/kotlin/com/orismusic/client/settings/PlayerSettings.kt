@@ -29,7 +29,10 @@ enum class FaceSeekDesign(val label: String) {
 /** The thumb a line-type seek carries: none, a dot, a standing bar, a pill, or a spinner. */
 enum class FaceSeekThumb(val label: String) { Dot("Dot"), Bar("Bar"), Pill("Pill"), Spinner("Spinner"), Hidden("Hidden") }
 /** Whose transport a face draws: ours, or the copy's own. */
-enum class FaceButtonDesign(val label: String) { Ours("Ours"), Copy("The copy's own") }
+enum class FaceButtonDesign(val label: String) {
+    Ours("Ours"), Copy("The copy's own"), Plate("Plate"), Bare("Bare glyphs"),
+    Corner("Corner by play state"), Morph("Morphing glyph"),
+}
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
 
