@@ -295,29 +295,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             )
             Box(
                 Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = settle; scaleY = settle }
-                    // The picture is erased into the backdrop it sits on, not faded to a flat
-                    // colour: the same image, blurred, is already behind it, so the two meet in
-                    // the middle instead of on a rule. The fade runs over the bottom of the cover
-                    // rather than the last 44dp, which is what left the line he could see.
-                    .drawWithContent {
-                        drawContent()
-                        // BitChord's foot fade: 17 stops along smootherstep, whose slope and
-                        // curvature are zero at both ends, so the picture leaves no line where the
-                        // fade starts and none where it finishes. Copied from BitChord (GPL-3.0),
-                        // sharedUi .../ui/graphics/FadeCurve.kt, as the other ports keep credits.
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colorStops = Array(17) { i ->
-                                    val t = i / 16f
-                                    t to Color.Black.copy(alpha = 1f - washSmootherStep(t))
-                                },
-                                startY = size.height * CoverFeatherFrom,
-                                endY = size.height,
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
+                    .graphicsLayer { scaleX = settle; scaleY = settle },
             ) {
                 // The picture is drawn a little taller than the window and anchored at the top, so
                 // its own bottom band is cut off instead of showing as a strip above the page.
@@ -366,6 +344,21 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 }
             }
+            // The foot dissolves into the page in the page's own colour, on BitChord's curve:
+            // smootherstep has no slope at either end, so there is no line where the fade starts and
+            // none where it finishes. Copied from BitChord (GPL-3.0), sharedUi .../FadeCurve.kt.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .height(coverHeight * (1f - CoverFeatherFrom))
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = Array(17) { i ->
+                                val t = i / 16f
+                                t to page.copy(alpha = washSmootherStep(t))
+                            },
+                        ),
+                    ),
+            )
             // The strip under the clock is the cover's own top colour at the page's own value: the
             // picture reads as continuing up behind the clock instead of a black band sitting over
             // it, and the white icons still clear the contrast on a pale cover.
