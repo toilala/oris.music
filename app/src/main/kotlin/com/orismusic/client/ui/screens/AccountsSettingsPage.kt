@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,9 +44,10 @@ fun AccountsSettingsPage(onBack: () -> Unit, onSignIn: () -> Unit) {
         ) {
             AccountCard(onSignIn = onSignIn)
             Spacer(Modifier.height(8.dp))
-            Text("ListenBrainz", style = MaterialTheme.typography.titleMedium)
             val scrobbleSettings = com.orismusic.client.scrobble.ScrobbleSettings
-            ToggleRow("Scrobble to ListenBrainz", "Send what you play to ListenBrainz.", scrobbleSettings.enabled) {
+            SettingsGroup("ListenBrainz") {
+            ToggleRow("Scrobble to ListenBrainz", "Send what you play to ListenBrainz.", scrobbleSettings.enabled,
+                icon = Icons.Rounded.Waves, tint = MaterialTheme.colorScheme.secondary) {
                 scrobbleSettings.enabled = it
                 scrobbleSettings.save()
                 com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
@@ -89,13 +93,14 @@ fun AccountsSettingsPage(onBack: () -> Unit, onSignIn: () -> Unit) {
                 }
                 tokenError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
-            ToggleRow("Now playing", "Show the song you are playing on your ListenBrainz profile.", scrobbleSettings.useNowPlaying) {
+            ToggleRow("Now playing", "Show the song you are playing on your ListenBrainz profile.", scrobbleSettings.useNowPlaying,
+                icon = Icons.Rounded.Radio, tint = MaterialTheme.colorScheme.tertiary) {
                 scrobbleSettings.useNowPlaying = it
                 scrobbleSettings.save()
                 com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Last.fm", style = MaterialTheme.typography.titleMedium)
+            }
+            SettingsGroup("Last.fm") {
             val lastFmConnected = scrobbleSettings.lastFmSessionKey.isNotBlank() && scrobbleSettings.lastFmUsername.isNotBlank()
             Text(
                 "Oris has no Last.fm key of its own. Register an application at last.fm/api/account/create, which is free, then paste its key and secret here. They stay on this phone.",
@@ -202,11 +207,13 @@ fun AccountsSettingsPage(onBack: () -> Unit, onSignIn: () -> Unit) {
                 }
             }
             if (lastFmConnected) {
-                ToggleRow("Scrobble to Last.fm", "Send what you play to your Last.fm profile.", scrobbleSettings.lastFmEnabled) {
+                ToggleRow("Scrobble to Last.fm", "Send what you play to your Last.fm profile.", scrobbleSettings.lastFmEnabled,
+                    icon = Icons.Rounded.Waves, tint = MaterialTheme.colorScheme.secondary) {
                     scrobbleSettings.lastFmEnabled = it
                     scrobbleSettings.save()
                     com.orismusic.client.scrobble.ScrobbleReporter.manager?.onSettingsChanged()
                 }
+            }
             }
             Spacer(Modifier.height(24.dp))
         }
