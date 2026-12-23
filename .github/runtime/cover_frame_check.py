@@ -73,8 +73,8 @@ while spot is None and time.monotonic() < end:
         time.sleep(1)
 assert spot is not None, 'the mini player pill never appeared after starting a song'
 adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
-time.sleep(4)
-wait_label('Sleep timer', seconds=20)
+# No label wait: each face draws its own actions, so waiting for one face's label fails the others.
+time.sleep(5)
 # Let the cover land: the small still first, then the full one over it.
 time.sleep(3)
 screen('cover_wide')
