@@ -1,16 +1,9 @@
 {
   "skin": "Metrolist",
   "buttons": "Copy",
-  "skins": [
-    "Metrolist",
-    "LastWave",
-    "Label",
-    "Tiles"
-  ],
-  "seeks": [
-    "Line"
-  ],
-  "picker": true,
+  "skins": [],
+  "seeks": [],
+  "picker": false,
   "screens": [
     [
       "Playback",

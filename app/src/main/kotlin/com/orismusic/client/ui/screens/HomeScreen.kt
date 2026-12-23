@@ -637,16 +637,25 @@ private fun EchoMoodButton(label: String, active: Boolean, onClick: () -> Unit) 
 @androidx.compose.runtime.Composable
 private fun EchoMoodTile(label: String, index: Int, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val tints = listOf(
-        androidx.compose.ui.graphics.lerp(scheme.primary, scheme.surface, 0.55f),
-        androidx.compose.ui.graphics.lerp(scheme.tertiary, scheme.surface, 0.55f),
-        androidx.compose.ui.graphics.lerp(scheme.secondary, scheme.surface, 0.50f),
-        androidx.compose.ui.graphics.lerp(scheme.primary, scheme.surfaceContainerHigh, 0.70f),
+    // Container colours, not the accents washed toward the surface: mixed 55% into the surface
+    // the tiles read as grey boxes, and the point of the row is that each mood has a colour.
+    val fills = listOf(
+        scheme.primaryContainer,
+        scheme.tertiaryContainer,
+        scheme.secondaryContainer,
+        androidx.compose.ui.graphics.lerp(scheme.primaryContainer, scheme.tertiaryContainer, 0.5f),
     )
+    val inks = listOf(
+        scheme.onPrimaryContainer,
+        scheme.onTertiaryContainer,
+        scheme.onSecondaryContainer,
+        scheme.onPrimaryContainer,
+    )
+    val pick = index % fills.size
     Box(
         Modifier.width(152.dp).height(96.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-            .background(tints[index % tints.size])
+            .background(fills[pick])
             .pressClickable(onClick, 0.96f)
             .padding(14.dp),
         contentAlignment = Alignment.BottomStart,
@@ -655,7 +664,7 @@ private fun EchoMoodTile(label: String, index: Int, onClick: () -> Unit) {
             label,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = scheme.onSurface,
+            color = inks[pick],
             maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )

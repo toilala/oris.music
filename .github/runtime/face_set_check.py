@@ -30,6 +30,14 @@ def bounds(node):
     return tuple(int(v) for v in re.findall(r'-?\d+', node.get('bounds')))
 
 
+def screen_size():
+    """The panel's own pixel size, so a corner tap lands on the badge whatever the emulator's
+    density is."""
+    out = adb('shell', 'wm', 'size')
+    match = re.search(r'(\d+)x(\d+)', out or '')
+    return (int(match.group(1)), int(match.group(2))) if match else (1080, 2400)
+
+
 def pill():
     best, best_area = None, 0
     for node in tree().iter('node'):
@@ -150,6 +158,14 @@ if SCREENS:
                 if label == '__home__':
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    # One swipe down the feed, so the frame shows the shelves themselves and not
+                    # only what fits above the fold.
+                    w, h = screen_size()
+                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.75)),
+                        str(w // 2), str(int(h * 0.35)), '400')
+                    time.sleep(3)
+                    screen_small(name + '_sections', width=520)
+                    print('FRAME ' + name + '_sections attempt=' + str(attempt + 1), flush=True)
                     break
                 if label == 'Lyrics':
                     adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
@@ -176,24 +192,33 @@ if SCREENS:
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break
-                tapped = False
-                for node in tree().iter('node'):
-                    t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
-                    if t == 'Settings':
+                # Settings is behind the profile badge in the top bar, and the badge carries no
+                # label, so tap its corner rather than hunting for a "Settings" node that is not
+                # there. Then the list is long: scroll until the section's own row is on screen
+                # before tapping it, or the tap lands on whatever happens to sit at those pixels.
+                w, h = screen_size()
+                adb('shell', 'input', 'tap', str(int(w * 0.91)), str(int(h * 0.055) + 40))
+                time.sleep(3)
+                found = False
+                for _ in range(8):
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t != label:
+                            continue
                         x1, y1, x2, y2 = bounds(node)
+                        if y1 <= 0 or y2 >= h - 30:
+                            continue
                         adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                        time.sleep(2)
-                        tapped = True
+                        found = True
                         break
-                if not tapped and label != '__home__':
-                    raise AssertionError('no Settings tab')
-                for node in tree().iter('node'):
-                    t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
-                    if t == label:
-                        x1, y1, x2, y2 = bounds(node)
-                        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                        time.sleep(2)
+                    if found:
                         break
+                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.72)),
+                        str(w // 2), str(int(h * 0.42)), '320')
+                    time.sleep(1)
+                if not found:
+                    raise AssertionError('no ' + label + ' row on the settings list')
+                time.sleep(3)
                 screen_small(name, width=520)
                 print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                 break
