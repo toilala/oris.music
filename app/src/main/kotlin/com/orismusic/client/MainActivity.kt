@@ -401,17 +401,21 @@ class MainActivity : ComponentActivity() {
                                     val keepInset by androidx.compose.animation.core.animateDpAsState(
                                         if (navHidden) systemBottom else 0.dp, OrisMotion.soft(), label = "dock inset",
                                     )
-                                    Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Box(
+                                        Modifier.fillMaxWidth().then(
+                                            // In the second language the two bands are one sheet of
+                                            // paper: painted on the full-width box, behind both, so
+                                            // nothing from the list shows at the edges either. The
+                                            // column below is capped at 360dp, so painting there left
+                                            // a strip of the list visible on wide screens.
+                                            if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                                                Modifier.background(androidx.compose.ui.graphics.Color(0xFFF7F4EE))
+                                            else Modifier,
+                                        ),
+                                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                                    ) {
                                         Column(
                                             Modifier.widthIn(max = 360.dp).fillMaxWidth()
-                                                .then(
-                                                    // In the second language the two bands are one sheet of
-                                                    // paper: painted here, behind both, so nothing from the
-                                                    // list can show through a child that fades or insets.
-                                                    if (com.orismusic.client.settings.AppearanceSettings.brutalist)
-                                                        Modifier.background(androidx.compose.ui.graphics.Color(0xFFF7F4EE))
-                                                    else Modifier,
-                                                )
                                                 .padding(bottom = keepInset.coerceAtLeast(0.dp)),
                                         ) {
                                             Box(
