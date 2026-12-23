@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.NetworkCell
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -50,19 +58,19 @@ fun SoundSettingsPage(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SettingsGroup("Sound") {
-            ToggleRow("Audio offload", "Let the chip play audio to save battery. Applies the next time the app starts.", offload) {
+            ToggleRow("Audio offload", "Let the chip play audio to save battery. Applies the next time the app starts.", offload, icon = Icons.Rounded.Memory, tint = MaterialTheme.colorScheme.primary) {
                 preferences.audioOffload = it
                 offload = it
             }
-            ChoiceRow("Streaming on Wi-Fi", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }) { PlayerSettings.streamQuality = it; PlayerSettings.save() }
-            ChoiceRow("Streaming on mobile data", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQualityMobile, { it.label }) { PlayerSettings.streamQualityMobile = it; PlayerSettings.save() }
-            ChoiceRow("Download quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.downloadQuality, { it.label }) { PlayerSettings.downloadQuality = it; PlayerSettings.save() }
+            ChoiceRow("Streaming on Wi-Fi", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQuality, { it.label }, icon = Icons.Rounded.Wifi, tint = MaterialTheme.colorScheme.secondary, detail = "The quality used when you are on Wi-Fi.") { PlayerSettings.streamQuality = it; PlayerSettings.save() }
+            ChoiceRow("Streaming on mobile data", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.streamQualityMobile, { it.label }, icon = Icons.Rounded.NetworkCell, tint = MaterialTheme.colorScheme.tertiary, detail = "The quality used on mobile data.") { PlayerSettings.streamQualityMobile = it; PlayerSettings.save() }
+            ChoiceRow("Download quality", com.orismusic.client.settings.StreamQuality.entries, PlayerSettings.downloadQuality, { it.label }, icon = Icons.Rounded.Download, tint = MaterialTheme.colorScheme.primary, detail = "The quality saved for offline listening.") { PlayerSettings.downloadQuality = it; PlayerSettings.save() }
             Text(
                 "Auto asks for the best stream the host has. Each connection has its own ceiling, and a download follows the download quality, or the stream it would have played at when that is Auto.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ChoiceRow("Fade between songs", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }) { PlayerSettings.transportFade = it; PlayerSettings.save() }
+            ChoiceRow("Fade between songs", com.orismusic.client.settings.FadeLength.entries, PlayerSettings.transportFade, { it.label }, icon = Icons.Rounded.Waves, tint = MaterialTheme.colorScheme.secondary, detail = "How long one song takes to give way to the next.") { PlayerSettings.transportFade = it; PlayerSettings.save() }
             val evScope = rememberCoroutineScope()
             val evenVolume by remember(context) {
                 context.dataStore.data.map { it[com.orismusic.client.constants.AudioNormalizationKey] ?: false }
@@ -212,9 +220,9 @@ fun SoundSettingsPage(onBack: () -> Unit) {
             }
             }
             SettingsGroup("Format badge") {
-            ToggleRow("Format badge", "Codec and quality next to the song title.", PlayerSettings.showFormatBadge) { PlayerSettings.showFormatBadge = it; PlayerSettings.save() }
+            ToggleRow("Format badge", "Codec and quality next to the song title.", PlayerSettings.showFormatBadge, icon = Icons.Rounded.HighQuality, tint = MaterialTheme.colorScheme.tertiary) { PlayerSettings.showFormatBadge = it; PlayerSettings.save() }
             // Only offered while the badge it belongs to is on, so the row is never inert.
-            if (PlayerSettings.showFormatBadge) ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
+            if (PlayerSettings.showFormatBadge) ToggleRow("Sample rate in badge", "Adds the rate or bitrate next to the codec.", PlayerSettings.showFormatSampleRate, icon = Icons.Rounded.Speed, tint = MaterialTheme.colorScheme.primary) { PlayerSettings.showFormatSampleRate = it; PlayerSettings.save() }
             }
             Spacer(Modifier.height(24.dp))
         }
