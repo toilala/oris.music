@@ -779,13 +779,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
                 onPlayAll = songs.firstOrNull()?.let { first -> { play(first) } },
             )
             LazyRow {
+                // The first shelf is the page's lead: big cards with room for a two line title.
+                // Everything below it stays a grid, so the lead reads as a different kind of row.
+                val lead = sectionIndex == 0
                 items(section.items.filter { it !is SongItem || it in songs }, key = { "${section.title}-${it.id}" }) { item ->
                     when (item) {
-                        is SongItem -> EchoGridItem(
+                        is SongItem -> if (lead) EchoBigCard(
+                            title = item.title, subtitle = item.artists.joinToString { it.name },
+                            thumbnail = item.thumbnail, onClick = { play(item) },
+                        ) else EchoGridItem(
                             title = item.title, subtitle = item.artists.joinToString { it.name },
                             thumbnail = item.thumbnail, onClick = { play(item) },
                         )
-                        else -> EchoGridItem(
+                        else -> if (lead) EchoBigCard(
+                            title = item.title, subtitle = null, thumbnail = item.thumbnail,
+                            circle = item is com.music.innertube.models.ArtistItem,
+                            thumbModifier = Modifier.sharedCover(item.toDetailTarget()?.let { coverKey(it) }),
+                            onClick = { item.toDetailTarget()?.let(onOpen) },
+                        ) else EchoGridItem(
                             title = item.title, subtitle = null, thumbnail = item.thumbnail,
                             circle = item is com.music.innertube.models.ArtistItem,
                             thumbModifier = Modifier.sharedCover(item.toDetailTarget()?.let { coverKey(it) }),

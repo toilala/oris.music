@@ -291,6 +291,46 @@ fun EchoGridItem(
     }
 }
 
+/**
+ * One card from a shelf at the size Home gives its lead row: a 240dp cover, the title on two
+ * lines and a second line for who made it. The grid card is a thumbnail; this one is the
+ * shelf's subject, so it gets the room, a heavier title and the artwork's own corners.
+ */
+@Composable
+fun EchoBigCard(
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    modifier: Modifier = Modifier,
+    circle: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    thumbModifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val side = 240.dp
+    Column(
+        modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
+        ).padding(12.dp).width(side),
+    ) {
+        Artwork(
+            thumbnail, thumbModifier.size(side),
+            if (circle) CircleShape else RoundedCornerShape(24.dp), title, px = 600,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
+        )
+        if (!subtitle.isNullOrEmpty()) Text(
+            subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** A 64dp song row as Echo lays it out: 48dp cover, bold title, secondary line, optional trailing slot. */
 @Composable
 fun EchoListItem(
