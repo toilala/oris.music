@@ -204,11 +204,13 @@ if SCREENS:
                         if t == 'Lyrics':
                             x1, y1, x2, y2 = bounds(node)
                             adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                            time.sleep(3)
                             hit = True
                             break
-                    if not (opened and hit):
-                        raise AssertionError('no lyrics route menu=' + str(opened) + ' row=' + str(hit))
+                    if not hit:
+                        raise AssertionError('no lyrics control on the player (menu=' + str(opened) + ')')
+                    # Two frames: what the tap landed on, and the page once it has settled.
+                    screen_small(name + '_tap', width=520)
+                    time.sleep(4)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break
@@ -241,6 +243,12 @@ if SCREENS:
                     if not went_back:
                         adb('shell', 'input', 'keyevent', '4')
                         time.sleep(2)
+                # Each screen starts from the top of the list: after a page deep in the list the
+                # scroll sits at the bottom, and a row above the fold would never be found.
+                for _ in range(5):
+                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.40)),
+                        str(w // 2), str(int(h * 0.80)), '200')
+                    time.sleep(0.4)
                 found = False
                 for _ in range(8):
                     for node in tree().iter('node'):
