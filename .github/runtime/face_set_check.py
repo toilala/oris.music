@@ -177,6 +177,17 @@ if SCREENS:
                     time.sleep(3)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    # A second frame at the end of the list: the bottom room above the two bands
+                    # can only be judged there, where the last row either clears the mini player
+                    # or is still hidden under it.
+                    w, h = screen_size()
+                    for _ in range(7):
+                        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.78)),
+                            str(w // 2), str(int(h * 0.32)), '220')
+                        time.sleep(0.4)
+                    time.sleep(2)
+                    screen_small(name + '_end', width=520)
+                    print('FRAME ' + name + '_end attempt=' + str(attempt + 1), flush=True)
                     write_appearance(brutalist=False)
                     break
                 if label == '__brutalist_player__':
