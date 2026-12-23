@@ -13,6 +13,7 @@ from nav_shots import put
 from playback_check import adb, PKG, screen_small, tree, wait_label
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
+TONE = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 # The set under review, kept beside this script so a change to it needs no workflow edit.
 CONFIG = json.load(open(os.path.join(os.path.dirname(__file__), 'face_set.json')))
 SKIN = CONFIG.get('skin') or 'Cover'
@@ -56,6 +57,8 @@ def first_card():
 
 
 def open_player(seek):
+    """The player open on the fixture tone, so every frame shows a real duration and a moving
+    playhead instead of 0:00 with the thumb parked at the start."""
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     put('player_look', head
         + '<string name="background_style">Gradient</string>'
@@ -67,11 +70,11 @@ def open_player(seek):
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=60)
     wait_label('Quick picks', seconds=60)
-    time.sleep(1)
-    card = first_card()
-    assert card is not None, 'no song card on the feed for ' + seek
-    adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
-    time.sleep(4)
+    # A minute of local tone: a real duration, a playhead that moves, no network needed.
+    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+    wait_label('Local audio playing', seconds=30)
+    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+    time.sleep(3)
     spot = None
     end = time.monotonic() + 20
     while spot is None and time.monotonic() < end:
@@ -80,7 +83,8 @@ def open_player(seek):
             time.sleep(1)
     assert spot is not None, 'the pill never appeared for ' + seek
     adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
-    time.sleep(3)
+    # Let it play on, so the played part of the seek is a real fraction rather than zero.
+    time.sleep(9)
 
 
 adb('wait-for-device')
