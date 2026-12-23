@@ -227,3 +227,51 @@ fun BrutalistDock(
         }
     }
 }
+
+/**
+ * The mini player in the brutalist language: a band of paper with a hairline above it, the label
+ * in mono, the song in the bold face, the artist in small caps and the play mark in the loud
+ * colour. Nothing floats and nothing is rounded.
+ */
+@Composable
+fun BrutalistMiniPlayer(
+    title: String,
+    artist: String,
+    playing: Boolean,
+    onToggle: () -> Unit,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().background(PAPER).clickable { onExpand() }) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "NOW", color = LOUD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp, letterSpacing = 2.sp,
+                )
+                Text(
+                    title, color = INK, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                    letterSpacing = (-0.3).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    artist.uppercase(), color = INK_SOFT, fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp, letterSpacing = 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                Modifier.clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (playing) "PAUSE" else "PLAY", color = LOUD, fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp,
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
+    }
+}

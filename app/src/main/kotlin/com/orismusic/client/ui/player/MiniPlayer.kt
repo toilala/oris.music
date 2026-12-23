@@ -122,6 +122,20 @@ fun MiniPlayer(
     val tagOverride = com.orismusic.client.library.TagOverrides.of(connection.player.currentMediaItem?.mediaId.orEmpty())
     val artwork = tagOverride?.cover ?: metadata.artworkUri?.toString()
 
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        // The second language does not float: the bar is a band of paper with a hairline, the song
+        // in the bold face and the play mark in the loud colour. No glass, no pill, no cover.
+        androidx.compose.runtime.SideEffect { onBounds(androidx.compose.ui.geometry.Rect.Zero) }
+        com.orismusic.client.ui.screens.BrutalistMiniPlayer(
+            title = tagOverride?.title ?: metadata.title?.toString().orEmpty(),
+            artist = tagOverride?.artist ?: metadata.artist?.toString().orEmpty(),
+            playing = isPlaying,
+            onToggle = { connection.togglePlayPause() },
+            onExpand = onExpand,
+            modifier = modifier,
+        )
+        return
+    }
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
     val onSurface = MaterialTheme.colorScheme.onSurface
