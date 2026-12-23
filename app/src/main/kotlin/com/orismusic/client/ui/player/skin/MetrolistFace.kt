@@ -112,7 +112,8 @@ fun MetrolistFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
+                        // A long title wraps to two lines rather than losing its end to an ellipsis.
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth(),
                     )

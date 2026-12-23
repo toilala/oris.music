@@ -74,7 +74,18 @@ while spot is None and time.monotonic() < end:
 assert spot is not None, 'the mini player pill never appeared after starting a song'
 adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
 # No label wait: each face draws its own actions, so waiting for one face's label fails the others.
-time.sleep(5)
+time.sleep(4)
+# Start it, so the frame shows a song playing with its position moving rather than 0:00 paused.
+play = None
+for node in tree().iter('node'):
+    if (node.get('content-desc') or '') == 'Play' and node.get('clickable') == 'true':
+        x1, y1, x2, y2 = bounds(node)
+        play = ((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+if play is not None:
+    adb('shell', 'input', 'tap', str(play[0]), str(play[1]))
+    time.sleep(5)
+print('PLAYBACK started=' + str(play is not None), flush=True)
 # Let the cover land: the small still first, then the full one over it.
 time.sleep(3)
 screen('cover_wide')
