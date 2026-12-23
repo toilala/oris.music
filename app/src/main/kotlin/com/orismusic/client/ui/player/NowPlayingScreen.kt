@@ -469,8 +469,11 @@ fun NowPlayingScreen(
             // own colour, and the title and artist sit on that dissolve instead of under a card.
             val coverSide = w
             val blockTop = topInset
-            val deckTop = blockTop + coverSide * 0.80f
-            val wordsTop = deckTop + FlagshipDeckHeight + 16.dp
+            // The title and artist sit in the cover's fade, the way the reference puts them there,
+            // and everything under them keeps the place it already had.
+            val deckTop = blockTop + coverSide - FlagshipDeckHeight - 24.dp
+            val wordsTopFixed = blockTop + coverSide * 0.80f + FlagshipDeckHeight + 16.dp
+            val wordsTop = wordsTopFixed
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
             if (coverShown) {
@@ -567,6 +570,21 @@ fun NowPlayingScreen(
                     }
                 }
                 }
+                // The cover's foot dissolves into the page. The fade is drawn here, over the
+                // picture, in the page's own colour, so there is no edge to read across it.
+                Box(
+                    Modifier.align(Alignment.TopCenter)
+                        .padding(top = blockTop + coverSide * 0.72f)
+                        .fillMaxWidth()
+                        .height(coverSide * 0.28f)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to ambient.seam().copy(alpha = 0.62f),
+                                1f to ambient.seam(),
+                            ),
+                        ),
+                )
               }
               com.orismusic.client.ui.glass.ControlsShade(
                   progressProvider = reveal,
@@ -1336,6 +1354,7 @@ private fun ArtworkCarousel(
                         item?.mediaMetadata?.title?.toString(),
                         px = 1200,
                         fade = false,
+                        uncropped = true,
                         onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                     )
                 }
