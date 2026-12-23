@@ -167,7 +167,7 @@ import kotlinx.coroutines.delay
  * Every number here is measured off the reference frame and carried as a fraction of the screen,
  * so the face keeps its proportions on any phone:
  *
- *   cover 0 to 48%          caption centre 53.7%    artist 57.6%
+ *   cover 0 to 55%          caption centre 43.8%    artist 47.7%
  *   title 59.9%             seek 62.8%              times 64.6%
  *   lyric 68.6%             transport centre 76.7%  capsule 84.3 to 90%
  *
@@ -184,6 +184,15 @@ private val InkDark = Color(0xFF11150C)
 private val InkLight = Color(0xFFFBFAF4)
 private val Cream = Color(0xFFF7F1E3)
 private val Night = Color(0xFF06100C)
+
+/**
+ * Smootherstep, 6t^5 - 15t^4 + 10t^3, for a fade across t in 0..1. Copied from BitChord
+ * (GPL-3.0), sharedUi .../ui/graphics/FadeCurve.kt.
+ */
+private fun washSmootherStep(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * x * (x * (x * 6f - 15f) + 10f)
+}
 
 @Composable
 fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
@@ -237,7 +246,9 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
             volumeWasOn = PlayerSettings.faceVolumeBar
         }
-        val coverHeight = h * 0.48f
+        // The cover is a band of the screen's own height, not the picture's aspect, so square and
+        // wide covers land the same way. To BitChord's now-playing screen, his reference.
+        val coverHeight = h * 0.55f
 
         // The lift follows the ink, so the circles and the island stay visible on a pale page as
         // well as a dark one, and the lit things clear 3:1 whatever the cover gives us.
@@ -291,11 +302,18 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     // rather than the last 44dp, which is what left the line he could see.
                     .drawWithContent {
                         drawContent()
+                        // BitChord's foot fade: 17 stops along smootherstep, whose slope and
+                        // curvature are zero at both ends, so the picture leaves no line where the
+                        // fade starts and none where it finishes. Copied from BitChord (GPL-3.0),
+                        // sharedUi .../ui/graphics/FadeCurve.kt, as the other ports keep credits.
                         drawRect(
                             brush = Brush.verticalGradient(
-                                0f to Color.Black,
-                                CoverFeatherFrom to Color.Black,
-                                1f to Color.Transparent,
+                                colorStops = Array(17) { i ->
+                                    val t = i / 16f
+                                    t to Color.Black.copy(alpha = 1f - washSmootherStep(t))
+                                },
+                                startY = size.height * CoverFeatherFrom,
+                                endY = size.height,
                             ),
                             blendMode = BlendMode.DstIn,
                         )
@@ -378,7 +396,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     ?.takeIf { it.isNotBlank() }
             if (PlayerSettings.faceAlbum && caption != null) {
                 Box(
-                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.537f - 11.dp)
+                    Modifier.align(Alignment.TopCenter).offset(y = h * 0.438f - 11.dp)
                         .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -403,7 +421,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 FaceArtistAlign.Left -> false
             }
             if (PlayerSettings.faceArtist) Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.576f - 11.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.477f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                 contentAlignment = if (artistCentred) Alignment.Center else Alignment.CenterStart,
             ) {
@@ -423,7 +441,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
             Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.599f - 19.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.500f - 19.dp)
                     .fillMaxWidth().padding(start = textInset, end = textInset - 10.dp).height(38.dp),
             ) {
                 Text(
