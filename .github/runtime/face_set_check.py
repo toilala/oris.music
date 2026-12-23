@@ -168,12 +168,16 @@ if SCREENS:
                     print('FRAME ' + name + '_sections attempt=' + str(attempt + 1), flush=True)
                     break
                 if label == 'Lyrics':
-                    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
-                    wait_label('Local audio playing', seconds=30)
-                    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
-                    time.sleep(3)
+                    # The words page sits above the player and is reached by swiping up on it, so
+                    # this plays a real song from the feed rather than the fixture tone: a song
+                    # with words is the only way the page shows its own lines.
+                    card = first_card()
+                    if card is None:
+                        raise AssertionError('no song card on the feed to play')
+                    adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
+                    time.sleep(5)
                     spot = None
-                    end = time.monotonic() + 20
+                    end = time.monotonic() + 25
                     while spot is None and time.monotonic() < end:
                         spot = pill()
                         if spot is None:
@@ -182,13 +186,14 @@ if SCREENS:
                         raise AssertionError('no pill for lyrics')
                     adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
                     time.sleep(3)
-                    for node in tree().iter('node'):
-                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
-                        if t == 'Lyrics':
-                            x1, y1, x2, y2 = bounds(node)
-                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                            time.sleep(3)
-                            break
+                    try:
+                        wait_label('Sleep timer', seconds=20)
+                    except AssertionError:
+                        raise AssertionError('the player did not open from the mini player')
+                    w, h = screen_size()
+                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.55)),
+                        str(w // 2), str(int(h * 0.28)), '260')
+                    time.sleep(2)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break
