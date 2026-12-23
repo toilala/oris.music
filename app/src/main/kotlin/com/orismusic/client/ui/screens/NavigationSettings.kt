@@ -160,6 +160,7 @@ internal fun <T> ChoiceRow(
     label: (T) -> String,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     tint: androidx.compose.ui.graphics.Color? = null,
+    detail: String = "",
     onPick: (T) -> Unit,
 ) {
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -169,7 +170,11 @@ internal fun <T> ChoiceRow(
         shape = com.orismusic.client.ui.theme.OrisShapes.Row) {
         Row(Modifier.fillMaxWidth().padding(horizontal = if (inCard) 4.dp else 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) SettingsRowIcon(icon, tint)
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(label(selected), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 12.dp).widthIn(max = 150.dp), maxLines = 2)
             Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
