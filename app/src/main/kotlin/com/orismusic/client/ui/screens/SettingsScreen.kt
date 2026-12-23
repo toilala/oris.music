@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Photo
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -16,6 +19,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.layout.*
+import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.rememberScrollState
@@ -343,25 +347,42 @@ private fun DownloadsSettingsPage(onBack: () -> Unit) {
                 "Save liked songs for offline",
                 "Liking a song also downloads it, so new likes keep playing without a connection.",
                 com.orismusic.client.settings.OfflineSettings.autoSaveLiked,
+                icon = Icons.Rounded.Favorite,
+                tint = MaterialTheme.colorScheme.primary,
             ) { com.orismusic.client.settings.OfflineSettings.updateAutoSaveLiked(it) }
             Spacer(Modifier.height(4.dp))
             var imagesCleared by remember { mutableStateOf(false) }
             val storagePrefs = remember(context) { context.getSharedPreferences("storage", android.content.Context.MODE_PRIVATE) }
             var imageCacheMb by remember { mutableStateOf(storagePrefs.getInt("image_cache_mb", 256)) }
             val cacheSteps = listOf(128, 256, 512, 1024)
-            OutlinedButton(onClick = {
-                val next = cacheSteps[(cacheSteps.indexOf(imageCacheMb) + 1) % cacheSteps.size]
+            // Same row shape as the rest of settings: a mark, a title, one line saying what it
+            // does, and the value on the right. The two buttons this page used to have read as a
+            // different app next to every other page.
+            ChoiceRow(
+                "Image cache limit", cacheSteps, imageCacheMb, { "$it MB" },
+                icon = Icons.Rounded.Photo, tint = MaterialTheme.colorScheme.secondary,
+                detail = "Covers keep their quality; the oldest drop off past this.",
+            ) { next ->
                 imageCacheMb = next
                 storagePrefs.edit().putInt("image_cache_mb", next).apply()
-            }) { Text("Image cache limit: $imageCacheMb MB") }
-            Text(
-                "Covers keep their full quality; the oldest ones drop off past this limit. Applies on the next start.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = {
-                val loader = coil3.SingletonImageLoader.get(context)
-                loader.memoryCache?.clear(); loader.diskCache?.clear(); imagesCleared = true
-            }) { Text("Clear image cache") }
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Row)
+                    .pressClickable({
+                        val loader = coil3.SingletonImageLoader.get(context)
+                        loader.memoryCache?.clear(); loader.diskCache?.clear(); imagesCleared = true
+                    }, 0.98f)
+                    .padding(horizontal = 4.dp, vertical = 14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                SettingsRowIcon(Icons.Rounded.Delete, MaterialTheme.colorScheme.tertiary)
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text("Clear image cache", style = MaterialTheme.typography.bodyLarge)
+                    Text("Removes the saved covers. Nothing you own is touched.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("Clear", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             val cacheBytes = remember(imagesCleared) { coil3.SingletonImageLoader.get(context).diskCache?.size ?: 0L }
             Text(if (imagesCleared) "Image cache cleared." else "Covers use ${"%.1f".format(cacheBytes / 1_048_576.0)} MB so they load faster. Clearing is safe.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
