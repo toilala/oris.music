@@ -167,7 +167,7 @@ import kotlinx.coroutines.delay
  * Every number here is measured off the reference frame and carried as a fraction of the screen,
  * so the face keeps its proportions on any phone:
  *
- *   cover 0 to 55%          caption centre 43.8%    artist 47.7%
+ *   cover 0 to 55%          caption centre 43.8%    title 50.0%    artist 53.4%
  *   title 59.9%             seek 62.8%              times 64.6%
  *   lyric 68.6%             transport centre 76.7%  capsule 84.3 to 90%
  *
@@ -417,7 +417,7 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 FaceArtistAlign.Left -> false
             }
             if (PlayerSettings.faceArtist) Box(
-                Modifier.align(Alignment.TopStart).offset(y = h * 0.477f - 11.dp)
+                Modifier.align(Alignment.TopStart).offset(y = h * 0.534f - 11.dp)
                     .fillMaxWidth().padding(horizontal = textInset).height(22.dp),
                 contentAlignment = if (artistCentred) Alignment.Center else Alignment.CenterStart,
             ) {
