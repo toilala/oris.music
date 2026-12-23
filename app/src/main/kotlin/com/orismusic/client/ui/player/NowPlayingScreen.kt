@@ -464,10 +464,12 @@ fun NowPlayingScreen(
             // from the top down. The sleeve takes what the width allows and never more than the
             // room above the words, and the air left over sits under the transport, so the eye
             // never crosses a dead band in the middle of the room.
-            val sleeveGap = w * 0.065f
-            val sleeveSide = minOf(w - sleeveGap * 2, h * 0.40f)
-            val blockTop = topInset + 34.dp
-            val deckTop = blockTop + sleeveSide + 18.dp
+            // The cover is the page, to his reference: full bleed to both screen edges, no inset,
+            // no corner radius, no border, nothing framing it. Its foot dissolves into the cover's
+            // own colour, and the title and artist sit on that dissolve instead of under a card.
+            val coverSide = w
+            val blockTop = topInset
+            val deckTop = blockTop + coverSide * 0.80f
             val wordsTop = deckTop + FlagshipDeckHeight + 16.dp
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
@@ -478,22 +480,19 @@ fun NowPlayingScreen(
                 // The sleeve. One object filling the room, not a picture hung on a wall: the inset
                 // is a hair either side, so it reads as the page's subject. A real shadow and a
                 // hairline of light along the top edge are what make it sit off the wall.
-                val sleeveShape = RoundedCornerShape(22.dp)
                 Box(
                     Modifier.align(Alignment.TopCenter)
                         .padding(top = blockTop)
-                        .size(sleeveSide)
-                        .shadow(34.dp, sleeveShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+                        .fillMaxWidth()
+                        .height(coverSide)
                 ) {
-                // The hairline of light along the sleeve's edge. Without it a dark sleeve on a dark
-                // room has no edge at all and reads as a rectangle of photograph, which is the
-                // framed picture this face is not.
+                // Nothing frames the cover: no shape, no border, no shadow, no hairline. Its foot
+                // dissolves into the page, so there is no edge to read there either.
                 Box(
-                    Modifier.fillMaxSize().clip(sleeveShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), sleeveShape),
+                    Modifier.fillMaxSize(),
                 ) {
 
-                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true, sleeve = true,
+                    ArtworkCarousel(connection, 0.dp, { r -> artworkSourceRect = r; onArtworkBounds(r) }, artworkAlpha, reveal, onArtworkResolved, full = true, sleeve = false,
                         zoom = { coverZoom }, saturation = { coverSaturation },
                         // Holding the player is the way into the style chooser: the same gesture
                         // that means "what is this" everywhere else in the app.
