@@ -1,0 +1,16 @@
+{
+  "skin": "Cover",
+  "buttons": "Copy",
+  "seeks": [
+    "Line",
+    "Capsule",
+    "Wave",
+    "Stretch",
+    "Thicken",
+    "Bars",
+    "Squiggle",
+    "Lens",
+    "Settle",
+    "Block"
+  ]
+}
