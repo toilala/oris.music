@@ -186,16 +186,25 @@ if SCREENS:
                     wait_label('Local audio playing', seconds=30)
                     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
                     time.sleep(3)
-                    spot = None
-                    end = time.monotonic() + 25
-                    while spot is None and time.monotonic() < end:
-                        spot = pill()
-                        if spot is None:
-                            time.sleep(1)
-                    if spot is None:
-                        raise AssertionError('no pill for the brutalist player')
-                    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
-                    time.sleep(4)
+                    # In this language the mini player is an ink bar with a mono PLAY word, not a
+                    # pill, and it carries no content-desc to search for. The whole bar opens the
+                    # player, so tap its middle: the dock below it is a fixed band, so the bar sits
+                    # at a fixed height above the bottom of the panel.
+                    w, h = screen_size()
+                    opened = False
+                    for dy in (548, 500, 600):
+                        adb('shell', 'input', 'tap', str(w // 2), str(h - dy))
+                        time.sleep(3)
+                        for node in tree().iter('node'):
+                            words = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
+                            if 'NOW PLAYING' in words or 'CLOSE' in words:
+                                opened = True
+                                break
+                        if opened:
+                            break
+                    if not opened:
+                        raise AssertionError('the mini player did not open the player')
+                    time.sleep(3)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     write_appearance(brutalist=False)
@@ -319,9 +328,15 @@ if SCREENS:
                 print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                 break
             except AssertionError as error:
+                # A face that turns the second look on and then fails must not leave it on: the
+                # next face would then be shot in the wrong language, which is how the plain Home
+                # frame failed after the player one.
+                if label in ('__brutalist__', '__brutalist_player__'):
+                    write_appearance(brutalist=False)
                 print('RETRY ' + name + ' ' + str(error), flush=True)
                 time.sleep(2)
         else:
+            write_appearance(brutalist=False)
             print('SKIP ' + name, flush=True)
 
 print('FACE_SET_OK ' + str(len(SKINS)) + ' faces on ' + BUTTONS + ' buttons', flush=True)
