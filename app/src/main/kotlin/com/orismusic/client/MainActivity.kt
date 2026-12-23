@@ -878,7 +878,15 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
             .graphicsLayer { translationY = slide * (size.height + 80.dp.toPx()) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        com.orismusic.client.ui.components.OrisDock(
+        if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+            // The second language navigates by number, not by icon, and draws no glass.
+            com.orismusic.client.ui.screens.BrutalistDock(
+                count = tabs.size,
+                selected = tabs.indexOfFirst { it.ordinal == selected },
+                onSelect = { onSelect(tabs[it]) },
+                modifier = Modifier.stableNavigationBarsPadding(),
+            )
+        } else com.orismusic.client.ui.components.OrisDock(
             count = tabs.size,
             selected = tabs.indexOfFirst { it.ordinal == selected },
             label = { tabs[it].label },

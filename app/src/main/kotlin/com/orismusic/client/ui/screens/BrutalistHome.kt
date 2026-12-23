@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +90,7 @@ fun BrutalistHome(
                 SectionHead(number = "01", title = "QUICK PICKS")
             }
             items(quickPicks.songs.take(8), key = { "pick-${it.id}" }) { song ->
-                SongLine(song = song, index = quickPicks.songs.indexOf(song) + 1, loud = true) {
+                SongLine(song = song) {
                     connection?.playQueue(
                         com.orismusic.client.playback.queues.ListQueue(
                             "Quick picks", quickPicks.songs.map { it.toMediaItem() }, quickPicks.songs.indexOf(song),
@@ -139,26 +140,31 @@ fun BrutalistHome(
 @Composable
 private fun SectionHead(number: String, title: String) {
     Column {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-            Text(number, color = LOUD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp)
-            Spacer(Modifier.weight(1f))
-            Text(title, color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 30.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Text(
+                number, color = LOUD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                fontSize = 44.sp, letterSpacing = (-1).sp,
+            )
+            Column(Modifier.weight(1f).padding(start = 16.dp, top = 8.dp)) {
+                Text(
+                    title, color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                    letterSpacing = 2.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Rule()
     }
 }
 
 @Composable
-private fun SongLine(song: SongItem, index: Int, loud: Boolean, onClick: () -> Unit) {
+private fun SongLine(song: SongItem, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            String.format("%02d", index), color = if (loud) LOUD else INK_SOFT,
-            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-            modifier = Modifier.padding(end = 16.dp, top = 4.dp),
-        )
         Column(Modifier.weight(1f)) {
             Text(
                 song.title, color = INK, fontWeight = FontWeight.Bold, fontSize = 22.sp,
@@ -177,4 +183,42 @@ private fun SongLine(song: SongItem, index: Int, loud: Boolean, onClick: () -> U
 @Composable
 private fun Rule() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
+}
+
+
+/**
+ * The nav in the brutalist language: numbers, a hairline, and the current tab marked by the loud
+ * colour rather than by a pill. Same tabs, same order, same taps.
+ */
+@Composable
+fun BrutalistDock(
+    count: Int,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().background(PAPER)) {
+        Rule()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0 until count) {
+                val on = i == selected
+                Box(
+                    Modifier.weight(1f).clickable { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            String.format("%02d", i + 1),
+                            color = if (on) LOUD else INK,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = if (on) 20.sp else 15.sp,
+                            letterSpacing = 1.sp,
+                        )
+                        Box(Modifier.width(if (on) 22.dp else 0.dp).height(2.dp).background(if (on) LOUD else Color.Transparent))
+                    }
+                }
+            }
+        }
+    }
 }
