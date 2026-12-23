@@ -27,12 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,9 +55,12 @@ import com.orismusic.client.settings.BackgroundMode
 /** App theme, colours, player background and screen options. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppearanceSettingsPage(onBack: () -> Unit) {
+fun AppearanceSettingsPage(onBack: () -> Unit, connection: com.orismusic.client.playback.PlayerConnection? = null) {
     BackHandler(onBack = onBack)
     val look = AppearanceSettings
+    val playingMeta = connection?.currentMetadata?.collectAsState()?.value
+    val playingTitle = playingMeta?.title?.toString().orEmpty()
+    val coverColour = com.orismusic.client.ui.components.rememberArtworkColor(playingMeta?.artworkUri?.toString())
     Scaffold(
         topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Theme & colors", onBack) },
     ) { padding ->
@@ -115,6 +120,41 @@ fun AppearanceSettingsPage(onBack: () -> Unit) {
             }
             ChoiceRow("App font", com.orismusic.client.ui.theme.AppFonts.keys, look.appFont, { com.orismusic.client.ui.theme.AppFonts.labelFor(it) }) {
                 look.appFont = it; look.save()
+            }
+            if (playingTitle.isNotBlank() && coverColour != null) {
+                GroupLabel("From this song")
+                Surface(
+                    onClick = { look.artworkColor = true; look.save() },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(coverColour))
+                        Box(
+                            Modifier.padding(start = 6.dp).size(26.dp).clip(CircleShape)
+                                .background(androidx.compose.ui.graphics.lerp(coverColour, MaterialTheme.colorScheme.surface, 0.45f)),
+                        )
+                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                            Text(playingTitle, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                            Text(
+                                "This cover's own colours, used across the app while it plays.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (look.artworkColor) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = "In use",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(6.dp))
             GroupLabel("Colours")
