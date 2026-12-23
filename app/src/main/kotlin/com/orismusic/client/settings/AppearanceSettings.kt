@@ -69,6 +69,11 @@ object AppearanceSettings {
     var accent by mutableStateOf(AccentSeed.Rose)
     /** Accent colours follow the cover of the song that is playing. On by default. */
     var artworkColor by mutableStateOf(true)
+    /**
+     * The second look: paper and ink, type at sizes this app has never used, hairlines instead of
+     * cards. Off by default, so nobody meets it unless they choose it in Looks.
+     */
+    var brutalist by mutableStateOf(false)
 
     fun init(context: Context) {
         if (store != null) return
@@ -85,6 +90,7 @@ object AppearanceSettings {
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
         artworkColor = prefs.getBoolean("artwork_color", true)
+        brutalist = prefs.getBoolean("brutalist", false)
         NavSettings.init(context)
         MotionSettings.init(context)
         ProfileSettings.init(context)
@@ -116,6 +122,7 @@ object AppearanceSettings {
             ?.putBoolean("hide_status", hideStatusBar)
             ?.putString("accent", accent.name)
             ?.putBoolean("artwork_color", artworkColor)
+            ?.putBoolean("brutalist", brutalist)
             ?.apply()
     }
 }

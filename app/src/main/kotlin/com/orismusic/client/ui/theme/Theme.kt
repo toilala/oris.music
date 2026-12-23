@@ -115,7 +115,25 @@ fun OrisTheme(
         label = "artwork accent",
     )
     val artOn = artRaw != null
-    val colorScheme = remember(baseColorScheme, pureBlack, darkTheme, amoledOn, seed, artOn, if (artOn) artColor else Color.Unspecified) {
+    val colorScheme = if (AppearanceSettings.brutalist) {
+        // The brutalist language paints a page: paper, ink, and one loud colour. No cover tint,
+        // no containers, no tonal steps, because a card is exactly what this look refuses.
+        lightColorScheme(
+            primary = Color(0xFF101010), onPrimary = Color(0xFFF7F4EE),
+            primaryContainer = Color(0xFFF7F4EE), onPrimaryContainer = Color(0xFF101010),
+            secondary = Color(0xFF101010), onSecondary = Color(0xFFF7F4EE),
+            secondaryContainer = Color(0xFFF7F4EE), onSecondaryContainer = Color(0xFF101010),
+            tertiary = Color(0xFFE8452B), onTertiary = Color(0xFFF7F4EE),
+            tertiaryContainer = Color(0xFFF7F4EE), onTertiaryContainer = Color(0xFFE8452B),
+            background = Color(0xFFF7F4EE), onBackground = Color(0xFF101010),
+            surface = Color(0xFFF7F4EE), onSurface = Color(0xFF101010),
+            surfaceVariant = Color(0xFFF7F4EE), onSurfaceVariant = Color(0xFF565350),
+            outline = Color(0xFF101010), outlineVariant = Color(0xFF101010),
+            surfaceContainerLowest = Color(0xFFF7F4EE), surfaceContainerLow = Color(0xFFF7F4EE),
+            surfaceContainer = Color(0xFFF7F4EE), surfaceContainerHigh = Color(0xFFF7F4EE),
+            surfaceContainerHighest = Color(0xFFF7F4EE),
+        )
+    } else remember(baseColorScheme, pureBlack, darkTheme, amoledOn, seed, artOn, if (artOn) artColor else Color.Unspecified) {
         var scheme = baseColorScheme
         if (!useDynamic && artOn) {
             val c = artColor

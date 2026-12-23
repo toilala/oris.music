@@ -48,6 +48,10 @@ private fun presetLooks(): List<Look> = listOf(
     Look("Midnight", true, mapOf("appearance" to mapOf(
         "theme" to "s:Dark", "dynamic" to "b:false", "amoled" to "b:true", "adaptive" to "b:true",
         "mode" to "s:Solid", "accent" to "s:Violet", "artwork_color" to "b:true", "hide_status" to "b:true"))),
+    Look("Brutalist", true, mapOf("appearance" to mapOf(
+        "theme" to "s:Light", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:false",
+        "mode" to "s:Solid", "accent" to "s:Amber", "artwork_color" to "b:false", "hide_status" to "b:false",
+        "brutalist" to "b:true"))),
     Look("Paper", true, mapOf("appearance" to mapOf(
         "theme" to "s:Light", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
         "mode" to "s:Gradient", "accent" to "s:Amber", "artwork_color" to "b:false", "hide_status" to "b:false"))),

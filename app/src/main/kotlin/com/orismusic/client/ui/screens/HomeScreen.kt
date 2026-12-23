@@ -264,6 +264,19 @@ fun HomeScreen(
         if (picks != null && refreshTick == feedGeneration) quickSnapshot.store(quickKey, picks)
     }
     val quickPicks = quickResult?.picks
+    // The brutalist language is a page, not this feed. It gets its own screen and leaves every
+    // other look exactly as it was.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        BrutalistHome(
+            page = (feed as? HomeFeedState.Ready)?.page,
+            quickPicks = quickPicks,
+            connection = playerConnection,
+            onOpen = onOpen,
+            onSettings = onSettings,
+            modifier = modifier,
+        )
+        return
+    }
     val phase = when (feed) {
         HomeFeedState.Loading -> FeedPhase.Loading
         is HomeFeedState.Failed -> FeedPhase.Failed
