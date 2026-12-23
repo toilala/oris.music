@@ -142,6 +142,17 @@ import com.orismusic.client.utils.formatTime
 import kotlin.math.abs
 import kotlin.math.min
 
+/**
+ * Smootherstep, 6t^5 - 15t^4 + 10t^3: slope and curvature are both zero at either end, so a fade
+ * drawn along it eases in from nothing and settles into nothing, with no line where it starts or
+ * where it finishes. Copied from BitChord (GPL-3.0), sharedUi .../ui/graphics/FadeCurve.kt, the
+ * way the other ports keep their credits.
+ */
+private fun smootherStep(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return x * x * x * (x * (x * 6f - 15f) + 10f)
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingScreen(
@@ -467,7 +478,10 @@ fun NowPlayingScreen(
             // The cover is the page, to his reference: full bleed to both screen edges, no inset,
             // no corner radius, no border, nothing framing it. Its foot dissolves into the cover's
             // own colour, and the title and artist sit on that dissolve instead of under a card.
-            val coverSide = w
+            // The cover is a band of the screen's own height, not the picture's aspect: square and
+            // wide covers then land the same way, and the picture is fitted inside it. To BitChord's
+            // now-playing screen, which he named as the reference.
+            val coverSide = h * 0.55f
             val blockTop = topInset
             // The title and artist sit in the cover's fade, the way the reference puts them there,
             // and everything under them keeps the place it already had.
@@ -488,6 +502,23 @@ fun NowPlayingScreen(
                         .padding(top = blockTop)
                         .fillMaxWidth()
                         .height(coverSide)
+                        // The foot dissolves into the page on BitChord's curve rather than a
+                        // straight ramp: smootherstep has no slope at either end, so the fade has
+                        // no line where it starts and none where it finishes.
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colorStops = Array(17) { i ->
+                                        val t = i / 16f
+                                        t to Color.Black.copy(alpha = 1f - smootherStep(t))
+                                    },
+                                    startY = size.height * 0.58f,
+                                    endY = size.height,
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
                 ) {
                 // Nothing frames the cover: no shape, no border, no shadow, no hairline. Its foot
                 // dissolves into the page, so there is no edge to read there either.
@@ -570,22 +601,6 @@ fun NowPlayingScreen(
                     }
                 }
                 }
-                // The cover's foot dissolves into the page. The fade is drawn here, over the
-                // picture, in the page's own colour, so there is no edge to read across it.
-                Box(
-                    Modifier.align(Alignment.TopCenter)
-                        .padding(top = blockTop + coverSide * 0.72f)
-                        .fillMaxWidth()
-                        .height(coverSide * 0.28f)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.45f to ambient.seam().copy(alpha = 0.55f),
-                                0.85f to ambient.seam(),
-                                1f to ambient.seam(),
-                            ),
-                        ),
-                )
               }
               com.orismusic.client.ui.glass.ControlsShade(
                   progressProvider = reveal,
@@ -1320,7 +1335,7 @@ private fun ArtworkCarousel(
                 // is our own layout, untouched.
                 if (!sleeve) com.orismusic.client.ui.player.CoverBlurBackdrop(url, Modifier.fillMaxSize())
                 androidx.compose.foundation.layout.Box(
-                    Modifier.fillMaxWidth().aspectRatio(1f)
+                    Modifier.fillMaxWidth().fillMaxHeight()
                         .graphicsLayer {
                             alpha = alphaOf()
                             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
