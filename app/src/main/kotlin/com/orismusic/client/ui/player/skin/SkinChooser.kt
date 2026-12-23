@@ -50,7 +50,9 @@ private val Warm = Color(0xFFE8B4A0)
  * rejected for now, so it stays in the code but is not offered: unlisted, not deleted.
  */
 private fun availableSkins(): List<PlayerSkin> =
-    PlayerSkin.entries.filter { it != PlayerSkin.Type && (it == PlayerSkin.Oris || faceOrNull(it) != null) }
+    // Only the faces that are copies of a real player. The four I drew myself are out of the
+    // picker on his word: each port is added here the day its frame is on main.
+    listOf(PlayerSkin.Oris)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens

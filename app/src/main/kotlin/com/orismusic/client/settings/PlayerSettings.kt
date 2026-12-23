@@ -89,7 +89,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Wash)
+    var skin by mutableStateOf(PlayerSkin.Oris)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
     var seekThumb by mutableStateOf(SeekThumb.Always)
@@ -169,13 +169,12 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        skin = p.enum("skin", PlayerSkin.Wash)
+        skin = p.enum("skin", PlayerSkin.Oris)
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
-        if (!p.getBoolean("skin_wash_default", false)) {
-            if (skin == PlayerSkin.Oris) skin = PlayerSkin.Wash
-            p.edit().putBoolean("skin_wash_default", true).apply()
-        }
+        // The four faces I drew myself are gone from the picker, so a saved one reads back as the
+        // Oris face until its replacement port lands.
+        if (skin != PlayerSkin.Oris) skin = PlayerSkin.Oris
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
