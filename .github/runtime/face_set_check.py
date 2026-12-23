@@ -170,14 +170,13 @@ if SCREENS:
                     print('FRAME ' + name + '_sections attempt=' + str(attempt + 1), flush=True)
                     break
                 if label == 'Lyrics':
-                    # The words page sits above the player and is reached by swiping up on it, so
-                    # this plays a real song from the feed rather than the fixture tone: a song
-                    # with words is the only way the page shows its own lines.
-                    card = first_card()
-                    if card is None:
-                        raise AssertionError('no song card on the feed to play')
-                    adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
-                    time.sleep(5)
+                    # The debug tone carries lyric lines of its own (LyricsRepository.fixtures), so
+                    # the words page has real text without needing the network the emulator often
+                    # loses mid-run.
+                    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+                    wait_label('Local audio playing', seconds=30)
+                    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+                    time.sleep(3)
                     spot = None
                     end = time.monotonic() + 25
                     while spot is None and time.monotonic() < end:
@@ -230,8 +229,18 @@ if SCREENS:
                             return True
                     return False
                 if not list_up():
-                    adb('shell', 'input', 'keyevent', '4')
-                    time.sleep(2)
+                    went_back = False
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t == 'Back':
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(2)
+                            went_back = True
+                            break
+                    if not went_back:
+                        adb('shell', 'input', 'keyevent', '4')
+                        time.sleep(2)
                 found = False
                 for _ in range(8):
                     for node in tree().iter('node'):

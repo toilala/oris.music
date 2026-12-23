@@ -105,7 +105,10 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
         ) {
             Row(
                 Modifier.graphicsLayer {
-                    alpha = 1f - swap
+                    // The logo is gone before the title arrives: at a straight cross fade both sat in
+                    // the same slot at half opacity, so the scrolled bar read as two words on top of
+                    // each other instead of one giving way to the other.
+                    alpha = (1f - swap * 1.8f).coerceIn(0f, 1f)
                     val k = 1f - swap * 0.25f
                     scaleX = k; scaleY = k
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
@@ -125,7 +128,7 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
             Text(
                 "Home", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.graphicsLayer {
-                    alpha = swap
+                    alpha = ((swap - 0.45f) / 0.55f).coerceIn(0f, 1f)
                     if (canBlur && swap < 0.98f) {
                         val r = (1f - swap) * 15.dp.toPx()
                         renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
