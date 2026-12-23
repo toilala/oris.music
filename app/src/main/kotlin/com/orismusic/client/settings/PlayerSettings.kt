@@ -105,6 +105,8 @@ object PlayerSettings {
     var faceSeekDesign by mutableStateOf(FaceSeekDesign.Line)
     var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
+    /** The artwork treatment the player draws: the picker's Layout row sets it. */
+    var artworkStyle by mutableStateOf(ArtworkStyle.Classic)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
     var seekThumb by mutableStateOf(SeekThumb.Always)
@@ -207,6 +209,7 @@ object PlayerSettings {
         faceSeekDesign = p.enum("face_seek_design", FaceSeekDesign.Line)
         faceSeekThumb = p.enum("face_seek_thumb", FaceSeekThumb.Dot)
         faceButtonDesign = p.enum("face_button_design", FaceButtonDesign.Ours)
+        artworkStyle = p.enum("artwork_style", ArtworkStyle.Classic)
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
@@ -281,6 +284,7 @@ object PlayerSettings {
             ?.putString("face_seek_design", faceSeekDesign.name)
             ?.putString("face_seek_thumb", faceSeekThumb.name)
             ?.putString("face_button_design", faceButtonDesign.name)
+            ?.putString("artwork_style", artworkStyle.name)
                         ?.putString("seek_weight", seekWeight.name)
                         ?.putString("seek_thumb", seekThumb.name)
                         ?.putString("face_island", faceIsland.name)
@@ -339,6 +343,7 @@ object PlayerSettings {
         transportButtons = TransportButtons.Three
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
         faceSeekDesign = FaceSeekDesign.Line; faceSeekThumb = FaceSeekThumb.Dot; faceButtonDesign = FaceButtonDesign.Ours
+        artworkStyle = ArtworkStyle.Classic
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""

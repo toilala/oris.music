@@ -1,6 +1,7 @@
 package com.orismusic.client.ui.player.skin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +93,15 @@ fun SkinChooser(
                     Icon(Icons.Rounded.Close, "Close", tint = Ink.copy(alpha = 0.8f), modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                Text("Player style", style = MaterialTheme.typography.titleMedium, color = Ink)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Player design", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(
+                        "Previewing \u201c" + nowTitle + "\u201d",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Ink.copy(alpha = 0.55f),
+                        maxLines = 1,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.size(44.dp))
             }
@@ -100,8 +109,8 @@ fun SkinChooser(
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                pageSpacing = 18.dp,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 44.dp),
+                pageSpacing = 10.dp,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 58.dp),
             ) { page ->
                 val skin = skins[page]
                 val pageOffset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue
@@ -119,7 +128,8 @@ fun SkinChooser(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(30.dp)),
+                            .clip(RoundedCornerShape(30.dp))
+                            .border(1.dp, Ink.copy(alpha = 0.14f), RoundedCornerShape(30.dp)),
                     ) {
                         // Each card wears the ink its own cover needs, so a pale card is judged
                         // with the ink it will really wear rather than the playing song's.
@@ -161,12 +171,92 @@ fun SkinChooser(
                         )
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Text(skin.label, style = MaterialTheme.typography.titleLarge, color = Ink, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(2.dp))
-                    Text(skinTagline(skin), style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.55f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(14.dp))
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(skin.label, style = MaterialTheme.typography.titleLarge, color = Ink, maxLines = 1)
+                            Text(
+                                skinTagline(skin),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Ink.copy(alpha = 0.55f),
+                                maxLines = 1,
+                            )
+                        }
+                        if (PlayerSettings.skin != skin) {
+                            Box(
+                                Modifier.height(40.dp).clip(RoundedCornerShape(20.dp))
+                                    .background(Warm)
+                                    .pressClickable({
+                                        PlayerSettings.skin = skin
+                                        PlayerSettings.save()
+                                    }, 0.95f)
+                                    .padding(horizontal = 22.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("Use", style = MaterialTheme.typography.labelLarge, color = Color(0xFF0B0B0D))
+                            }
+                        } else {
+                            Text("In use", style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.55f))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            // Layout: the artwork treatments, each drawn on the song being previewed.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Layout", style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.75f))
+                Spacer(Modifier.weight(1f))
+                Text(
+                    PlayerSettings.artworkStyle.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Ink.copy(alpha = 0.55f),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            androidx.compose.foundation.lazy.LazyRow(
+                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val styles = com.orismusic.client.settings.ArtworkStyle.entries
+                items(styles.size) { index ->
+                    val style = styles[index]
+                    val picked = PlayerSettings.artworkStyle == style
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(64.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Ink.copy(alpha = 0.06f))
+                                .then(
+                                    if (picked) Modifier.border(2.dp, Warm, RoundedCornerShape(16.dp)) else Modifier,
+                                )
+                                .pressClickable({
+                                    PlayerSettings.artworkStyle = style
+                                    PlayerSettings.save()
+                                }, 0.95f),
+                        ) {
+                            com.orismusic.client.ui.player.StyledArtwork(
+                                url = nowArt,
+                                title = nowTitle,
+                                modifier = Modifier.fillMaxSize(),
+                                style = style,
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            style.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (picked) Ink else Ink.copy(alpha = 0.5f),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
