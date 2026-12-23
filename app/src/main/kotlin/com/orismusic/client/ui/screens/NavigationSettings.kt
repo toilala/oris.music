@@ -16,6 +16,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.LinearScale
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -49,6 +57,7 @@ import com.orismusic.client.settings.NavSize
 import com.orismusic.client.settings.NavStyle
 import com.orismusic.client.settings.NavWidth
 import com.orismusic.client.ui.components.OrisDock
+import com.orismusic.client.ui.components.pressClickable
 
 /** Everything about the bottom bar in one place. A live bar at the top shows each change. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,27 +79,63 @@ fun NavigationSettings(onBack: () -> Unit) {
             }
             Text("Tap the bar above to try it. Changes apply to the whole app straight away.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ChoiceRow("Selection effect", NavEffect.entries, NavSettings.effect, { it.label }) { NavSettings.effect = it; NavSettings.save() }
-            ChoiceRow("Bar style", NavStyle.entries, NavSettings.style, { it.label }) { NavSettings.style = it; NavSettings.save() }
-            ChoiceRow("Accent", NavAccent.entries, NavSettings.accent, { it.label }) { NavSettings.accent = it; NavSettings.save() }
-            ChoiceRow("Icon size", NavSize.entries, NavSettings.size, { it.label }) { NavSettings.size = it; NavSettings.save() }
-            ChoiceRow("Width", NavWidth.entries, NavSettings.width, { it.label }) { NavSettings.width = it; NavSettings.save() }
-            ChoiceRow("Distance from the bottom", NavLift.entries, NavSettings.lift, { it.label }) { NavSettings.lift = it; NavSettings.save() }
-            ToggleRow("Hide while scrolling", "The bar slides away when you scroll down and returns when you scroll up.", NavSettings.hideOnScroll) {
-                NavSettings.hideOnScroll = it; NavSettings.save()
+            SettingsGroup("Bar") {
+                ChoiceRow("Selection effect", NavEffect.entries, NavSettings.effect, { it.label },
+                    icon = Icons.Rounded.AutoAwesome, tint = MaterialTheme.colorScheme.secondary) { NavSettings.effect = it; NavSettings.save() }
+                ChoiceRow("Bar style", NavStyle.entries, NavSettings.style, { it.label },
+                    icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary) { NavSettings.style = it; NavSettings.save() }
+                ChoiceRow("Accent", NavAccent.entries, NavSettings.accent, { it.label },
+                    icon = Icons.Rounded.Tune, tint = MaterialTheme.colorScheme.secondary) { NavSettings.accent = it; NavSettings.save() }
+                ChoiceRow("Icon size", NavSize.entries, NavSettings.size, { it.label },
+                    icon = Icons.Rounded.LinearScale, tint = MaterialTheme.colorScheme.tertiary) { NavSettings.size = it; NavSettings.save() }
+                ChoiceRow("Width", NavWidth.entries, NavSettings.width, { it.label },
+                    icon = Icons.Rounded.LinearScale, tint = MaterialTheme.colorScheme.secondary) { NavSettings.width = it; NavSettings.save() }
+                ChoiceRow("Distance from the bottom", NavLift.entries, NavSettings.lift, { it.label },
+                    icon = Icons.Rounded.KeyboardArrowUp, tint = MaterialTheme.colorScheme.tertiary) { NavSettings.lift = it; NavSettings.save() }
+                ToggleRow("Hide while scrolling", "The bar slides away when you scroll down and returns when you scroll up.",
+                    NavSettings.hideOnScroll, icon = Icons.Rounded.Swipe, tint = MaterialTheme.colorScheme.secondary) {
+                    NavSettings.hideOnScroll = it; NavSettings.save()
+                }
             }
             SettingsGroup("Mini player") {
-                ChoiceRow("Style", com.orismusic.client.settings.MiniStyle.entries, NavSettings.miniStyle, { it.label }) { NavSettings.miniStyle = it; NavSettings.save() }
-                ChoiceRow("Shape", com.orismusic.client.settings.MiniShape.entries, NavSettings.miniShape, { it.label }) { NavSettings.miniShape = it; NavSettings.save() }
-                ChoiceRow("Height", com.orismusic.client.settings.MiniHeight.entries, NavSettings.miniHeight, { it.label }) { NavSettings.miniHeight = it; NavSettings.save() }
+                ChoiceRow("Style", com.orismusic.client.settings.MiniStyle.entries, NavSettings.miniStyle, { it.label },
+                    icon = Icons.Rounded.PlayCircle, tint = MaterialTheme.colorScheme.secondary) { NavSettings.miniStyle = it; NavSettings.save() }
+                ChoiceRow("Shape", com.orismusic.client.settings.MiniShape.entries, NavSettings.miniShape, { it.label },
+                    icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary) { NavSettings.miniShape = it; NavSettings.save() }
+                ChoiceRow("Height", com.orismusic.client.settings.MiniHeight.entries, NavSettings.miniHeight, { it.label },
+                    icon = Icons.Rounded.LinearScale, tint = MaterialTheme.colorScheme.secondary) { NavSettings.miniHeight = it; NavSettings.save() }
+                ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.",
+                    com.orismusic.client.settings.MotionSettings.miniGestures, icon = Icons.Rounded.Swipe,
+                    tint = MaterialTheme.colorScheme.tertiary) {
+                    com.orismusic.client.settings.MotionSettings.miniGestures = it
+                    com.orismusic.client.settings.MotionSettings.save()
+                }
             }
-            ToggleRow("Tap feedback", "A short vibration when you switch tabs.", NavSettings.haptics) {
-                NavSettings.haptics = it; NavSettings.save()
+            SettingsGroup("Feedback") {
+                ToggleRow("Tap feedback", "A short vibration when you switch tabs.",
+                    NavSettings.haptics, icon = Icons.Rounded.Vibration, tint = MaterialTheme.colorScheme.secondary) {
+                    NavSettings.haptics = it; NavSettings.save()
+                }
             }
-            ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.", com.orismusic.client.settings.MotionSettings.miniGestures) {
-                com.orismusic.client.settings.MotionSettings.miniGestures = it; com.orismusic.client.settings.MotionSettings.save()
+            SettingsGroup("Reset") {
+                Row(
+                    Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Row)
+                        .pressClickable({ NavSettings.reset() }, 0.98f)
+                        .padding(horizontal = 4.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsRowIcon(Icons.Rounded.Refresh, MaterialTheme.colorScheme.tertiary)
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Reset navigation", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Puts the bar and the mini player back to their defaults.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text("Reset", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                }
             }
-            TextButton(onClick = { NavSettings.reset() }) { Text("Reset navigation") }
             Spacer(Modifier.height(24.dp))
         }
     }
