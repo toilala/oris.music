@@ -39,6 +39,8 @@ import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceLyricLines
+import com.orismusic.client.settings.LastWaveButtons
+import com.orismusic.client.settings.LastWaveSeek
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
 import com.orismusic.client.ui.screens.ChoiceRow
@@ -131,6 +133,12 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ) { PlayerSettings.faceVolumeBar = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Label -> Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { com.orismusic.client.ui.screens.VinylOptionRows() }
+                PlayerSkin.LastWave -> Column {
+                    // Their screen is copied as it stands; the two rows choose whose buttons and
+                    // whose seek it draws, so their exact version is one pick away.
+                    ChoiceRow("Buttons", LastWaveButtons.entries, PlayerSettings.lastWaveButtons, { it.label }) { PlayerSettings.lastWaveButtons = it; PlayerSettings.save() }
+                    ChoiceRow("Seek", LastWaveSeek.entries, PlayerSettings.lastWaveSeek, { it.label }) { PlayerSettings.lastWaveSeek = it; PlayerSettings.save() }
+                }
                 else -> Text("This face has no options of its own yet.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

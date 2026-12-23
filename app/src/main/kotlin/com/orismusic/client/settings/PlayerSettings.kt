@@ -21,6 +21,10 @@ enum class PlayButtonStyle(val label: String) { Bare("Bare glyph"), Orbit("Orbit
 enum class SeekWeight(val label: String, val weightDp: Float) { Thin("Thin", 2.5f), Medium("Medium", 4f), Thick("Thick", 6f) }
 /** Whether the seek carries its thumb at rest, or only while a finger is on it. */
 enum class SeekThumb(val label: String) { Always("Always visible"), Drag("Only while dragging") }
+/** How the LastWave copy draws its transport: Oris's own glyphs in their style, or their buttons. */
+enum class LastWaveButtons(val label: String) { Ours("Ours in their style"), Theirs("LastWave's own") }
+/** The LastWave copy's seek: our line, or their wave. */
+enum class LastWaveSeek(val label: String) { Line("Our line"), Wave("Their wave") }
 enum class LyricSize(val label: String) { Compact("Small"), Regular("Regular"), Large("Large") }
 enum class LyricAnim(val label: String) { Glow("Glow"), Rise("Rise"), Calm("Calm") }
 
@@ -72,7 +76,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Metrolist"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Metrolist"), LastWave("LastWave"), Wash("Wash"), Label("Label"), Poster("Poster"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -90,6 +94,8 @@ object PlayerSettings {
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
     var skin by mutableStateOf(PlayerSkin.Metrolist)
+    var lastWaveButtons by mutableStateOf(LastWaveButtons.Ours)
+    var lastWaveSeek by mutableStateOf(LastWaveSeek.Line)
     var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
     var seekThumb by mutableStateOf(SeekThumb.Always)
@@ -176,7 +182,7 @@ object PlayerSettings {
         // Oris face until its replacement port lands.
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist) skin = PlayerSkin.Metrolist
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
@@ -189,6 +195,8 @@ object PlayerSettings {
             }
         }
         seekThumb = p.enum("seek_thumb", SeekThumb.Always)
+        lastWaveButtons = p.enum("lastwave_buttons", LastWaveButtons.Ours)
+        lastWaveSeek = p.enum("lastwave_seek", LastWaveSeek.Line)
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
@@ -260,6 +268,8 @@ object PlayerSettings {
             ?.putString("transport_buttons", transportButtons.name)
             ?.putString("background_style", backgroundStyle.name)
             ?.putString("skin", skin.name)
+            ?.putString("lastwave_buttons", lastWaveButtons.name)
+            ?.putString("lastwave_seek", lastWaveSeek.name)
                         ?.putString("seek_weight", seekWeight.name)
                         ?.putString("seek_thumb", seekThumb.name)
                         ?.putString("face_island", faceIsland.name)
@@ -317,6 +327,7 @@ object PlayerSettings {
         skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
         transportButtons = TransportButtons.Three
         backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
+        lastWaveButtons = LastWaveButtons.Ours; lastWaveSeek = LastWaveSeek.Line
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
