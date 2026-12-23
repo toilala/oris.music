@@ -143,7 +143,6 @@ import com.orismusic.client.playback.SleepTimer
 import com.orismusic.client.settings.FaceButtons
 import com.orismusic.client.settings.FaceRadius
 import com.orismusic.client.settings.FaceArtistAlign
-import com.orismusic.client.settings.SeekDesign
 import com.orismusic.client.settings.FaceTitleAlign
 import com.orismusic.client.settings.FaceFont
 import com.orismusic.client.settings.FaceIsland
@@ -718,10 +717,6 @@ private fun WashSeek(state: PlayerFaceState, ink: Color, accent: Color, modifier
             // Read in the draw phase, so a moving playhead redraws the line and never recomposes it.
             val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
             val middle = size.height / 2f
-            if (PlayerSettings.seekDesign == SeekDesign.Wave) {
-                drawWaveSeek(fraction, middle, accent, ink)
-                return@Canvas
-            }
             // One line, at the weight he picked. The played part is the song's own colour at full
             // strength, the unplayed track a whisper of ink, and the thumb sits in ink unless he
             // asked it to wait for a finger.
@@ -979,38 +974,6 @@ private fun bright(color: Color, dark: Boolean): Color {
     hsv[1] = (hsv[1] * 0.72f).coerceIn(0.22f, 0.55f)
     hsv[2] = 0.82f
     return Color(android.graphics.Color.HSVToColor(hsv))
-}
-
-/** The Material expressive seek: a sine wave clipped to the elapsed time, a rounded-rect playhead
- *  standing on it, and the rest of the song as a plain round-capped line. */
-private fun DrawScope.drawWaveSeek(fraction: Float, middle: Float, accent: Color, ink: Color) {
-    val line = PlayerSettings.seekWeight.weightDp.dp.toPx()
-    val amp = size.height * 0.16f
-    val steps = 96
-    val last = (steps * fraction).toInt()
-    val path = Path()
-    for (i in 0..last) {
-        val f = i / steps.toFloat()
-        val x = size.width * f
-        val y = middle + amp * kotlin.math.sin(f * 20f)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    if (last > 0) {
-        drawPath(path, accent, style = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-    drawLine(
-        ink.copy(alpha = 0.18f),
-        Offset(size.width * fraction, middle), Offset(size.width, middle),
-        strokeWidth = line, cap = StrokeCap.Round,
-    )
-    val pw = 4.dp.toPx()
-    val ph = size.height * 0.62f
-    drawRoundRect(
-        ink,
-        topLeft = Offset(size.width * fraction - pw / 2f, middle - ph / 2f),
-        size = Size(pw, ph),
-        cornerRadius = CornerRadius(pw / 2f),
-    )
 }
 
 

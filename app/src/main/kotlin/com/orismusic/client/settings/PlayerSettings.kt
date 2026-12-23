@@ -62,7 +62,9 @@ enum class FaceTitleAlign(val label: String) { Left("Left"), Centre("Centre") }
 /** How the transport and the like are drawn. Default is the frame's own circles and pill. */
 enum class FaceTransport(val label: String) { Default("Circles and pill"), Expressive("Material expressive") }
 /** The seek's own shape. Hairline is the line he sent; Wave is the Material expressive sine. */
-enum class SeekDesign(val label: String) { Hairline("Hairline"), Wave("Wave") }
+// One shape: a straight line. The wave was my own invention and he called it a squiggle on his
+// phone, so it is gone rather than tuned.
+enum class SeekDesign(val label: String) { Hairline("Hairline") }
 /** Where the artist line sits. Match the title keeps the two in one column, whatever the title does. */
 enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("Left"), Centre("Centre") }
 
@@ -197,7 +199,8 @@ object PlayerSettings {
         faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Centre)
         faceArtistAlign = p.enum("face_artist_align", FaceArtistAlign.Match)
         faceTransport = p.enum("face_transport", FaceTransport.Default)
-        seekDesign = p.enum("seek_design", SeekDesign.Hairline)
+        // A saved wave reads back as the line: the option no longer exists.
+        seekDesign = SeekDesign.Hairline
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
