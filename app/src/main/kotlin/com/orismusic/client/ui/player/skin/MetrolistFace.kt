@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -104,8 +105,7 @@ fun MetrolistFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(16.dp))
             // Its title and artist, centred, at its own type scale, with the menu beside them.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.size(48.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 48.dp)) {
                     Text(
                         state.title,
                         color = ink,
@@ -185,6 +185,14 @@ fun MetrolistFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.FormatQuote,
+                        "Lyrics",
+                        tint = ink.copy(alpha = 0.82f),
+                        modifier = Modifier.size(24.dp).pressClickable({ state.onOpenLyrics() }, 0.9f),
+                    )
+                }
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         if (state.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
