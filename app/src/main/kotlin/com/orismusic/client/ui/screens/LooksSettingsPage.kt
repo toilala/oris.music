@@ -263,8 +263,11 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
         else -> androidx.compose.ui.graphics.Color(0xFFF7F4F1)
     }
     val ink = if (dark && !brutalist) androidx.compose.ui.graphics.Color(0xFFF2EFE9) else androidx.compose.ui.graphics.Color(0xFF101010)
+    // Both previews take the same box, so the two pictures sit level with each other whatever
+    // their own Home happens to need.
     Column(
         Modifier.fillMaxWidth()
+            .height(158.dp)
             .clickable(onClick = onClick)
             .background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.2f))
