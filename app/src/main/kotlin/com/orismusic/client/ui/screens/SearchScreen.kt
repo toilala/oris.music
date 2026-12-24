@@ -383,16 +383,20 @@ fun SearchScreen(
         }
         val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
+        // In the Look the lists end above the two bands instead of running under them, so no row
+        // is ever sliced by the mini player.
+        val searchLook = com.orismusic.client.settings.AppearanceSettings.brutalist
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(bottom = if (searchLook) 248.dp else 0.dp)
                 .glassRoot(searchGlass, isActive = { barFade > 0.01f }),
         ) {
             // room for the pinned bar, the field and the chip rows; the lists scroll under them
             val searchTop = EchoDims.AppBar + 120.dp + (if (submittedQuery.isNotBlank()) 48.dp else 0.dp)
             // The look ends its lists above the two bands rather than under them.
             val searchBottom = bottomInsetPadding().calculateBottomPadding() +
-                (if (com.orismusic.client.settings.AppearanceSettings.brutalist) 230.dp else 0.dp)
+                (if (searchLook) 24.dp else 0.dp)
 
             if (suggestions.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxSize(), state = suggestState,

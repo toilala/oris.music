@@ -47,20 +47,16 @@ private val SNAPSHOT_FILES = listOf("appearance", "player_look")
 
 private data class Look(val name: String, val builtin: Boolean, val data: Map<String, Map<String, String>>)
 
+// A look is a whole language, not a colourway: two of these are the same app in different
+// colours, and listing those beside a language made the list read as three of one thing.
 private fun presetLooks(): List<Look> = listOf(
     Look("Oris", true, mapOf("appearance" to mapOf(
         "theme" to "s:System", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
         "mode" to "s:Gradient", "accent" to "s:Rose", "artwork_color" to "b:true", "hide_status" to "b:false"))),
-    Look("Midnight", true, mapOf("appearance" to mapOf(
-        "theme" to "s:Dark", "dynamic" to "b:false", "amoled" to "b:true", "adaptive" to "b:true",
-        "mode" to "s:Solid", "accent" to "s:Violet", "artwork_color" to "b:true", "hide_status" to "b:true"))),
     Look("Brutalist", true, mapOf("appearance" to mapOf(
         "theme" to "s:Light", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:false",
         "mode" to "s:Solid", "accent" to "s:Amber", "artwork_color" to "b:false", "hide_status" to "b:false",
         "brutalist" to "b:true"))),
-    Look("Paper", true, mapOf("appearance" to mapOf(
-        "theme" to "s:Light", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
-        "mode" to "s:Gradient", "accent" to "s:Amber", "artwork_color" to "b:false", "hide_status" to "b:false"))),
 )
 
 private fun readSavedLooks(context: android.content.Context): List<Look> {
@@ -213,7 +209,7 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                 ) else androidx.compose.material3.OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = {
+            OutlinedButton(shape = if (lookPage) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.CircleShape, onClick = {
                 val name = nameInput.trim()
                 if (name.isNotEmpty()) {
                     val next = saved.filter { it.name != name } + Look(name, false, snapshotCurrent(context))
