@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.orismusic.client.ui.glass.glassRoot
 import androidx.compose.foundation.lazy.LazyColumn
@@ -977,7 +978,16 @@ fun LibraryScreen(
         // the pinned bar and tabs frost over whatever scrolls under them
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().stableStatusBarsPadding()) {
+            Column(
+                Modifier.fillMaxWidth().stableStatusBarsPadding()
+                    // With the frost gone the pinned bar has to paint its own paper, or the window
+                    // background shows through above the list.
+                    .background(
+                        if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                            androidx.compose.ui.graphics.Color(0xFFF7F4EE)
+                        else androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+            ) {
                 EchoTitleBar("Library", titleShown, restLabel = "Library", trailing = {
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
@@ -1123,6 +1133,9 @@ private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
                         fontSize = 10.sp,
                         letterSpacing = 1.5.sp,
                         color = androidx.compose.ui.graphics.Color(0xFF565350),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 12.dp).widthIn(max = 190.dp),
                     )
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)))
