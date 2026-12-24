@@ -252,17 +252,20 @@ if SCREENS:
                     write_appearance(brutalist=False)
                     break
                 if label == '__brutalist_album__':
+                    # The fixtures have no albums, so the release page is reached the honest way:
+                    # Library, the artists tab, then the first artist. It is the same page code with
+                    # the same rows, and it is the only way in that does not need a real account.
                     wait_label('ORIS', seconds=90)
                     time.sleep(3)
-                    card = None
-                    end = time.monotonic() + 20
-                    while card is None and time.monotonic() < end:
-                        card = first_card()
-                        if card is None:
-                            time.sleep(1)
-                    if card is None:
-                        raise AssertionError('no card to open on brutalist Home')
-                    adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
+                    if not tap_text('03'):
+                        raise AssertionError('no library tab in the dock')
+                    time.sleep(4)
+                    if not tap_text('Artists 13'):
+                        if not tap_text('ARTISTS 13'):
+                            raise AssertionError('no artists tab on the library page')
+                    time.sleep(3)
+                    if not tap_text('Fixture Artist 1'):
+                        raise AssertionError('no artist row to open')
                     time.sleep(5)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
