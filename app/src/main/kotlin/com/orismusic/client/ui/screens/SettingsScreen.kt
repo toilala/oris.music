@@ -350,7 +350,10 @@ private fun SettingsLink(title: String, detail: String, icon: androidx.compose.u
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(6.dp).background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
+                    Modifier.align(androidx.compose.ui.Alignment.Top)
+                        .padding(top = 6.dp)
+                        .size(6.dp)
+                        .background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {

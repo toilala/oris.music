@@ -282,13 +282,16 @@ fun LibraryScreen(
         section = i; openPlaylist = null; openGroup = null; query = ""; searching = false
         viewPrefs.edit().putInt("tab", i).apply()
     }
-    val entries = if (section == 2 && query.isBlank() && 2 !in dlOnly) listOf(
+    val entries = if (section == 2 && query.isBlank() && 2 !in dlOnly) listOfNotNull(
         LibItem("@liked", "Liked", plural(liked.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Favorite),
         LibItem("@downloads", "Downloaded", plural(saved.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Download),
         LibItem("@local", "Local", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
         LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
+        // In the Look the queue is a row with the other doors: nothing floats over the page.
+        if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+            LibItem("@queue", "Queue", "What plays next", null, icon = com.orismusic.client.ui.theme.OrisIcons.QueueMusic) else null,
     ) else emptyList()
     val songs = when {
         section == 0 -> sortedLiked
@@ -537,6 +540,7 @@ fun LibraryScreen(
                         "@import" -> importing = true
                         "@local" -> localOpen = true
                         "@replay" -> onReplay()
+                        "@queue" -> onQueue()
                         else -> if (section == 2) openPlaylist = it.key
                             else if (it.key.startsWith("@artist:")) onOpen(com.orismusic.client.ui.screens.DetailTarget("artist", it.key.removePrefix("@artist:"), it.title, it.thumb))
                             else if (it.key.startsWith("@album:")) onOpen(com.orismusic.client.ui.screens.DetailTarget("album", it.key.removePrefix("@album:"), it.title, it.thumb))
@@ -1033,7 +1037,7 @@ fun LibraryScreen(
             }
         }
         // the queue sits on its own floating button above the bottom bar
-        if (openPlaylist == null && openGroup == null) {
+        if (openPlaylist == null && openGroup == null && !com.orismusic.client.settings.AppearanceSettings.brutalist) {
             val fabListBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
             // The queue button is the one thing that floats over the page; in the Look it is a
             // square of paper with an ink rule, so it belongs to the page instead of hovering on it.
