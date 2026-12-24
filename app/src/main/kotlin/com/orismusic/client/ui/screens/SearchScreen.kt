@@ -478,26 +478,86 @@ fun SearchScreen(
                     }
                     if (yourArtists.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
-                        Text("Your artists", style = MaterialTheme.typography.titleMedium)
+                        val searchLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+                        Text(
+                            if (searchLook) "YOUR ARTISTS" else "Your artists",
+                            style = if (searchLook) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                            fontFamily = if (searchLook) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                            fontWeight = if (searchLook) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            color = if (searchLook) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.onSurface,
+                        )
                         Spacer(Modifier.height(4.dp))
                         yourArtists.forEach { (artist, _) ->
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clip(OrisShapes.Row)
-                                    .clickable { submit(artist) }
-                                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Artwork(liked.firstOrNull { it.artist == artist }?.thumbnail, Modifier.size(36.dp), CircleShape, artist, px = 200)
-                                Spacer(Modifier.width(14.dp))
-                                Text(artist, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Column(Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { submit(artist) }
+                                        .padding(horizontal = if (searchLook) 4.dp else 4.dp, vertical = if (searchLook) 14.dp else 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (!searchLook) {
+                                        Artwork(liked.firstOrNull { it.artist == artist }?.thumbnail, Modifier.size(36.dp), CircleShape, artist, px = 200)
+                                        Spacer(Modifier.width(14.dp))
+                                    }
+                                    Text(
+                                        artist,
+                                        style = if (searchLook) MaterialTheme.typography.bodyLarge.copy(
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        ) else MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (searchLook) Box(
+                                    Modifier.fillMaxWidth().height(1.dp)
+                                        .background(androidx.compose.ui.graphics.Color(0xFF101010)),
+                                )
                             }
                         }
                     }
                     if (moods.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
-                        Text("Moods & genres", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (com.orismusic.client.settings.AppearanceSettings.brutalist) "MOODS AND GENRES" else "Moods & genres",
+                            style = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                                MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                            fontFamily = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                                androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                            fontWeight = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                                androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            color = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                                androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.onSurface,
+                        )
                         Spacer(Modifier.height(10.dp))
+                        if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+                            // A mood is a ruled row of type with a red dot, not a tinted tile.
+                            moods.take(8).forEach { mood ->
+                                Column(Modifier.fillMaxWidth()) {
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { submit(mood.title) }
+                                            .padding(vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            Modifier.size(7.dp).clip(CircleShape)
+                                                .background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
+                                        )
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(
+                                            mood.title,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                            ),
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Box(
+                                        Modifier.fillMaxWidth().height(1.dp)
+                                            .background(androidx.compose.ui.graphics.Color(0xFF101010)),
+                                    )
+                                }
+                            }
+                        } else {
                         moods.take(8).chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 pair.forEach { mood ->
@@ -517,6 +577,7 @@ fun SearchScreen(
                                 }
                                 if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
+                        }
                         }
                         Spacer(Modifier.height(8.dp))
                     }
