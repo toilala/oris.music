@@ -183,7 +183,15 @@ fun OrisTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
-        shapes = androidx.compose.material3.Shapes(
+        // The brutalist Look squares every Material shape too, so dialogs, sheets, menus and
+        // snackbars come up square without each one having to be rewritten.
+        shapes = if (AppearanceSettings.brutalist) androidx.compose.material3.Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(0.dp),
+        ) else androidx.compose.material3.Shapes(
             extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
             small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
             medium = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
