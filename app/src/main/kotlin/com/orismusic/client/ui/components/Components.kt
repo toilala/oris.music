@@ -573,6 +573,9 @@ fun rememberArtworkColor(url: String?): Color? {
 
 /** The screen wears a tint of the given artwork, dissolving into the page background. */
 fun Modifier.artworkTintBackdrop(url: String?, strength: Float = 0.3f): Modifier = composed {
+    // The Look has no artwork wash: the page is paper and the ink is the design. A tint here only
+    // put a grey band over the top of every list.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) return@composed this
     val bg = MaterialTheme.colorScheme.background
     val tint by androidx.compose.animation.animateColorAsState(
         targetValue = rememberArtworkColor(url) ?: bg,
