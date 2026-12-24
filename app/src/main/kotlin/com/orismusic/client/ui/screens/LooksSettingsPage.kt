@@ -1,7 +1,13 @@
 package com.orismusic.client.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -149,20 +155,30 @@ fun LooksSettingsPage(onBack: () -> Unit) {
         ) {
             Text("A look keeps your theme, colours and player style together. Tap one to switch to it, or save your own below.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            looks.forEach { look ->
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(look.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { applyLook(context, look); note = "Switched to " + look.name + "." }) { Text("Apply") }
-                        if (!look.builtin) {
-                            TextButton(onClick = {
-                                val next = saved.filter { it.name != look.name }
-                                saved = next
-                                writeSavedLooks(context, next)
-                            }) { Text("Delete") }
+            // Every look is shown as a picture of the app in it, and tapping the picture switches
+            // to it at once: there is no Apply to press and nothing to imagine.
+            looks.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { look ->
+                        Column(Modifier.weight(1f)) {
+                            LookTile(
+                                look = look,
+                                selected = false,
+                                onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
+                            )
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(look.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                if (!look.builtin) {
+                                    TextButton(onClick = {
+                                        val next = saved.filter { it.name != look.name }
+                                        saved = next
+                                        writeSavedLooks(context, next)
+                                    }) { Text("Delete") }
+                                }
+                            }
                         }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -185,6 +201,69 @@ fun LooksSettingsPage(onBack: () -> Unit) {
             }) { Text("Save this look") }
             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** A look drawn as the app itself: its paper, its ink, its one accent, a title, two rules and a
+ *  dock of numbers. A picture of the thing rather than a name and a button. */
+@Composable
+private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
+    val appearance = look.data["appearance"].orEmpty()
+    val dark = appearance["theme"] == "s:Dark"
+    val brutalist = appearance["brutalist"] == "b:true"
+    val accentName = appearance["accent"]?.removePrefix("s:")
+    val seed = com.orismusic.client.settings.AccentSeed.entries.firstOrNull { it.label == accentName }
+    val accent = when {
+        brutalist -> androidx.compose.ui.graphics.Color(0xFFE8452B)
+        seed == null -> androidx.compose.ui.graphics.Color(0xFF9A8F86)
+        dark -> seed.accent
+        else -> seed.lightAccent
+    }
+    val paper = when {
+        brutalist -> androidx.compose.ui.graphics.Color(0xFFF7F4EE)
+        dark -> androidx.compose.ui.graphics.Color(0xFF121114)
+        else -> androidx.compose.ui.graphics.Color(0xFFF7F4F1)
+    }
+    val ink = if (dark && !brutalist) androidx.compose.ui.graphics.Color(0xFFF2EFE9) else androidx.compose.ui.graphics.Color(0xFF101010)
+    Column(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(paper)
+            .border(1.dp, if (selected) accent else ink.copy(alpha = 0.2f))
+            .padding(10.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("ORIS", color = ink, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 6.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(5.dp).background(accent))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "HOME",
+            color = ink,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontSize = 17.sp,
+            letterSpacing = (-0.5).sp,
+        )
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.7f)))
+        Spacer(Modifier.height(5.dp))
+        repeat(2) {
+            Box(Modifier.fillMaxWidth(0.8f).height(3.dp).background(ink.copy(alpha = 0.35f)))
+            Spacer(Modifier.height(5.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            listOf("01", "02", "03").forEachIndexed { i, n ->
+                Text(
+                    n,
+                    color = if (i == 0) accent else ink.copy(alpha = 0.6f),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontSize = 7.sp,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
