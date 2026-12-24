@@ -3,6 +3,8 @@ package com.orismusic.client.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Photo
@@ -103,11 +105,18 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             var settingsQuery by remember { mutableStateOf("") }
+            val fieldLook = com.orismusic.client.settings.AppearanceSettings.brutalist
             OutlinedTextField(
                 value = settingsQuery,
                 onValueChange = { settingsQuery = it },
                 placeholder = { Text("Search settings") },
                 singleLine = true,
+                shape = if (fieldLook) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                colors = if (fieldLook) OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                    unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                    cursorColor = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                ) else OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (settingsQuery.isNotBlank()) {
@@ -153,8 +162,20 @@ fun SettingsScreen(
                 }
             }
             for (group in 1..5) {
-                Text(groupTitle(group), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
+                if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+                    Text(
+                        groupTitle(group).uppercase(),
+                        color = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 10.5.sp,
+                        letterSpacing = 2.sp,
+                        modifier = Modifier.padding(start = 2.dp, top = 20.dp, bottom = 8.dp),
+                    )
+                } else {
+                    Text(groupTitle(group), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp))
+                }
                 SettingsGroupCard {
                     SettingsFolder.entries.filter { it.group == group }.forEach { folder ->
                         SettingsLink(folder.title, folder.detail, folder.icon) { openPage = folder }
@@ -301,6 +322,15 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
 /** One rounded card holding a run of settings rows, the way grouped settings read elsewhere. */
 @Composable
 private fun SettingsGroupCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    // In the Look a group is a boxed sheet of paper ruled off from the next one, not a soft card.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        Column(
+            Modifier.fillMaxWidth()
+                .border(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)),
+            content = content,
+        )
+        return
+    }
     Surface(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -312,6 +342,39 @@ private fun SettingsGroupCard(content: @Composable androidx.compose.foundation.l
 
 @Composable
 private fun SettingsLink(title: String, detail: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, onClick: () -> Unit) {
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        // A row here is a red mark, the name in ink, the detail in small mono, and a rule.
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(6.dp).background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        color = androidx.compose.ui.graphics.Color(0xFF101010),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        detail,
+                        color = androidx.compose.ui.graphics.Color(0xFF565350),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 10.5.sp,
+                        letterSpacing = 0.6.sp,
+                    )
+                }
+            }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)),
+            )
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

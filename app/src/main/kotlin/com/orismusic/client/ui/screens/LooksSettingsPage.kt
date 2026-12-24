@@ -153,8 +153,11 @@ fun LooksSettingsPage(onBack: () -> Unit) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val lookPage = com.orismusic.client.settings.AppearanceSettings.brutalist
             Text("A look keeps your theme, colours and player style together. Tap one to switch to it, or save your own below.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = MaterialTheme.typography.bodySmall,
+                color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF565350) else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null)
             // Every look is shown as a picture of the app in it, and tapping the picture switches
             // to it at once: there is no Apply to press and nothing to imagine.
             looks.chunked(2).forEach { pair ->
@@ -167,13 +170,28 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                                 onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
                             )
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text(look.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                Text(
+                                    if (lookPage) look.name.uppercase() else look.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                                    fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                                    fontWeight = if (lookPage) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                                    modifier = Modifier.weight(1f),
+                                )
                                 if (!look.builtin) {
                                     TextButton(onClick = {
                                         val next = saved.filter { it.name != look.name }
                                         saved = next
                                         writeSavedLooks(context, next)
-                                    }) { Text("Delete") }
+                                    }) {
+                                        Text(
+                                            if (lookPage) "DELETE" else "Delete",
+                                            color = if (lookPage) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.primary,
+                                            fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                                            fontSize = if (lookPage) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                                            letterSpacing = if (lookPage) 1.6.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -187,6 +205,12 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                 onValueChange = { nameInput = it },
                 singleLine = true,
                 placeholder = { Text("Name this look") },
+                shape = if (lookPage) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                colors = if (lookPage) androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                    unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                    cursorColor = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                ) else androidx.compose.material3.OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedButton(onClick = {
@@ -198,8 +222,22 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                     nameInput = ""
                     note = "Saved " + name + " from your current settings."
                 }
-            }) { Text("Save this look") }
-            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }) {
+                Text(
+                    if (lookPage) "SAVE THIS LOOK" else "Save this look",
+                    fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                    fontSize = if (lookPage) 11.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    letterSpacing = if (lookPage) 1.6.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                )
+            }
+            note?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF565350) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                )
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
