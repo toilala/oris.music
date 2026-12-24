@@ -413,7 +413,11 @@ fun Artwork(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.6f }.blur(26.dp),
+                modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.6f }
+                    .then(
+                        if (com.orismusic.client.settings.AppearanceSettings.brutalist) Modifier
+                        else Modifier.blur(26.dp),
+                    ),
             )
             AsyncImage(
                 model = request,

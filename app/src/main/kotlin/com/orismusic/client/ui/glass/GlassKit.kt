@@ -165,7 +165,12 @@ fun Modifier.damageBoundary(): Modifier =
             .graphicsLayer()
     }
 
-fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): Modifier = this
+fun Modifier.glassRoot(state: GlassState, isActive: () -> Boolean = { true }): Modifier =
+    // The brutalist Look has no glass at all: no recording, no blur, no frosted bar. Turning it off
+    // here takes it out of every screen that reads the list through a bar, in one place.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) this else glassRootOn(state, isActive)
+
+private fun Modifier.glassRootOn(state: GlassState, isActive: () -> Boolean = { true }): Modifier = this
     .onGloballyPositioned { state.rootPosition = it.positionInWindow() }
     .drawWithCache {
         val width = size.width.toInt()
