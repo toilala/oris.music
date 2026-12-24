@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,42 @@ import androidx.compose.ui.unit.dp
 /** One shape for "nothing here yet": a soft icon disc, a short title and one line of guidance. */
 @Composable
 fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier.fillMaxSize()) {
+    // In the brutalist Look an empty page is type and a rule: no icon disc, no soft container.
+    // The title is set in the bold face, the guidance in mono, and a hairline holds the top.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        Column(
+            modifier.padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.Top,
+        ) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+            Text(
+                "00",
+                style = MaterialTheme.typography.headlineLarge,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = androidx.compose.ui.graphics.Color(0xFFE8452B),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            Text(
+                title.uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = androidx.compose.ui.graphics.Color(0xFF101010),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                color = androidx.compose.ui.graphics.Color(0xFF565350),
+            )
+        }
+        return
+    }
     Column(
         modifier.padding(horizontal = 40.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
