@@ -298,19 +298,11 @@ if SCREENS:
                     if not tap_text('03'):
                         raise AssertionError('no library tab in the dock')
                     time.sleep(4)
-                    spot = None
-                    end = time.monotonic() + 20
-                    while spot is None and time.monotonic() < end:
-                        for node in tree().iter('node'):
-                            if (node.get('content-desc') or '').strip() == 'Queue':
-                                x1, y1, x2, y2 = bounds(node)
-                                spot = ((x1 + x2) // 2, (y1 + y2) // 2)
-                                break
-                        if spot is None:
-                            time.sleep(1)
-                    if spot is None:
-                        raise AssertionError('no queue button on the library page')
-                    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+                    # In the Look the queue is a ruled row with the other doors, not a floating
+                    # button, so the frame opens it by the word.
+                    if not tap_text('QUEUE'):
+                        if not tap_text('Queue'):
+                            raise AssertionError('no queue row on the library page')
                     time.sleep(4)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
