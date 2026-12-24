@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -163,7 +165,30 @@ internal fun faceClock(ms: Long): String {
 }
 
 /** Our line: the played part at the song's colour, the rest a whisper, a thumb that can wait. */
-private fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, thumb: Float) {
+/** One seek design, drawn by the same code the face uses: this is what makes an option's
+ *  thumbnail honest rather than a picture of a stand-in. */
+internal fun DrawScope.drawSeekDesign(
+    design: com.orismusic.client.settings.FaceSeekDesign,
+    fraction: Float,
+    ink: Color,
+    accent: Color,
+    thumb: Float = 0.42f,
+) {
+    when (design) {
+        com.orismusic.client.settings.FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb)
+        com.orismusic.client.settings.FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
+        com.orismusic.client.settings.FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
+        com.orismusic.client.settings.FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, false)
+        com.orismusic.client.settings.FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, false, thumb)
+        com.orismusic.client.settings.FaceSeekDesign.Bars -> drawFaceBars(fraction, ink, accent)
+        com.orismusic.client.settings.FaceSeekDesign.Squiggle -> drawFaceSquiggle(fraction, ink, accent, false)
+        com.orismusic.client.settings.FaceSeekDesign.Lens -> drawFaceLens(fraction, ink, accent)
+        com.orismusic.client.settings.FaceSeekDesign.Settle -> drawFaceSettle(fraction, ink, accent, false)
+        com.orismusic.client.settings.FaceSeekDesign.Block -> drawFaceBlock(fraction, ink, accent)
+    }
+}
+
+internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, thumb: Float) {
     val middle = size.height / 2f
     val thickness = PlayerSettings.seekWeight.weightDp * density
     val radius = thickness / 2f
@@ -183,7 +208,7 @@ private fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, t
 }
 
 /** The thumb a line-type seek carries, at the playhead. */
-private fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color) {
+internal fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color) {
     val cx = centerX.coerceIn(0f, size.width)
     when (PlayerSettings.faceSeekThumb) {
         FaceSeekThumb.Hidden -> Unit
@@ -213,7 +238,7 @@ private fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color)
 }
 
 /** A wave whose thumb stretches while a finger is on it. */
-private fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+internal fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
     val width = size.width
     val middle = size.height / 2f
     val thumbX = fraction.coerceIn(0f, 1f) * width
@@ -247,7 +272,7 @@ private fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Color
 }
 
 /** A flat bar that thickens under a finger, so the seek reads while it is being dragged. */
-private fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color, dragging: Boolean, thumb: Float) {
+internal fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color, dragging: Boolean, thumb: Float) {
     val middle = size.height / 2f
     val base = PlayerSettings.seekWeight.weightDp * density
     val thickness = if (dragging) base * 2.6f else base
@@ -268,7 +293,7 @@ private fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color
 }
 
 /** Bars: the song drawn as a waveform, played bars at full colour. */
-private fun DrawScope.drawFaceBars(fraction: Float, ink: Color, accent: Color) {
+internal fun DrawScope.drawFaceBars(fraction: Float, ink: Color, accent: Color) {
     val count = 44
     val gap = 2.dp.toPx()
     val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
@@ -286,7 +311,7 @@ private fun DrawScope.drawFaceBars(fraction: Float, ink: Color, accent: Color) {
 }
 
 /** A squiggle running the width of the seek, travelling with the playhead. */
-private fun DrawScope.drawFaceSquiggle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+internal fun DrawScope.drawFaceSquiggle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
     val middle = size.height / 2f
     val amplitude = (if (dragging) 3.dp else 6.dp).toPx()
     val period = (26.dp).toPx().coerceAtLeast(1f)
@@ -308,7 +333,7 @@ private fun DrawScope.drawFaceSquiggle(fraction: Float, ink: Color, accent: Colo
 }
 
 /** A glass lens riding the track, with the light on its shoulder. */
-private fun DrawScope.drawFaceLens(fraction: Float, ink: Color, accent: Color) {
+internal fun DrawScope.drawFaceLens(fraction: Float, ink: Color, accent: Color) {
     val middle = size.height / 2f
     val track = PlayerSettings.seekWeight.weightDp * density
     drawRoundRect(
@@ -331,7 +356,7 @@ private fun DrawScope.drawFaceLens(fraction: Float, ink: Color, accent: Color) {
 }
 
 /** A squiggle that settles into a line as it reaches the playhead. */
-private fun DrawScope.drawFaceSettle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
+internal fun DrawScope.drawFaceSettle(fraction: Float, ink: Color, accent: Color, dragging: Boolean) {
     val middle = size.height / 2f
     val thumbX = size.width * fraction.coerceIn(0f, 1f)
     val track = (PlayerSettings.seekWeight.weightDp * density).coerceAtLeast(2.dp.toPx())
@@ -361,7 +386,7 @@ private fun DrawScope.drawFaceSettle(fraction: Float, ink: Color, accent: Color,
 }
 
 /** A block seek: one thick bar, the played part solid. */
-private fun DrawScope.drawFaceBlock(fraction: Float, ink: Color, accent: Color) {
+internal fun DrawScope.drawFaceBlock(fraction: Float, ink: Color, accent: Color) {
     val middle = size.height / 2f
     val track = 20.dp.toPx()
     val corner = CornerRadius(7.dp.toPx())
@@ -380,7 +405,7 @@ private fun DrawScope.drawFaceBlock(fraction: Float, ink: Color, accent: Color) 
 }
 
 /** A thick capsule with a gap either side of a standing pill, and a dot at the far end. */
-private fun DrawScope.drawFaceCapsule(fraction: Float, ink: Color, accent: Color) {
+internal fun DrawScope.drawFaceCapsule(fraction: Float, ink: Color, accent: Color) {
     val middle = size.height / 2f
     val track = 14.dp.toPx()
     val radius = CornerRadius(track / 2f)
@@ -426,7 +451,7 @@ private fun DrawScope.drawFaceCapsule(fraction: Float, ink: Color, accent: Color
 }
 
 /** Three lobes over the played part, flattened at both ends, with a round thumb. */
-private fun DrawScope.drawFaceWave(fraction: Float, ink: Color, accent: Color) {
+internal fun DrawScope.drawFaceWave(fraction: Float, ink: Color, accent: Color) {
     val width = size.width
     val centerY = size.height / 2f + 7.dp.toPx()
     val thumbX = (fraction.coerceIn(0f, 1f) * width).coerceIn(0f, width)
@@ -636,18 +661,48 @@ private fun FaceMorphTransport(state: PlayerFaceState, ink: Color) {
  */
 @Composable
 internal fun FaceCustomRows() {
-    ChoiceRow("Seek design", FaceSeekDesign.entries, PlayerSettings.faceSeekDesign, { it.label }) {
-        PlayerSettings.faceSeekDesign = it; PlayerSettings.save()
+    // The seek designs are shown as themselves, drawn by the same code the face draws with, so a
+    // choice is made by looking at the thing rather than at its name.
+    Text("Seek design", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    Spacer(Modifier.height(6.dp))
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FaceSeekDesign.entries.forEach { design ->
+            SeekOptionTile(
+                design = design,
+                selected = PlayerSettings.faceSeekDesign == design,
+                ink = MaterialTheme.colorScheme.onSurface,
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { PlayerSettings.faceSeekDesign = design; PlayerSettings.save() },
+            )
+        }
     }
+    Spacer(Modifier.height(10.dp))
     ChoiceRow("Seek weight", SeekWeight.entries, PlayerSettings.seekWeight, { it.label }) {
         PlayerSettings.seekWeight = it; PlayerSettings.save()
     }
     ChoiceRow("Seek thumb", FaceSeekThumb.entries, PlayerSettings.faceSeekThumb, { it.label }) {
         PlayerSettings.faceSeekThumb = it; PlayerSettings.save()
     }
-    ChoiceRow("Buttons", FaceButtonDesign.entries, PlayerSettings.faceButtonDesign, { it.label }) {
-        PlayerSettings.faceButtonDesign = it; PlayerSettings.save()
+    Text("Buttons", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    Spacer(Modifier.height(6.dp))
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FaceButtonDesign.entries.forEach { design ->
+            ButtonsOptionTile(
+                design = design,
+                selected = PlayerSettings.faceButtonDesign == design,
+                ink = MaterialTheme.colorScheme.onSurface,
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { PlayerSettings.faceButtonDesign = design; PlayerSettings.save() },
+            )
+        }
     }
+    Spacer(Modifier.height(10.dp))
     ChoiceRow("Button size", TransportSize.entries, PlayerSettings.transportSize, { it.label }) {
         PlayerSettings.transportSize = it; PlayerSettings.save()
     }
