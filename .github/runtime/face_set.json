@@ -1,33 +1,16 @@
 {
   "skin": "Metrolist",
   "buttons": "Copy",
-  "skins": [],
-  "seeks": [],
+  "skins": [
+    "Oris",
+    "Metrolist",
+    "LastWave",
+    "Tiles",
+    "Label"
+  ],
+  "seeks": [
+    "Line"
+  ],
   "picker": false,
-  "screens": [
-    [
-      "__brutalist__",
-      "home_brutalist"
-    ],
-    [
-      "__brutalist_player__",
-      "player_brutalist"
-    ],
-    [
-      "__brutalist_library__",
-      "library_brutalist"
-    ],
-    [
-      "__brutalist_search__",
-      "search_brutalist"
-    ],
-    [
-      "__brutalist_album__",
-      "album_brutalist"
-    ],
-    [
-      "__home__",
-      "home"
-    ]
-  ]
+  "screens": []
 }
