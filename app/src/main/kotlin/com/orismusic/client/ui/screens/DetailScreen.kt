@@ -229,6 +229,20 @@ internal fun DetailPage(
         animationSpec = OrisMotion.slow(),
         label = "detail tint",
     )
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        // The second language gives a release its own page: the title is the page, the tracks are a
+        // numbered column of rules, and there is no cover banner or gradient to carry it.
+        BrutalistDetail(
+            target = target,
+            ready = ready,
+            connection = connection,
+            onBack = onBack,
+            onOpen = onOpen,
+            play = { content, start, shuffle -> play(content, start, shuffle) },
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         modifier = modifier
             .background(if (isArtist) androidx.compose.ui.graphics.Brush.verticalGradient(
