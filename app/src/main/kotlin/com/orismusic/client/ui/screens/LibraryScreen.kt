@@ -91,6 +91,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.orismusic.client.library.LibraryStore
 import com.orismusic.client.library.PlaylistStore
@@ -1426,6 +1427,28 @@ private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: ()
 /** The compact rounded pill used for tab and mode switchers. */
 @Composable
 internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    // In the brutalist Look a switcher is a row of mono labels with one red rule under the active
+    // one: no pill, no fill, nothing rounded.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text.uppercase(),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 11.sp,
+                color = if (selected) androidx.compose.ui.graphics.Color(0xFF101010) else androidx.compose.ui.graphics.Color(0xFF565350),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+            androidx.compose.foundation.layout.Box(
+                Modifier.width(if (selected) 18.dp else 0.dp).height(2.dp)
+                    .background(if (selected) androidx.compose.ui.graphics.Color(0xFFE8452B) else androidx.compose.ui.graphics.Color.Transparent),
+            )
+        }
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
