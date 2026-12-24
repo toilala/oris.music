@@ -479,8 +479,9 @@ fun SearchScreen(
                             .take(6)
                     }
                     if (yourArtists.isNotEmpty()) {
-                        Spacer(Modifier.height(16.dp))
                         val searchLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+                        // The field closes on a rule; the label needs air under it before the rows start.
+                        Spacer(Modifier.height(if (searchLook) 26.dp else 16.dp))
                         Text(
                             if (searchLook) "YOUR ARTISTS" else "Your artists",
                             style = if (searchLook) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,

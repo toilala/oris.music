@@ -11,6 +11,7 @@ import com.music.innertube.models.SongItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -287,7 +288,7 @@ fun LibraryScreen(
         LibItem("@local", "Local", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
-        LibItem("@import", "Import playlist", "From a CSV, a pasted list or an m3u file", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
+        LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
     ) else emptyList()
     val songs = when {
         section == 0 -> sortedLiked
@@ -725,8 +726,11 @@ fun LibraryScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                    com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
-                    com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
+                    PlayShuffleRow(
+                        onPlay = { play(playable, 0) },
+                        onShuffle = { play(playable, 0, shuffle = true) },
+                        enabled = connection != null && playable.isNotEmpty(),
+                    )
                     val unsaved = shown.filter { s -> !s.isUnmatchedImport() && saved.none { it.id == s.id } }
                     if (unsaved.isNotEmpty()) TextButton(onClick = {
                         com.orismusic.client.playback.OfflineBatch.enqueue(appContext, unsaved)
@@ -823,8 +827,11 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        com.orismusic.client.ui.components.PlayPill(onClick = { play(playable.distinctBy { it.id }, 0) }, enabled = connection != null && playable.isNotEmpty())
-                        com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable.distinctBy { it.id }, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
+                        PlayShuffleRow(
+                            onPlay = { play(playable.distinctBy { it.id }, 0) },
+                            onShuffle = { play(playable.distinctBy { it.id }, 0, shuffle = true) },
+                            enabled = connection != null && playable.isNotEmpty(),
+                        )
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { store.clearHistory() }) { Text("Clear") }
                     }
@@ -920,8 +927,11 @@ fun LibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                com.orismusic.client.ui.components.PlayPill(onClick = { play(playable, 0) }, enabled = connection != null && playable.isNotEmpty())
-                com.orismusic.client.ui.components.ShufflePill(onClick = { play(playable, 0, shuffle = true) }, enabled = connection != null && playable.isNotEmpty())
+                PlayShuffleRow(
+                    onPlay = { play(playable, 0) },
+                    onShuffle = { play(playable, 0, shuffle = true) },
+                    enabled = connection != null && playable.isNotEmpty(),
+                )
                 Spacer(Modifier.weight(1f))
                 if (section == 0) {
                     val unsaved = shown.filter { s -> !s.isUnmatchedImport() && saved.none { it.id == s.id } }
@@ -1022,14 +1032,22 @@ fun LibraryScreen(
         // the queue sits on its own floating button above the bottom bar
         if (openPlaylist == null && openGroup == null) {
             val fabListBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
+            // The queue button is the one thing that floats over the page; in the Look it is a
+            // square of paper with an ink rule, so it belongs to the page instead of hovering on it.
+            val fabLook = com.orismusic.client.settings.AppearanceSettings.brutalist
             Box(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = fabListBottom + 12.dp).size(56.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                Modifier.align(Alignment.BottomCenter).padding(bottom = fabListBottom + 12.dp).size(52.dp)
+                    .clip(if (fabLook) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.CircleShape)
+                    .background(if (fabLook) androidx.compose.ui.graphics.Color(0xFFF7F4EE) else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .then(if (fabLook) Modifier.border(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)) else Modifier)
                     .clickable(onClick = onQueue),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(com.orismusic.client.ui.theme.OrisIcons.QueueMusic, contentDescription = "Queue")
+                Icon(
+                    com.orismusic.client.ui.theme.OrisIcons.QueueMusic,
+                    contentDescription = "Queue",
+                    tint = if (fabLook) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
         // Local files opens as a page over the library, like a drill-in.
@@ -1336,6 +1354,48 @@ private fun CollectionView(
 }
 
 /** The row above a Library list: how it is sorted, and a search for this tab only. */
+/** Play and Shuffle in the Look: two words on a rule, not two rounded pills. */
+@Composable
+private fun PlayShuffleRow(
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    enabled: Boolean,
+) {
+    if (!com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        com.orismusic.client.ui.components.PlayPill(onClick = onPlay, enabled = enabled)
+        com.orismusic.client.ui.components.ShufflePill(onClick = onShuffle, enabled = enabled)
+        return
+    }
+    val ink = androidx.compose.ui.graphics.Color(0xFF101010)
+    val soft = androidx.compose.ui.graphics.Color(0xFF565350)
+    val loud = androidx.compose.ui.graphics.Color(0xFFE8452B)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "PLAY",
+            color = if (enabled) ink else soft,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            letterSpacing = 2.sp,
+            modifier = Modifier
+                .clickable(enabled = enabled) { onPlay() }
+                .padding(vertical = 10.dp, horizontal = 2.dp),
+        )
+        Spacer(Modifier.width(22.dp))
+        Text(
+            "SHUFFLE",
+            color = if (enabled) loud else soft,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            letterSpacing = 2.sp,
+            modifier = Modifier
+                .clickable(enabled = enabled) { onShuffle() }
+                .padding(vertical = 10.dp, horizontal = 2.dp),
+        )
+    }
+}
+
 @Composable
 private fun LibraryTools(
     sortLabel: String?,
@@ -1368,7 +1428,8 @@ private fun LibraryTools(
         if (searching) {
             OutlinedTextField(
                 value = query, onValueChange = onQuery, singleLine = true,
-                placeholder = { Text("Search") }, shape = RoundedCornerShape(28.dp),
+                placeholder = { Text("Search") },
+                shape = if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

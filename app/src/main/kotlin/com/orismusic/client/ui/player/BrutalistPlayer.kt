@@ -69,6 +69,7 @@ fun BrutalistPlayer(
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.Center) {
             Text(
                 title, color = INK, fontWeight = FontWeight.Black, fontSize = 44.sp,
+                lineHeight = 48.sp,
                 letterSpacing = (-1.5).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(10.dp))
