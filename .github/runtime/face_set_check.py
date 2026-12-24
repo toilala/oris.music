@@ -69,6 +69,21 @@ def pill():
     return best
 
 
+def tap_text(label, seconds=20):
+    """Tap the node whose own text or description is exactly this. The brutalist dock has no
+    descriptions, only the numbers 01, 02 and 03, so the numbers are the way in."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for node in tree().iter('node'):
+            t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+            if t == label:
+                x1, y1, x2, y2 = bounds(node)
+                adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                return True
+        time.sleep(1)
+    return False
+
+
 def first_card():
     best, best_y = None, 10 ** 9
     for node in tree().iter('node'):
@@ -166,7 +181,7 @@ if SCREENS:
     for label, name in SCREENS:
         for attempt in range(3):
             try:
-                if label in ('__brutalist__', '__brutalist_player__'):
+                if label.startswith('__brutalist'):
                     # The second look is a saved setting, so the frame writes it, restarts the app
                     # and puts the normal look back afterwards.
                     write_appearance(brutalist=True)
@@ -219,6 +234,36 @@ if SCREENS:
                     if not opened:
                         raise AssertionError('the mini player did not open the player')
                     time.sleep(3)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
+                if label in ('__brutalist_search__', '__brutalist_library__'):
+                    # The tabs in this language are the numbers in the dock, with no descriptions
+                    # to search for, so the frame taps the number itself.
+                    wait_label('ORIS', seconds=90)
+                    time.sleep(3)
+                    number = '02' if label == '__brutalist_search__' else '03'
+                    if not tap_text(number):
+                        raise AssertionError('no ' + number + ' in the dock')
+                    time.sleep(5)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
+                if label == '__brutalist_album__':
+                    wait_label('ORIS', seconds=90)
+                    time.sleep(3)
+                    card = None
+                    end = time.monotonic() + 20
+                    while card is None and time.monotonic() < end:
+                        card = first_card()
+                        if card is None:
+                            time.sleep(1)
+                    if card is None:
+                        raise AssertionError('no card to open on brutalist Home')
+                    adb('shell', 'input', 'tap', str(card[0]), str(card[1]))
+                    time.sleep(5)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     write_appearance(brutalist=False)
@@ -345,7 +390,7 @@ if SCREENS:
                 # A face that turns the second look on and then fails must not leave it on: the
                 # next face would then be shot in the wrong language, which is how the plain Home
                 # frame failed after the player one.
-                if label in ('__brutalist__', '__brutalist_player__'):
+                if label.startswith('__brutalist'):
                     write_appearance(brutalist=False)
                 print('RETRY ' + name + ' ' + str(error), flush=True)
                 time.sleep(2)
