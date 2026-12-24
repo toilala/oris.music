@@ -136,28 +136,32 @@ fun QueueScreen(
             if (inSheet) {
                 // On the player page the header is plain text on the ambient, like the source
                 // queue: no filled app-bar band.
+                val queueLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+                val ink = if (queueLook) androidx.compose.ui.graphics.Color(0xFF101010) else androidx.compose.ui.graphics.Color.White
+                val soft = if (queueLook) androidx.compose.ui.graphics.Color(0xFF565350) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
                 Row(
                     Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 16.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Up next",
+                        if (queueLook) "UP NEXT" else "Up next",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = androidx.compose.ui.graphics.Color.White,
+                        fontFamily = if (queueLook) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                        color = ink,
                         modifier = Modifier.weight(1f),
                     )
                     androidx.compose.material3.TextButton(
                         onClick = { saving = true },
                         enabled = count > 0,
-                    ) { Text(if (saved && savedCount == count) "Saved" else "Save", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
+                    ) { Text(if (saved && savedCount == count) "Saved" else "Save", color = soft) }
                     androidx.compose.material3.TextButton(
                         onClick = {
                             try { connection?.clearQueue() } catch (e: Exception) { }
                             version++
                         },
                         enabled = count > 0,
-                    ) { Text("Clear", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)) }
+                    ) { Text("Clear", color = soft) }
                 }
             }
         },
