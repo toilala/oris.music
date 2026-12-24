@@ -408,7 +408,9 @@ fun QueueScreen(
                         }
                     }
                 }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else if (com.orismusic.client.settings.AppearanceSettings.brutalist) 136.dp else EchoDims.AppBar, bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
+                // The Look's queue ends above the two bands, so no row is cut by the mini player.
+                val queueLook = !inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(bottom = if (queueLook) 248.dp else 0.dp).nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else if (queueLook) 136.dp else EchoDims.AppBar, bottom = if (queueLook) 16.dp else com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
                     if (selection.isNotEmpty()) {
                         // Above the first row, never at the bottom: the bar is about the list under
                         // it, and a bar at the foot of the screen reads as another control.
