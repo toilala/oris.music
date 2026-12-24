@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -471,31 +472,64 @@ fun SongRow(
     onLongClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
+    // In the brutalist Look a list is a page of rules: the cover squared, the title in the bold
+    // face, the second line in mono, and one hairline closing the row. The row itself is square
+    // and unlit, because a rounded highlight is the thing this language refuses.
+    val brutalist = com.orismusic.client.settings.AppearanceSettings.brutalist
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = OrisDimens.ListRowHeight)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = if (brutalist) 16.dp else 12.dp)
             .clip(OrisShapes.Row)
-            .background(if (highlight) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+            .background(if (highlight && !brutalist) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+            .then(
+                if (brutalist) {
+                    Modifier.drawBehind {
+                        val y = size.height - 1.dp.toPx() / 2f
+                        drawLine(
+                            color = Color(0xFF101010),
+                            start = androidx.compose.ui.geometry.Offset(0f, y),
+                            end = androidx.compose.ui.geometry.Offset(size.width, y),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                } else Modifier,
+            )
             .then(
                 if (onLongClick == null) Modifier.pressClickable(onClick, 0.98f)
                 else Modifier.pressCombinedClickable(onClick, onLongClick, 0.98f),
             )
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = if (brutalist) 0.dp else 8.dp, vertical = if (brutalist) 14.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                title,
+                style = if (brutalist) MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                ) else MaterialTheme.typography.bodyLarge,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = titleColor ?: if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (brutalist) {
+                if (subtitle.isNotBlank()) Text(
+                    subtitle.uppercase(),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
+                    ),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = subtitleColor ?: Color(0xFF565350),
+                )
+            } else {
+                Text(
+                    subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         trailing()
     }
