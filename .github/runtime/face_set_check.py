@@ -271,6 +271,93 @@ if SCREENS:
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     write_appearance(brutalist=False)
                     break
+                if label.startswith('__brutalist_settings'):
+                    # In this language the settings door is the word SETTINGS in the bar, so the
+                    # frame taps the word; the badge corner is only the fallback.
+                    wait_label('ORIS', seconds=90)
+                    time.sleep(3)
+                    opened = tap_text('SETTINGS')
+                    if not opened:
+                        w, h = screen_size()
+                        adb('shell', 'input', 'tap', str(int(w * 0.91)), str(int(h * 0.055) + 40))
+                        time.sleep(3)
+                        if not tap_text('Looks'):
+                            adb('shell', 'input', 'keyevent', '4')
+                    time.sleep(3)
+                    if label == '__brutalist_settings_looks__':
+                        if not tap_text('Looks'):
+                            raise AssertionError('no Looks row on the settings list')
+                        time.sleep(4)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
+                if label == '__brutalist_queue__':
+                    wait_label('ORIS', seconds=90)
+                    time.sleep(3)
+                    if not tap_text('03'):
+                        raise AssertionError('no library tab in the dock')
+                    time.sleep(4)
+                    spot = None
+                    end = time.monotonic() + 20
+                    while spot is None and time.monotonic() < end:
+                        for node in tree().iter('node'):
+                            if (node.get('content-desc') or '').strip() == 'Queue':
+                                x1, y1, x2, y2 = bounds(node)
+                                spot = ((x1 + x2) // 2, (y1 + y2) // 2)
+                                break
+                        if spot is None:
+                            time.sleep(1)
+                    if spot is None:
+                        raise AssertionError('no queue button on the library page')
+                    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+                    time.sleep(4)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
+                if label == '__brutalist_words__':
+                    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+                    wait_label('Local audio playing', seconds=30)
+                    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+                    time.sleep(3)
+                    w, h = screen_size()
+                    opened = False
+                    for dy in (548, 500, 600):
+                        adb('shell', 'input', 'tap', str(w // 2), str(h - dy))
+                        time.sleep(3)
+                        for node in tree().iter('node'):
+                            words = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
+                            if 'NOW PLAYING' in words or 'CLOSE' in words:
+                                opened = True
+                                break
+                        if opened:
+                            break
+                    if not opened:
+                        raise AssertionError('the mini player did not open the player')
+                    time.sleep(2)
+                    hit = False
+                    for node in tree().iter('node'):
+                        desc = (node.get('content-desc') or '').strip()
+                        if desc in ('Song options', 'Player menu', 'More'):
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(2)
+                            break
+                    for node in tree().iter('node'):
+                        t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if t == 'Lyrics':
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            hit = True
+                            break
+                    if not hit:
+                        raise AssertionError('no lyrics control on the player')
+                    time.sleep(5)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    write_appearance(brutalist=False)
+                    break
                 wait_label('Home', seconds=60)
                 wait_label('Quick picks', seconds=60)
                 time.sleep(2)

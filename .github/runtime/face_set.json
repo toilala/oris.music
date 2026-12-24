@@ -30,6 +30,22 @@
     [
       "__home__",
       "home"
+    ],
+    [
+      "__brutalist_settings__",
+      "settings_brutalist"
+    ],
+    [
+      "__brutalist_settings_looks__",
+      "looks_brutalist"
+    ],
+    [
+      "__brutalist_queue__",
+      "queue_brutalist"
+    ],
+    [
+      "__brutalist_words__",
+      "words_brutalist"
     ]
   ]
 }
