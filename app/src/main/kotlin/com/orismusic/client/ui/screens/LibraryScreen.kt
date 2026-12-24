@@ -497,6 +497,8 @@ fun LibraryScreen(
     }
     val libGlass = remember { com.orismusic.client.ui.glass.GlassState() }
     val pageColor = MaterialTheme.colorScheme.background
+    // Read once, above both the list and the pinned bar: the tab strip and the list both ask it.
+    val lookNow = com.orismusic.client.settings.AppearanceSettings.brutalist
     val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()
     val openedState = androidx.compose.foundation.lazy.rememberLazyListState()
     val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -520,15 +522,22 @@ fun LibraryScreen(
     Box(modifier = modifier) {
         // the tint of the last played song paints the page, only the list records into the glass
         Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
-        Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
+        // In the Look the list's own viewport ends above the two bands, so no row is ever sliced
+        // by the mini player; the default look still scrolls under the frost.
+        val bandRoom = if (com.orismusic.client.settings.AppearanceSettings.brutalist) 248.dp else 0.dp
+        Box(
+            Modifier.fillMaxSize()
+                .padding(bottom = bandRoom)
+                .glassRoot(libGlass, isActive = { barFade > 0.01f }),
+        ) {
         // The Look's pinned bar is a mark, a rule, a big title and the tabs, so the list has to
         // start below all of it; the glass bar it replaces was only 56dp tall.
-        val listTop = if (com.orismusic.client.settings.AppearanceSettings.brutalist) 192.dp
+        val listTop = if (lookNow) (if (openGroup != null) 132.dp else 192.dp)
             else EchoDims.AppBar + 60.dp
         // In the brutalist Look the list ends above the two bands instead of running under them,
         // so the last row is never sliced by the mini player.
         val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding() +
-            (if (com.orismusic.client.settings.AppearanceSettings.brutalist) 230.dp else 0.dp)
+            (if (lookNow) 24.dp else 0.dp)
         if (isCollection) {
             val items = when (section) { 2 -> playlistItems; 5 -> albumItems; else -> artistItems }
             CollectionView(
@@ -920,9 +929,13 @@ fun LibraryScreen(
                 } else {
                     item {
                         Text(
-                            text = if (section == 3) {
-                                "$title  \u00b7  ${countAndLength(shown)}  \u00b7  ${com.orismusic.client.playback.formatBytes(downloadsBytes)} on this phone"
-                            } else "$title  \u00b7  ${countAndLength(shown)}",
+                            text = when {
+                                section == 3 -> "$title  \u00b7  ${countAndLength(shown)}  \u00b7  ${com.orismusic.client.playback.formatBytes(downloadsBytes)} on this phone"
+                                // The page header already says the name, so the line under it is
+                                // the count alone rather than the name a second time.
+                                lookNow && section == 4 -> countAndLength(shown)
+                                else -> "$title  \u00b7  ${countAndLength(shown)}"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -1026,16 +1039,21 @@ fun LibraryScreen(
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Settings, contentDescription = "Settings")
                     }
                 })
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
-            LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
-            LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
-            LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
-            LibraryTab("History", history.size, section == 1) { pickTab(1) }
-            LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
+        // An opened artist or album is its own page in the Look, so the tab strip goes with the
+        // list it belongs to instead of sitting over the page as a second header.
+        if (!(lookNow && openGroup != null)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+                    .padding(horizontal = if (lookNow) 10.dp else 16.dp, vertical = if (lookNow) 6.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (lookNow) 2.dp else 8.dp),
+            ) {
+                LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
+                LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
+                LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
+                LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
+                LibraryTab("History", history.size, section == 1) { pickTab(1) }
+                LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
+            }
         }
             }
         }
@@ -1580,7 +1598,7 @@ private fun SavedSongRow(
             animationSpec = OrisMotion.press(),
             label = "heart",
         )
-        IconButton(onClick = onToggleLike) {
+        if (!com.orismusic.client.settings.AppearanceSettings.brutalist) IconButton(onClick = onToggleLike) {
             Icon(
                 com.orismusic.client.ui.theme.OrisIcons.Favorite,
                 contentDescription = if (liked) "Remove from liked songs" else "Like song",
@@ -1595,7 +1613,13 @@ private fun SavedSongRow(
 /** One tab in the library's switcher: a compact pill that fills when picked. */
 @Composable
 private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: () -> Unit) =
-    PillTab("$title $count", selected, onClick)
+    // The Look's tabs are words on rules; the counts live in the dock, and dropping them is what
+    // lets the six of them fit on one line instead of ending on a clipped letter.
+    PillTab(
+        if (com.orismusic.client.settings.AppearanceSettings.brutalist) title else "$title $count",
+        selected,
+        onClick,
+    )
 
 /** The compact rounded pill used for tab and mode switchers. */
 @Composable
@@ -1604,14 +1628,14 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
     // one: no pill, no fill, nothing rounded.
     if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
         androidx.compose.foundation.layout.Column(
-            Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text.uppercase(),
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 color = if (selected) androidx.compose.ui.graphics.Color(0xFF101010) else androidx.compose.ui.graphics.Color(0xFF565350),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))

@@ -508,8 +508,11 @@ fun SongRow(
             .padding(horizontal = if (brutalist) 0.dp else 8.dp, vertical = if (brutalist) 14.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
-        Spacer(Modifier.width(14.dp))
+        // The Look's list is type on rules: no cover in the row, the way Home reads.
+        if (!brutalist) {
+            Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
+            Spacer(Modifier.width(14.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 title,
