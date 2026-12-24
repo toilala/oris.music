@@ -1,5 +1,8 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -66,6 +69,12 @@ fun SkinChooser(
     modifier: Modifier = Modifier,
     connection: com.orismusic.client.playback.PlayerConnection? = null,
 ) {
+    // Inside a Look that is a whole language, the style list is that Look's own player: one face,
+    // with its seek, button and size rows under it, rather than the vanilla list of faces.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        BrutalistPlayerStudio(connection, onDismiss)
+        return
+    }
     val skins = remember { availableSkins() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pager = rememberPagerState(
@@ -351,3 +360,63 @@ private fun coverLuma(image: androidx.compose.ui.graphics.ImageBitmap): Float = 
 /** Taps die here (the preview's buttons are look, not touch); drags pass through to the pager. */
 private fun Modifier.skinPreviewShield(onTap: () -> Unit): Modifier =
     this.pointerInput(Unit) { detectTapGestures { onTap() } }
+
+/**
+ * The brutalist Look's own player design screen: the player as it is, live on the song that is
+ * playing, with the rows that belong to it underneath. No face list, because this Look has one
+ * face, and nothing to press Apply for.
+ */
+@Composable
+private fun BrutalistPlayerStudio(
+    connection: com.orismusic.client.playback.PlayerConnection?,
+    onDismiss: () -> Unit,
+) {
+    val meta = connection?.currentMetadata?.collectAsState()?.value
+    val playing = connection?.isPlaying?.collectAsState()?.value ?: false
+    val position = connection?.currentPosition?.collectAsState()?.value ?: 0L
+    val duration = connection?.duration?.collectAsState()?.value ?: 0L
+    val title = meta?.title?.toString().orEmpty().ifBlank { "Nothing playing" }
+    val artist = meta?.artist?.toString().orEmpty().ifBlank { "Oris" }
+    Column(Modifier.fillMaxSize().background(Color(0xFFF7F4EE))) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "CLOSE",
+                color = Color(0xFF101010), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontSize = 11.sp, letterSpacing = 2.sp,
+                modifier = Modifier.pressClickable(onDismiss, 0.9f),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "THE PLAYER",
+                color = Color(0xFFE8452B), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF101010)))
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            com.orismusic.client.ui.player.BrutalistPlayer(
+                title = title,
+                artist = artist,
+                position = position,
+                duration = duration.coerceAtLeast(1L),
+                playing = playing,
+                onSeekTo = { connection?.seekTo(it) },
+                onPlayPause = { connection?.togglePlayPause() },
+                onNext = { connection?.seekToNext() },
+                onPrevious = { connection?.seekToPrevious() },
+                onCollapse = { onDismiss() },
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF101010)))
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 260.dp)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+            com.orismusic.client.ui.player.skin.FaceCustomRows()
+        }
+    }
+}
