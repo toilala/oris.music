@@ -524,7 +524,9 @@ fun LibraryScreen(
         Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
         // In the Look the list's own viewport ends above the two bands, so no row is ever sliced
         // by the mini player; the default look still scrolls under the frost.
-        val bandRoom = if (com.orismusic.client.settings.AppearanceSettings.brutalist) 248.dp else 0.dp
+        // The strip of paper between the end of the list and the band is what stops a cut row
+        // reading as the band eating it, so it is wider here than the band itself.
+        val bandRoom = if (com.orismusic.client.settings.AppearanceSettings.brutalist) 292.dp else 0.dp
         Box(
             Modifier.fillMaxSize()
                 .padding(bottom = bandRoom)

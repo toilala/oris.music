@@ -260,9 +260,11 @@ if SCREENS:
                     if not tap_text('03'):
                         raise AssertionError('no library tab in the dock')
                     time.sleep(4)
-                    if not tap_text('Artists 13'):
-                        if not tap_text('ARTISTS 13'):
-                            raise AssertionError('no artists tab on the library page')
+                    # The Look's tabs carry no counts, so the tab is the word alone.
+                    if not tap_text('ARTISTS'):
+                        if not tap_text('Artists 13'):
+                            if not tap_text('Artists'):
+                                raise AssertionError('no artists tab on the library page')
                     time.sleep(3)
                     if not tap_text('Fixture Artist 1'):
                         raise AssertionError('no artist row to open')
