@@ -990,7 +990,10 @@ fun LibraryScreen(
         }
         // the pinned bar and tabs frost over whatever scrolls under them
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
-            if (barFade > 0.01f) EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            // In the Look the bar is paper and a rule; the frost under it would only paint a grey
+            // band over the page, so it is not drawn at all.
+            if (barFade > 0.01f && !com.orismusic.client.settings.AppearanceSettings.brutalist)
+                EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
             Column(
                 Modifier.fillMaxWidth().stableStatusBarsPadding()
                     // With the frost gone the pinned bar has to paint its own paper, or the window
