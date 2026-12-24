@@ -647,8 +647,16 @@ fun SearchScreen(
                     }) { Icon(Icons.Filled.Clear, "Clear search") }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                colors = OutlinedTextFieldDefaults.colors(
+                shape = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                    RoundedCornerShape(0.dp) else RoundedCornerShape(28.dp),
+                colors = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+                    OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = androidx.compose.ui.graphics.Color(0xFFF7F4EE),
+                        unfocusedContainerColor = androidx.compose.ui.graphics.Color(0xFFF7F4EE),
+                        focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                        unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
+                    )
+                else OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     focusedBorderColor = MaterialTheme.colorScheme.outline,
