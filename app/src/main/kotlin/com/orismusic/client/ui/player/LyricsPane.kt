@@ -139,6 +139,12 @@ private fun lyricColourAccent(artworkGlow: Color, backdrop: Color): Color {
 
 @Composable
 fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Boolean = false, onImmersiveChange: (Boolean) -> Unit = {}, modifier: Modifier = Modifier, pageProgress: () -> Float = { 1f }, morph: CardMorphState? = null, debugPositionMs: Long? = null) {
+    // In the brutalist Look the words are a page of type, not a card that flies out of the player,
+    // so the whole morphing pane is replaced rather than restyled inside.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        BrutalistLyrics(connection, onClose, modifier)
+        return
+    }
     val metadata by connection.currentMetadata.collectAsState()
     val position by connection.currentPosition.collectAsState()
     val duration by connection.duration.collectAsState()
