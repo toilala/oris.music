@@ -19,6 +19,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -647,6 +648,12 @@ fun CreatePlaylistDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
+        // In the brutalist Look a dialog is paper with one hairline around it: square, unlit, and
+        // titled in the bold face rather than a tinted container with a rounded corner.
+        containerColor = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+            androidx.compose.ui.graphics.Color(0xFFF7F4EE) else androidx.compose.material3.AlertDialogDefaults.containerColor,
+        modifier = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
+            Modifier.border(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)) else Modifier,
         title = { Text("New playlist") },
         text = {
             androidx.compose.material3.OutlinedTextField(
