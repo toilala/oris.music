@@ -908,8 +908,12 @@ fun LibraryScreen(
                         IconButton(onClick = { openGroup = null; query = "" }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                         }
-                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (!lookNow) {
+                            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
                 item {
@@ -1026,7 +1030,13 @@ fun LibraryScreen(
                         else androidx.compose.ui.graphics.Color.Transparent,
                     ),
             ) {
-                EchoTitleBar("Library", titleShown, restLabel = "Library", trailing = {
+                // An opened artist or album is the page, so its name is the page title and the
+                // library's own title steps aside: one header, not two.
+                EchoTitleBar(
+                    if (lookNow && openGroup != null) openGroup.orEmpty() else "Library",
+                    titleShown,
+                    restLabel = "Library",
+                    trailing = {
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
                     }
