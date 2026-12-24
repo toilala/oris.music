@@ -390,7 +390,9 @@ fun SearchScreen(
         ) {
             // room for the pinned bar, the field and the chip rows; the lists scroll under them
             val searchTop = EchoDims.AppBar + 120.dp + (if (submittedQuery.isNotBlank()) 48.dp else 0.dp)
-            val searchBottom = bottomInsetPadding().calculateBottomPadding()
+            // The look ends its lists above the two bands rather than under them.
+            val searchBottom = bottomInsetPadding().calculateBottomPadding() +
+                (if (com.orismusic.client.settings.AppearanceSettings.brutalist) 230.dp else 0.dp)
 
             if (suggestions.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxSize(), state = suggestState,

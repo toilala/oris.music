@@ -518,7 +518,10 @@ fun LibraryScreen(
         Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
         Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
         val listTop = EchoDims.AppBar + 60.dp
-        val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
+        // In the brutalist Look the list ends above the two bands instead of running under them,
+        // so the last row is never sliced by the mini player.
+        val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding() +
+            (if (com.orismusic.client.settings.AppearanceSettings.brutalist) 230.dp else 0.dp)
         if (isCollection) {
             val items = when (section) { 2 -> playlistItems; 5 -> albumItems; else -> artistItems }
             CollectionView(
