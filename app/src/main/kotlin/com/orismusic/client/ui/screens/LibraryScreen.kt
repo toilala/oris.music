@@ -1287,20 +1287,42 @@ private fun CollectionView(
             itemsIndexed(items, key = { _, it -> it.key }) { i, item ->
                 var menu by remember { mutableStateOf(false) }
                 Box(Modifier.animateItem().entrance(i)) {
+                    // A playlist, album or artist row in the brutalist Look is a ruled line of type
+                    // with no cover: the title in the bold face, the count in mono, a hairline under.
+                    val libLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+                    Column(Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = if (libLook) 20.dp else 12.dp, vertical = if (libLook) 0.dp else 2.dp)
                             .clip(com.orismusic.client.ui.theme.OrisShapes.Row)
                             .combinedClickable(onClick = { onOpen(item) }, onLongClick = { menu = true })
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = if (libLook) 0.dp else 8.dp, vertical = if (libLook) 14.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(item.thumb, Modifier.size(58.dp).clip(cover), cover, px = 300)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text((if (item.pinned) "Pinned \u00b7 " else "") + item.subtitle, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (!libLook) {
+                            Artwork(item.thumb, Modifier.size(58.dp).clip(cover), cover, px = 300)
+                            Spacer(Modifier.width(14.dp))
                         }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                item.title,
+                                style = if (libLook) MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ) else MaterialTheme.typography.titleMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                (if (item.pinned) "Pinned \u00b7 " else "") + item.subtitle,
+                                style = if (libLook) MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                ) else MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (libLook) Box(
+                        Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)),
+                    )
                     }
                     androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         androidx.compose.material3.DropdownMenuItem(
