@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -279,10 +280,16 @@ fun QueueScreen(
                 }
                 @androidx.compose.runtime.Composable
                 fun Header(text: String) = Text(
-                    text,
+                    if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) text.uppercase() else text,
                     style = if (inSheet) MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleSmall,
-                    color = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+                    color = if (inSheet) androidx.compose.ui.graphics.Color.White
+                        else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFFE8452B)
+                        else MaterialTheme.colorScheme.primary,
+                    fontFamily = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                    fontWeight = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                    fontSize = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    letterSpacing = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 2.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 20.dp else 14.dp, bottom = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 8.dp else 4.dp),
                 )
                 // Where every draggable row sits, so a drop lands on the row under the finger
                 // instead of on a count of rows travelled. Shared by both sections below.
@@ -393,7 +400,7 @@ fun QueueScreen(
                                             },
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
                                 )
@@ -401,7 +408,7 @@ fun QueueScreen(
                         }
                     }
                 }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else EchoDims.AppBar, bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollWatcher), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = if (inSheet) 0.dp else if (com.orismusic.client.settings.AppearanceSettings.brutalist) 136.dp else EchoDims.AppBar, bottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding())) {
                     if (selection.isNotEmpty()) {
                         // Above the first row, never at the bottom: the bar is about the list under
                         // it, and a bar at the foot of the screen reads as another control.
@@ -434,7 +441,10 @@ fun QueueScreen(
                             Text(
                                 text = queueTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f)
+                                    else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFF565350)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontFamily.Monospace else null,
                                 modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
                             )
                         }
@@ -533,7 +543,7 @@ fun QueueScreen(
                                                 },
                                                 contentAlignment = Alignment.Center,
                                             ) {
-                                                Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Icon(androidx.compose.material.icons.Icons.Rounded.DragHandle, "Move", tint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         },
                                     )
@@ -569,9 +579,68 @@ fun QueueScreen(
             }
         }
         if (!inSheet) {
-            // The pinned bar frosts only what the list recorded; it never records itself.
+            val pageLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+            // The pinned bar frosts only what the list recorded; it never records itself. In the
+            // Look there is no frost: the bar is paper with rules, and it carries its own height.
             Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
-                if (barFade > 0.01f) EchoGlassBackdrop(queueGlass, { barFade }, MaterialTheme.colorScheme.background, Modifier.matchParentSize())
+                if (barFade > 0.01f && !pageLook)
+                    EchoGlassBackdrop(queueGlass, { barFade }, MaterialTheme.colorScheme.background, Modifier.matchParentSize())
+                if (pageLook) {
+                    val ink = androidx.compose.ui.graphics.Color(0xFF101010)
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(androidx.compose.ui.graphics.Color(0xFFF7F4EE)),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().height(52.dp).padding(start = 6.dp, end = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back from queue", tint = ink)
+                            }
+                            Text(
+                                "ORIS",
+                                color = ink,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                fontSize = 13.sp,
+                                letterSpacing = 4.sp,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (saved && savedCount == count) "SAVED" else "SAVE",
+                                color = ink,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                letterSpacing = 2.sp,
+                                modifier = Modifier
+                                    .clickable(enabled = count > 0) { saving = true }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                            )
+                            Text(
+                                "OPEN",
+                                color = ink,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                letterSpacing = 2.sp,
+                                modifier = Modifier
+                                    .clickable(enabled = count > 0) { onOpenPlayer() }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+                        Text(
+                            "QUEUE",
+                            color = ink,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                            fontSize = 40.sp,
+                            lineHeight = 42.sp,
+                            letterSpacing = (-1).sp,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
+                        )
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+                    }
+                } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back from queue")
@@ -585,6 +654,7 @@ fun QueueScreen(
                             Icon(Icons.Filled.ExpandLess, "Open player")
                         }
                     })
+                }
                 }
             }
         }
