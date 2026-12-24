@@ -148,6 +148,23 @@ internal val LocalInSettingsCard = androidx.compose.runtime.compositionLocalOf {
 /** The coloured mark that leads a settings row: one feature, one colour, one glyph. */
 @Composable
 internal fun SettingsRowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color?) {
+    // In the brutalist Look the mark is a dot, not a tile: the language reduces everything that is
+    // not type to a hairline or a dot, and a tinted rounded square is a small card.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        val loud = tint == MaterialTheme.colorScheme.tertiary
+        androidx.compose.foundation.layout.Box(
+            Modifier.padding(end = 14.dp).size(34.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(7.dp).background(
+                    if (loud) androidx.compose.ui.graphics.Color(0xFFE8452B) else androidx.compose.ui.graphics.Color(0xFF101010),
+                    androidx.compose.foundation.shape.CircleShape,
+                ),
+            )
+        }
+        return
+    }
     val color = tint ?: MaterialTheme.colorScheme.primary
     androidx.compose.foundation.layout.Box(
         Modifier.padding(end = 14.dp).size(34.dp)
@@ -161,9 +178,12 @@ internal fun SettingsRowIcon(icon: androidx.compose.ui.graphics.vector.ImageVect
 
 @Composable
 internal fun SettingsCard(content: @Composable () -> Unit) {
+    val brutalist = com.orismusic.client.settings.AppearanceSettings.brutalist
     Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = if (brutalist) androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
+                else androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = if (brutalist) androidx.compose.ui.graphics.Color(0xFFF7F4EE) else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = if (brutalist) androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,36 @@ import androidx.compose.ui.unit.dp
 /** The title bar every top-level screen shares with Home: 52dp, title at 16dp, actions on the right. */
 @Composable
 fun ScreenHeader(title: String, modifier: Modifier = Modifier, leading: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
+    // In the brutalist Look the bar is type over a rule: no coloured dot, no serif, and a hairline
+    // closing the bar so the page below it starts at a line rather than at a shadow.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        Row(
+            modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp, end = 16.dp)
+                .drawBehind {
+                    val y = size.height - 1.dp.toPx() / 2f
+                    drawLine(
+                        color = androidx.compose.ui.graphics.Color(0xFF101010),
+                        start = androidx.compose.ui.geometry.Offset(0f, y),
+                        end = androidx.compose.ui.geometry.Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading()
+            Text(
+                title.uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = androidx.compose.ui.graphics.Color(0xFF101010),
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            actions()
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
