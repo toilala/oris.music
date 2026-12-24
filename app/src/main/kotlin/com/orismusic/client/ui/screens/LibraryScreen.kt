@@ -903,17 +903,13 @@ fun LibraryScreen(
             val playable = shown.matchedForPlayback()
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
-                if (openGroup != null && (section == 4 || section == 5)) item {
+                if (openGroup != null && (section == 4 || section == 5) && !lookNow) item {
                     Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { openGroup = null; query = "" }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                         }
-                        if (!lookNow) {
-                            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
+                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 item {
@@ -1037,6 +1033,21 @@ fun LibraryScreen(
                     titleShown,
                     restLabel = "Library",
                     trailing = {
+                    // In the Look the way back sits in the bar with the other navigation, not on a
+                    // line of its own under the title.
+                    if (lookNow && openGroup != null) {
+                        Text(
+                            "BACK",
+                            color = androidx.compose.ui.graphics.Color(0xFF101010),
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            letterSpacing = 2.sp,
+                            modifier = Modifier
+                                .clickable { openGroup = null; query = "" }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
                     }
