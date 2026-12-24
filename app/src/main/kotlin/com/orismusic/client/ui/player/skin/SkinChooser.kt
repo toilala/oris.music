@@ -54,9 +54,11 @@ private val Warm = Color(0xFFE8B4A0)
  * rejected for now, so it stays in the code but is not offered: unlisted, not deleted.
  */
 private fun availableSkins(): List<PlayerSkin> =
-    // Only the faces that are copies of a real player. The four I drew myself are out of the
-    // picker on his word: each port is added here the day its frame is on main.
-    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.LastWave, PlayerSkin.Tiles)
+    // Four faces, each a different arrangement rather than a restyle of another: Oris is the app's
+    // own full-bleed page, Cover floats a card on the artwork, Hero zooms the artwork and puts the
+    // controls in a band, Vinyl is the record. Tiles came out on his word that most of the list was
+    // the same thing with nothing to tell them apart: it was Cover without the card.
+    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.LastWave)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens
