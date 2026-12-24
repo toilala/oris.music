@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.music.innertube.models.SongItem
 import com.orismusic.client.ui.components.Artwork
 import kotlinx.coroutines.delay
@@ -453,6 +454,43 @@ fun EchoTitleBar(
     restLabel: String = "Oris",
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    // In the brutalist Look the bar is type over rules: the mark in mono, the page title huge in the
+    // bold face, and hairlines closing both. No logo blur, no collapse animation.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().height(52.dp).padding(start = 20.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "ORIS",
+                    color = androidx.compose.ui.graphics.Color(0xFF101010),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontSize = 13.sp,
+                    letterSpacing = 4.sp,
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                trailing?.invoke()
+            }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)),
+            )
+            Text(
+                title.uppercase(),
+                color = androidx.compose.ui.graphics.Color(0xFF101010),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontSize = 40.sp,
+                lineHeight = 42.sp,
+                letterSpacing = (-1).sp,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
+            )
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)),
+            )
+        }
+        return
+    }
     val haptic = LocalHapticFeedback.current
     val swap by androidx.compose.animation.core.animateFloatAsState(
         if (titleShown) 1f else 0f, androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "bar swap",

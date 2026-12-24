@@ -1099,6 +1099,37 @@ private fun ShortcutCard(item: LibItem, modifier: Modifier = Modifier, onOpen: (
 /** The shortcut cards as two columns, so the lead entries read as tiles instead of rows. */
 @Composable
 private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
+    // In the brutalist Look these are ruled rows: the label in the bold face, the count in mono on
+    // the right, a hairline under each. No tonal tile, no icon, no two-across grid.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        Column(Modifier.fillMaxWidth()) {
+            lead.forEach { entry ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(entry) }
+                        .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        entry.title.uppercase(),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        letterSpacing = 0.5.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF101010),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        entry.subtitle.uppercase(),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.5.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF565350),
+                    )
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)))
+            }
+        }
+        return
+    }
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         lead.chunked(2).forEachIndexed { row, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1113,6 +1144,39 @@ private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
 
 @Composable
 private fun EntryTile(item: LibItem, index: Int, grid: Boolean, onOpen: (LibItem) -> Unit) {
+    // A playlist, album or artist in the brutalist Look is a ruled row of type, coverless: the
+    // title in the bold face, the second line in mono, a hairline under it.
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        Column(Modifier.fillMaxWidth().clickable { onOpen(item) }) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.title,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        letterSpacing = (-0.2).sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF101010),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.subtitle.isNotBlank()) Text(
+                        item.subtitle.uppercase(),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.5.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF565350),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color(0xFF101010)))
+        }
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val shape = com.orismusic.client.ui.theme.OrisShapes.Card
     val icon = item.icon ?: return
