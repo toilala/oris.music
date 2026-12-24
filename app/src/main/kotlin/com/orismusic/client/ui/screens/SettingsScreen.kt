@@ -148,17 +148,45 @@ fun SettingsScreen(
                 }
             } else {
             SettingsGroupCard {
+                val profileLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+                val profileName = com.orismusic.client.settings.ProfileSettings.display
                 Row(
-                    Modifier.fillMaxWidth().clickable { openPage = SettingsFolder.Profile }.padding(horizontal = 20.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().clickable { openPage = SettingsFolder.Profile }.padding(horizontal = if (profileLook) 16.dp else 20.dp, vertical = 14.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    ProfileBadge(com.orismusic.client.settings.ProfileSettings.display, 48.dp)
+                    if (profileLook) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(44.dp)
+                                .border(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            Text(
+                                profileName.take(1).uppercase(),
+                                color = androidx.compose.ui.graphics.Color(0xFF101010),
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                fontSize = 16.sp,
+                            )
+                        }
+                    } else {
+                        ProfileBadge(profileName, 48.dp)
+                    }
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(com.orismusic.client.settings.ProfileSettings.display, style = MaterialTheme.typography.titleMedium)
-                        Text("Your orbit: name, listening and stats", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            profileName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (profileLook) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (profileLook) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        )
+                        Text(
+                            "Your orbit: name, listening and stats",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (profileLook) androidx.compose.ui.graphics.Color(0xFF565350) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = if (profileLook) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                        )
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                    if (!profileLook) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
                 }
             }
             for (group in 1..5) {

@@ -288,7 +288,7 @@ fun LibraryScreen(
         LibItem("@local", "Local", "On this device", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Phone),
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
-        LibItem("@import", "Import playlist", "From a CSV or a pasted list", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
+        LibItem("@import", "Import playlist", "CSV, paste or m3u", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
         // In the Look the queue is a row with the other doors: nothing floats over the page.
         if (com.orismusic.client.settings.AppearanceSettings.brutalist)
             LibItem("@queue", "Queue", "What plays next", null, icon = com.orismusic.client.ui.theme.OrisIcons.QueueMusic) else null,
@@ -521,7 +521,10 @@ fun LibraryScreen(
         // the tint of the last played song paints the page, only the list records into the glass
         Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
         Box(Modifier.fillMaxSize().glassRoot(libGlass, isActive = { barFade > 0.01f })) {
-        val listTop = EchoDims.AppBar + 60.dp
+        // The Look's pinned bar is a mark, a rule, a big title and the tabs, so the list has to
+        // start below all of it; the glass bar it replaces was only 56dp tall.
+        val listTop = if (com.orismusic.client.settings.AppearanceSettings.brutalist) 192.dp
+            else EchoDims.AppBar + 60.dp
         // In the brutalist Look the list ends above the two bands instead of running under them,
         // so the last row is never sliced by the mini player.
         val listBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding() +
