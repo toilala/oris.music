@@ -181,9 +181,12 @@ if SCREENS:
                     # can only be judged there, where the last row either clears the mini player
                     # or is still hidden under it.
                     w, h = screen_size()
-                    for _ in range(7):
-                        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.78)),
-                            str(w // 2), str(int(h * 0.32)), '220')
+                    # Swipes stay inside the list itself: a swipe that starts on the mini player
+                    # band opens the player instead of scrolling, which is why the first end frame
+                    # came out identical to the top one.
+                    for _ in range(8):
+                        adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.60)),
+                            str(w // 2), str(int(h * 0.18)), '200')
                         time.sleep(0.4)
                     time.sleep(2)
                     screen_small(name + '_end', width=520)

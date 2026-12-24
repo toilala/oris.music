@@ -58,7 +58,9 @@ fun BrutalistHome(
     // sheet with hairlines has no elevation, so a row cut by a band reads as broken rather than as
     // something floating over it. The room below is the mini player, the gap, the numbers and the
     // nav strip; with no song loaded the mini player is gone and only the dock is left.
-    val bottomRoom = if (connection == null) 115.dp else 230.dp
+    // A strip of paper is left between the end of the list and the band's hairline, so the cut
+    // edge of the list reads as the end of the scroll rather than as a band slicing a row.
+    val bottomRoom = if (connection == null) 130.dp else 248.dp
     LazyColumn(
         modifier.fillMaxSize().background(PAPER).padding(bottom = bottomRoom),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
