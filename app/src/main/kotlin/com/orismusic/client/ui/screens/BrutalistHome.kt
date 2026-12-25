@@ -191,13 +191,18 @@ private fun SectionHead(number: String, title: String) {
     }
 }
 
+/** A name the page can actually show: trimmed, and dropped when it carries no letter or digit.
+ *  The catalogue sometimes credits a song to a name of nothing but invisible characters, which
+ *  draws an empty second line instead of falling through to the album. */
+private fun readableName(raw: String?): String =
+    raw.orEmpty().trim().takeIf { name -> name.any { it.isLetterOrDigit() } }.orEmpty()
+
 /** The line under a title: the credited artist, the album when the feed credits no one, and the
  *  plain word when it knows neither, so a row never loses its second line. */
-private fun underLine(song: SongItem): String =
-    song.artists.joinToString { it.name }
-        .ifBlank { song.album?.name.orEmpty() }
-        .ifBlank { "Song" }
-        .uppercase()
+private fun underLine(song: SongItem): String {
+    val credited = song.artists.map { readableName(it.name) }.filter { it.isNotEmpty() }.joinToString(", ")
+    return credited.ifBlank { readableName(song.album?.name) }.ifBlank { "Song" }.uppercase()
+}
 
 @Composable
 private fun SongLine(song: SongItem, onClick: () -> Unit) {
