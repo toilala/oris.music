@@ -138,7 +138,7 @@ fun TapeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(6.dp))
             FaceTransport(state, Card) { m -> TapeKeys(state, m) }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 54.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 FootWord(if (state.liked) "LIKED" else "LIKE", state.likeTargetModifier, { state.onToggleLike() })
                 FootWord("WORDS", Modifier, { state.onOpenLyrics() })
                 FootWord("QUEUE", Modifier, { state.onOpenQueue() })
@@ -165,7 +165,7 @@ private fun Reels(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val rightPack = empty + (full - empty) * progress
         // The tape runs from the rim of one pack to the rim of the other, so it starts and ends
         // exactly where the tape would touch each roll.
-        val tapeY = middleY + kotlin.math.min(leftPack, rightPack) * 0.42f
+        val tapeY = middleY - kotlin.math.min(leftPack, rightPack) * 0.42f
         val dy = tapeY - middleY
         val leftEdge = leftX + kotlin.math.sqrt((leftPack * leftPack - dy * dy).coerceAtLeast(0f))
         val rightEdge = rightX - kotlin.math.sqrt((rightPack * rightPack - dy * dy).coerceAtLeast(0f))
@@ -194,8 +194,6 @@ private fun Reels(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 drawCircle(Hub.copy(alpha = 0.65f), radius * 0.06f, centre)
             }
         }
-        // The played part of the tape, marked on the right roll's rim.
-        drawCircle(Loud.copy(alpha = 0.85f), radius * 0.94f, Offset(rightX, middleY), style = Stroke(1.5.dp.toPx()))
     }
 }
 

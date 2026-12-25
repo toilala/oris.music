@@ -74,8 +74,10 @@ fun BookFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         // The plate, with the ribbon down its edge: the tail of the ribbon is the place in the song.
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Column(Modifier.fillMaxWidth().padding(end = 14.dp)) {
+        // The ribbon lives inside the plate's own box, so it is as tall as the plate and never
+        // takes the height of the page, which would push everything else off it.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+            Box(Modifier.fillMaxWidth().padding(end = 14.dp)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(1.dp))) {
                     if (state.previewArt != null) {
                         Image(state.previewArt, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -88,10 +90,10 @@ fun BookFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                Box(Modifier.fillMaxWidth().height(1.dp).background(PageInk.copy(alpha = 0.35f)))
+                Ribbon(state, Modifier.align(Alignment.TopEnd).width(10.dp).fillMaxHeight())
             }
-            Ribbon(state, Modifier.align(Alignment.TopEnd).width(10.dp).fillMaxHeight())
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().padding(end = 14.dp).height(1.dp).background(PageInk.copy(alpha = 0.35f)))
         }
 
         Spacer(Modifier.height(14.dp))
@@ -131,7 +133,7 @@ fun BookFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             FaceTransport(state, PageInk) { m -> BookKeys(state, m) }
             Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                Modifier.fillMaxWidth().padding(bottom = 54.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {

@@ -596,11 +596,11 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // The synced lines, in the clear space between the record and the title.
         if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 118.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.2f),
+            Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 186.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.2f),
         )
 
         // Title, artist and the format badge, bottom left.
-        Column(Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 30.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 46.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     state.title,
