@@ -283,7 +283,7 @@ fun QueueScreen(
                     if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) text.uppercase() else text,
                     style = if (inSheet) MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleSmall,
                     color = if (inSheet) androidx.compose.ui.graphics.Color.White
-                        else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFFE8452B)
+                        else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFFC6321B)
                         else MaterialTheme.colorScheme.primary,
                     fontFamily = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontFamily.Monospace else null,
                     fontWeight = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontWeight.Bold else null,
