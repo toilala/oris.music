@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +55,7 @@ import com.music.innertube.pages.HomePage
 private val PAPER = Color(0xFFF7F4EE)
 private val INK = Color(0xFF101010)
 private val INK_SOFT = Color(0xFF565350)
-private val LOUD = Color(0xFFE8452B)
+private val LOUD = Color(0xFFC6321B)
 private val HAIRLINE = Color(0xFF101010)
 
 @Composable
@@ -88,7 +91,7 @@ fun BrutalistHome(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "SETTINGS", color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                        "SETTINGS", color = INK, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                         letterSpacing = 2.sp, modifier = Modifier.clickable { onSettings() },
                     )
                 }
@@ -100,7 +103,7 @@ fun BrutalistHome(
                 )
                 Text(
                     "PLAY WHAT YOU KEEP COMING BACK TO",
-                    color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                    color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     letterSpacing = 2.sp, modifier = Modifier.padding(start = 20.dp, bottom = 18.dp),
                 )
                 Rule()
@@ -141,6 +144,14 @@ fun BrutalistHome(
                     }.padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
+                    // A print page can carry a plate: the song's own picture, framed like an
+                    // illustration, so a person can recognise it by sight and not only by the
+                    // two lines of type the language used to give them.
+                    com.orismusic.client.ui.components.Artwork(
+                        item.thumbnail,
+                        Modifier.padding(end = 14.dp).size(54.dp).border(1.dp, INK),
+                        RectangleShape, title, px = 200,
+                    )
                     Text(
                         title, color = INK, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                         letterSpacing = (-0.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -148,7 +159,7 @@ fun BrutalistHome(
                     )
                     if (under.isNotBlank()) Text(
                         under.uppercase(), color = INK_SOFT, fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp, letterSpacing = 1.5.sp, maxLines = 1,
+                        fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 14.dp, top = 6.dp),
                     )
                 }
@@ -171,7 +182,7 @@ private fun SectionHead(number: String, title: String) {
             )
             Column(Modifier.weight(1f).padding(start = 16.dp, top = 8.dp)) {
                 Text(
-                    title, color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                    title, color = INK, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     letterSpacing = 2.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -186,6 +197,11 @@ private fun SongLine(song: SongItem, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top,
     ) {
+        com.orismusic.client.ui.components.Artwork(
+            song.thumbnail,
+            Modifier.padding(end = 14.dp).size(54.dp).border(1.dp, INK),
+            RectangleShape, song.title, px = 200,
+        )
         Column(Modifier.weight(1f)) {
             Text(
                 song.title, color = INK, fontWeight = FontWeight.Bold, fontSize = 22.sp,
@@ -193,7 +209,7 @@ private fun SongLine(song: SongItem, onClick: () -> Unit) {
             )
             Text(
                 song.artists.joinToString { it.name }.uppercase(), color = INK_SOFT,
-                fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.5.sp,
+                fontFamily = FontFamily.Monospace, fontSize = 12.sp, letterSpacing = 1.5.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -259,7 +275,7 @@ fun BrutalistDock(
                                 name(i).uppercase(),
                                 color = if (on) INK else INK_SOFT,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 8.sp,
+                                fontSize = 12.sp,
                                 letterSpacing = 1.sp,
                                 maxLines = 1,
                             )
@@ -303,7 +319,7 @@ fun BrutalistMiniPlayer(
             Column(Modifier.weight(1f)) {
                 Text(
                     "NOW", color = LOUD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp, letterSpacing = 2.sp,
+                    fontSize = 12.sp, letterSpacing = 2.sp,
                 )
                 Text(
                     title, color = INK, fontWeight = FontWeight.Bold, fontSize = 17.sp,
@@ -311,7 +327,7 @@ fun BrutalistMiniPlayer(
                 )
                 Text(
                     artist.uppercase(), color = INK_SOFT, fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp, letterSpacing = 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = 12.sp, letterSpacing = 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Box(

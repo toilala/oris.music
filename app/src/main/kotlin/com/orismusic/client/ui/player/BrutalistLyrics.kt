@@ -49,7 +49,7 @@ import com.orismusic.client.ui.theme.OrisMotion
 private val PAPER = Color(0xFFF7F4EE)
 private val INK = Color(0xFF101010)
 private val INK_SOFT = Color(0xFF565350)
-private val LOUD = Color(0xFFE8452B)
+private val LOUD = Color(0xFFC6321B)
 
 @Composable
 fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier: Modifier = Modifier) {

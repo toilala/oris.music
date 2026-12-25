@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -412,7 +413,7 @@ fun SearchScreen(
                     items(suggestions.size, key = { "sug-$it" }) { i ->
                         val suggestion = suggestions[i]
                         Row(
-                            Modifier.fillMaxWidth()
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .entrance(i)
                                 .padding(horizontal = 14.dp, vertical = 4.dp)
                                 .clip(RoundedCornerShape(20.dp))

@@ -32,7 +32,7 @@ import com.orismusic.client.playback.PlayerConnection
 private val PAPER = Color(0xFFF7F4EE)
 private val INK = Color(0xFF101010)
 private val INK_SOFT = Color(0xFF565350)
-private val LOUD = Color(0xFFE8452B)
+private val LOUD = Color(0xFFC6321B)
 
 @Composable
 internal fun BrutalistDetail(
@@ -54,7 +54,7 @@ internal fun BrutalistDetail(
             leading = {
                 Text(
                     "CLOSE",
-                    color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                    color = INK, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     letterSpacing = 2.sp,
                     modifier = Modifier.clickable { onBack() }.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
@@ -80,7 +80,7 @@ internal fun BrutalistDetail(
                             artist.uppercase(),
                             color = LOUD,
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 2.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -95,7 +95,7 @@ internal fun BrutalistDetail(
                         },
                         color = INK_SOFT,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 2.sp,
                     )
                 }
@@ -133,7 +133,7 @@ internal fun BrutalistDetail(
                                 sub.uppercase(),
                                 color = INK_SOFT,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 letterSpacing = 1.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -148,7 +148,7 @@ internal fun BrutalistDetail(
                             mm + ":" + ss,
                             color = INK_SOFT,
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             modifier = Modifier.padding(start = 12.dp),
                         )
                     }
