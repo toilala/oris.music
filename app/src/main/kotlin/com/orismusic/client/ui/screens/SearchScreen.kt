@@ -465,7 +465,7 @@ fun SearchScreen(
                         }
                         recent.take(6).forEach { text ->
                             Row(
-                                Modifier.fillMaxWidth()
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     .clip(OrisShapes.Row)
                                     .clickable { submit(text) }
                                     .padding(horizontal = 4.dp, vertical = 10.dp),
