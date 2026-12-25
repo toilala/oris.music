@@ -540,8 +540,10 @@ fun SearchScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
-                            // A mood is a ruled row of type with a red dot, not a tinted tile.
-                            moods.take(8).forEach { mood ->
+                            // A mood is a ruled row of type with a red dot, not a tinted tile. The
+                            // list runs past the fold on purpose: a row cut by the bottom of the
+                            // page is the only hint the page has that there are more moods below.
+                            moods.take(14).forEach { mood ->
                                 Column(Modifier.fillMaxWidth()) {
                                     Row(
                                         // 16dp of padding either side of a 12sp line clears 48dp on
