@@ -54,11 +54,12 @@ private val Warm = Color(0xFFE8B4A0)
  * rejected for now, so it stays in the code but is not offered: unlisted, not deleted.
  */
 private fun availableSkins(): List<PlayerSkin> =
-    // Four faces, each a different arrangement rather than a restyle of another: Oris is the app's
-    // own full-bleed page, Cover floats a card on the artwork, Hero zooms the artwork and puts the
-    // controls in a band, Vinyl is the record. Tiles came out on his word that most of the list was
-    // the same thing with nothing to tell them apart: it was Cover without the card.
-    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.LastWave)
+    // Three faces, each a different arrangement rather than a restyle of another: Oris is the
+    // app's own page, Cover floats a card on the artwork, Vinyl is the record. Tiles came out on
+    // his word that most of the list was the same thing with nothing to tell them apart: it was
+    // Cover without the card. Hero came out the same way: the artwork zoomed into a band is Cover
+    // again with the controls moved down.
+    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens
@@ -214,60 +215,6 @@ fun SkinChooser(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                }
-            }
-
-            // Layout: the artwork treatments, each drawn on the song being previewed.
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Layout", style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.75f))
-                Spacer(Modifier.weight(1f))
-                Text(
-                    PlayerSettings.artworkStyle.label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.55f),
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            androidx.compose.foundation.lazy.LazyRow(
-                Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val styles = com.orismusic.client.settings.ArtworkStyle.entries
-                items(styles.size) { index ->
-                    val style = styles[index]
-                    val picked = PlayerSettings.artworkStyle == style
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.size(64.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Ink.copy(alpha = 0.06f))
-                                .then(
-                                    if (picked) Modifier.border(2.dp, Warm, RoundedCornerShape(16.dp)) else Modifier,
-                                )
-                                .pressClickable({
-                                    PlayerSettings.artworkStyle = style
-                                    PlayerSettings.save()
-                                }, 0.95f),
-                        ) {
-                            com.orismusic.client.ui.player.StyledArtwork(
-                                url = nowArt,
-                                title = nowTitle,
-                                modifier = Modifier.fillMaxSize(),
-                                style = style,
-                            )
-                        }
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            style.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (picked) Ink else Ink.copy(alpha = 0.5f),
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
 

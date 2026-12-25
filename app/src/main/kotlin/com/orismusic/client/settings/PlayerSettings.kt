@@ -193,7 +193,8 @@ object PlayerSettings {
         // Oris face until its replacement port lands.
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.LastWave && skin != PlayerSkin.Label && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
+        // Hero left the list with the layout row: a saved one reads back as the default copy.
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.Label && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
@@ -209,7 +210,9 @@ object PlayerSettings {
         faceSeekDesign = p.enum("face_seek_design", FaceSeekDesign.Line)
         faceSeekThumb = p.enum("face_seek_thumb", FaceSeekThumb.Dot)
         faceButtonDesign = p.enum("face_button_design", FaceButtonDesign.Ours)
-        artworkStyle = p.enum("artwork_style", ArtworkStyle.Classic)
+        // The layout row that set this is gone: it changed the picker's own thumbnails and
+        // nothing on the player, so a stored choice would have kept a treatment with no way back.
+        artworkStyle = ArtworkStyle.Classic
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)

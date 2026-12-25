@@ -367,6 +367,47 @@ if SCREENS:
                     screen_small(name + '_sections', width=520)
                     print('FRAME ' + name + '_sections attempt=' + str(attempt + 1), flush=True)
                     break
+                if label == '__player__':
+                    # The app's own player on the fixture tone: the face he asked to have back,
+                    # shot in the default look.
+                    open_player(SEEKS[0], skin='Oris')
+                    time.sleep(2)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    break
+                if label == '__design__':
+                    # The design studio: holding the sleeve is the way in, the player menu is the
+                    # fallback, and the frame is only good if the studio itself is up.
+                    open_player(SEEKS[0], skin='Oris')
+                    w, h = screen_size()
+                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.30)),
+                        str(w // 2), str(int(h * 0.30)), '1200')
+                    time.sleep(3)
+
+                    def studio_up():
+                        for node in tree().iter('node'):
+                            t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                            if 'Player design' in t:
+                                return True
+                        return False
+
+                    if not studio_up():
+                        for node in tree().iter('node'):
+                            desc = (node.get('content-desc') or '').strip()
+                            if desc in ('Song options', 'Player menu', 'More'):
+                                x1, y1, x2, y2 = bounds(node)
+                                adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                                time.sleep(2)
+                                break
+                        if not tap_text('Player design'):
+                            raise AssertionError('the design studio did not open')
+                    time.sleep(3)
+                    screen_small(name, width=520)
+                    print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                    break
+                if label == '__looks__':
+                    # The looks page in the app's own look: the two pictures, side by side.
+                    label = 'Looks'
                 if label == 'Lyrics':
                     # The debug tone carries lyric lines of its own (LyricsRepository.fixtures), so
                     # the words page has real text without needing the network the emulator often

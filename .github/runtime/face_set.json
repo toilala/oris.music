@@ -46,6 +46,18 @@
     [
       "__brutalist_words__",
       "words_brutalist"
+    ],
+    [
+      "__player__",
+      "player"
+    ],
+    [
+      "__design__",
+      "design"
+    ],
+    [
+      "__looks__",
+      "looks"
     ]
   ]
 }
