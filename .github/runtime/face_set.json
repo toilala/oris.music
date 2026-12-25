@@ -8,7 +8,7 @@
   "seeks": [
     "Line"
   ],
-  "picker": false,
+  "picker": true,
   "screens": [
     [
       "__brutalist__",
@@ -29,10 +29,6 @@
     [
       "__home__",
       "home"
-    ],
-    [
-      "__design__",
-      "design"
     ],
     [
       "__looks__",

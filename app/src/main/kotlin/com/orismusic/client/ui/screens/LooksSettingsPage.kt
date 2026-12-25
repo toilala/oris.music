@@ -270,7 +270,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
     val black = androidx.compose.ui.text.font.FontWeight.Black
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().height(340.dp).clickable(onClick = onClick).background(paper)
+        Modifier.fillMaxWidth().height(400.dp).clickable(onClick = onClick).background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -358,11 +358,11 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
-                    Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(ink.copy(alpha = 0.06f)),
+                    Modifier.weight(1f).height(46.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(ink.copy(alpha = 0.06f)),
                     contentAlignment = androidx.compose.ui.Alignment.BottomStart,
                 ) { Text("Chill", color = ink, fontSize = 10.sp, fontWeight = bold, modifier = Modifier.padding(8.dp)) }
                 Box(
-                    Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.34f)),
+                    Modifier.weight(1f).height(46.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.34f)),
                     contentAlignment = androidx.compose.ui.Alignment.BottomStart,
                 ) { Text("Christmas", color = ink, fontSize = 10.sp, fontWeight = bold, modifier = Modifier.padding(8.dp)) }
             }
@@ -379,7 +379,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(accent.copy(alpha = 0.62f), ink.copy(alpha = 0.20f), accent.copy(alpha = 0.30f)).forEach { tint ->
                     Box(
-                        Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        Modifier.weight(1f).height(46.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint, ink.copy(alpha = 0.10f)))),
                     )
                 }
@@ -388,7 +388,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(2) { col ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        repeat(2) {
+                        repeat(1) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Box(
                                     Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
