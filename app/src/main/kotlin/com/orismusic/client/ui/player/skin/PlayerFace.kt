@@ -126,7 +126,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
     when (skin) {
         PlayerSkin.Oris -> null
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
-        PlayerSkin.Poster -> { s, m -> PosterFace(s, m) }
+        PlayerSkin.Poster -> { s, m -> BookFace(s, m) }
         PlayerSkin.Type -> { s, m -> TypeFace(s, m) }
         PlayerSkin.Wash -> { s, m -> WashFace(s, m) }
         PlayerSkin.Metrolist -> { s, m -> TapeFace(s, m) }
@@ -148,10 +148,10 @@ fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
 fun skinTagline(skin: PlayerSkin): String = when (skin) {
     PlayerSkin.Oris -> "The Oris face you know"
     PlayerSkin.Label -> "The whole face is the record label"
-    PlayerSkin.Poster -> "Big words over the artwork"
+    PlayerSkin.Poster -> "The song as a page in a book"
     PlayerSkin.Type -> "The words are the face"
     PlayerSkin.Wash -> "The cover's colours wash the page"
-    PlayerSkin.Metrolist -> "A square cover, the words under it"
+    PlayerSkin.Metrolist -> "The song as a cassette, reels and keys"
     PlayerSkin.LastWave -> "The cover fills the top and fades into the page"
     PlayerSkin.Tiles -> "Three pills, one split capsule"
 }

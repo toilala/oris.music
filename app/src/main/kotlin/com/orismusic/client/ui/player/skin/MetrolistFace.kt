@@ -1,11 +1,12 @@
 /*
- * The tape face: the player as a cassette.
+ * The tape face: the player as a cassette, and the cassette is the page.
  *
- * The idea is the tape itself, not a cover with the furniture moved. The song is a cassette in the
- * deck: the J-card carries the picture and the words, the two reels carry the position, and the
- * keys along the bottom carry the transport. The reels are the point: the left pack gives tape to
- * the right one as the song plays, the hubs turn only while the music moves, and a drag on the
- * tape line seeks. Nothing on this page is a decoration of a cover; the object is the machine.
+ * The object carries everything. The J-card in the lid holds the picture at the size a sleeve gets
+ * and prints the words under it; the two reels in the window are the position, the left pack giving
+ * tape to the right as the song plays and the hubs turning only while the music moves; the counter
+ * beside them is the time; the three keys along the deck's bottom edge are the transport, and the
+ * four things a player is for are printed on the shell beside them. Nothing sits above the object
+ * with a generic bar under it.
  */
 package com.orismusic.client.ui.player.skin
 
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,81 +46,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.utils.formatTime
 
-// The deck's page, the cassette shell, and the paper of its J-card.
-private val Deck = Color(0xFF121116)
+// The shell, its window, the paper of the J-card, and the tape wound on the reels.
 private val Shell = Color(0xFF26252C)
-private val ShellEdge = Color(0xFF3B3944)
-private val Window = Color(0xFF0C0C10)
+private val Window = Color(0xFF0B0B0E)
 private val Card = Color(0xFFF3EDE2)
 private val CardInk = Color(0xFF17161A)
-private val Tape = Color(0xFF3B2B22)
-private val Hub = Color(0xFF8E8A80)
+private val Tape = Color(0xFF4A362B)
+private val Hub = Color(0xFF9A958A)
+private val Loud = Color(0xFFE8452B)
 private val Mono = FontFamily.Monospace
 
-/** The player as a cassette: J-card, two reels, and the keys. */
+/** The player as a cassette, filling the page the way a sleeve fills it on the Oris face. */
 @Composable
 fun TapeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().background(Deck).facePull(state)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 46.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "SIDE A",
-                    color = Card.copy(alpha = 0.8f),
-                    fontFamily = Mono,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 3.sp,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "EJECT",
-                    color = Card.copy(alpha = 0.8f),
-                    fontFamily = Mono,
-                    fontSize = 10.sp,
-                    letterSpacing = 2.sp,
-                    modifier = Modifier.pressClickable({ state.onCollapse() }, 0.94f),
-                )
-            }
-
-            Cassette(state, Modifier.fillMaxWidth())
-
-            Spacer(Modifier.height(20.dp))
-            FaceSeek(state, Card, timeAlpha = 0.8f)
-            Spacer(Modifier.height(8.dp))
-            FaceTransport(state, Card) { m -> TapeKeys(state, m) }
-            Spacer(Modifier.height(14.dp))
-            TapeFoot(state)
-            Spacer(Modifier.height(18.dp))
+    Column(modifier.fillMaxSize().background(Shell).facePull(state)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 46.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("SIDE A", color = Card.copy(alpha = 0.75f), fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 3.sp)
+            Spacer(Modifier.weight(1f))
+            Text(
+                "EJECT",
+                color = Card.copy(alpha = 0.75f),
+                fontFamily = Mono,
+                fontSize = 10.sp,
+                letterSpacing = 2.sp,
+                modifier = Modifier.pressClickable({ state.onCollapse() }, 0.94f),
+            )
         }
-    }
-}
 
-/** The cassette: the card in the lid, the two reels under it, and the tape between them. */
-@Composable
-private fun Cassette(state: PlayerFaceState, modifier: Modifier = Modifier) {
-    Box(
-        modifier.height(300.dp).clip(RoundedCornerShape(16.dp)).background(Shell)
-            .padding(12.dp),
-    ) {
-        Column(Modifier.fillMaxSize()) {
-            // The J-card: the picture, then the words printed on the same card.
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Card)
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(62.dp).clip(RoundedCornerShape(4.dp))) {
+        // The lid: the card, with the picture at the size a sleeve gets and the words printed
+        // under it on the same paper.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Card).padding(10.dp)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(2.dp))) {
                     if (state.previewArt != null) {
-                        Image(
-                            state.previewArt,
-                            state.title,
-                            Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
+                        Image(state.previewArt, state.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else {
                         AsyncImage(
                             model = state.artUrl,
@@ -128,40 +94,55 @@ private fun Cassette(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        state.title,
-                        color = CardInk,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    state.title,
+                    color = CardInk,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         state.artist,
-                        color = CardInk.copy(alpha = 0.68f),
-                        fontSize = 11.sp,
+                        color = CardInk.copy(alpha = 0.66f),
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.artistTap(state),
+                        modifier = Modifier.weight(1f, fill = false).artistTap(state),
                     )
+                    Spacer(Modifier.weight(1f))
+                    Text("C-60", color = CardInk.copy(alpha = 0.45f), fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.5.sp)
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            // The window: two packs of tape, the hubs, and the line the tape runs along.
-            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(8.dp)).background(Window)) {
-                Reels(state, Modifier.fillMaxSize())
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("C-60", color = Card.copy(alpha = 0.55f), fontFamily = Mono, fontSize = 9.sp, letterSpacing = 2.sp)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    if (state.badgeText != null) state.badgeText else "TYPE I  NORMAL",
-                    color = Card.copy(alpha = 0.55f), fontFamily = Mono, fontSize = 9.sp, letterSpacing = 1.5.sp,
-                )
+        }
+
+        // The window: the reels are the position, the counter is the time.
+        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp, vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(Window)) {
+            Reels(state, Modifier.fillMaxSize())
+            Text(
+                formatTime(state.position()) + " / " + formatTime(state.duration),
+                color = Card.copy(alpha = 0.55f),
+                fontFamily = Mono,
+                fontSize = 11.sp,
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+            )
+        }
+
+        // The deck's own edge: the three keys, then the four words the player is for.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            FaceSeek(state, Card, timeAlpha = 0f, showTimes = false)
+            Spacer(Modifier.height(6.dp))
+            FaceTransport(state, Card) { m -> TapeKeys(state, m) }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                FootWord(if (state.liked) "LIKED" else "LIKE", state.likeTargetModifier, { state.onToggleLike() })
+                FootWord("WORDS", Modifier, { state.onOpenLyrics() })
+                FootWord("QUEUE", Modifier, { state.onOpenQueue() })
+                FootWord("MORE", Modifier, { state.onOpenTray() })
             }
         }
     }
@@ -174,108 +155,82 @@ private fun Reels(state: PlayerFaceState, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val duration = state.duration.coerceAtLeast(1L)
         val progress = (state.position().toFloat() / duration).coerceIn(0f, 1f)
-        val middleY = size.height * 0.5f
-        val radius = size.minDimension * 0.5f
-        val leftX = size.width * 0.27f
-        val rightX = size.width * 0.73f
-        val full = radius * 0.86f
-        val empty = radius * 0.46f
+        val middleY = size.height * 0.44f
+        val radius = kotlin.math.min(size.height * 0.46f, size.width * 0.30f)
+        val leftX = size.width * 0.28f
+        val rightX = size.width * 0.72f
+        val full = radius * 0.92f
+        val empty = radius * 0.44f
         val leftPack = full + (empty - full) * progress
         val rightPack = empty + (full - empty) * progress
-        // The tape runs from one pack to the other along the bottom of the window.
-        val tapeY = middleY + radius * 0.52f
-        drawLine(
-            Tape.copy(alpha = 0.9f),
-            Offset(leftX - leftPack * 0.7f, tapeY),
-            Offset(rightX + rightPack * 0.7f, tapeY),
-            strokeWidth = 5.dp.toPx(),
-        )
+        // The tape runs from the rim of one pack to the rim of the other, so it starts and ends
+        // exactly where the tape would touch each roll.
+        val tapeY = middleY + kotlin.math.min(leftPack, rightPack) * 0.42f
+        val dy = tapeY - middleY
+        val leftEdge = leftX + kotlin.math.sqrt((leftPack * leftPack - dy * dy).coerceAtLeast(0f))
+        val rightEdge = rightX - kotlin.math.sqrt((rightPack * rightPack - dy * dy).coerceAtLeast(0f))
+        drawLine(Tape, Offset(leftEdge, tapeY), Offset(rightEdge, tapeY), strokeWidth = 4.dp.toPx())
         listOf(leftX to leftPack, rightX to rightPack).forEachIndexed { index, pack ->
             val (cx, packRadius) = pack
             val centre = Offset(cx, middleY)
             drawCircle(Tape, packRadius, centre)
-            drawCircle(Tape.copy(alpha = 0.55f), packRadius, centre, style = Stroke(1.5.dp.toPx()))
-            // The hub turns with the tape: a quarter turn for every tenth of the song, so a slow
-            // song and a fast one both read as the same machine.
-            val turn = progress * 360f * (if (index == 0) 3f else -3f)
+            // A lit edge on the top of each roll, so a dark pack still reads as wound tape.
+            drawCircle(Color.White.copy(alpha = 0.10f), packRadius, centre, style = Stroke(1.5.dp.toPx()))
+            // The hub turns with the tape: three turns over the song, the two hubs opposite ways.
+            val turn = progress * 360f * 3f * (if (index == 0) 1f else -1f)
             rotate(turn, centre) {
-                drawCircle(Window, radius * 0.30f, centre)
-                drawCircle(Hub, radius * 0.30f, centre, style = Stroke(2.dp.toPx()))
+                drawCircle(Window, radius * 0.26f, centre)
+                drawCircle(Hub, radius * 0.26f, centre, style = Stroke(2.dp.toPx()))
                 repeat(6) { tooth ->
                     rotate(tooth * 60f, centre) {
                         drawRoundRect(
                             Hub,
-                            topLeft = Offset(centre.x - radius * 0.045f, centre.y - radius * 0.30f),
-                            size = Size(radius * 0.09f, radius * 0.10f),
+                            topLeft = Offset(centre.x - radius * 0.04f, centre.y - radius * 0.26f),
+                            size = Size(radius * 0.08f, radius * 0.09f),
                             cornerRadius = CornerRadius(1.5.dp.toPx()),
                         )
                     }
                 }
-                drawCircle(Hub.copy(alpha = 0.7f), radius * 0.07f, centre)
+                drawCircle(Hub.copy(alpha = 0.65f), radius * 0.06f, centre)
             }
         }
+        // The played part of the tape, marked on the right roll's rim.
+        drawCircle(Loud.copy(alpha = 0.85f), radius * 0.94f, Offset(rightX, middleY), style = Stroke(1.5.dp.toPx()))
     }
 }
 
 /** The three keys along the cassette's edge: rewind, play, fast forward. */
 @Composable
 private fun TapeKeys(state: PlayerFaceState, modifier: Modifier) {
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TapeKey(ShellEdge, Card, { state.onPrevious() }) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        TapeKey(Card.copy(alpha = 0.16f), { state.onPrevious() }) {
             Text("\u25C0\u25C0", color = Card, fontSize = 13.sp, fontFamily = Mono)
         }
-        TapeKey(Card, CardInk, { state.onPlayPause() }) {
+        TapeKey(Card, { state.onPlayPause() }) {
             Text(
                 if (state.playing) "PAUSE" else "PLAY",
                 color = CardInk, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.5.sp,
             )
         }
-        TapeKey(ShellEdge, Card, { state.onNext() }) {
+        TapeKey(Card.copy(alpha = 0.16f), { state.onNext() }) {
             Text("\u25B6\u25B6", color = Card, fontSize = 13.sp, fontFamily = Mono)
         }
     }
 }
 
 @Composable
-private fun RowScope.TapeKey(
-    fill: Color,
-    ink: Color,
-    onPress: () -> Unit,
-    glyph: @Composable () -> Unit,
-) {
+private fun RowScope.TapeKey(fill: Color, onPress: () -> Unit, glyph: @Composable () -> Unit) {
     Box(
-        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(6.dp)).background(fill)
-            .pressClickable(onPress, 0.94f),
+        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(6.dp)).background(fill).pressClickable(onPress, 0.94f),
         contentAlignment = Alignment.Center,
-    ) {
-        glyph()
-    }
-}
-
-/** The four things the player is for, printed along the bottom of the deck. */
-@Composable
-private fun TapeFoot(state: PlayerFaceState) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FootWord(if (state.liked) "LIKED" else "LIKE", state.likeTargetModifier, { state.onToggleLike() })
-        FootWord("WORDS", Modifier, { state.onOpenLyrics() })
-        FootWord("QUEUE", Modifier, { state.onOpenQueue() })
-        FootWord("MORE", Modifier, { state.onOpenTray() })
-    }
+    ) { glyph() }
 }
 
 @Composable
 private fun FootWord(label: String, extra: Modifier, onPress: () -> Unit) {
     Text(
         label,
-        color = Card.copy(alpha = 0.62f),
+        color = Card.copy(alpha = 0.6f),
         fontFamily = Mono,
         fontSize = 10.sp,
         letterSpacing = 1.5.sp,

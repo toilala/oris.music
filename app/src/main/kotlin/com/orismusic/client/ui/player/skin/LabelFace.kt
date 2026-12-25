@@ -319,6 +319,21 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                             drawCircle(Color.Black.copy(alpha = 0.4f), r * f, center, style = bandStroke)
                         }
                         drawCircle(Color.White.copy(alpha = 0.32f), outerRadius, center, style = outerStroke)
+                        // The played part of the record, drawn as a lighter band of grooves from
+                        // the outer edge inward: the record itself says how far into the song it
+                        // is, so the position is on the object and not only on a bar under it.
+                        val played = (state.position().toFloat() / state.duration.coerceAtLeast(1L)).coerceIn(0f, 1f)
+                        if (played > 0f) {
+                            val playedStroke = Stroke(2.5.dp.toPx())
+                            val playedFrom = grooveTop - (grooveTop - grooveFloor) * played
+                            var pr = grooveTop
+                            while (pr > grooveFloor) {
+                                if (pr <= playedFrom) {
+                                    drawCircle(LabelRed.copy(alpha = 0.55f), pr, center, style = playedStroke)
+                                }
+                                pr -= grooveStep
+                            }
+                        }
                         // Dead wax between the grooves and the label.
                         drawCircle(Color.White.copy(alpha = 0.14f), r * 0.455f, center, style = deadWaxStroke)
                         // The paper ring the cover sits in, so the label reads even while art loads.
@@ -618,6 +633,12 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),
             )
+            // The arm on the record is the seek, but an arm shows no numbers: without these two
+            // times a person cannot tell where they are in the song, and a player you cannot read
+            // is a picture of a player. The line takes a drag and a tap as well, so the seek is
+            // where a thumb already expects it.
+            Spacer(Modifier.height(10.dp))
+            FaceSeek(state, PlayerTextButtonColor, timeAlpha = 0.75f)
         }
     }
 }

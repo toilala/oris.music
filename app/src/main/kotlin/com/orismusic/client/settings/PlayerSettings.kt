@@ -84,7 +84,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Cover"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Poster"), Type("Type") }
+enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Tape"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Book"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
