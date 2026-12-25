@@ -345,7 +345,10 @@ fun NowPlayingScreen(
     // The default face paints the dark room above, so its words are always light, and that is a
     // fact about the page it draws rather than a guess from the cover. The other faces put words
     // on their own surfaces and keep the luminance rule.
-    val darkInk = if (activeFace == null) false else luminanceInk
+    // The brutalist Look is a paper page whatever skin the look carries, so it takes the same
+    // ink rule the other faces take rather than the dark room's fixed light words.
+    val brutalistPage = com.orismusic.client.settings.AppearanceSettings.brutalist
+    val darkInk = if (activeFace == null && !brutalistPage) false else luminanceInk
     androidx.compose.runtime.SideEffect { com.orismusic.client.ui.player.PlayerInk.dark = darkInk }
     val rootDensity = androidx.compose.ui.platform.LocalDensity.current
     Box(
@@ -376,7 +379,27 @@ fun NowPlayingScreen(
                 onPull = onSheetPull,
                 onRelease = onSheetRelease,
             )) {
-        if (activeFace == null) {
+        // The brutalist Look is its own page whatever skin the look was saved with. The look
+        // stores the Oris player style, and asking the skin alone put the Oris face underneath,
+        // so the brutalist rules were drawn straight across the Oris sleeve. The language decides
+        // first, then the skin.
+        if (brutalistPage) {
+            val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+            val likedSongs by library.liked.collectAsState()
+            val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+            com.orismusic.client.ui.player.BrutalistPlayer(
+                title = title, artist = artist, position = position, duration = duration,
+                playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
+                onPlayPause = { connection.togglePlayPause() },
+                onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
+                onCollapse = onCollapse,
+                liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
+                onToggleLike = { savedSong?.let { song -> library.toggleLike(song) } },
+                onOpenLyrics = { lyricsOverlay = true },
+                onOpenQueue = { queueOverlay = true },
+                onOpenMenu = { trayOpen = true },
+            )
+        } else if (activeFace == null) {
         // The room is dark whatever the app theme is. This face is a page lit by the record, and
         // in light mode it used to inherit the theme's pale background, which killed the bloom,
         // left the sleeve floating on grey and put white words on it. A face that paints its own
@@ -1013,23 +1036,7 @@ fun NowPlayingScreen(
                 queueOpen = queueOpen, ended = playbackState == Player.STATE_ENDED,
                 lyricLines = faceLyrics, lyricOffsetMs = com.orismusic.client.settings.LyricTiming.offset(mediaId).toLong(),
             )
-            if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
-                // The second language sets the song as a page: type, hairlines and numbers.
-                com.orismusic.client.ui.player.BrutalistPlayer(
-                    title = title, artist = artist, position = position, duration = duration,
-                    playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
-                    onPlayPause = { connection.togglePlayPause() },
-                    onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
-                    onCollapse = onCollapse,
-                    // The page names the four things a player is for, so the words page, the
-                    // queue, the like and the rest of the menu are all reachable from it.
-                    liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
-                    onToggleLike = { savedSong?.let { song -> library.toggleLike(song) } },
-                    onOpenLyrics = { lyricsOverlay = true },
-                    onOpenQueue = { queueOverlay = true },
-                    onOpenMenu = { trayOpen = true },
-                )
-            } else activeFace(faceState, Modifier.fillMaxSize())
+            activeFace?.invoke(faceState, Modifier.fillMaxSize())
         }
     }
 
