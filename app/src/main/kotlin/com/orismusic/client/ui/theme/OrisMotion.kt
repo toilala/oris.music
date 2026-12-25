@@ -66,13 +66,13 @@ object OrisMotion {
     /** Let-go bounce: springs back with a little overshoot. */
     fun <T> pressRelease(): SpringSpec<T> = spring(0.38f, stiff(520f))
 
-    /** The player sheet rising from the mini player: the same spring, wound up so it settles in
-     *  about two thirds of the time, because the dock now leaves early and nothing has to wait
-     *  for it. */
+    /** The player sheet rising from the mini player. This is the spring the player opened with
+     *  before the looks work tightened it: the sheet was wound up to settle in two thirds of the
+     *  time, which reads as the animation being cut short. It is back to the slow one. */
     fun <T> playerOpen(): SpringSpec<T> =
-        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.86f else 0.98f, stiff(380f))
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.84f else 0.96f, stiff(120f))
 
     /** The player sheet settling back into the mini player: the same spring both ways. */
     fun <T> playerClose(): SpringSpec<T> =
-        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.86f else 0.98f, stiff(380f))
+        spring(if (MotionSettings.playerFeel == PlayerFeel.Springy) 0.84f else 0.96f, stiff(120f))
 }
