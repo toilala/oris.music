@@ -193,8 +193,9 @@ object PlayerSettings {
         // Oris face until its replacement port lands.
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
-        // Hero left the list with the layout row: a saved one reads back as the default copy.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.Label && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
+        // Hero left the list and Poster took its place; a saved Hero reads back as the default copy.
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.Label &&
+            skin != PlayerSkin.Poster && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest

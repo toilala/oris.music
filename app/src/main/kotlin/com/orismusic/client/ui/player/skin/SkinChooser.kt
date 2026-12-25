@@ -54,12 +54,13 @@ private val Warm = Color(0xFFE8B4A0)
  * rejected for now, so it stays in the code but is not offered: unlisted, not deleted.
  */
 private fun availableSkins(): List<PlayerSkin> =
-    // Three faces, each a different arrangement rather than a restyle of another: Oris is the
-    // app's own page, Cover floats a card on the artwork, Vinyl is the record. Tiles came out on
-    // his word that most of the list was the same thing with nothing to tell them apart: it was
-    // Cover without the card. Hero came out the same way: the artwork zoomed into a band is Cover
-    // again with the controls moved down.
-    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist)
+    // Four faces, each a different arrangement rather than a restyle of another: Oris is the
+    // app's own page, Cover floats a card on the artwork, Vinyl is the record, and Poster gives
+    // the whole screen to the picture with the sung line set over it. Tiles came out on his word
+    // that most of the list was the same thing with nothing to tell them apart: it was Cover
+    // without the card. Hero went the same way and Poster takes its place, because a style worth
+    // having is a different idea, not the same one moved down the page.
+    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.Poster)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens

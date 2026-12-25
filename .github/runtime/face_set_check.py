@@ -330,6 +330,14 @@ if SCREENS:
                     if not opened:
                         raise AssertionError('the mini player did not open the player')
                     time.sleep(2)
+                    # The page names its own ways in now, so the words are a word on the foot of
+                    # the player rather than a row inside a menu.
+                    if tap_text('LYRICS'):
+                        time.sleep(5)
+                        screen_small(name, width=520)
+                        print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+                        write_appearance(brutalist=False)
+                        break
                     hit = False
                     for node in tree().iter('node'):
                         desc = (node.get('content-desc') or '').strip()
