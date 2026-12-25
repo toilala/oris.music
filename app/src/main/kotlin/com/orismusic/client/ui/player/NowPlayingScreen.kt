@@ -388,7 +388,7 @@ fun NowPlayingScreen(
             val likedSongs by library.liked.collectAsState()
             val savedSong = remember(metadata, index) { connection.currentSavedSong() }
             com.orismusic.client.ui.player.BrutalistPlayer(
-                title = title, artist = artist, position = position, duration = duration,
+                title = title, artist = artist, art = art, position = position, duration = duration,
                 playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
                 onPlayPause = { connection.togglePlayPause() },
                 onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
