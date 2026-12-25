@@ -542,9 +542,12 @@ fun SearchScreen(
                             moods.take(8).forEach { mood ->
                                 Column(Modifier.fillMaxWidth()) {
                                     Row(
+                                        // 16dp of padding either side of a 12sp line clears 48dp on
+                                        // its own, so the row meets the floor however the tap area is
+                                        // measured.
                                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                             .clickable { submit(mood.title) }
-                                            .padding(vertical = 14.dp),
+                                            .padding(vertical = 16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Box(
