@@ -878,6 +878,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
                 count = tabs.size,
                 selected = tabs.indexOfFirst { it.ordinal == selected },
                 onSelect = { onSelect(tabs[it]) },
+                label = { tabs[it].label },
             )
             return
         }
@@ -910,6 +911,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
                 selected = tabs.indexOfFirst { it.ordinal == selected },
                 onSelect = { onSelect(tabs[it]) },
                 modifier = Modifier.stableNavigationBarsPadding(),
+                label = { tabs[it].label },
             )
         } else com.orismusic.client.ui.components.OrisDock(
             count = tabs.size,

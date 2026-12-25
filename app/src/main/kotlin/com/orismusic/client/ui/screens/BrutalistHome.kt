@@ -1,5 +1,8 @@
 package com.orismusic.client.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,14 +20,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.orismusic.client.ui.components.pressClickable
 import com.music.innertube.models.SongItem
 import com.orismusic.client.extensions.toMediaItem
 import com.music.innertube.pages.HomePage
@@ -206,31 +216,53 @@ fun BrutalistDock(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    // The number is the tab; the word under it says which tab. A page of numbers with nothing
+    // under them is a puzzle, and a normal person should not have to learn a puzzle to change
+    // screen, so the word is drawn in the same mono at the size the language allows.
+    label: ((Int) -> String)? = null,
 ) {
     // Opaque, and painted before anything else in the band: the feed scrolls under this, and a
     // see-through dock would put song titles behind the numbers.
     Column(modifier.fillMaxWidth().background(PAPER)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
         Row(
-            Modifier.fillMaxWidth().background(PAPER).padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().background(PAPER).padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (i in 0 until count) {
                 val on = i == selected
+                // The selected number is the one thing in this language that moves on its own: it
+                // grows into place and its rule draws out under it, so a tap is answered by the
+                // page rather than by a highlight appearing.
+                val lit by animateFloatAsState(if (on) 1f else 0f, tween(260), label = "dock number " + i)
+                val tint by animateColorAsState(if (on) LOUD else INK, tween(260), label = "dock ink " + i)
                 Box(
-                    Modifier.weight(1f).clickable { onSelect(i) },
+                    Modifier.weight(1f).pressClickable({ onSelect(i) }, 0.94f),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             String.format("%02d", i + 1),
-                            color = if (on) LOUD else INK,
+                            color = tint,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = if (on) 20.sp else 15.sp,
+                            fontSize = (15f + 5f * lit).sp,
                             letterSpacing = 1.sp,
                         )
-                        Box(Modifier.width(if (on) 22.dp else 0.dp).height(2.dp).background(if (on) LOUD else Color.Transparent))
+                        Box(
+                            Modifier.width((22f * lit).dp).height(2.dp)
+                                .background(if (lit > 0.01f) LOUD else Color.Transparent),
+                        )
+                        label?.let { name ->
+                            Text(
+                                name(i).uppercase(),
+                                color = if (on) INK else INK_SOFT,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 8.sp,
+                                letterSpacing = 1.sp,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -252,7 +284,16 @@ fun BrutalistMiniPlayer(
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().background(PAPER).clickable { onExpand() }) {
+    // The band arrives instead of blinking into place: it lifts a few pixels as it fades in, the
+    // way a piece of paper would be set down on the page.
+    var landed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { landed = true }
+    val arrival by animateFloatAsState(if (landed) 1f else 0f, tween(300), label = "band arrival")
+    Column(modifier.fillMaxWidth().background(PAPER).clickable { onExpand() }
+        .graphicsLayer {
+            alpha = arrival
+            translationY = (1f - arrival) * 14.dp.toPx()
+        }) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -276,10 +317,12 @@ fun BrutalistMiniPlayer(
                 Modifier.clickable { onToggle() }.padding(horizontal = 14.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    if (playing) "PAUSE" else "PLAY", color = LOUD, fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp,
-                )
+                androidx.compose.animation.Crossfade(targetState = playing, label = "band play word") { on ->
+                    Text(
+                        if (on) "PAUSE" else "PLAY", color = LOUD, fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp,
+                    )
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))

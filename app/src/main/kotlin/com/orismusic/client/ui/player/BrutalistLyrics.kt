@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -118,9 +121,17 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
             }
             return@Column
         }
+        // The page arrives rather than appears: the type lifts a little and settles as the sheet
+        // finishes opening, so the words read as a page being laid down, not a screenshot.
+        var entered by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { entered = true }
+        val arrival by animateFloatAsState(if (entered) 1f else 0f, tween(320), label = "words arrival")
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                alpha = arrival
+                translationY = (1f - arrival) * 26.dp.toPx()
+            },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 20.dp, end = 20.dp, top = 18.dp, bottom = 40.dp,
             ),
@@ -137,7 +148,15 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
                         Box(Modifier.size(6.dp).clip(CircleShape).background(if (sung) LOUD else INK_SOFT.copy(alpha = 0.4f)))
                     }
                 } else {
-                    Text(
+                    // The line being sung is marked by a red rule that grows in as it becomes the
+                    // line, so the page moves with the song instead of jumping between lines.
+                    val mark by animateFloatAsState(if (sung) 1f else 0f, tween(240), label = "sung mark")
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.width((3.dp * mark)).height(if (sung) 26.dp else 0.dp)
+                                .background(LOUD),
+                        )
+                        Text(
                         line.text,
                         color = when {
                             sung -> INK
@@ -148,8 +167,9 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
                         fontSize = if (sung) 24.sp else 20.sp,
                         lineHeight = if (sung) 30.sp else 26.sp,
                         letterSpacing = (-0.3).sp,
-                        modifier = Modifier.padding(vertical = if (sung) 8.dp else 6.dp),
-                    )
+                        modifier = Modifier.padding(start = if (sung) 10.dp else 6.dp, top = if (sung) 8.dp else 6.dp, bottom = if (sung) 8.dp else 6.dp),
+                        )
+                    }
                 }
             }
         }
