@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -89,8 +90,10 @@ fun BookFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
+                    // The ribbon is drawn inside the plate's own bounds: matchParentSize takes no
+                    // part in measuring, so a bookmark can never make the plate as tall as the page.
+                    Ribbon(state, Modifier.matchParentSize())
                 }
-                Ribbon(state, Modifier.align(Alignment.TopEnd).width(10.dp).fillMaxHeight())
             }
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().padding(end = 14.dp).height(1.dp).background(PageInk.copy(alpha = 0.35f)))
@@ -152,13 +155,14 @@ private fun Ribbon(state: PlayerFaceState, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val duration = state.duration.coerceAtLeast(1L)
         val progress = (state.position().toFloat() / duration).coerceIn(0f, 1f)
-        val w = size.width
-        val tail = (size.height * progress).coerceAtLeast(w * 1.4f)
-        drawRect(Ribbon, size = Size(w, tail.coerceAtMost(size.height)))
+        val w = 9.dp.toPx()
+        val x = size.width - w
+        val tail = (size.height * progress).coerceIn(w * 1.6f, size.height - w * 1.2f)
+        drawRect(Ribbon, topLeft = Offset(x, 0f), size = Size(w, tail))
         val notch = Path().apply {
-            moveTo(0f, tail.coerceAtMost(size.height))
-            lineTo(w, tail.coerceAtMost(size.height))
-            lineTo(w / 2f, (tail + w * 0.9f).coerceAtMost(size.height))
+            moveTo(x, tail)
+            lineTo(x + w, tail)
+            lineTo(x + w / 2f, tail + w * 0.9f)
             close()
         }
         drawPath(notch, Ribbon)
