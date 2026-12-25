@@ -1418,7 +1418,7 @@ private fun PlayShuffleRow(
     }
     val ink = androidx.compose.ui.graphics.Color(0xFF101010)
     val soft = androidx.compose.ui.graphics.Color(0xFF565350)
-    val loud = androidx.compose.ui.graphics.Color(0xFFE8452B)
+    val loud = androidx.compose.ui.graphics.Color(0xFFC6321B)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             "PLAY",
@@ -1663,7 +1663,7 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
             androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
             androidx.compose.foundation.layout.Box(
                 Modifier.width(if (selected) 18.dp else 0.dp).height(2.dp)
-                    .background(if (selected) androidx.compose.ui.graphics.Color(0xFFE8452B) else androidx.compose.ui.graphics.Color.Transparent),
+                    .background(if (selected) androidx.compose.ui.graphics.Color(0xFFC6321B) else androidx.compose.ui.graphics.Color.Transparent),
             )
         }
         return
