@@ -162,39 +162,20 @@ fun LooksSettingsPage(onBack: () -> Unit) {
             // One look to a row, each drawn at the size of a phone screen rather than a postage
             // stamp: a picture you can read is the only picture worth showing.
             looks.forEach { look ->
-                Column(Modifier.fillMaxWidth()) {
-                    LookTile(
-                        look = look,
-                        selected = false,
-                        onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
-                    )
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(
-                            if (lookPage) look.name.uppercase() else look.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
-                            fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                            fontWeight = if (lookPage) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (!look.builtin) {
-                            TextButton(onClick = {
-                                val next = saved.filter { it.name != look.name }
-                                saved = next
-                                writeSavedLooks(context, next)
-                            }) {
-                                Text(
-                                    if (lookPage) "DELETE" else "Delete",
-                                    color = if (lookPage) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.primary,
-                                    fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                                    fontSize = if (lookPage) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                                    letterSpacing = if (lookPage) 1.6.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
+                LookTile(
+                    look = look,
+                    selected = false,
+                    onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
+                    // A saved look carries its own Delete, on the picture's own label band, so the
+                    // name and the way to remove it travel with the picture instead of sitting
+                    // somewhere below the fold.
+                    onDelete = if (look.builtin) null else ({
+                        val next = saved.filter { it.name != look.name }
+                        saved = next
+                        writeSavedLooks(context, next)
+                    }),
+                )
+                Spacer(Modifier.height(14.dp))
             }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
@@ -247,7 +228,7 @@ fun LooksSettingsPage(onBack: () -> Unit) {
  *  part of the app's own furniture are drawn as words; a song's title is drawn as a bar, because
  *  a preview has no song and inventing one would be the lie. */
 @Composable
-private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
+private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelete: (() -> Unit)? = null) {
     val appearance = look.data["appearance"].orEmpty()
     val dark = appearance["theme"] == "s:Dark"
     val brutalist = appearance["brutalist"] == "b:true"
@@ -442,6 +423,32 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
                 Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent))
                 Box(Modifier.size(11.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.35f)))
                 Box(Modifier.size(11.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.35f)))
+            }
+        }
+        // The name rides on the picture's own foot, so it is at the same place in both pictures
+        // and never below the fold, whatever the page is doing.
+        Row(
+            Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth().background(paper)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(
+                look.name,
+                color = ink,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontFamily = if (brutalist) mono else null,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
+            )
+            onDelete?.let { remove ->
+                Text(
+                    "DELETE",
+                    color = accent,
+                    fontFamily = mono,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier.clickable { remove() },
+                )
             }
         }
     }
