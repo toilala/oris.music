@@ -542,7 +542,8 @@ fun SearchScreen(
                             moods.take(8).forEach { mood ->
                                 Column(Modifier.fillMaxWidth()) {
                                     Row(
-                                        Modifier.fillMaxWidth().clickable { submit(mood.title) }
+                                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                            .clickable { submit(mood.title) }
                                             .padding(vertical = 14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
