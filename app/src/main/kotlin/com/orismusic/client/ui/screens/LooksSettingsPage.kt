@@ -270,7 +270,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
     val black = androidx.compose.ui.text.font.FontWeight.Black
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().height(400.dp).clickable(onClick = onClick).background(paper)
+        Modifier.fillMaxWidth().height(430.dp).clickable(onClick = onClick).background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -281,12 +281,12 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
                     Box(Modifier.size(9.dp).background(accent))
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("HOME", color = ink, fontWeight = black, fontSize = 30.sp, letterSpacing = (-1).sp)
+                Text("HOME", color = ink, fontWeight = black, fontSize = 26.sp, letterSpacing = (-1).sp)
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
                 Spacer(Modifier.height(10.dp))
                 repeat(2) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Box(Modifier.fillMaxWidth(0.66f).height(9.dp).background(ink.copy(alpha = 0.82f)))
                             Spacer(Modifier.height(5.dp))

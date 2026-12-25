@@ -150,23 +150,22 @@ if PICKER:
     for attempt in range(3):
         try:
             open_player(SEEKS[0], skin=SKINS[0])
+            # The studio is not in the chevron menu: it is the Style tile inside the tray, which
+            # the More chip opens. Tap the chip by its description, then the tile by its word.
             opened = False
             for node in tree().iter('node'):
                 desc = (node.get('content-desc') or '').strip()
-                if desc in ('Song options', 'Player menu', 'More'):
+                if desc in ('More', 'Player menu', 'Song options'):
                     x1, y1, x2, y2 = bounds(node)
                     adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    time.sleep(2)
+                    time.sleep(3)
                     opened = True
                     break
-            for node in tree().iter('node'):
-                label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
-                if 'Player design' in label or 'Player style' in label:
-                    x1, y1, x2, y2 = bounds(node)
-                    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    time.sleep(2)
-                    break
-            print('PICKER menu_opened=' + str(opened), flush=True)
+            if not opened:
+                raise AssertionError('no More chip on the player')
+            if not tap_text('Style'):
+                raise AssertionError('no Style tile in the tray')
+            time.sleep(4)
             screen_small('picker', width=520)
             print('FRAME picker attempt=' + str(attempt + 1), flush=True)
             break
