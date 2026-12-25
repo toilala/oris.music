@@ -267,7 +267,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
     // their own Home happens to need.
     Column(
         Modifier.fillMaxWidth()
-            .height(158.dp)
+            .height(178.dp)
             .clickable(onClick = onClick)
             .background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.2f))
@@ -315,27 +315,27 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent.copy(alpha = 0.55f)))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(5.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Box(Modifier.width(26.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
             Box(Modifier.width(20.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
             Box(Modifier.width(24.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(6.dp))
         Text("Moods & genres", color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 6.sp)
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).background(ink.copy(alpha = 0.07f)))
             Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).background(accent.copy(alpha = 0.35f)))
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(6.dp))
         Text("Quick picks", color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 6.sp)
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(Modifier.weight(1f).height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.55f)))
             Box(Modifier.weight(1f).height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.18f)))
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Row(
             Modifier.fillMaxWidth().height(13.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
