@@ -324,12 +324,12 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                         // is, so the position is on the object and not only on a bar under it.
                         val played = (state.position().toFloat() / state.duration.coerceAtLeast(1L)).coerceIn(0f, 1f)
                         if (played > 0f) {
-                            val playedStroke = Stroke(2.5.dp.toPx())
+                            val playedStroke = Stroke(1.4.dp.toPx())
                             val playedFrom = grooveTop - (grooveTop - grooveFloor) * played
                             var pr = grooveTop
                             while (pr > grooveFloor) {
                                 if (pr <= playedFrom) {
-                                    drawCircle(LabelRed.copy(alpha = 0.55f), pr, center, style = playedStroke)
+                                    drawCircle(LabelRed.copy(alpha = 0.22f), pr, center, style = playedStroke)
                                 }
                                 pr -= grooveStep
                             }

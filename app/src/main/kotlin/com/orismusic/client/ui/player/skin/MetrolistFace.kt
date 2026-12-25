@@ -13,6 +13,8 @@ package com.orismusic.client.ui.player.skin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +123,33 @@ fun TapeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         // The window: the reels are the position, the counter is the time.
-        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp, vertical = 12.dp).clip(RoundedCornerShape(6.dp)).background(Window)) {
+        Box(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(6.dp)).background(Window)
+                // The window is the seek: a finger across the reels moves the tape, which is the
+                // one place a person would reach for. The counter above is the only place the time
+                // is printed, so the tape states its position once.
+                .pointerInput(state.duration) {
+                    var fraction: Float? = null
+                    detectHorizontalDragGestures(
+                        onDragStart = { at -> fraction = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
+                        onDragEnd = {
+                            fraction?.let { f -> state.onSeekTo((f * state.duration.coerceAtLeast(1L)).toLong()) }
+                            fraction = null
+                        },
+                        onDragCancel = { fraction = null },
+                    ) { change, _ ->
+                        change.consume()
+                        fraction = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    }
+                }
+                .pointerInput(state.duration) {
+                    detectTapGestures { at ->
+                        val f = (at.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        state.onSeekTo((f * state.duration.coerceAtLeast(1L)).toLong())
+                    }
+                },
+        ) {
             Reels(state, Modifier.fillMaxSize())
             Text(
                 formatTime(state.position()) + " / " + formatTime(state.duration),
@@ -134,8 +163,6 @@ fun TapeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // The deck's own edge: the three keys, then the four words the player is for.
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-            FaceSeek(state, Card, timeAlpha = 0f, showTimes = false)
-            Spacer(Modifier.height(6.dp))
             FaceTransport(state, Card) { m -> TapeKeys(state, m) }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 54.dp), horizontalArrangement = Arrangement.SpaceBetween) {

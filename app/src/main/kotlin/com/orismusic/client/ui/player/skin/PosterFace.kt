@@ -51,6 +51,7 @@ private val Page = Color(0xFFF4EFE6)
 private val PageInk = Color(0xFF1B1A18)
 private val PageSoft = Color(0xFF5B564E)
 private val Ribbon = Color(0xFFA63D2E)
+private val RibbonFold = Color(0xFF7B2A20)
 private val Serif = FontFamily.Serif
 private val Mono = FontFamily.Monospace
 
@@ -173,17 +174,21 @@ private fun Ribbon(state: PlayerFaceState, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val duration = state.duration.coerceAtLeast(1L)
         val progress = (state.position().toFloat() / duration).coerceIn(0f, 1f)
-        val w = 9.dp.toPx()
+        val w = 7.dp.toPx()
         val x = size.width - w
-        val tail = (size.height * progress).coerceIn(w * 1.6f, size.height - w * 1.2f)
+        val tail = (size.height * progress).coerceIn(w * 2.4f, size.height - w * 1.6f)
+        // A bookmark, not a bar: a narrow strip of cloth with a deep swallowtail, a darker fold
+        // down its edge and a shadow on the page, so its shape says what it is.
+        drawRect(Color.Black.copy(alpha = 0.18f), topLeft = Offset(x + 1.dp.toPx(), 0f), size = Size(w, tail + w * 1.5f))
         drawRect(Ribbon, topLeft = Offset(x, 0f), size = Size(w, tail))
         val notch = Path().apply {
             moveTo(x, tail)
             lineTo(x + w, tail)
-            lineTo(x + w / 2f, tail + w * 0.9f)
+            lineTo(x + w / 2f, tail + w * 1.5f)
             close()
         }
         drawPath(notch, Ribbon)
+        drawLine(RibbonFold, Offset(x + w - 0.5f, 0f), Offset(x + w - 0.5f, tail), strokeWidth = 1.dp.toPx())
     }
 }
 
