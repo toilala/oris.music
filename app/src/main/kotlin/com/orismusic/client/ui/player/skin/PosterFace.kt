@@ -254,7 +254,7 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
         PosterLyrics(
             state,
             Modifier.align(Alignment.BottomStart)
-                .padding(start = 28.dp, end = 28.dp, bottom = maxHeight * 0.30f)
+                .padding(start = 28.dp, end = 28.dp, bottom = maxHeight * 0.38f)
                 .fillMaxWidth()
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -263,6 +263,19 @@ private fun PosterFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier
                         if (slop == null) state.onOpenLyrics()
                     }
                 },
+        )
+
+        // A veil under the chrome, so the words and the controls are read on the picture and
+        // never through it: the sung line ends above this band and the band itself is darker
+        // than the photograph behind it.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(230.dp).background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.45f to Color.Black.copy(alpha = 0.42f),
+                    1f to Color.Black.copy(alpha = 0.78f),
+                ),
+            ),
         )
 
         // The chrome strip: title and buttons, the slim seek, the transport.

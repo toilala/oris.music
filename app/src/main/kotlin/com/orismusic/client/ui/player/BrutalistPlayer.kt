@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.utils.formatTime
 
 private val PAPER = Color(0xFFF7F4EE)
@@ -84,10 +86,10 @@ fun BrutalistPlayer(
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val played by animateFloatAsState(
         if (dragFraction != null) dragFraction!! else live,
-        tween(if (dragFraction != null) 0 else 320),
+        if (dragFraction != null) androidx.compose.animation.core.snap() else OrisMotion.quick(),
         label = "brutalist seek",
     )
-    Column(modifier.fillMaxSize().background(PAPER)) {
+    Column(modifier.fillMaxSize().navigationBarsPadding().background(PAPER)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -111,8 +113,8 @@ fun BrutalistPlayer(
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
-                    (slideInVertically(tween(260)) { h -> h / 3 } + fadeIn(tween(260)))
-                        .togetherWith(slideOutVertically(tween(180)) { h -> -h / 3 } + fadeOut(tween(180)))
+                    (slideInVertically(OrisMotion.quick()) { h -> h / 3 } + fadeIn(OrisMotion.quick()))
+                        .togetherWith(slideOutVertically(OrisMotion.micro()) { h -> -h / 3 } + fadeOut(OrisMotion.micro()))
                 },
                 label = "brutalist title",
             ) { t ->

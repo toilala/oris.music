@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.ui.theme.OrisMotion
 import com.music.innertube.models.SongItem
 import com.orismusic.client.extensions.toMediaItem
 import com.music.innertube.pages.HomePage
@@ -234,8 +235,8 @@ fun BrutalistDock(
                 // The selected number is the one thing in this language that moves on its own: it
                 // grows into place and its rule draws out under it, so a tap is answered by the
                 // page rather than by a highlight appearing.
-                val lit by animateFloatAsState(if (on) 1f else 0f, tween(260), label = "dock number " + i)
-                val tint by animateColorAsState(if (on) LOUD else INK, tween(260), label = "dock ink " + i)
+                val lit by animateFloatAsState(if (on) 1f else 0f, OrisMotion.quick(), label = "dock number " + i)
+                val tint by animateColorAsState(if (on) LOUD else INK, OrisMotion.quick(), label = "dock ink " + i)
                 Box(
                     Modifier.weight(1f).pressClickable({ onSelect(i) }, 0.94f),
                     contentAlignment = Alignment.Center,
@@ -288,7 +289,7 @@ fun BrutalistMiniPlayer(
     // way a piece of paper would be set down on the page.
     var landed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { landed = true }
-    val arrival by animateFloatAsState(if (landed) 1f else 0f, tween(300), label = "band arrival")
+    val arrival by animateFloatAsState(if (landed) 1f else 0f, OrisMotion.standard(), label = "band arrival")
     Column(modifier.fillMaxWidth().background(PAPER).clickable { onExpand() }
         .graphicsLayer {
             alpha = arrival

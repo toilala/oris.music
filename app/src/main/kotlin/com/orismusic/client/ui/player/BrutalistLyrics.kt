@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.orismusic.client.lyrics.LyricsRepository
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.settings.LyricsPreferences
+import com.orismusic.client.ui.theme.OrisMotion
 
 /**
  * The words page in the second language: a page of type on paper, the line being sung in ink and
@@ -125,7 +126,7 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
         // finishes opening, so the words read as a page being laid down, not a screenshot.
         var entered by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { entered = true }
-        val arrival by animateFloatAsState(if (entered) 1f else 0f, tween(320), label = "words arrival")
+        val arrival by animateFloatAsState(if (entered) 1f else 0f, OrisMotion.standard(), label = "words arrival")
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -150,7 +151,7 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
                 } else {
                     // The line being sung is marked by a red rule that grows in as it becomes the
                     // line, so the page moves with the song instead of jumping between lines.
-                    val mark by animateFloatAsState(if (sung) 1f else 0f, tween(240), label = "sung mark")
+                    val mark by animateFloatAsState(if (sung) 1f else 0f, OrisMotion.micro(), label = "sung mark")
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier.width((3.dp * mark)).height(if (sung) 26.dp else 0.dp)

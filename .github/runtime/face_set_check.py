@@ -384,32 +384,32 @@ if SCREENS:
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break
                 if label == '__design__':
-                    # The design studio: holding the sleeve is the way in, the player menu is the
-                    # fallback, and the frame is only good if the studio itself is up.
+                    # The studio is a row in the player's own menu, which is the route that does
+                    # not depend on a long press landing: open the player, open the menu, tap the
+                    # row, and shoot whatever is up.
                     open_player(SEEKS[0], skin='Oris')
-                    w, h = screen_size()
-                    adb('shell', 'input', 'swipe', str(w // 2), str(int(h * 0.30)),
-                        str(w // 2), str(int(h * 0.30)), '1200')
-                    time.sleep(3)
-
-                    def studio_up():
-                        for node in tree().iter('node'):
-                            t = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
-                            if 'Player design' in t:
-                                return True
-                        return False
-
-                    if not studio_up():
-                        for node in tree().iter('node'):
-                            desc = (node.get('content-desc') or '').strip()
-                            if desc in ('Song options', 'Player menu', 'More'):
-                                x1, y1, x2, y2 = bounds(node)
-                                adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                                time.sleep(2)
-                                break
-                        if not tap_text('Player design'):
-                            raise AssertionError('the design studio did not open')
-                    time.sleep(3)
+                    opened = False
+                    for node in tree().iter('node'):
+                        desc = (node.get('content-desc') or '').strip()
+                        if desc in ('Song options', 'Player menu', 'More'):
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            time.sleep(2)
+                            opened = True
+                            break
+                    if not opened:
+                        raise AssertionError('no player menu for the design studio')
+                    hit = False
+                    for node in tree().iter('node'):
+                        lab = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip()
+                        if 'Player design' in lab or 'Player style' in lab:
+                            x1, y1, x2, y2 = bounds(node)
+                            adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                            hit = True
+                            break
+                    if not hit:
+                        raise AssertionError('no design row in the player menu')
+                    time.sleep(4)
                     screen_small(name, width=520)
                     print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
                     break

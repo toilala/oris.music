@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -158,43 +159,41 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                 fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null)
             // Every look is shown as a picture of the app in it, and tapping the picture switches
             // to it at once: there is no Apply to press and nothing to imagine.
-            looks.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { look ->
-                        Column(Modifier.weight(1f)) {
-                            LookTile(
-                                look = look,
-                                selected = false,
-                                onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
-                            )
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            // One look to a row, each drawn at the size of a phone screen rather than a postage
+            // stamp: a picture you can read is the only picture worth showing.
+            looks.forEach { look ->
+                Column(Modifier.fillMaxWidth()) {
+                    LookTile(
+                        look = look,
+                        selected = false,
+                        onClick = { applyLook(context, look); note = "Switched to " + look.name + "." },
+                    )
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(
+                            if (lookPage) look.name.uppercase() else look.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                            fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                            fontWeight = if (lookPage) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!look.builtin) {
+                            TextButton(onClick = {
+                                val next = saved.filter { it.name != look.name }
+                                saved = next
+                                writeSavedLooks(context, next)
+                            }) {
                                 Text(
-                                    if (lookPage) look.name.uppercase() else look.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (lookPage) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                                    if (lookPage) "DELETE" else "Delete",
+                                    color = if (lookPage) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.primary,
                                     fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                                    fontWeight = if (lookPage) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                                    modifier = Modifier.weight(1f),
+                                    fontSize = if (lookPage) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                                    letterSpacing = if (lookPage) 1.6.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
                                 )
-                                if (!look.builtin) {
-                                    TextButton(onClick = {
-                                        val next = saved.filter { it.name != look.name }
-                                        saved = next
-                                        writeSavedLooks(context, next)
-                                    }) {
-                                        Text(
-                                            if (lookPage) "DELETE" else "Delete",
-                                            color = if (lookPage) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.primary,
-                                            fontFamily = if (lookPage) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                                            fontSize = if (lookPage) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                                            letterSpacing = if (lookPage) 1.6.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(12.dp))
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -241,9 +240,12 @@ fun LooksSettingsPage(onBack: () -> Unit) {
     }
 }
 
-/** A look drawn as a picture of its own Home: the default one with its chips, its cards and its
- *  colour, the second language with its rules, its numbers and its red. Two looks that would look
- *  different on the phone have to look different here, or the picture is a lie. */
+/** A look drawn as a picture of its own Home, at the size of a phone screen rather than a
+ *  postage stamp: the default one with its wordmark, its chips, its mood cards and its cover
+ *  shelf; the second language with its rules, its numbers and its red. Two looks that would look
+ *  different on the phone have to look different here, or the picture is a lie. Words that are
+ *  part of the app's own furniture are drawn as words; a song's title is drawn as a bar, because
+ *  a preview has no song and inventing one would be the lie. */
 @Composable
 private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
     val appearance = look.data["appearance"].orEmpty()
@@ -263,91 +265,177 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
         else -> androidx.compose.ui.graphics.Color(0xFFF7F4F1)
     }
     val ink = if (dark && !brutalist) androidx.compose.ui.graphics.Color(0xFFF2EFE9) else androidx.compose.ui.graphics.Color(0xFF101010)
-    // Both previews take the same box, so the two pictures sit level with each other whatever
-    // their own Home happens to need.
-    Column(
-        Modifier.fillMaxWidth()
-            .height(178.dp)
-            .clickable(onClick = onClick)
-            .background(paper)
-            .border(1.dp, if (selected) accent else ink.copy(alpha = 0.2f))
-            .padding(10.dp),
+    val soft = ink.copy(alpha = 0.55f)
+    val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+    val bold = androidx.compose.ui.text.font.FontWeight.Bold
+    val black = androidx.compose.ui.text.font.FontWeight.Black
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().height(340.dp).clickable(onClick = onClick).background(paper)
+            .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
-        if (brutalist) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("ORIS", color = ink, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 6.sp, letterSpacing = 1.sp)
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            if (brutalist) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("ORIS", color = ink, fontFamily = mono, fontWeight = bold, fontSize = 10.sp, letterSpacing = 2.sp)
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(9.dp).background(accent))
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("HOME", color = ink, fontWeight = black, fontSize = 30.sp, letterSpacing = (-1).sp)
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+                Spacer(Modifier.height(10.dp))
+                repeat(2) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Box(Modifier.fillMaxWidth(0.66f).height(9.dp).background(ink.copy(alpha = 0.82f)))
+                            Spacer(Modifier.height(5.dp))
+                            Box(Modifier.fillMaxWidth(0.42f).height(6.dp).background(ink.copy(alpha = 0.28f)))
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.35f)))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    listOf("01", "02", "03").forEachIndexed { i, n ->
+                        Text(
+                            n,
+                            color = if (i == 0) accent else ink.copy(alpha = 0.6f),
+                            fontFamily = mono,
+                            fontWeight = if (i == 0) bold else null,
+                            fontSize = if (i == 0) 16.sp else 12.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
                 Spacer(Modifier.weight(1f))
-                Box(Modifier.size(5.dp).background(accent))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("NOW", color = accent, fontFamily = mono, fontWeight = bold, fontSize = 8.sp, letterSpacing = 1.5.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.fillMaxWidth(0.72f).height(9.dp).background(ink.copy(alpha = 0.82f)))
+                    }
+                    Text("PLAY", color = accent, fontFamily = mono, fontWeight = bold, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    listOf("HOME", "SEARCH", "LIBRARY").forEachIndexed { i, n ->
+                        Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Text(
+                                String.format("%02d", i + 1),
+                                color = if (i == 0) accent else ink,
+                                fontFamily = mono,
+                                fontWeight = if (i == 0) bold else null,
+                                fontSize = 11.sp,
+                            )
+                            Text(n, color = if (i == 0) ink else soft, fontFamily = mono, fontSize = 7.sp, letterSpacing = 0.5.sp)
+                        }
+                    }
+                }
+                return@Column
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "HOME",
-                color = ink,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                fontSize = 17.sp,
-                letterSpacing = (-0.5).sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.7f)))
-            Spacer(Modifier.height(5.dp))
-            repeat(2) {
-                Box(Modifier.fillMaxWidth(0.8f).height(3.dp).background(ink.copy(alpha = 0.35f)))
-                Spacer(Modifier.height(5.dp))
-            }
-            Spacer(Modifier.height(4.dp))
+            // The default look: the wordmark and the avatar, the chips, the mood cards in its own
+            // colour, the cover shelf, the two-column list, the mini player and the dock.
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                listOf("01", "02", "03").forEachIndexed { i, n ->
-                    Text(
-                        n,
-                        color = if (i == 0) accent else ink.copy(alpha = 0.6f),
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                        fontSize = 7.sp,
-                        modifier = Modifier.weight(1f),
+                Text("Oris", color = ink, fontWeight = bold, fontSize = 15.sp)
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(20.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent.copy(alpha = 0.45f)))
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Moods & genres", "Podcasts", "Energize").forEach { label ->
+                    Box(
+                        Modifier.height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .background(ink.copy(alpha = 0.07f)).padding(horizontal = 9.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) { Text(label, color = soft, fontSize = 8.sp) }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Moods & genres", color = ink, fontWeight = bold, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(ink.copy(alpha = 0.06f)),
+                    contentAlignment = androidx.compose.ui.Alignment.BottomStart,
+                ) { Text("Chill", color = ink, fontSize = 10.sp, fontWeight = bold, modifier = Modifier.padding(8.dp)) }
+                Box(
+                    Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.34f)),
+                    contentAlignment = androidx.compose.ui.Alignment.BottomStart,
+                ) { Text("Christmas", color = ink, fontSize = 10.sp, fontWeight = bold, modifier = Modifier.padding(8.dp)) }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Quick picks", color = ink, fontWeight = bold, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.10f)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.55f))) }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(accent.copy(alpha = 0.62f), ink.copy(alpha = 0.20f), accent.copy(alpha = 0.30f)).forEach { tint ->
+                    Box(
+                        Modifier.weight(1f).height(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint, ink.copy(alpha = 0.10f)))),
                     )
                 }
             }
-            return@Column
-        }
-        // The default look: a wordmark and an avatar, a row of chips, mood cards in its colour,
-        // square covers on the shelf, and the mini player floating over the bottom.
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Oris", color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 9.sp)
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(2) { col ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        repeat(2) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                                        .background(if (col == 0) accent.copy(alpha = 0.45f) else ink.copy(alpha = 0.16f)),
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Box(Modifier.fillMaxWidth(0.9f).height(7.dp).background(ink.copy(alpha = 0.72f)))
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(Modifier.fillMaxWidth(0.6f).height(5.dp).background(ink.copy(alpha = 0.26f)))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent.copy(alpha = 0.55f)))
-        }
-        Spacer(Modifier.height(5.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.width(26.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
-            Box(Modifier.width(20.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
-            Box(Modifier.width(24.dp).height(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(ink.copy(alpha = 0.10f)))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text("Moods & genres", color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 6.sp)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).background(ink.copy(alpha = 0.07f)))
-            Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp)).background(accent.copy(alpha = 0.35f)))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text("Quick picks", color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 6.sp)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(Modifier.weight(1f).height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.55f)))
-            Box(Modifier.weight(1f).height(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.18f)))
-        }
-        Spacer(Modifier.height(7.dp))
-        Row(
-            Modifier.fillMaxWidth().height(13.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
-                .background(ink.copy(alpha = 0.10f))
-                .padding(horizontal = 4.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent))
-            Spacer(Modifier.width(4.dp))
-            Box(Modifier.weight(1f).height(2.dp).background(ink.copy(alpha = 0.35f)))
-            Spacer(Modifier.width(4.dp))
-            Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.45f)))
+            // The mini player, then the floating dock, in the shapes the app draws them.
+            Row(
+                Modifier.fillMaxWidth().height(30.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp))
+                    .background(ink.copy(alpha = 0.10f)).padding(horizontal = 7.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(accent.copy(alpha = 0.6f)))
+                Spacer(Modifier.width(7.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxWidth(0.55f).height(6.dp).background(ink.copy(alpha = 0.6f)))
+                    Spacer(Modifier.height(3.dp))
+                    Box(Modifier.fillMaxWidth(0.34f).height(4.dp).background(ink.copy(alpha = 0.28f)))
+                }
+                Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.65f)))
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.45f)))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally).height(30.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(15.dp))
+                    .background(ink.copy(alpha = 0.08f)).padding(horizontal = 14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(accent))
+                Box(Modifier.size(11.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.copy(alpha = 0.35f)))
+                Box(Modifier.size(11.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.35f)))
+            }
         }
     }
 }
