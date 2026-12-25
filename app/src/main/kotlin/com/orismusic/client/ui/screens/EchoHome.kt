@@ -452,6 +452,7 @@ fun EchoTitleBar(
     modifier: Modifier = Modifier,
     onLogoLongPress: () -> Unit = {},
     restLabel: String = "Oris",
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     // In the brutalist Look the bar is type over rules: the mark in mono, the page title huge in the
@@ -459,9 +460,12 @@ fun EchoTitleBar(
     if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
         androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
             androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().height(52.dp).padding(start = 20.dp, end = 4.dp),
+                Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // A subpage's way back is the leftmost thing in the bar, before the mark: it is
+                // navigation, not one of the actions on the right.
+                leading?.invoke()
                 Text(
                     "ORIS",
                     color = androidx.compose.ui.graphics.Color(0xFF101010),

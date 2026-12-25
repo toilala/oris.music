@@ -1032,22 +1032,21 @@ fun LibraryScreen(
                     if (lookNow && openGroup != null) openGroup.orEmpty() else "Library",
                     titleShown,
                     restLabel = "Library",
+                    leading = if (lookNow && openGroup != null) {
+                        {
+                            Text(
+                                "BACK",
+                                color = androidx.compose.ui.graphics.Color(0xFF101010),
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                letterSpacing = 2.sp,
+                                modifier = Modifier
+                                    .clickable { openGroup = null; query = "" }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
+                        }
+                    } else null,
                     trailing = {
-                    // In the Look the way back sits in the bar with the other navigation, not on a
-                    // line of its own under the title.
-                    if (lookNow && openGroup != null) {
-                        Text(
-                            "BACK",
-                            color = androidx.compose.ui.graphics.Color(0xFF101010),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            letterSpacing = 2.sp,
-                            modifier = Modifier
-                                .clickable { openGroup = null; query = "" }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
                     }
