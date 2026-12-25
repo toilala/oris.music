@@ -109,20 +109,17 @@ fun BrutalistPlayer(
                 letterSpacing = 2.sp, modifier = Modifier.pressClickable({ onCollapse() }, 0.94f),
             )
         }
-        // The header rule doubles as the song's progress: a red line that fills across the page,
-        // so the page is never still while music is playing.
-        Box(Modifier.fillMaxWidth().height(1.dp).background(INK)) {
-            Box(Modifier.fillMaxWidth(played).height(1.dp).background(LOUD))
-        }
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.Center) {
             // The page carries the song's picture as a plate, the way a printed page carries an
             // illustration: framed, with the type under it. Type alone asks a person to read the
             // song's name to know what is playing; a plate lets them see it.
+            // The plate holds the page the way a printed page is held by its picture, not the way
+            // a list row carries a thumbnail: big enough to recognise at a glance across the room.
             if (!art.isNullOrBlank()) {
                 com.orismusic.client.ui.components.Artwork(
-                    art, Modifier.size(84.dp).border(1.dp, INK), RectangleShape, title, px = 320,
+                    art, Modifier.size(200.dp).border(1.dp, INK), RectangleShape, title, px = 640,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
             }
             AnimatedContent(
                 targetState = title,

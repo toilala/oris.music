@@ -390,7 +390,7 @@ fun SearchScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (searchLook) 248.dp else 0.dp)
+                .padding(bottom = if (searchLook) 220.dp else 0.dp)
                 .glassRoot(searchGlass, isActive = { barFade > 0.01f }),
         ) {
             // room for the pinned bar, the field and the chip rows; the lists scroll under them
