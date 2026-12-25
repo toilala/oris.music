@@ -98,9 +98,11 @@ internal fun PlayerLookPreview(
     artUrl: String? = null,
     playingNow: Boolean = false,
     progressAt: Float = .38f,
+    // True inside the design studio, where the card is the whole picture; false where the
+    // preview sits in a scrolling page and needs its own phone-shaped height.
+    fill: Boolean = false,
 ) {
     var playing by remember { mutableStateOf(playingNow) }
-    var progress by remember { mutableFloatStateOf(progressAt) }
     // The preview mirrors the real wash, not the app theme: the player's ink is always white and
     // the wash follows the artwork, so a preview washed into the light theme's paper showed white
     // text on cream. Same rule as the player: dark base, cover wash, white ink.
@@ -109,17 +111,74 @@ internal fun PlayerLookPreview(
         PlayerBackgroundStyle.Solid -> listOf(Color.Black, Color.Black)
         PlayerBackgroundStyle.Artwork -> listOf(Color(0xFF2A2A2A), Color(0xFF151515))
     }
-    Column(Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.32f)).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        StyledArtwork(artUrl, title, Modifier.size(142.dp), sample = artUrl == null)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = PlayerTextButtonColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist, style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .55f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            OrbitPlayButton(playing, { playing = !playing }, icon = if(playing) PlayerSettings.playGlyph.pause() else PlayerSettings.playGlyph.play(),
-                contentDescription = "Preview play", style = PlayerSettings.playButton)
+    // The Oris face at the size of a card: the sleeve, the words under it, the seek with its two
+    // times, the three buttons and the chips, in the proportions the player itself uses. The card
+    // is a picture of the face, so a preview that draws a different arrangement is a lie.
+    val frame = if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(9f / 16f)
+    BoxWithConstraints(
+        frame.clip(com.orismusic.client.ui.theme.OrisShapes.Panel)
+            .background(Brush.verticalGradient(gradient)).background(Color.Black.copy(alpha = 0.30f)),
+    ) {
+        val h = maxHeight
+        val sleeve = h * 0.58f
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(sleeve)) {
+            StyledArtwork(artUrl, title, Modifier.fillMaxSize(), sample = artUrl == null)
+            // The sleeve's foot dissolves into the room, as it does in the player.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)),
+                ),
+            )
         }
-        Slider(progress, { progress = it }, modifier = Modifier.height(32.dp))
+        Column(
+            Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.44f)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = PlayerTextButtonColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(artist, style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(Icons.Rounded.FavoriteBorder, "Like", tint = PlayerTextButtonColor.copy(alpha = .85f), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Icon(Icons.Rounded.KeyboardArrowUp, "Menu", tint = PlayerTextButtonColor.copy(alpha = .85f), modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.fillMaxWidth().height(3.dp).background(PlayerTextButtonColor.copy(alpha = .25f))) {
+                Box(Modifier.fillMaxWidth(progressAt.coerceIn(0f, 1f)).height(3.dp).background(PlayerTextButtonColor))
+            }
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("0:52", style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .6f))
+                Text("3:34", style = MaterialTheme.typography.labelSmall, color = PlayerTextButtonColor.copy(alpha = .6f))
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Icon(Icons.Rounded.SkipPrevious, "Previous", tint = PlayerTextButtonColor, modifier = Modifier.size(30.dp))
+                Box(
+                    Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(PlayerTextButtonColor.copy(alpha = .16f))
+                        .pressClickable({ playing = !playing }, .94f),
+                    Alignment.Center,
+                ) {
+                    Icon(
+                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Preview play",
+                        tint = PlayerTextButtonColor, modifier = Modifier.size(26.dp),
+                    )
+                }
+                Icon(Icons.Rounded.SkipNext, "Next", tint = PlayerTextButtonColor, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(
+                    Icons.Rounded.FavoriteBorder,
+                    Icons.Rounded.Subject,
+                    Icons.Rounded.PlaylistPlay,
+                    Icons.Rounded.MoreVert,
+                ).forEach { glyph ->
+                    Icon(glyph, null, tint = PlayerTextButtonColor.copy(alpha = .7f), modifier = Modifier.size(15.dp))
+                }
+            }
+        }
     }
 }

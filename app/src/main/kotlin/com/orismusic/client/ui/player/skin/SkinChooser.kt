@@ -166,6 +166,7 @@ fun SkinChooser(
                             artUrl = nowArt,
                             playingNow = nowPlaying,
                             progressAt = nowProgress,
+                            fill = true,
                         )
                         else faceOrNull(skin)?.invoke(previewFaceState(page, connection), Modifier.fillMaxSize())
                         // The card is the control: a tap on the card in front uses that face, a
