@@ -129,7 +129,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
         PlayerSkin.Poster -> { s, m -> PosterFace(s, m) }
         PlayerSkin.Type -> { s, m -> TypeFace(s, m) }
         PlayerSkin.Wash -> { s, m -> WashFace(s, m) }
-        PlayerSkin.Metrolist -> { s, m -> MetrolistFace(s, m) }
+        PlayerSkin.Metrolist -> { s, m -> TapeFace(s, m) }
         PlayerSkin.LastWave -> { s, m -> LastWaveFace(s, m) }
         PlayerSkin.Tiles -> { s, m -> TilesFace(s, m) }
     }

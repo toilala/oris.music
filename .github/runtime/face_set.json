@@ -3,6 +3,8 @@
   "buttons": "Copy",
   "skins": [
     "Oris",
+    "Label",
+    "Metrolist",
     "Poster"
   ],
   "seeks": [
