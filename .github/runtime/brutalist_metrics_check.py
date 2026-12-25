@@ -15,7 +15,7 @@ import re
 import time
 
 from nav_shots import put
-from playback_check import adb, PKG, tree, wait_label
+from playback_check import adb, PKG, screen_small, tree, wait_label
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 EVIDENCE = 'runtime-evidence'
@@ -94,6 +94,9 @@ def measure(screen, density_px):
 
 
 def report(screen, rows, lines):
+    # A frame beside the numbers, so the same run publishes both and the numbers are not left
+    # behind in an artifact nobody reads.
+    screen_small('metrics_' + screen, width=520)
     under = [r for r in rows if r[3]]
     lines.append('== ' + screen + ' ==')
     lines.append('tappable elements: ' + str(len(rows)))
