@@ -270,10 +270,17 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
     val black = androidx.compose.ui.text.font.FontWeight.Black
     androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxWidth().height(430.dp).clickable(onClick = onClick).background(paper)
+        Modifier.fillMaxWidth().height(360.dp).clickable(onClick = onClick).background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        // Both pictures take the same box, so the two names sit the same distance under their
+        // own picture wherever the page happens to be scrolled. The second language's page is
+        // longer than the box, so it scrolls inside it rather than growing past the other one.
+        Column(
+            Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
             if (brutalist) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("ORIS", color = ink, fontFamily = mono, fontWeight = bold, fontSize = 10.sp, letterSpacing = 2.sp)
@@ -308,7 +315,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
                         )
                     }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -405,7 +412,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(14.dp))
             // The mini player, then the floating dock, in the shapes the app draws them.
             Row(
                 Modifier.fillMaxWidth().height(30.dp)
