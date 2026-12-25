@@ -1,0 +1,74 @@
+brutalist metrics, density 420 dpi
+floor: 48 x 48 dp for anything tappable, 12sp for text that matters
+
+== home ==
+tappable elements: 8
+smallest: 73.5 x 48.0 dp
+under 48x48dp: 0
+  ok    73.5 x 48.0  SETTINGS at y44dp
+  ok    101.0 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    411.4 x 82.3  <View> at y432dp
+  ok    411.4 x 82.3  <View> at y516dp
+  ok    411.4 x 82.3  <View> at y599dp
+  ok    411.4 x 104.0  <View> at y327dp
+
+== library ==
+tappable elements: 20
+smallest: 48.0 x 48.0 dp
+under 48x48dp: 0
+  ok    48.0 x 48.0  <View> at y27dp
+  ok    48.0 x 48.0  <View> at y27dp
+  ok    48.0 x 48.0  <View> at y164dp
+  ok    51.4 x 48.0  <View> at y164dp
+  ok    57.9 x 48.0  <View> at y164dp
+  ok    57.9 x 48.0  <View> at y164dp
+  ok    70.9 x 48.0  <View> at y164dp
+  ok    70.9 x 48.0  <View> at y164dp
+  ok    77.3 x 48.0  <View> at y219dp
+  ok    116.2 x 48.0  <View> at y219dp
+  ok    101.0 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    411.4 x 52.2  <View> at y270dp
+  ok    411.4 x 52.2  <View> at y324dp
+  ok    411.4 x 52.2  <View> at y377dp
+  ok    411.4 x 52.2  <View> at y430dp
+  ok    411.4 x 52.2  <View> at y484dp
+  ok    411.4 x 52.2  <View> at y537dp
+  ok    411.4 x 52.2  <View> at y590dp
+
+== search ==
+tappable elements: 13
+smallest: 101.0 x 49.1 dp
+under 48x48dp: 0
+  ok    101.0 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    101.3 x 58.3  <View> at y794dp
+  ok    371.0 x 49.1  <View> at y691dp
+  ok    371.0 x 52.2  <View> at y264dp
+  ok    371.0 x 52.2  <View> at y318dp
+  ok    371.0 x 52.2  <View> at y371dp
+  ok    371.0 x 52.2  <View> at y424dp
+  ok    371.0 x 52.2  <View> at y478dp
+  ok    371.0 x 52.2  <View> at y531dp
+  ok    371.0 x 52.2  <View> at y584dp
+  ok    371.0 x 52.2  <View> at y638dp
+  ok    379.4 x 56.0  <EditText> at y166dp
+
+== settings ==
+tappable elements: 10
+smallest: 48.0 x 48.0 dp
+under 48x48dp: 0
+  ok    48.0 x 48.0  <View> at y27dp
+  ok    371.0 x 56.0  <EditText> at y96dp
+  ok    371.0 x 71.2  <View> at y397dp
+  ok    371.0 x 71.2  <View> at y468dp
+  ok    371.0 x 71.2  <View> at y539dp
+  ok    371.0 x 71.2  <View> at y610dp
+  ok    371.0 x 71.2  <View> at y682dp
+  ok    371.0 x 78.5  <View> at y158dp
+  ok    371.0 x 95.2  <View> at y301dp
+  ok    371.0 x 95.2  <View> at y753dp
+
