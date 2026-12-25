@@ -11,7 +11,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +46,7 @@ import com.orismusic.client.utils.formatTime
 private val PAPER = Color(0xFFF7F4EE)
 private val INK = Color(0xFF101010)
 private val INK_SOFT = Color(0xFF565350)
-private val LOUD = Color(0xFFE8452B)
+private val LOUD = Color(0xFFC6321B)
 
 /**
  * The player in the brutalist language.
@@ -64,6 +66,9 @@ private val LOUD = Color(0xFFE8452B)
 fun BrutalistPlayer(
     title: String,
     artist: String,
+    // The song's picture, carried as a plate on the page. Type alone asked a person to read the
+    // name to know what was playing.
+    art: String? = null,
     position: Long,
     duration: Long,
     playing: Boolean,
@@ -96,11 +101,11 @@ fun BrutalistPlayer(
         ) {
             Text(
                 "NOW PLAYING", color = INK, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-                fontSize = 11.sp, letterSpacing = 3.sp,
+                fontSize = 12.sp, letterSpacing = 3.sp,
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "CLOSE", color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                "CLOSE", color = INK, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                 letterSpacing = 2.sp, modifier = Modifier.pressClickable({ onCollapse() }, 0.94f),
             )
         }
@@ -110,6 +115,15 @@ fun BrutalistPlayer(
             Box(Modifier.fillMaxWidth(played).height(1.dp).background(LOUD))
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.Center) {
+            // The page carries the song's picture as a plate, the way a printed page carries an
+            // illustration: framed, with the type under it. Type alone asks a person to read the
+            // song's name to know what is playing; a plate lets them see it.
+            if (!art.isNullOrBlank()) {
+                com.orismusic.client.ui.components.Artwork(
+                    art, Modifier.size(84.dp).border(1.dp, INK), RectangleShape, title, px = 320,
+                )
+                Spacer(Modifier.height(16.dp))
+            }
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
@@ -223,7 +237,7 @@ private fun Foot(label: String, active: Boolean, onClick: () -> Unit) {
         Text(
             label, color = if (active) LOUD else INK, fontFamily = FontFamily.Monospace,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 11.sp, letterSpacing = 2.sp,
+            fontSize = 12.sp, letterSpacing = 2.sp,
         )
     }
 }
