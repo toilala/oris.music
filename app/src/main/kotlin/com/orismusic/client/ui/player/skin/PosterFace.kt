@@ -128,7 +128,25 @@ fun BookFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        // The page's epigraph: the song's own opening line, set as a pull quote in the clear
+        // between the byline and the margin rule, so the page carries the song's words and not
+        // only its picture.
+        val opening = state.lyricLines.firstOrNull { it.text.isNotBlank() }?.text
+        Box(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (opening != null) {
+                Text(
+                    "\u201C" + opening + "\u201D",
+                    color = PageInk.copy(alpha = 0.82f),
+                    fontFamily = Serif,
+                    fontSize = 17.sp,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         // The margin rule: the seek, with its times printed beside it.
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             FaceSeek(state, PageInk, timeAlpha = 0.7f)
