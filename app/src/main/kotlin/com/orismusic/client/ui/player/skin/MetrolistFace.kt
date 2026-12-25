@@ -58,7 +58,7 @@ private val Card = Color(0xFFF3EDE2)
 private val CardInk = Color(0xFF17161A)
 private val Tape = Color(0xFF4A362B)
 private val Hub = Color(0xFF9A958A)
-private val Loud = Color(0xFFE8452B)
+private val Loud = Color(0xFFC6321B)
 private val Mono = FontFamily.Monospace
 
 /** The player as a cassette, filling the page the way a sleeve fills it on the Oris face. */

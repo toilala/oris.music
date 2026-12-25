@@ -88,7 +88,10 @@ def measure(screen, density_px):
             continue
         w = (x2 - x1) * 160.0 / density_px
         h = (y2 - y1) * 160.0 / density_px
-        rows.append((name_of(node), round(w, 1), round(h, 1), w < FLOOR_DP or h < FLOOR_DP))
+        # The row's own position travels with its size: a rect that clears the floor on one axis
+        # only is easy to name once the numbers say where on the page it sits.
+        at = ' at y' + str(round(y1 * 160.0 / density_px)) + 'dp'
+        rows.append((name_of(node) + at, round(w, 1), round(h, 1), w < FLOOR_DP or h < FLOOR_DP))
     rows.sort(key=lambda r: (r[1] * r[2]))
     return rows
 

@@ -191,7 +191,7 @@ fun LooksSettingsPage(onBack: () -> Unit) {
                 colors = if (lookPage) androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
                     unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
-                    cursorColor = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                    cursorColor = androidx.compose.ui.graphics.Color(0xFFC6321B),
                 ) else androidx.compose.material3.OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -239,7 +239,7 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelet
     val accentName = appearance["accent"]?.removePrefix("s:")
     val seed = com.orismusic.client.settings.AccentSeed.entries.firstOrNull { it.label == accentName }
     val accent = when {
-        brutalist -> androidx.compose.ui.graphics.Color(0xFFE8452B)
+        brutalist -> androidx.compose.ui.graphics.Color(0xFFC6321B)
         seed == null -> androidx.compose.ui.graphics.Color(0xFF9A8F86)
         dark -> seed.accent
         else -> seed.lightAccent

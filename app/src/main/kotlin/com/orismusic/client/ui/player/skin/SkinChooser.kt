@@ -342,8 +342,8 @@ private fun BrutalistPlayerStudio(
             Spacer(Modifier.weight(1f))
             Text(
                 "THE PLAYER",
-                color = Color(0xFFE8452B), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 11.sp, letterSpacing = 2.sp,
+                color = Color(0xFFC6321B), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 12.sp, letterSpacing = 2.sp,
             )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF101010)))

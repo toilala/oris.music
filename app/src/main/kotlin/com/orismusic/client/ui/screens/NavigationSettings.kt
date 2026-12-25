@@ -158,7 +158,7 @@ internal fun SettingsRowIcon(icon: androidx.compose.ui.graphics.vector.ImageVect
         ) {
             androidx.compose.foundation.layout.Box(
                 Modifier.size(7.dp).background(
-                    if (loud) androidx.compose.ui.graphics.Color(0xFFE8452B) else androidx.compose.ui.graphics.Color(0xFF101010),
+                    if (loud) androidx.compose.ui.graphics.Color(0xFFC6321B) else androidx.compose.ui.graphics.Color(0xFF101010),
                     androidx.compose.foundation.shape.CircleShape,
                 ),
             )

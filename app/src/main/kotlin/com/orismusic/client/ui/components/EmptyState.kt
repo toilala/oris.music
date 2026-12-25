@@ -42,7 +42,7 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
                 style = MaterialTheme.typography.headlineLarge,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                color = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                color = androidx.compose.ui.graphics.Color(0xFFC6321B),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
             Text(
