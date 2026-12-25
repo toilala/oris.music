@@ -237,9 +237,12 @@ private val bareGoogleHost = Regex("https://lh\\d+\\.googleusercontent\\.com/.*"
 // Requested sizes round UP into a few buckets, so nothing fetches smaller than it draws and
 /** The smallest still the host publishes that still covers [px] drawn pixels. */
 private fun ytimgRung(px: Int): String = when {
-    px <= 320 -> "mqdefault.jpg"
-    px <= 480 -> "hqdefault.jpg"
-    px <= 640 -> "sddefault.jpg"
+    // A square crop only ever gets the still's height, and the smaller stills are letterboxed
+    // into a 4:3 frame: asking for mqdefault for a row thumbnail gave a 180px picture that reads
+    // as 144p on a phone. The ladder starts one rung higher for anything small.
+    px <= 320 -> "hqdefault.jpg"
+    px <= 480 -> "sddefault.jpg"
+    px <= 640 -> "hq720.jpg"
     else -> "maxresdefault.jpg"
 }
 
@@ -307,7 +310,7 @@ fun Artwork(
     // The session only ever needs the cover the player is showing, so the large player
     // placements say which one that is and nothing else is copied into session memory.
     if (px >= 900) androidx.compose.runtime.LaunchedEffect(url) {
-        com.orismusic.client.playback.SessionArtCache.want(upscaleCover(url, px))
+        com.orismusic.client.playback.SessionArtCache.want(upscaleCover(url, if (px <= 200) 320 else px))
     }
     // Every cover that fails gets one more try on the untouched url before the stand-in: the
     // hosts refuse some rewritten sizes outright, and the original usually exists. The retry is
@@ -315,8 +318,13 @@ fun Artwork(
     // one attempt, then the stand-in, because a cover that cannot load must not leave an empty
     // box pulsing forever.
     var rawOnly by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
-    val request = remember(url, px, fade, rawOnly) {
-        ImageRequest.Builder(context).data(if (rawOnly) url else upscaleCover(url, px)).apply {
+    // A thumbnail drawn small on a dense screen still needs a real picture: at three times the
+    // density a 48dp row cover is 144 pixels, and the host's smallest still is 180 tall before
+    // the square crop takes its share. Every small placement therefore asks for the 320 rung
+    // rather than its own pixel size, and the decode stays as small as the box.
+    val coverPx = if (px <= 200) 320 else px
+    val request = remember(url, px, coverPx, fade, rawOnly) {
+        ImageRequest.Builder(context).data(if (rawOnly) url else upscaleCover(url, coverPx)).apply {
             // A retry of the same url needs its own cache key, or the loader treats it as the
             // request that just failed and never reports back.
             if (rawOnly) memoryCacheKey(url?.let { "oris-cover-retry:$it" })

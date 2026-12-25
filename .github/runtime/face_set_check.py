@@ -153,13 +153,18 @@ if PICKER:
             # The studio is not in the chevron menu: it is the Style tile inside the tray, which
             # the More chip opens. Tap the chip by its description, then the tile by its word.
             opened = False
-            for node in tree().iter('node'):
-                desc = (node.get('content-desc') or '').strip()
-                if desc in ('More', 'Player menu', 'Song options'):
-                    x1, y1, x2, y2 = bounds(node)
-                    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-                    time.sleep(3)
-                    opened = True
+            # The More chip in the chips row opens the tray, which is where the Style tile lives.
+            # The chevron by the title opens a different menu, so it is only the fallback.
+            for wanted in (('More',), ('Player menu', 'Song options')):
+                for node in tree().iter('node'):
+                    desc = (node.get('content-desc') or '').strip()
+                    if desc in wanted:
+                        x1, y1, x2, y2 = bounds(node)
+                        adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+                        time.sleep(3)
+                        opened = True
+                        break
+                if opened:
                     break
             if not opened:
                 raise AssertionError('no More chip on the player')
