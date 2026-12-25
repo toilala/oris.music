@@ -33,6 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.AppearanceSettings
@@ -250,16 +254,38 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelet
     val mono = androidx.compose.ui.text.font.FontFamily.Monospace
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
     val black = androidx.compose.ui.text.font.FontWeight.Black
-    androidx.compose.foundation.layout.Box(
+    val band = 34.dp
+    // Measured on the first layout pass, kept here rather than inside the box so the fitted
+    // scale survives the box being re-laid out.
+    var drawnH by remember { mutableStateOf(0) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier.fillMaxWidth().height(360.dp).clickable(onClick = onClick).background(paper)
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
-        // Both pictures take the same box, so the two names sit the same distance under their
-        // own picture wherever the page happens to be scrolled. The second language's page is
-        // longer than the box, so it scrolls inside it rather than growing past the other one.
+        // The whole picture, fitted to the box. Nothing here scrolls and nothing is cut off: a
+        // preview that is sliced through the middle of the mini player reads as broken, and a
+        // preview you have to scroll is not a preview. Each look is drawn at the box's own width
+        // and, when it comes out taller than the room above the name band, shrunk by the one
+        // factor that puts all of it in the box, centred, on the look's own paper.
+        val pictureH = maxHeight - band
+        val fit = if (drawnH > 0) {
+            val drawn = with(density) { drawnH.toDp() }
+            if (drawn > pictureH) (pictureH / drawn) else 1f
+        } else 1f
+        Box(
+            Modifier.fillMaxWidth().height(pictureH).clipToBounds(),
+            contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+        ) {
         Column(
-            Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth()
+                .wrapContentHeight(androidx.compose.ui.Alignment.Top, unbounded = true)
+                .onSizeChanged { drawnH = it.height }
+                .graphicsLayer {
+                    scaleX = fit
+                    scaleY = fit
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             if (brutalist) {
@@ -425,11 +451,12 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelet
                 Box(Modifier.size(11.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.35f)))
             }
         }
-        // The name rides on the picture's own foot, so it is at the same place in both pictures
-        // and never below the fold, whatever the page is doing.
+        }
+        // The name rides on the picture's own foot band, so it is at the same place in both
+        // pictures and never below the fold, whatever the page is doing.
         Row(
-            Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth().background(paper)
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+            Modifier.align(androidx.compose.ui.Alignment.BottomStart).fillMaxWidth().height(band).background(paper)
+                .padding(horizontal = 16.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Text(
