@@ -482,13 +482,8 @@ fun NowPlayingScreen(
             // The cover is a band of the screen's own height, not the picture's aspect: square and
             // wide covers then land the same way, and the picture is fitted inside it. To BitChord's
             // now-playing screen, which he named as the reference.
-            val coverSide = h * 0.55f
+            val coverSide = h * 0.58f
             val blockTop = topInset
-            // The title and artist sit in the cover's fade, the way the reference puts them there,
-            // and everything under them keeps the place it already had.
-            val deckTop = blockTop + coverSide * 0.90f - FlagshipDeckHeight + 8.dp
-            val wordsTopFixed = blockTop + coverSide * 0.80f + FlagshipDeckHeight + 16.dp
-            val wordsTop = wordsTopFixed
 
             val glassState = remember { com.orismusic.client.ui.glass.GlassState() }
             if (coverShown) {
@@ -633,6 +628,18 @@ fun NowPlayingScreen(
                 }
               }
             }
+            // The sleeve's reflection, under it: the print lies on the room and the room gives it
+            // back, mirrored across the sleeve's own bottom edge and dimming as it falls away. It
+            // is the cover treatment rather than decoration: the sleeve is the one object on the
+            // page, so it is the one thing that casts anything.
+            if (coverShown) SleeveReflection(
+                art = art,
+                title = title,
+                top = blockTop + coverSide,
+                sleeve = coverSide,
+                height = coverSide * 0.34f,
+                strength = { 1f - pageProgress.value },
+            )
             // The cover's veil fades out with the cover; keep the same wash under the pages so the
             // lyrics and queue sit on the colour the player has.
             if (PlayerSettings.backgroundStyle != PlayerBackgroundStyle.Solid) CoverVeil(art, { pageProgress.value }, Modifier.fillMaxSize(), from = 0.5f)
@@ -714,103 +721,128 @@ fun NowPlayingScreen(
                         }
                     }
                 }
-            Column(Modifier.align(Alignment.TopStart).fillMaxSize().navigationBarsPadding().padding(top = wordsTop).pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop).onGloballyPositioned { swipeRoot = it }) {
-                Box(Modifier.fillMaxWidth()) {
+            // The controls sit where they sat in the build he was happy with: the sleeve ends
+            // just above them, the title opens the block, and the seek, the transport and the
+            // chips follow it in one column. Nothing is set on the artwork and nothing is
+            // squeezed into the fade, so the words stay legible on a pale cover and a dark one.
+            Column(Modifier.align(Alignment.TopStart).offset(y = h * 0.55f).fillMaxWidth().height(h * 0.385f)
+                .pageSwipeRouter(transition, deckState, cardMorph, { controlsHidden.value }, swipeSeekTop)
+                .onGloballyPositioned { swipeRoot = it }) {
                 if (coverShown) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f).graphicsLayer { alpha = 1f - pageProgress.value },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false).onGloballyPositioned { if (!pageOpen) titleSourceRect = it.boundsInRoot() }) { t ->
-                            Text(
-                                t,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = PlayerTextButtonColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
-                            )
-                        }
-                        if (PlayerSettings.showFormatBadge) badge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) }?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Crossfade(targetState = artist, label = "artist fade") { a ->
-                        Text(
-                            a,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PlayerTextButtonColor.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = if (artistId != null) Modifier.clickable { onOpenArtist(artistId, artist) } else Modifier,
-                        )
-                    }
-                }
-            }
-                }
-                }
-            Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
-                val hidden = controlsHidden.value
-                alpha = 1f - hidden
-                translationY = hidden * size.height * 0.55f
-                letTouchesThroughWhenHidden()
-            }) {
-                Spacer(Modifier.height(10.dp))
-            OrisSeekSection(connection, player, smoothState, duration, isPlaying, sideGap, reveal)
-            // No volume fader here. It sets the phone's media volume, so it lives with the other
-            // device sound controls in Settings, and the volume keys stay the in-player way to
-            // change it. Under the seek bar it was a full width twin of the song's own position.
-
-                Spacer(Modifier.height(14.dp))
-            Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
-            FlagshipTransportRow(
-                player = player,
-                isPlaying = isPlaying,
-                ended = playbackState == Player.STATE_ENDED,
-                canPrevious = canSkipPrevious,
-                canNext = canSkipNext,
-                onPrevious = { connection.seekToPrevious() },
-                onPlayPause = {
-                    if (playbackState == Player.STATE_ENDED) {
-                        connection.player.seekTo(0, 0)
-                        connection.player.playWhenReady = true
-                    } else connection.togglePlayPause()
-                },
-                onNext = { connection.seekToNext() },
-                layout = com.orismusic.client.settings.PlayerSettings.transportButtons,
-                queueOpen = queueOpen,
-                onQueue = { transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
-                repeatMode = repeatMode,
-                onRepeat = { connection.toggleRepeatMode() },
-                modifier = Modifier.height(88.dp).stage(reveal, 0.42f, 0.8f),
-            )
-            }
-
-                Spacer(Modifier.weight(1f))
-                run {
-                    val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
-                    val likedSongs by library.liked.collectAsState()
-                    val savedSong = remember(metadata, index) { connection.currentSavedSong() }
-                    val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
                     Row(
-                        Modifier.fillMaxWidth().stage(reveal, 0.5f, 0.85f).graphicsLayer { alpha = 1f - pageProgress.value },
-                        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                        Modifier.fillMaxWidth().padding(horizontal = sideGap).stage(reveal, 0.25f, 0.6f).graphicsLayer { alpha = 1f - pageProgress.value },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
-                            if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
-                            "Like", PlayerChipShape, active = isLiked, ghost = true,
-                            modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER))
-                        ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
-                            androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape, ghost = true)
-                        ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
-                            com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape, ghost = true)
-                        ClusterButton({ trayOpen = true },
-                            androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape, ghost = true)
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Crossfade(targetState = title, label = "title fade", modifier = Modifier.weight(1f, fill = false).onGloballyPositioned { if (!pageOpen) titleSourceRect = it.boundsInRoot() }) { t ->
+                                    Text(
+                                        t,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = PlayerTextButtonColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
+                                    )
+                                }
+                                if (PlayerSettings.showFormatBadge) badge?.let { streamBadge(it, PlayerSettings.showFormatSampleRate) }?.let { StreamBadge(it, Modifier.padding(start = 10.dp)) }
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            Crossfade(targetState = artist, label = "artist fade") { a ->
+                                Text(
+                                    a,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = PlayerTextButtonColor.copy(alpha = 0.7f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = if (artistId != null) Modifier.clickable { onOpenArtist(artistId, artist) } else Modifier,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        // The two things a thumb reaches for on the title row, where the build he
+                        // liked put them: the heart and the way into the rest of the menu.
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                            val likedSongs by library.liked.collectAsState()
+                            val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                            val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                            PressScaleActionButton(
+                                icon = if (isLiked) com.orismusic.client.R.drawable.flagship_heart else com.orismusic.client.R.drawable.flagship_heart_outline,
+                                label = if (isLiked) "Unlike" else "Like",
+                                tint = if (isLiked) Color.White else Color.White.copy(alpha = 0.85f),
+                                containerColor = Color.White.copy(alpha = if (isLiked) 0.30f else 0.15f),
+                                onClick = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
+                                modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
+                            )
+                            PressScaleActionButton(
+                                icon = com.orismusic.client.R.drawable.flagship_expand_less,
+                                label = "Player menu",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                containerColor = Color.White.copy(alpha = 0.15f),
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.onGloballyPositioned { chevronRect = it.boundsInRoot() },
+                            )
+                        }
                     }
                 }
-            }
+                Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { coords -> swipeRoot?.let { r -> swipeSeekTop[0] = r.localPositionOf(coords, androidx.compose.ui.geometry.Offset.Zero).y } }.graphicsLayer {
+                    val hidden = controlsHidden.value
+                    alpha = 1f - hidden
+                    translationY = hidden * size.height * 0.55f
+                    letTouchesThroughWhenHidden()
+                }) {
+                    Spacer(Modifier.weight(1f))
+                    OrisSeekSection(connection, player, smoothState, duration, isPlaying, sideGap, reveal)
+                    Spacer(Modifier.weight(3.4f))
+                    Box(if (lyricsOpen && PlayerSettings.skin == com.orismusic.client.settings.PlayerSkin.Label) Modifier.fillMaxWidth(0.62f).align(Alignment.End) else Modifier.fillMaxWidth()) {
+                        FlagshipTransportRow(
+                            player = player,
+                            isPlaying = isPlaying,
+                            ended = playbackState == Player.STATE_ENDED,
+                            canPrevious = canSkipPrevious,
+                            canNext = canSkipNext,
+                            onPrevious = { connection.seekToPrevious() },
+                            onPlayPause = {
+                                if (playbackState == Player.STATE_ENDED) {
+                                    connection.player.seekTo(0, 0)
+                                    connection.player.playWhenReady = true
+                                } else connection.togglePlayPause()
+                            },
+                            onNext = { connection.seekToNext() },
+                            layout = com.orismusic.client.settings.PlayerSettings.transportButtons,
+                            queueOpen = queueOpen,
+                            onQueue = { transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
+                            repeatMode = repeatMode,
+                            onRepeat = { connection.toggleRepeatMode() },
+                            modifier = Modifier.height(88.dp).stage(reveal, 0.42f, 0.8f),
+                        )
+                    }
+                    Spacer(Modifier.weight(0.5f))
+                    run {
+                        val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
+                        val likedSongs by library.liked.collectAsState()
+                        val savedSong = remember(metadata, index) { connection.currentSavedSong() }
+                        val isLiked = savedSong != null && likedSongs.any { it.id == savedSong.id }
+                        Row(
+                            Modifier.fillMaxWidth().stage(reveal, 0.5f, 0.85f).graphicsLayer { alpha = 1f - pageProgress.value },
+                            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ClusterButton({ savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, isLiked) { library.toggleLike(song) } } },
+                                if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
+                                "Like", PlayerChipShape, active = isLiked, ghost = true,
+                                modifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER))
+                            ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
+                                androidx.compose.material.icons.Icons.Rounded.Subject, "Lyrics", PlayerChipShape, ghost = true)
+                            ClusterButton({ transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
+                                com.orismusic.client.ui.theme.OrisIcons.QueueMusic, "Up next", PlayerChipShape, ghost = true)
+                            ClusterButton({ trayOpen = true },
+                                androidx.compose.material.icons.Icons.Rounded.MoreVert, "More", PlayerChipShape, ghost = true)
+                        }
+                    }
+                    Spacer(Modifier.weight(1.4f))
+                }
             }
 
             val nextItem = remember(index, mediaId) {
@@ -845,7 +877,7 @@ fun NowPlayingScreen(
                 morph = cardMorph,
                 transition = transition,
                 deck = deckState,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = deckTop).padding(horizontal = 26.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 26.dp)
                     .stage(reveal, 0.52f, 0.9f)
                     .graphicsLayer {
                         val hidden = controlsHidden.value
@@ -989,6 +1021,13 @@ fun NowPlayingScreen(
                     onPlayPause = { connection.togglePlayPause() },
                     onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
                     onCollapse = onCollapse,
+                    // The page names the four things a player is for, so the words page, the
+                    // queue, the like and the rest of the menu are all reachable from it.
+                    liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
+                    onToggleLike = { savedSong?.let { song -> library.toggleLike(song) } },
+                    onOpenLyrics = { lyricsOverlay = true },
+                    onOpenQueue = { queueOverlay = true },
+                    onOpenMenu = { trayOpen = true },
                 )
             } else activeFace(faceState, Modifier.fillMaxSize())
         }
@@ -1032,7 +1071,11 @@ fun NowPlayingScreen(
             onStopAfterSong = { SleepTimer.cancel(); stopAfterSongId = mediaId },
             onCancelStopAfterSong = { stopAfterSongId = null }, onQueue = { trayOpen = false; if (activeFace != null) queueOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) }, onDismiss = { trayOpen = false })
     }
-    if (lyricsOverlay) {
+    if (lyricsOverlay && com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        // In the second language the words are their own page of type, so the overlay is that
+        // page and nothing of the default player's chrome is drawn over it.
+        com.orismusic.client.ui.player.BrutalistLyrics(connection, onClose = { lyricsOverlay = false })
+    } else if (lyricsOverlay) {
         // The back gesture holds this page and shrinks it, so the player shows through behind.
         val lyricsBack = com.orismusic.client.ui.components.rememberBackProgress(true) { lyricsOverlay = false }
         // The words are the words on either path, so the overlay carries the same page marker the
@@ -1431,6 +1474,50 @@ private fun ArtworkCarousel(
                 item?.mediaMetadata?.title?.toString(), Modifier.fillMaxSize(), onResolved = if (isIncoming && page == pagerState.currentPage) onResolved else null,
                 pictureAlpha = alphaOf, plateAlpha = { ((reveal() - 0.1f) / 0.5f).coerceIn(0f, 1f) })
             }
+        }
+    }
+}
+
+/**
+ * The sleeve reflected under itself. The mirrored copy is drawn above its own box and flipped
+ * about the sleeve's bottom edge, so the only part that can show inside the clip is the band
+ * directly under the sleeve, at the sleeve's own scale. A vertical wash takes it to nothing at
+ * its foot, so it reads as a reflection on the room and never as a second picture.
+ */
+@androidx.compose.runtime.Composable
+private fun SleeveReflection(
+    art: String?,
+    title: String,
+    top: androidx.compose.ui.unit.Dp,
+    sleeve: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp,
+    strength: () -> Float,
+) {
+    if (art.isNullOrBlank()) return
+    Box(
+        Modifier.fillMaxWidth().offset(y = top).height(height)
+            .graphicsLayer {
+                clip = true
+                shape = androidx.compose.ui.graphics.RectangleShape
+                alpha = 0.26f * strength().coerceIn(0f, 1f)
+            }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(0f to Color.White, 0.55f to Color.White.copy(alpha = 0.45f), 1f to Color.Transparent),
+                        startY = 0f,
+                        endY = size.height,
+                    ),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            },
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(sleeve).offset(y = -sleeve)
+                .graphicsLayer { scaleY = -1f; transformOrigin = TransformOrigin(0.5f, 1f) },
+        ) {
+            Artwork(art, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape, title, px = 1200, uncropped = true, fade = false)
         }
     }
 }
