@@ -115,7 +115,7 @@ fun SettingsScreen(
                 colors = if (fieldLook) OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
                     unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
-                    cursorColor = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                    cursorColor = androidx.compose.ui.graphics.Color(0xFFC6321B),
                 ) else OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -193,7 +193,7 @@ fun SettingsScreen(
                 if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
                     Text(
                         groupTitle(group).uppercase(),
-                        color = androidx.compose.ui.graphics.Color(0xFFE8452B),
+                        color = androidx.compose.ui.graphics.Color(0xFFC6321B),
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                         fontSize = 10.5.sp,
@@ -381,7 +381,7 @@ private fun SettingsLink(title: String, detail: String, icon: androidx.compose.u
                     Modifier.align(androidx.compose.ui.Alignment.Top)
                         .padding(top = 6.dp)
                         .size(6.dp)
-                        .background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
+                        .background(androidx.compose.ui.graphics.Color(0xFFC6321B)),
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {

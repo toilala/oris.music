@@ -492,7 +492,7 @@ fun SearchScreen(
                             style = if (searchLook) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                             fontFamily = if (searchLook) androidx.compose.ui.text.font.FontFamily.Monospace else null,
                             fontWeight = if (searchLook) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                            color = if (searchLook) androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.onSurface,
+                            color = if (searchLook) androidx.compose.ui.graphics.Color(0xFFC6321B) else MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(4.dp))
                         yourArtists.forEach { (artist, _) ->
@@ -534,7 +534,7 @@ fun SearchScreen(
                             fontWeight = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
                                 androidx.compose.ui.text.font.FontWeight.Bold else null,
                             color = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
-                                androidx.compose.ui.graphics.Color(0xFFE8452B) else MaterialTheme.colorScheme.onSurface,
+                                androidx.compose.ui.graphics.Color(0xFFC6321B) else MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.height(10.dp))
                         if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
@@ -552,7 +552,7 @@ fun SearchScreen(
                                     ) {
                                         Box(
                                             Modifier.size(7.dp).clip(CircleShape)
-                                                .background(androidx.compose.ui.graphics.Color(0xFFE8452B)),
+                                                .background(androidx.compose.ui.graphics.Color(0xFFC6321B)),
                                         )
                                         Spacer(Modifier.width(14.dp))
                                         Text(
