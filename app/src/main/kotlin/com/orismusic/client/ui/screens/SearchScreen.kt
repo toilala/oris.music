@@ -524,7 +524,9 @@ fun SearchScreen(
                         }
                     }
                     if (moods.isNotEmpty()) {
-                        Spacer(Modifier.height(16.dp))
+                        // The field closes on its own rule; the label takes its air below it, the
+                        // same as the artists label above.
+                        Spacer(Modifier.height(if (com.orismusic.client.settings.AppearanceSettings.brutalist) 30.dp else 16.dp))
                         Text(
                             if (com.orismusic.client.settings.AppearanceSettings.brutalist) "MOODS AND GENRES" else "Moods & genres",
                             style = if (com.orismusic.client.settings.AppearanceSettings.brutalist)

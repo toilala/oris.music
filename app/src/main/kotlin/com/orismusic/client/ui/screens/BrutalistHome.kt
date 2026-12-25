@@ -129,7 +129,7 @@ fun BrutalistHome(
             item(key = "sec-head-$index") { SectionHead(number = number, title = section.title.uppercase()) }
             items(section.items.take(6), key = { "sec-$index-${it.id}" }) { item ->
                 val title = item.title
-                val under = (item as? SongItem)?.artists?.joinToString { it.name } ?: ""
+                val under = (item as? SongItem)?.let { underLine(it) } ?: ""
                 Row(
                     Modifier.fillMaxWidth().clickable {
                         when (item) {
@@ -191,6 +191,14 @@ private fun SectionHead(number: String, title: String) {
     }
 }
 
+/** The line under a title: the credited artist, the album when the feed credits no one, and the
+ *  plain word when it knows neither, so a row never loses its second line. */
+private fun underLine(song: SongItem): String =
+    song.artists.joinToString { it.name }
+        .ifBlank { song.album?.name.orEmpty() }
+        .ifBlank { "Song" }
+        .uppercase()
+
 @Composable
 private fun SongLine(song: SongItem, onClick: () -> Unit) {
     Row(
@@ -207,8 +215,10 @@ private fun SongLine(song: SongItem, onClick: () -> Unit) {
                 song.title, color = INK, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                 letterSpacing = (-0.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+            // The second line is part of the row, not a bonus: a song the feed credits to nobody
+            // still gets its album or the plain word, so every row reads the same way.
             Text(
-                song.artists.joinToString { it.name }.uppercase(), color = INK_SOFT,
+                underLine(song), color = INK_SOFT,
                 fontFamily = FontFamily.Monospace, fontSize = 12.sp, letterSpacing = 1.5.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
