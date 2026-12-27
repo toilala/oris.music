@@ -41,8 +41,8 @@ def put(mode, colour=None, dark=None):
                    input=cur.encode(), check=True)
 
 
-def shot(name, mode, colour=None):
-    put(mode, colour)
+def shot(name, mode, colour=None, dark=None):
+    put(mode, colour, dark)
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', ACT, '--el', 'fake_position_ms', '9000')
     wait_text('troubles seemed so far away')
