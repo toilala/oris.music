@@ -154,10 +154,25 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
                     alpha = arrival
                     translationY = (1f - arrival) * 26.dp.toPx()
                 },
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+                // The words run down to the seek band instead of stopping short of it, so the page
+                // never shows dead paper under the last line it can see.
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
             ) {
                 itemsIndexed(lines) { index, line ->
                     WordRow(line, sung = index == current, past = index < current, position = position)
+                }
+                // The end of the song, said in the page's own voice: a mono mark, so a page that
+                // has run out of words reads as finished rather than as missing text.
+                item(key = "end-mark") {
+                    Text(
+                        "END OF WORDS",
+                        color = INK_SOFT,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 2.sp,
+                        modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
+                    )
                 }
             }
         }
@@ -273,7 +288,7 @@ private fun FootSeek(position: Long, duration: Long, onSeek: (Long) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
         bandHeight = 34.dp,
         draw = { fraction, thumb, _ ->
-            drawFaceLine(fraction, INK, LOUD, thumb)
+            drawFaceLine(fraction, INK, LOUD, thumb, square = true)
         },
         times = { at, total ->
             Row(Modifier.fillMaxWidth()) {

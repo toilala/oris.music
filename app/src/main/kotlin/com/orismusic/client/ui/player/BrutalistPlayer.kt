@@ -167,7 +167,7 @@ fun BrutalistPlayer(
             draw = { fraction, thumb, dragging ->
                 drawChosenSeek(
                     com.orismusic.client.settings.PlayerSettings.faceSeekDesign,
-                    fraction, INK, LOUD, thumb, dragging,
+                    fraction, INK, LOUD, thumb, dragging, squareThumb = true,
                 )
             },
             times = { at, total ->

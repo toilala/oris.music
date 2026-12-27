@@ -187,13 +187,14 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChosenSeek(
     accent: Color,
     thumb: Float,
     dragging: Boolean,
+    squareThumb: Boolean = false,
 ) {
     when (design) {
-        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb)
+        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb, squareThumb)
         FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
         FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
         FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, dragging)
-        FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, dragging, thumb)
+        FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, dragging, thumb, squareThumb)
         FaceSeekDesign.Bars -> drawFaceBars(fraction, ink, accent)
         FaceSeekDesign.Squiggle -> drawFaceSquiggle(fraction, ink, accent, dragging)
         FaceSeekDesign.Lens -> drawFaceLens(fraction, ink, accent)
@@ -231,7 +232,7 @@ internal fun DrawScope.drawSeekDesign(
     }
 }
 
-internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, thumb: Float) {
+internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, thumb: Float, square: Boolean = false) {
     val middle = size.height / 2f
     val thickness = PlayerSettings.seekWeight.weightDp * density
     val radius = thickness / 2f
@@ -247,26 +248,33 @@ internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, 
         size = Size(size.width * fraction, thickness),
         cornerRadius = CornerRadius(radius),
     )
-    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink)
+    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink, square)
 }
 
 /** The thumb a line-type seek carries, at the playhead. */
-internal fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color) {
+internal fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color, square: Boolean = false) {
     val cx = centerX.coerceIn(0f, size.width)
+    // The thumb speaks the page it sits on: a disc on the faces, a square on the print page. The
+    // setting picks which thumb; the look picks its shape.
+    val corner = if (square) 0f else 1f
     when (PlayerSettings.faceSeekThumb) {
         FaceSeekThumb.Hidden -> Unit
-        FaceSeekThumb.Dot -> drawCircle(color, 5.5.dp.toPx(), Offset(cx, middle))
+        FaceSeekThumb.Dot -> if (square) {
+            drawRect(color, Offset(cx - 5.5.dp.toPx(), middle - 5.5.dp.toPx()), Size(11.dp.toPx(), 11.dp.toPx()))
+        } else {
+            drawCircle(color, 5.5.dp.toPx(), Offset(cx, middle))
+        }
         FaceSeekThumb.Bar -> drawRoundRect(
             color,
             topLeft = Offset(cx - 2.5.dp.toPx(), middle - 9.dp.toPx()),
             size = Size(5.dp.toPx(), 18.dp.toPx()),
-            cornerRadius = CornerRadius(2.5.dp.toPx()),
+            cornerRadius = CornerRadius(2.5.dp.toPx() * corner),
         )
         FaceSeekThumb.Pill -> drawRoundRect(
             color,
             topLeft = Offset(cx - 6.dp.toPx(), middle - 6.dp.toPx()),
             size = Size(12.dp.toPx(), 12.dp.toPx()),
-            cornerRadius = CornerRadius(6.dp.toPx()),
+            cornerRadius = CornerRadius(6.dp.toPx() * corner),
         )
         FaceSeekThumb.Spinner -> {
             drawCircle(color.copy(alpha = 0.30f), 7.dp.toPx(), Offset(cx, middle), style = Stroke(2.dp.toPx()))
@@ -315,7 +323,7 @@ internal fun DrawScope.drawFaceStretch(fraction: Float, ink: Color, accent: Colo
 }
 
 /** A flat bar that thickens under a finger, so the seek reads while it is being dragged. */
-internal fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color, dragging: Boolean, thumb: Float) {
+internal fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Color, dragging: Boolean, thumb: Float, square: Boolean = false) {
     val middle = size.height / 2f
     val base = PlayerSettings.seekWeight.weightDp * density
     val thickness = if (dragging) base * 2.6f else base
@@ -332,7 +340,7 @@ internal fun DrawScope.drawFaceThicken(fraction: Float, ink: Color, accent: Colo
         size = Size(size.width * fraction, thickness),
         cornerRadius = CornerRadius(radius),
     )
-    if (thumb > 0.5f || dragging) drawFaceThumb(size.width * fraction, middle, ink)
+    if (thumb > 0.5f || dragging) drawFaceThumb(size.width * fraction, middle, ink, square)
 }
 
 /** Bars: the song drawn as a waveform, played bars at full colour. */
