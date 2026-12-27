@@ -52,6 +52,7 @@ import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.utils.stableNavigationBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBarsPadding
 
 /**
  * The words page in the second language, as a page of type rather than a list of lines.
@@ -118,7 +119,12 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
     }
     val listState = rememberLazyListState()
     LaunchedEffect(current) {
-        if (current >= 0) listState.animateScrollToItem((current - 2).coerceAtLeast(0))
+        if (current < 0) return@LaunchedEffect
+        // The line being sung sits above the middle of the page, so the eye lands on the headline
+        // with the words it has just passed above it and the words coming below it.
+        val viewport = listState.layoutInfo.viewportSize.height
+        val above = if (viewport > 0) (viewport * 0.34f).toInt() else 0
+        listState.animateScrollToItem(current, -above)
     }
     // The page arrives rather than appears: the type lifts a little and settles as the sheet
     // finishes opening, so the words read as a page being laid down, not a screenshot.
@@ -126,7 +132,9 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
     LaunchedEffect(Unit) { entered = true }
     val arrival by animateFloatAsState(if (entered) 1f else 0f, OrisMotion.standard(), label = "words arrival")
 
-    Column(modifier.fillMaxSize().background(PAPER).stableNavigationBarsPadding()) {
+    // Both system bands belong to the page's margins: CLOSE sat in the status bar band, and the
+    // foot sat in the nav band, so each end of the sheet is padded by its own inset.
+    Column(modifier.fillMaxSize().background(PAPER).stableStatusBarsPadding().stableNavigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
