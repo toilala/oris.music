@@ -471,7 +471,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                                 RimWarm.copy(alpha = 0.18f * arcAlpha), enterDeg, progress * sweepAll, false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx * 2.4f, cap = StrokeCap.Round),
+                                style = Stroke(ringPx * 2.4f, cap = StrokeCap.Butt),
                             )
                             drawArc(
                                 Brush.sweepGradient(
@@ -483,7 +483,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                                 enterDeg, progress * sweepAll, false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx, cap = StrokeCap.Round),
+                                style = Stroke(ringPx, cap = StrokeCap.Butt),
                             )
                         }
                         // The stylus trace on a fresh side: a brighter pass over the same rim.
@@ -493,7 +493,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                                 progress * sweepAll * trace.value.coerceAtLeast(0.15f), false,
                                 topLeft = Offset(discC.x - rArc, discC.y - rArc),
                                 size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx + 1.5.dp.toPx(), cap = StrokeCap.Round),
+                                style = Stroke(ringPx + 1.5.dp.toPx(), cap = StrokeCap.Butt),
                             )
                         }
                     }

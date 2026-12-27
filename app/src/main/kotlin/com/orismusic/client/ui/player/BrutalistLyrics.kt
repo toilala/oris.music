@@ -148,22 +148,26 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
         if (lines.isEmpty()) {
             NoWords(title, artist, art, Modifier.weight(1f))
         } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).graphicsLayer {
-                    alpha = arrival
-                    translationY = (1f - arrival) * 26.dp.toPx()
-                },
-                // The words run down to the seek band instead of stopping short of it, so the page
-                // never shows dead paper under the last line it can see.
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-            ) {
-                itemsIndexed(lines) { index, line ->
-                    WordRow(line, sung = index == current, past = index < current, position = position)
+            Box(Modifier.weight(1f)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = arrival
+                        translationY = (1f - arrival) * 26.dp.toPx()
+                    },
+                    // The words run down to the seek band instead of stopping short of it, so the
+                    // page never shows dead paper under the last line it can see.
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+                ) {
+                    itemsIndexed(lines) { index, line ->
+                        WordRow(line, sung = index == current, past = index < current, position = position)
+                    }
                 }
-                // The end of the song, said in the page's own voice: a mono mark, so a page that
-                // has run out of words reads as finished rather than as missing text.
-                item(key = "end-mark") {
+                // The end of the song, said in the page's own voice and sitting on the foot of the
+                // sheet rather than in the flow, so a finished song does not leave a hand's width
+                // of dead paper between its last line and the seek band.
+                val atEnd by remember { androidx.compose.runtime.derivedStateOf { !listState.canScrollForward } }
+                if (atEnd) {
                     Text(
                         "END OF WORDS",
                         color = INK_SOFT,
@@ -171,7 +175,7 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 2.sp,
-                        modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
+                        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp),
                     )
                 }
             }

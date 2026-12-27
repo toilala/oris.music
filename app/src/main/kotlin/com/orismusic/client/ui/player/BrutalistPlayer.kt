@@ -126,8 +126,11 @@ fun BrutalistPlayer(
         // artwork owns the top of the page instead of sitting on it as a thumbnail, and the page
         // below it stays paper so the rules and the type still read.
         if (!art.isNullOrBlank()) {
+            // The whole plate, not a crop of it: a portrait sleeve inside a square frame was losing
+            // a hair off the top and bottom, which on a print page reads as a printing mistake.
             com.orismusic.client.ui.components.Artwork(
                 art, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape, title, px = 1200,
+                uncropped = true,
             )
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(INK))
