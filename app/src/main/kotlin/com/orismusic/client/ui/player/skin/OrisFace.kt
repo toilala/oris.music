@@ -162,9 +162,9 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 modifier = Modifier.artistTap(state),
             )
             Spacer(Modifier.height(14.dp))
-            Seek(state, ink, soft)
+            FaceSeek(state, ink, ink, showTimes = true, timeLeft = com.orismusic.client.settings.PlayerSettings.remaining)
             Spacer(Modifier.height(10.dp))
-            FaceTransport(state, ink, Color(0xFF101010))
+            FaceTransportRow(state, ink, Color(0xFF101010))
             Spacer(Modifier.height(8.dp))
             FaceFoot(state, ink)
         }
@@ -188,13 +188,7 @@ private fun Cover(state: PlayerFaceState, modifier: Modifier, px: Int) {
     if (state.artUrl == null && preview != null) {
         Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = modifier)
     } else {
-        Artwork(
-            state.artUrl,
-            modifier,
-            shape = RectangleShape,
-            contentDescription = state.title,
-            px = px,
-        )
+        FaceCoverArt(state.artUrl, modifier, state.title, px)
     }
 }
 
@@ -235,81 +229,6 @@ private fun Modifier.footFade(page: Color): Modifier = this
 /** One line of the song, the way the v3.0.1 player carried it: present, never a wall of text. */
 @Composable
 private fun LyricLine(state: PlayerFaceState, ink: Color) {
-    if (state.lyricLines.isEmpty()) return
-    val at = state.position() - state.lyricOffsetMs
-    val line = state.lyricLines.lastOrNull { (it.timeMs ?: -1L) <= at }?.text?.trim().orEmpty()
-    if (line.isEmpty()) return
-    Text(
-        line,
-        color = ink.copy(alpha = 0.86f),
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    FaceLyricLine(state, ink, 14)
 }
 
-/**
- * The seek: a hairline that thickens under the finger, the times at each end in the app's own
- * mono numerals. It drags, it takes a tap, and it keeps the position in a local state while the
- * finger is down so the bar follows the hand rather than the player.
- */
-@Composable
-private fun Seek(state: PlayerFaceState, ink: Color, soft: Color) {
-    val duration = state.duration.coerceAtLeast(1L)
-    var pos by remember { mutableLongStateOf(state.position()) }
-    var drag by remember { mutableFloatStateOf(-1f) }
-    LaunchedEffect(state.playing, state.artUrl) {
-        while (true) {
-            if (drag < 0f) pos = state.position()
-            delay(200)
-        }
-    }
-    val fraction = if (drag >= 0f) drag else (pos.toFloat() / duration).coerceIn(0f, 1f)
-    val shown = if (drag >= 0f) (drag * duration).roundToLong() else pos
-    Column {
-        Box(
-            Modifier.fillMaxWidth().height(28.dp)
-                .pointerInput(duration) {
-                    detectTapGestures { offset ->
-                        val f = (offset.x / size.width).coerceIn(0f, 1f)
-                        drag = f
-                        state.onSeekTo((f * duration).roundToLong())
-                        drag = -1f
-                    }
-                }
-                .pointerInput(duration) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset -> drag = (offset.x / size.width).coerceIn(0f, 1f) },
-                        onDragEnd = {
-                            if (drag >= 0f) state.onSeekTo((drag * duration).roundToLong())
-                            drag = -1f
-                        },
-                        onDragCancel = { drag = -1f },
-                        onHorizontalDrag = { change, _ ->
-                            drag = (change.position.x / size.width).coerceIn(0f, 1f)
-                        },
-                    )
-                },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(ink.copy(alpha = 0.26f)))
-            Box(Modifier.fillMaxWidth(fraction).height(3.dp).clip(CircleShape).background(ink))
-        }
-        Row(Modifier.fillMaxWidth()) {
-            // Elapsed on the left, the whole song on the right: one convention, the same one the
-            // vinyl face uses, so the two faces are not saying the same thing two ways.
-            Text(time(shown), color = soft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.weight(1f))
-            Text(time(duration), color = soft, fontSize = 12.sp)
-        }
-    }
-}
-
-private fun time(ms: Long): String {
-    val total = (ms / 1000L).coerceAtLeast(0L)
-    val m = total / 60
-    val s = total % 60
-    return m.toString() + ":" + (if (s < 10) "0" else "") + s
-}

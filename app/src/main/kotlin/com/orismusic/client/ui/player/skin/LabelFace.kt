@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -87,6 +88,13 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+private val LyricSlideSpring = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
+    dampingRatio = 0.84f, stiffness = 290f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+)
+private val LyricSettleSpring = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
+    dampingRatio = 0.96f, stiffness = 340f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+)
 
 private val LabelPaper = Color(0xFFEDE4D3)
 private val Vinyl = Color(0xFF1D1D21)
@@ -188,6 +196,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
 
     // A vertical pull on the face itself: down closes the player, up opens the lyrics.
     val pull = remember { mutableFloatStateOf(0f) }
+    val pullScope = rememberCoroutineScope()
 
     val seekSwing = remember { mutableStateOf(false) }
 
@@ -217,13 +226,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // covers nine tenths of the sleeve, almost everything the eye saw around the record was
         // the blur: a sharp band at the top left and a soft ghost of the rest. This is the same
         // answer the cover gave on the other face, at the largest request the art host serves.
-        com.orismusic.client.ui.components.Artwork(
-            state.artUrl,
-            Modifier.fillMaxSize(),
-            androidx.compose.ui.graphics.RectangleShape,
-            state.title,
-            px = 2000,
-        )
+        FaceCoverArt(state.artUrl, Modifier.fillMaxSize(), state.title, 2000)
         // A scrim over the page so the record's edge separates from it and the words stay legible.
         Box(
             Modifier.fillMaxSize().background(
@@ -569,10 +572,18 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                         }
                         val settled = pull.floatValue
                         val velocity = tracker.calculateVelocity().y
-                        pull.floatValue = 0f
                         val quick = abs(velocity) > flingPx && abs(settled) > 8.dp.toPx() && (settled > 0f) == (velocity > 0f)
-                        if (settled > commitPx || (settled > 0f && quick)) state.onCollapse()
-                        else if (settled < -commitPx || (settled < 0f && quick)) state.onOpenLyrics()
+                        if (settled > commitPx || (settled > 0f && quick)) { pull.floatValue = 0f; state.onCollapse() }
+                        else if (settled < -commitPx || (settled < 0f && quick)) { pull.floatValue = 0f; state.onOpenLyrics() }
+                        else {
+                            // A pull that does not commit springs back into place instead of jumping.
+                            pullScope.launch {
+                                androidx.compose.animation.core.animate(
+                                    initialValue = pull.floatValue, targetValue = 0f,
+                                    animationSpec = PlayerMotion.PageClose,
+                                ) { v, _ -> pull.floatValue = v }
+                            }
+                        }
                     }
                 },
         )
@@ -588,6 +599,55 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // keeps calling garbage. It is one row now: the same grammar the Oris face uses, so the
         // two faces are one system rather than two styles. Everything the rail carried is still
         // here, in the foot row under it.
+
+
+        // The stack he asked for on Nov 30, restored: labelled keys down the right side, in the
+        // app's own marks, with the filled circle play key in the middle of them. It is the only
+        // transport on this face; a second row underneath would carry the same keys twice.
+        val stackView = androidx.compose.ui.platform.LocalView.current
+        val stackTick = {
+            if (com.orismusic.client.settings.PlayerSettings.haptics) {
+                stackView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+        }
+        Column(
+            Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).offset(y = maxHeight * 0.2f),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            StackKey("LIKE", active = state.liked, mark = {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(
+                        if (state.liked) com.orismusic.client.R.drawable.flagship_heart
+                        else com.orismusic.client.R.drawable.flagship_heart_outline,
+                    ),
+                    contentDescription = if (state.liked) "Liked" else "Like",
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(PlayerTextButtonColor),
+                    modifier = Modifier.size(26.dp),
+                )
+            }) { state.onToggleLike() }
+            StackKey("PREV", mark = {
+                SkipMark(back = true, tint = PlayerTextButtonColor, size = 26)
+            }, enabled = state.canPrevious) { stackTick(); state.onPrevious() }
+            FacePlayKey(state.playing, PlayerTextButtonColor, Color(0xFF101010), {
+                stackTick(); state.onPlayPause()
+            }, diameter = 72)
+            StackKey("NEXT", mark = {
+                SkipMark(back = false, tint = PlayerTextButtonColor, size = 26)
+            }, enabled = state.canNext) { stackTick(); state.onNext() }
+            StackKey("LYRICS", mark = {
+                androidx.compose.material3.Icon(
+                    OrisIcons.Lyrics, contentDescription = "Lyrics",
+                    tint = PlayerTextButtonColor, modifier = Modifier.size(24.dp),
+                )
+            }) { state.onOpenLyrics() }
+            StackKey("MORE", mark = {
+                androidx.compose.material3.Icon(
+                    Icons.Rounded.MoreVert, contentDescription = "More",
+                    tint = PlayerTextButtonColor, modifier = Modifier.size(24.dp),
+                )
+            }) { state.onOpenTray() }
+        }
         // A plain horizontal volume slider in the clear band between the record and the lyrics,
         // on the side opposite the button stack. It sets the phone's media volume.
         val sliderOn = VinylSettings.knob
@@ -645,10 +705,6 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             // here is the two numbers: where the song is, and how long it is.
             Spacer(Modifier.height(10.dp))
             VinylTimes(state)
-            Spacer(Modifier.height(10.dp))
-            FaceTransport(state, PlayerTextButtonColor, Color(0xFF101010))
-            Spacer(Modifier.height(4.dp))
-            FaceFoot(state, PlayerTextButtonColor)
         }
     }
 }
@@ -735,7 +791,18 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }.distinctUntilChanged()
     }.collectAsState(initial = com.orismusic.client.lyrics.activeLyric(lines, state.position() + state.lyricOffsetMs))
     Box(modifier, contentAlignment = Alignment.BottomStart) {
-        androidx.compose.animation.Crossfade(targetState = index, animationSpec = tween(320), label = "face lyrics") { at ->
+        androidx.compose.animation.AnimatedContent(
+            targetState = index,
+            transitionSpec = {
+                (androidx.compose.animation.slideInVertically(LyricSlideSpring) { h -> h / 3 }
+                    + androidx.compose.animation.fadeIn(PlayerMotion.PageSwitch))
+                    .togetherWith(
+                        androidx.compose.animation.slideOutVertically(LyricSettleSpring) { h -> -h / 4 }
+                            + androidx.compose.animation.fadeOut(PlayerMotion.PageClose),
+                    )
+            },
+            label = "face lyrics",
+        ) { at ->
             fun textAt(i: Int) = lines.getOrNull(i)?.text?.trim().orEmpty()
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val before = textAt(at - 1)
@@ -785,4 +852,26 @@ private fun vinylClock(ms: Long): String {
     return m.toString() + ":" + (if (s < 10) "0" else "") + s
 }
 
-
+/** One key of the side stack: the app's mark over its word, with the press spring. */
+@Composable
+private fun StackKey(
+    word: String,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    mark: @Composable () -> Unit,
+    onClick: () -> Unit,
+) {
+    Press(onClick, enabled = enabled) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            mark()
+            androidx.compose.material3.Text(
+                word,
+                color = if (active) PlayerTextButtonColor else PlayerTextButtonColor.copy(alpha = 0.62f),
+                fontSize = 8.sp,
+                letterSpacing = 1.2.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}

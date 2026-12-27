@@ -1,6 +1,17 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +19,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,19 +35,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.orismusic.client.R
+import com.orismusic.client.settings.PlayerSettings
+import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.theme.OrisIcons
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
- * The one control grammar every face uses.
+ * The one control grammar every face uses, built on the app's own marks.
  *
- * It lives here rather than on a face because two faces that draw the same three keys two ways
- * look like two apps. A glyph with a 48dp target and no box around it, and one key that is
- * obviously the main one: the play key is the only solid object on the page, and it morphs its
- * own corner on the press, which is the shape-morph behaviour the expressive samples give a
- * button group, spent here on the one control that matters most.
+ * The marks are the flagship drawables from before the face rebuild: filled paths, heavier than
+ * the Material line icons that replaced them, and still in the tree. The play key is a filled
+ * circle with the mark cut into it, which is what it was, and every key springs on the press.
+ * Haptics fire on the three keys that change the music and nowhere else: a tick on every tap
+ * stops carrying any meaning.
  */
 
 /** A 48dp target around a glyph, with the press spring the rest of the player uses. */
@@ -64,62 +88,96 @@ internal fun Press(
     ) { content() }
 }
 
+/** The app's own skip mark, one triangle, mirrored for the other direction. */
+@Composable
+internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
+    Image(
+        painter = painterResource(R.drawable.flagship_skip),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(tint),
+        modifier = Modifier.size(size.dp).graphicsLayer { if (back) scaleX = -1f },
+    )
+}
+
 /**
- * Previous, play, next: two quiet glyphs either side of one solid key. `page` is the colour the
- * key's glyph is cut out of, so the play mark reads as a hole in the key rather than a shape
- * drawn on it.
+ * The play key: a filled circle with the mark cut into it. `page` is the colour the mark is cut
+ * out of, so it reads as a hole in the key rather than a shape drawn on top of it.
  */
 @Composable
-internal fun FaceTransport(state: PlayerFaceState, ink: Color, page: Color) {
+internal fun FacePlayKey(
+    playing: Boolean,
+    ink: Color,
+    page: Color,
+    onClick: () -> Unit,
+    diameter: Int = 86,
+) {
     var pressed by remember { mutableStateOf(false) }
     val squash by animateFloatAsState(
-        if (pressed) 0.88f else 1f,
+        if (pressed) 0.9f else 1f,
         PlayerMotion.Press,
         label = "play squash",
     )
-    val corner by animateFloatAsState(
-        if (pressed) 34f else 50f,
-        PlayerMotion.Press,
-        label = "play corner",
-    )
+    Box(
+        Modifier.size(diameter.dp)
+            .graphicsLayer { scaleX = squash; scaleY = squash }
+            .clip(CircleShape)
+            .background(ink)
+            .pointerInput(playing) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                ) { onClick() }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (playing) {
+            // Two bars, cut from the same circle: the flagship set never had a pause mark.
+            Canvas(Modifier.size((diameter * 0.34f).dp)) {
+                val bar = size.width * 0.3f
+                drawRect(page, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height))
+                drawRect(page, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.58f, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height))
+            }
+        } else {
+            Image(
+                painter = painterResource(R.drawable.flagship_play),
+                contentDescription = "Play",
+                colorFilter = ColorFilter.tint(page),
+                modifier = Modifier.size((diameter * 0.42f).dp),
+            )
+        }
+    }
+}
+
+/** Previous, play, next: two marks either side of the one key that is obviously the main one. */
+@Composable
+internal fun FaceTransportRow(state: PlayerFaceState, ink: Color, page: Color) {
+    val view = LocalView.current
+    val tick = {
+        if (PlayerSettings.haptics) {
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Press(state.onPrevious, enabled = state.canPrevious) {
-            Icon(OrisIcons.SkipPrevious, contentDescription = "Previous", tint = ink, modifier = Modifier.size(38.dp))
+        Press({ tick(); state.onPrevious() }, enabled = state.canPrevious) {
+            SkipMark(back = true, tint = ink, size = 46)
         }
-        Box(
-            Modifier.size(78.dp)
-                .graphicsLayer { scaleX = squash; scaleY = squash }
-                .clip(RoundedCornerShape(percent = corner.toInt()))
-                .background(ink)
-                .pointerInput(state.playing) {
-                    detectTapGestures(
-                        onPress = {
-                            pressed = true
-                            tryAwaitRelease()
-                            pressed = false
-                        },
-                    ) { state.onPlayPause() }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
-                contentDescription = if (state.playing) "Pause" else "Play",
-                tint = page,
-                modifier = Modifier.size(34.dp),
-            )
-        }
-        Press(state.onNext, enabled = state.canNext) {
-            Icon(OrisIcons.SkipNext, contentDescription = "Next", tint = ink, modifier = Modifier.size(38.dp))
+        FacePlayKey(state.playing, ink, page, { tick(); state.onPlayPause() })
+        Press({ tick(); state.onNext() }, enabled = state.canNext) {
+            SkipMark(back = false, tint = ink, size = 46)
         }
     }
 }
 
-/** Like, words, up next, more: four quiet marks, evenly spaced, no boxes. */
+/** Like, words, up next, more: four marks, evenly spaced, no boxes. */
 @Composable
 internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
     Row(
@@ -127,22 +185,105 @@ internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The heart is the app's own pair of marks, filled and outlined, as it was before the
+        // rebuild. The burst that answers the tap is the player's, not a second one of ours.
         Press(state.onToggleLike) {
-            Icon(
-                if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder,
+            Image(
+                painter = painterResource(
+                    if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
+                ),
                 contentDescription = if (state.liked) "Liked" else "Like",
-                tint = ink,
-                modifier = Modifier.size(24.dp),
+                colorFilter = ColorFilter.tint(ink),
+                modifier = Modifier.size(30.dp),
             )
         }
         Press(state.onOpenLyrics) {
-            Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(24.dp))
+            Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(28.dp))
         }
         Press(state.onOpenQueue) {
-            Icon(OrisIcons.QueueMusic, contentDescription = "Up next", tint = ink, modifier = Modifier.size(24.dp))
+            Image(
+                painter = painterResource(R.drawable.flagship_queue),
+                contentDescription = "Up next",
+                colorFilter = ColorFilter.tint(ink),
+                modifier = Modifier.size(28.dp),
+            )
         }
         Press(state.onOpenTray) {
-            Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(24.dp))
+            Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(28.dp))
         }
+    }
+}
+
+/**
+ * The cover, arriving on a spring instead of a crossfade. A new song's artwork comes up from
+ * slightly small and slightly transparent and lands with the page's own spring, so a skip reads as
+ * the page changing rather than a picture being swapped behind glass.
+ */
+@Composable
+internal fun FaceCoverArt(url: String?, modifier: Modifier, title: String?, px: Int) {
+    val scale = remember { Animatable(1f) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(url) {
+        if (url == null) return@LaunchedEffect
+        scale.snapTo(0.94f)
+        fade.snapTo(0f)
+        coroutineScope {
+            launch { scale.animateTo(1f, PlayerMotion.PageSwitch) }
+            launch { fade.animateTo(1f, PlayerMotion.PageSwitch) }
+        }
+    }
+    Artwork(
+        url,
+        modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = fade.value },
+        androidx.compose.ui.graphics.RectangleShape,
+        title,
+        px = px,
+    )
+}
+
+/** The page's own springs, in the unit a slide needs. */
+private val SlideSpring = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
+    dampingRatio = 0.84f, stiffness = 290f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+)
+private val SettleSpring = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
+    dampingRatio = 0.96f, stiffness = 340f, visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1),
+)
+
+/**
+ * The song's line, on the face.
+ *
+ * It is the same system the full page uses, at the scale a single line allows: the line arrives
+ * from below on the page's own spring while it fades and grows into place, and the line it
+ * replaces settles down and dims rather than being cut. A lyric change is the most frequent event
+ * on this screen, so it is the one place where a cut reads as a stutter.
+ */
+@Composable
+internal fun FaceLyricLine(state: PlayerFaceState, ink: Color, fontSize: Int = 14) {
+    if (state.lyricLines.isEmpty()) return
+    val at = state.position() - state.lyricOffsetMs
+    val line = state.lyricLines.lastOrNull { (it.timeMs ?: -1L) <= at }?.text?.trim().orEmpty()
+    AnimatedContent(
+        targetState = line,
+        transitionSpec = {
+            (slideInVertically(SlideSpring) { h -> h / 2 }
+                + fadeIn(PlayerMotion.PageSwitch)
+                + scaleIn(PlayerMotion.PageSwitch, initialScale = 0.94f))
+                .togetherWith(
+                    slideOutVertically(SettleSpring) { h -> -h / 3 }
+                        + fadeOut(PlayerMotion.PageClose)
+                        + scaleOut(PlayerMotion.PageClose, targetScale = 0.97f),
+                )
+        },
+        label = "face lyric",
+    ) { t ->
+        Text(
+            t,
+            color = ink.copy(alpha = 0.86f),
+            fontSize = fontSize.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
