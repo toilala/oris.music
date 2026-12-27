@@ -453,7 +453,10 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                     } else if (state.duration > 0) {
                         (glidePos.floatValue / state.duration).coerceIn(0f, 1f)
                     } else 0f
-                    val ringPx = VinylSettings.ringWidth.dp.dp.toPx()
+                    // One control for every seek in the app: the rim is as thick as the seek weight
+                    // says, because a second slider for the same line was a setting he would find in
+                    // five minutes and call dead.
+                    val ringPx = com.orismusic.client.settings.PlayerSettings.seekWeight.weightDp.dp.toPx()
                     if (arcAlpha > 0.01f && VinylSettings.ring) {
                         drawArc(
                             LabelRed.copy(alpha = 0.22f * arcAlpha), enterDeg, sweepAll, false,

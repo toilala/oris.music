@@ -28,7 +28,6 @@ internal fun VinylOptionRows() {
         ChoiceRow("Tonearm side", VinylSide.entries, v.armSide, { it.label }) { v.armSide = it; v.save() }
         ChoiceRow("Tonearm length", VinylArmLength.entries, v.armLength, { it.label }) { v.armLength = it; v.save() }
         ToggleRow("Seek ring", "The red ring around the record.", v.ring) { v.ring = it; v.save() }
-        ChoiceRow("Ring thickness", VinylRing.entries, v.ringWidth, { it.label }) { v.ringWidth = it; v.save() }
         ToggleRow("Lyrics under the record", "Show the synced lines on the player.", v.lyrics) { v.lyrics = it; v.save() }
         ChoiceRow("Lyrics position", VinylLyricsPos.entries, v.lyricsPos, { it.label }) { v.lyricsPos = it; v.save() }
         ChoiceRow("Buttons side", VinylSide.entries, v.controlsSide, { it.label }) { v.controlsSide = it; v.save() }
