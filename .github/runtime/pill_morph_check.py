@@ -63,11 +63,24 @@ def resumed():
     return out.split('mResumedActivity:')[-1].splitlines()[0]
 
 
+def centre(node):
+    b = list(map(int, re.findall(r'-?\d+', node.get('bounds') or '[0,0][0,0]')))
+    return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+
+
 def pill_centre():
-    """The clickable ancestor of the tone's title that also owns a transport key."""
+    """Where to tap the pill: the tone's title, walked up to a clickable holder.
+
+    The rebuilt pill draws its own disc play key, so the transport desc the old rule
+    demanded is not guaranteed to sit under the same holder. Three rules in order:
+    clickable holder that owns a transport desc, any clickable holder of the title, then
+    the title itself - the pill's whole surface takes the tap, so the title's own centre
+    is inside it.
+    """
     root = nodes()
     parents = {c: p for p in root.iter('node') for c in p}
-    for label_node in [n for n in root.iter('node') if (n.get('text') or '') == TONE]:
+    labels = [n for n in root.iter('node') if (n.get('text') or '') == TONE]
+    for label_node in labels:
         node = label_node
         while node is not None and node.get('clickable') != 'true':
             node = parents.get(node)
@@ -75,8 +88,20 @@ def pill_centre():
             continue
         descs = [d.get('content-desc') for d in node.iter('node')]
         if any(d in ('Play', 'Pause', 'Replay') for d in descs):
-            b = list(map(int, re.findall(r'\d+', node.get('bounds'))))
-            return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2, node.get('bounds')
+            x, y = centre(node)
+            return x, y, 'holder+transport ' + node.get('bounds')
+    for label_node in labels:
+        node = label_node
+        while node is not None and node.get('clickable') != 'true':
+            node = parents.get(node)
+        if node is None:
+            continue
+        descs = [d for d in (n.get('content-desc') for n in node.iter('node')) if d]
+        x, y = centre(node)
+        return x, y, 'holder ' + node.get('bounds') + ' descs=' + str(descs[:6])
+    for label_node in labels:
+        x, y = centre(label_node)
+        return x, y, 'title ' + (label_node.get('bounds') or '')
     return None
 
 
@@ -142,8 +167,14 @@ def look(brutalist, tag):
     if pill is None:
         screen_small('failure_' + tag + '_pill')
         print('PILL MISSING tag=' + tag + ' visible=' + str(visible()), flush=True)
+        try:
+            import xml.etree.ElementTree as ET
+            open(EVIDENCE + '/failure_' + tag + '_tree.xml', 'w').write(
+                ET.tostring(nodes(), encoding='unicode'))
+        except Exception as e:
+            print('TREE DUMP FAILED ' + type(e).__name__, flush=True)
         return
-    print('PILL ' + tag + ' bounds=' + pill[2], flush=True)
+    print('PILL ' + tag + ' tap=' + str((pill[0], pill[1])) + ' how=' + pill[2], flush=True)
     screen_small('pill_' + tag + '_collapsed')
     proc = record_start('pill-' + tag + '-expand.mp4', 10)
     adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
