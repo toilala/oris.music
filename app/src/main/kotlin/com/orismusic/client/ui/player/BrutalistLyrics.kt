@@ -239,6 +239,9 @@ private fun Headline(line: LyricLine, position: Long, size: Int, modifier: Modif
     ) {
         for (word in words) {
             val sung = position >= word.startMs
+            // The swell is the only thing that moves a word: the weight and the size of the line
+            // stay put, so the headline never reads as half bold. The sung words are ink and the
+            // ones still to come are held back in tone, which is the karaoke this page can carry.
             val swell by animateFloatAsState(
                 if (sung) 1.06f else 1f,
                 spring(dampingRatio = 0.6f, stiffness = 420f),
@@ -246,8 +249,8 @@ private fun Headline(line: LyricLine, position: Long, size: Int, modifier: Modif
             )
             Text(
                 word.text,
-                color = if (sung) INK else INK_SOFT,
-                fontWeight = if (sung) FontWeight.Bold else FontWeight.Normal,
+                color = if (sung) INK else INK_SOFT.copy(alpha = 0.55f),
+                fontWeight = FontWeight.Bold,
                 fontSize = (size * swell).sp,
                 lineHeight = (size * 1.08f).sp,
                 letterSpacing = (-0.6).sp,
