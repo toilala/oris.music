@@ -250,6 +250,9 @@ internal fun ClusterButton(
     // four outlined pills.
     ghost: Boolean = false,
     content: (@Composable () -> Unit)? = null,
+    // A key can ask to be drawn bigger than the house chip. The play key does, so a thumb finds it
+    // first without reading the row. Last, so every existing call keeps its meaning.
+    size: androidx.compose.ui.unit.Dp? = null,
 ) {
     val border = if (active || ghost) null else androidx.compose.foundation.BorderStroke(1.dp, PlayerTextButtonColor.copy(alpha = 0.22f))
     val container by animateColorAsState(if (active && !ghost) PlayerTextButtonColor else Color.Transparent, OrisMotion.quick(), label = "chip bg")
@@ -264,7 +267,7 @@ internal fun ClusterButton(
         shape = shape,
         color = container,
         border = border,
-        modifier = modifier.size(if (ghost) 46.dp else 42.dp).alpha(if (enabled) 1f else 0.35f),
+        modifier = modifier.size(size ?: if (ghost) 46.dp else 42.dp).alpha(if (enabled) 1f else 0.35f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
             if (content != null) content() else Icon(icon, contentDescription, Modifier.size(22.dp), tint = contentColor)

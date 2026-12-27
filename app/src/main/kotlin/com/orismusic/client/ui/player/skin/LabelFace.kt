@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -212,6 +213,29 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
         com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize(), preview = state.previewArt)
+        // The sleeve: the cover itself, whole and square, at the width of the screen, and the record
+        // rides on it. A record on a bare page is a picture of a record; a record on its own sleeve
+        // is the album, which is the thing he asked to see.
+        com.orismusic.client.ui.components.Artwork(
+            state.artUrl,
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .align(Alignment.Center)
+                .offset(y = maxHeight * (VinylSettings.height.y - 0.5f)),
+            androidx.compose.ui.graphics.RectangleShape,
+            state.title,
+            px = 1200,
+        )
+        // A scrim over the sleeve so the record's edge separates from it and the words stay legible.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f),
+                    0.30f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.20f),
+                    0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.82f),
+                ),
+            ),
+        )
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
         val span = VinylSettings.size.k
@@ -554,30 +578,10 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             }
         }
 
-        // The transport: the house chips in a stack on the right, clear of the record.
-        Column(
-            Modifier.align(if (VinylSettings.controlsSide == VinylSide.Right) Alignment.CenterEnd else Alignment.CenterStart).padding(start = 12.dp, end = 12.dp).offset(y = maxHeight * 0.22f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ClusterButton(state.onToggleLike,
-                if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
-                PlayerChipShape, active = state.liked, modifier = state.likeTargetModifier)
-            ClusterButton(state.onPrevious, OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = state.canPrevious)
-            ClusterButton(state.onPlayPause,
-                if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
-                if (state.playing) "Pause" else "Play", PlayerChipShape)
-            ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
-            ClusterButton(state.onOpenLyrics, com.orismusic.client.ui.theme.OrisIcons.Lyrics, "Lyrics", PlayerChipShape)
-            // Up next: the next song's cover on a chip of the same shape. Tap to open the queue.
-            ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape,
-                content = if (state.nextArtUrl != null) ({
-                    com.orismusic.client.ui.components.Artwork(
-                        state.nextArtUrl, Modifier.fillMaxSize().clip(PlayerChipShape), PlayerChipShape, state.nextTitle, px = 120)
-                }) else null)
-            ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
-        }
-
+        // The transport used to be seven chips stacked down one side, which is the furniture he
+        // keeps calling garbage. It is one row now: the same grammar the Oris face uses, so the
+        // two faces are one system rather than two styles. Everything the rail carried is still
+        // here, in the foot row under it.
         // A plain horizontal volume slider in the clear band between the record and the lyrics,
         // on the side opposite the button stack. It sets the phone's media volume.
         val sliderOn = VinylSettings.knob
@@ -599,8 +603,8 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 186.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.2f),
         )
 
-        // Title, artist and the format badge, bottom left.
-        Column(Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 46.dp)) {
+        // Title, artist, the times, the transport and the foot, one block at the bottom.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     state.title,
@@ -633,12 +637,14 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),
             )
-            // The arm on the record is the seek, but an arm shows no numbers: without these two
-            // times a person cannot tell where they are in the song, and a player you cannot read
-            // is a picture of a player. The line takes a drag and a tap as well, so the seek is
-            // where a thumb already expects it.
+            // The rim ring is the seek and it is the only one on this face, so all that is left
+            // here is the two numbers: where the song is, and how long it is.
             Spacer(Modifier.height(10.dp))
-            FaceSeek(state, PlayerTextButtonColor, timeAlpha = 0.75f)
+            VinylTimes(state)
+            Spacer(Modifier.height(14.dp))
+            VinylTransport(state)
+            Spacer(Modifier.height(6.dp))
+            VinylFoot(state)
         }
     }
 }
@@ -748,5 +754,66 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+/** Elapsed and the whole song, ticking while the music plays. The ring shows position; these say it. */
+@Composable
+private fun VinylTimes(state: PlayerFaceState) {
+    var pos by remember { mutableLongStateOf(state.position()) }
+    LaunchedEffect(state.playing, state.artUrl) {
+        while (true) {
+            pos = state.position()
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        Text(vinylClock(pos), color = PlayerTextButtonColor.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.weight(1f))
+        Text(vinylClock(state.duration), color = PlayerTextButtonColor.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+private fun vinylClock(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    val m = total / 60
+    val s = total % 60
+    return m.toString() + ":" + (if (s < 10) "0" else "") + s
+}
+
+/** Previous, play, next in one row, the play key oversized so it is found first. */
+@Composable
+private fun VinylTransport(state: PlayerFaceState) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        ClusterButton(state.onPrevious, OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = state.canPrevious)
+        ClusterButton(
+            state.onPlayPause,
+            if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
+            if (state.playing) "Pause" else "Play",
+            PlayerChipShape,
+            size = 72.dp,
+        )
+        ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
+    }
+}
+
+/** Like, words, up next, more: the four things a player is asked for, in one row. */
+@Composable
+private fun VinylFoot(state: PlayerFaceState) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ClusterButton(state.onToggleLike,
+            if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
+            PlayerChipShape, active = state.liked, modifier = state.likeTargetModifier)
+        ClusterButton(state.onOpenLyrics, com.orismusic.client.ui.theme.OrisIcons.Lyrics, "Lyrics", PlayerChipShape)
+        ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape)
+        ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
     }
 }
