@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,9 +50,9 @@ import com.orismusic.client.lyrics.LyricsRepository
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.settings.LyricsPreferences
 import com.orismusic.client.ui.components.Artwork
+import com.orismusic.client.ui.player.skin.drawFaceLine
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.ui.utils.stableNavigationBarsPadding
-import com.orismusic.client.ui.utils.stableStatusBarsPadding
 
 /**
  * The words page in the second language, as a page of type rather than a list of lines.
@@ -120,12 +119,7 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
     }
     val listState = rememberLazyListState()
     LaunchedEffect(current) {
-        if (current < 0) return@LaunchedEffect
-        // The line being sung sits above the middle of the page, so the eye lands on the headline
-        // with the words it has just passed above it and the words coming below it.
-        val viewport = listState.layoutInfo.viewportSize.height
-        val above = if (viewport > 0) (viewport * 0.34f).toInt() else 0
-        listState.animateScrollToItem(current, -above)
+        if (current >= 0) listState.animateScrollToItem((current - 2).coerceAtLeast(0))
     }
     // The page arrives rather than appears: the type lifts a little and settles as the sheet
     // finishes opening, so the words read as a page being laid down, not a screenshot.
@@ -133,9 +127,7 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
     LaunchedEffect(Unit) { entered = true }
     val arrival by animateFloatAsState(if (entered) 1f else 0f, OrisMotion.standard(), label = "words arrival")
 
-    // Both system bands belong to the page's margins: CLOSE sat in the status bar band, and the
-    // foot sat in the nav band, so each end of the sheet is padded by its own inset.
-    Column(modifier.fillMaxSize().background(PAPER).stableStatusBarsPadding().stableNavigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(PAPER).stableNavigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -156,26 +148,17 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
         if (lines.isEmpty()) {
             NoWords(title, artist, art, Modifier.weight(1f))
         } else {
-            Box(Modifier.weight(1f)) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        alpha = arrival
-                        translationY = (1f - arrival) * 26.dp.toPx()
-                    },
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 88.dp),
-                ) {
-                    itemsIndexed(lines) { index, line ->
-                        WordRow(line, sung = index == current, past = index < current, position = position)
-                    }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).graphicsLayer {
+                    alpha = arrival
+                    translationY = (1f - arrival) * 26.dp.toPx()
+                },
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+            ) {
+                itemsIndexed(lines) { index, line ->
+                    WordRow(line, sung = index == current, past = index < current, position = position)
                 }
-                // The foot of the sheet fades into the paper, so the words read as continuing past
-                // the edge of the page instead of stopping on blank stock above the seek rule.
-                Box(
-                    Modifier.fillMaxWidth().height(64.dp).align(Alignment.BottomCenter).background(
-                        Brush.verticalGradient(listOf(PAPER.copy(alpha = 0f), PAPER)),
-                    ),
-                )
             }
         }
         FootSeek(position = position, duration = duration, onSeek = { connection.seekTo(it) })
@@ -273,37 +256,30 @@ private fun Headline(line: LyricLine, position: Long, size: Int, modifier: Modif
     }
 }
 
-/** The page's own seek: a hairline with the played part in red, the times in mono at the ends. */
+/**
+ * The page's own seek, drawn by the one band: a hairline with the played part in the loud colour
+ * and the two times in mono at the ends. It keeps the hairline rather than the face design because
+ * this page is type and rules, but the weight and the thumb come from the same settings.
+ */
 @Composable
 private fun FootSeek(position: Long, duration: Long, onSeek: (Long) -> Unit) {
-    val total = duration.coerceAtLeast(1L)
-    val fraction = (position.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)) {
-        Box(
-            Modifier.fillMaxWidth().height(34.dp)
-                .pointerInput(total) {
-                    detectTapGestures { point -> onSeek((point.x / size.width.toFloat() * total).toLong()) }
-                }
-                .pointerInput(total) {
-                    detectHorizontalDragGestures { change, _ ->
-                        onSeek((change.position.x / size.width.toFloat() * total).toLong())
-                    }
-                },
-        ) {
-            Box(
-                Modifier.fillMaxWidth().height(1.dp).align(Alignment.CenterStart)
-                    .background(INK.copy(alpha = 0.30f)),
-            )
-            Box(
-                Modifier.fillMaxWidth(fraction).height(1.dp).align(Alignment.CenterStart).background(LOUD),
-            )
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Text(clock(position), color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
-            Spacer(Modifier.weight(1f))
-            Text(clock(duration), color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
-        }
-    }
+    com.orismusic.client.ui.player.skin.SeekBand(
+        position = { position },
+        duration = duration,
+        onSeekTo = onSeek,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+        bandHeight = 34.dp,
+        draw = { fraction, thumb, _ ->
+            drawFaceLine(fraction, INK, LOUD, thumb)
+        },
+        times = { at, total ->
+            Row(Modifier.fillMaxWidth()) {
+                Text(clock(at), color = INK, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                Spacer(Modifier.weight(1f))
+                Text(clock(total), color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
+            }
+        },
+    )
 }
 
 /** No words for this one: the page still says whose song it is, and the foot still shows where it is. */

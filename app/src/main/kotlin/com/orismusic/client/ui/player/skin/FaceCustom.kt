@@ -73,6 +73,63 @@ import com.orismusic.client.ui.screens.ChoiceRow
  * The seek every face draws. One band, three designs: our line, a thick capsule with a standing
  * pill for a thumb, or the wave. Weight and thumb are the same settings on all three.
  */
+/**
+ * One seek band for the whole app.
+ *
+ * The touch, the scrub, the thumb spring and the times live here once; a surface only says how the
+ * track is drawn. Every seek in the player is this component, so a change to how a seek behaves
+ * lands everywhere instead of in one face.
+ */
+@Composable
+internal fun SeekBand(
+    position: () -> Long,
+    duration: Long,
+    onSeekTo: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    bandHeight: androidx.compose.ui.unit.Dp = 44.dp,
+    thumbResting: Float = if (PlayerSettings.seekThumb == SeekThumb.Always) 9f else 0f,
+    draw: androidx.compose.ui.graphics.drawscope.DrawScope.(fraction: Float, thumb: Float, dragging: Boolean) -> Unit,
+    times: (@Composable (Long, Long) -> Unit)? = null,
+) {
+    val total = duration.coerceAtLeast(1L)
+    var scrub by remember { mutableStateOf<Float?>(null) }
+    val thumb by animateFloatAsState(
+        targetValue = if (scrub != null) 11f else thumbResting,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
+        label = "seek thumb",
+    )
+    Column(modifier.fillMaxWidth()) {
+        Box(
+            Modifier.fillMaxWidth().height(bandHeight)
+                .pointerInput(total) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { at -> scrub = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
+                        onDragEnd = {
+                            scrub?.let { onSeekTo((it * total).toLong()) }
+                            scrub = null
+                        },
+                        onDragCancel = { scrub = null },
+                    ) { change, _ ->
+                        scrub = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                    }
+                }
+                .pointerInput(total) {
+                    detectTapGestures { at ->
+                        onSeekTo(((at.x / size.width.toFloat()).coerceIn(0f, 1f) * total).toLong())
+                    }
+                },
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                // Read in the draw phase: the playhead moves without a recomposition.
+                val fraction = scrub ?: (position().toFloat() / total).coerceIn(0f, 1f)
+                draw(fraction, thumb, scrub != null)
+            }
+        }
+        if (times != null) times(position(), total)
+    }
+}
+
+/** The seek every face draws, through the one band. */
 @Composable
 internal fun FaceSeek(
     state: PlayerFaceState,
@@ -86,76 +143,62 @@ internal fun FaceSeek(
     centerSlot: (@Composable () -> Unit)? = null,
 ) {
     val duration = state.duration.coerceAtLeast(1L)
-    var scrub by remember { mutableStateOf<Float?>(null) }
-    val resting = if (PlayerSettings.seekThumb == SeekThumb.Always) 9f else 0f
-    val thumb by animateFloatAsState(
-        targetValue = if (scrub != null) 11f else resting,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 1200f),
-        label = "faceThumb",
-    )
     val design = PlayerSettings.faceSeekDesign
-    Column(modifier.fillMaxWidth()) {
-        Box(
-            Modifier.fillMaxWidth().height(44.dp)
-                .pointerInput(duration) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { at -> scrub = (at.x / size.width.toFloat()).coerceIn(0f, 1f) },
-                        onDragEnd = {
-                            scrub?.let { state.onSeekTo((it * duration).toLong()) }
-                            scrub = null
-                        },
-                        onDragCancel = { scrub = null },
-                    ) { change, _ ->
-                        scrub = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+    SeekBand(
+        position = { state.position() },
+        duration = duration,
+        onSeekTo = state.onSeekTo,
+        modifier = modifier,
+        draw = { fraction, thumb, dragging -> drawChosenSeek(design, fraction, ink, accent, thumb, dragging) },
+        times = { at, total ->
+            if (showTimes) {
+                val elapsed = at.coerceIn(0L, total)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        faceClock(elapsed),
+                        color = ink.copy(alpha = timeAlpha),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    if (centerSlot != null) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { centerSlot() }
                     }
-                }
-                .pointerInput(duration) {
-                    detectTapGestures { at ->
-                        state.onSeekTo(((at.x / size.width.toFloat()).coerceIn(0f, 1f) * duration).toLong())
-                    }
-                },
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                // Read in the draw phase: the playhead moves without a recomposition.
-                val fraction = scrub ?: (state.position().toFloat() / duration).coerceIn(0f, 1f)
-                when (design) {
-                    FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb)
-                    FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
-                    FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
-                    FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, scrub != null)
-                    FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, scrub != null, thumb)
-                    FaceSeekDesign.Bars -> drawFaceBars(fraction, ink, accent)
-                    FaceSeekDesign.Squiggle -> drawFaceSquiggle(fraction, ink, accent, scrub != null)
-                    FaceSeekDesign.Lens -> drawFaceLens(fraction, ink, accent)
-                    FaceSeekDesign.Settle -> drawFaceSettle(fraction, ink, accent, scrub != null)
-                    FaceSeekDesign.Block -> drawFaceBlock(fraction, ink, accent)
+                    Text(
+                        if (timeLeft) "\u2212" + faceClock((total - elapsed).coerceAtLeast(0L)) else faceClock(total),
+                        color = ink.copy(alpha = timeAlpha),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
-        }
-        if (showTimes) {
-            val elapsed = (state.position()).coerceIn(0L, duration)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    faceClock(elapsed),
-                    color = ink.copy(alpha = timeAlpha),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                )
-                if (centerSlot != null) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { centerSlot() }
-                }
-                Text(
-                    if (timeLeft) "\u2212" + faceClock((duration - elapsed).coerceAtLeast(0L)) else faceClock(duration),
-                    color = ink.copy(alpha = timeAlpha),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
+        },
+    )
+}
+
+/** One place that says how each chosen design is drawn, so no surface keeps its own copy. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChosenSeek(
+    design: FaceSeekDesign,
+    fraction: Float,
+    ink: Color,
+    accent: Color,
+    thumb: Float,
+    dragging: Boolean,
+) {
+    when (design) {
+        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb)
+        FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
+        FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
+        FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, dragging)
+        FaceSeekDesign.Thicken -> drawFaceThicken(fraction, ink, accent, dragging, thumb)
+        FaceSeekDesign.Bars -> drawFaceBars(fraction, ink, accent)
+        FaceSeekDesign.Squiggle -> drawFaceSquiggle(fraction, ink, accent, dragging)
+        FaceSeekDesign.Lens -> drawFaceLens(fraction, ink, accent)
+        FaceSeekDesign.Settle -> drawFaceSettle(fraction, ink, accent, dragging)
+        FaceSeekDesign.Block -> drawFaceBlock(fraction, ink, accent)
     }
 }
 

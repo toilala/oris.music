@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.ui.player.skin.drawChosenSeek
 import com.orismusic.client.ui.player.skin.drawFaceBars
 import com.orismusic.client.ui.player.skin.drawFaceBlock
 import com.orismusic.client.ui.player.skin.drawFaceCapsule
@@ -154,65 +155,35 @@ fun BrutalistPlayer(
         // The air that holds the page together: the plate and the type at the top, the working
         // parts at the foot, and nothing competing with the cover in between.
         Spacer(Modifier.weight(1f))
-        // The seek is a hairline with the numbers at each end, and the numbers are the biggest
-        // thing on the row because in this language the numbers do the work. It drags and it
-        // takes a tap, because a seek that only shows where you are is not a seek.
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Box(
-                Modifier.fillMaxWidth().height(34.dp)
-                    .pointerInput(span) {
-                        detectTapGestures { offset ->
-                            val f = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                            onSeekTo((f * span).toLong())
-                        }
-                    }
-                    .pointerInput(span) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { offset ->
-                                dragFraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
-                            },
-                            onDragEnd = {
-                                dragFraction?.let { f -> onSeekTo((f * span).toLong()) }
-                                dragFraction = null
-                            },
-                            onDragCancel = { dragFraction = null },
-                            onHorizontalDrag = { change, delta ->
-                                change.consume()
-                                val w = size.width.toFloat().coerceAtLeast(1f)
-                                dragFraction = ((dragFraction ?: 0f) + delta / w).coerceIn(0f, 1f)
-                            },
-                        )
-                    },
-            ) {
-                // The same seek every face draws, in this page's ink and red, so the weight, the
-                // thumb and the design he chose apply here as well instead of being ignored.
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val f = played.coerceIn(0f, 1f)
-                    when (com.orismusic.client.settings.PlayerSettings.faceSeekDesign) {
-                        com.orismusic.client.settings.FaceSeekDesign.Line -> drawFaceLine(f, INK, LOUD, 0f)
-                        com.orismusic.client.settings.FaceSeekDesign.Capsule -> drawFaceCapsule(f, INK, LOUD)
-                        com.orismusic.client.settings.FaceSeekDesign.Wave -> drawFaceWave(f, INK, LOUD)
-                        com.orismusic.client.settings.FaceSeekDesign.Stretch -> drawFaceStretch(f, INK, LOUD, dragFraction != null)
-                        com.orismusic.client.settings.FaceSeekDesign.Thicken -> drawFaceThicken(f, INK, LOUD, dragFraction != null, 0f)
-                        com.orismusic.client.settings.FaceSeekDesign.Bars -> drawFaceBars(f, INK, LOUD)
-                        com.orismusic.client.settings.FaceSeekDesign.Squiggle -> drawFaceSquiggle(f, INK, LOUD, dragFraction != null)
-                        com.orismusic.client.settings.FaceSeekDesign.Lens -> drawFaceLens(f, INK, LOUD)
-                        com.orismusic.client.settings.FaceSeekDesign.Settle -> drawFaceSettle(f, INK, LOUD, dragFraction != null)
-                        com.orismusic.client.settings.FaceSeekDesign.Block -> drawFaceBlock(f, INK, LOUD)
-                    }
+        // The numbers are the biggest thing on the row, because in this language the numbers do
+        // the work. The one seek band, in this page's ink and red: the weight, the thumb and the design he
+        // chose apply here because it is the same component the faces draw through.
+        com.orismusic.client.ui.player.skin.SeekBand(
+            position = { (played * span).toLong() },
+            duration = span,
+            onSeekTo = onSeekTo,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            bandHeight = 34.dp,
+            draw = { fraction, thumb, dragging ->
+                drawChosenSeek(
+                    com.orismusic.client.settings.PlayerSettings.faceSeekDesign,
+                    fraction, INK, LOUD, thumb, dragging,
+                )
+            },
+            times = { at, total ->
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        formatTime(at), color = INK, fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold, fontSize = 20.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        formatTime(total), color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 20.sp,
+                    )
                 }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    formatTime(position), color = INK, fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold, fontSize = 20.sp,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    formatTime(duration), color = INK_SOFT, fontFamily = FontFamily.Monospace, fontSize = 20.sp,
-                )
-            }
-        }
+            },
+        )
+
         // The one object on the page. In this language everything else is type and rules, so the
         // action is the single solid square: black while the music plays, the red when it is
         // stopped, with the mark cut out of it in paper. The eye lands on it before anything else.
