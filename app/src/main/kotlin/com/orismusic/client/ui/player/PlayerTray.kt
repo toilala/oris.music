@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import com.orismusic.client.ui.utils.stableNavigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -86,6 +87,8 @@ internal fun PlayerTray(
     // and the faces answer a like the same way.
     onLike: (() -> Unit)? = null,
     likeModifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    // The sheet is its own window, so the hearts have to be drawn inside it or they land behind it.
+    likeBurst: LikeBurstState? = null,
     stopAfterSongActive: Boolean = false,
     onStopAfterSong: () -> Unit = {},
     onCancelStopAfterSong: () -> Unit = {},
@@ -117,6 +120,7 @@ internal fun PlayerTray(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         shape = OrisShapes.Sheet,
     ) {
+        Box(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().stableNavigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -282,6 +286,8 @@ internal fun PlayerTray(
                     }
                 }
             }
+        }
+            if (likeBurst != null) LikeBurstOverlay(likeBurst, Modifier.fillMaxSize())
         }
     }
 }

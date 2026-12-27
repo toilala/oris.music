@@ -662,9 +662,12 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // ends where the record does rather than where the old stack of chips used to start.
         val lyricsLift = when (VinylSettings.lyricsPos) { VinylLyricsPos.Low -> (-22).dp; VinylLyricsPos.Regular -> 0.dp; VinylLyricsPos.High -> maxHeight * 0.08f }
         // The synced lines, in the clear band between the bottom of the record and the title.
+        // The stack is back on this side, so the words stop at its edge: the play key sits in the
+        // middle of the stack and a line running under it reads as a bug, not a layout.
+        val stackInset = 8.dp + 72.dp + 8.dp
         if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
+            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = stackInset, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
         )
 
         // Title, artist, the times, the transport and the foot, one block at the bottom.
