@@ -212,20 +212,19 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
     BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFF0B0B0D)).graphicsLayer {
         translationY = pull.floatValue.coerceAtLeast(0f) * 0.35f
     }) {
-        com.orismusic.client.ui.player.CoverBlurBackdrop(state.artUrl, Modifier.fillMaxSize(), preview = state.previewArt)
-        // The sleeve: the cover itself, whole and square, at the width of the screen, and the record
-        // rides on it. A record on a bare page is a picture of a record; a record on its own sleeve
-        // is the album, which is the thing he asked to see.
+        // The cover is the page. Sharp, full bleed, cropped to the screen, with the record riding
+        // on it. It used to be a square sleeve over a blurred copy of itself, and because the disc
+        // covers nine tenths of the sleeve, almost everything the eye saw around the record was
+        // the blur: a sharp band at the top left and a soft ghost of the rest. This is the same
+        // answer the cover gave on the other face, at the largest request the art host serves.
         com.orismusic.client.ui.components.Artwork(
             state.artUrl,
-            Modifier.fillMaxWidth().aspectRatio(1f)
-                .align(Alignment.Center)
-                .offset(y = maxHeight * (VinylSettings.height.y - 0.5f)),
+            Modifier.fillMaxSize(),
             androidx.compose.ui.graphics.RectangleShape,
             state.title,
-            px = 1200,
+            px = 2000,
         )
-        // A scrim over the sleeve so the record's edge separates from it and the words stay legible.
+        // A scrim over the page so the record's edge separates from it and the words stay legible.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
