@@ -84,41 +84,44 @@ def centre(node):
     return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
 
 
-def pill_centre():
-    """Where to tap the pill: the tone's title, walked up to a clickable holder.
+def screen_px():
+    """The device's pixel size, so the bar can be recognised by shape, not by a pixel guess."""
+    out = adb('shell', 'wm', 'size').decode()
+    m = re.search(r'(\d+)x(\d+)', out.split('Override size')[-1] if 'Override' in out else out)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
 
-    The rebuilt pill draws its own disc play key, so the transport desc the old rule
-    demanded is not guaranteed to sit under the same holder. Three rules in order:
-    clickable holder that owns a transport desc, any clickable holder of the title, then
-    the title itself - the pill's whole surface takes the tap, so the title's own centre
-    is inside it.
-    """
+
+def px_bounds(node):
+    raw = node.get('bounds') or ''
+    nums = [int(v) for v in re.findall(r'-?\d+', raw)]
+    return nums if len(nums) == 4 else None
+
+
+def pill_centre():
+    """The mini player bar: a clickable node low on the screen that spans most of its width
+    and is only a bar tall. The tone's title also appears in the list, so text alone cannot
+    pick it out; the shape can."""
     root = nodes()
-    parents = {c: p for p in root.iter('node') for c in p}
-    labels = [n for n in root.iter('node') if (n.get('text') or '') == TONE]
-    for label_node in labels:
-        node = label_node
-        while node is not None and node.get('clickable') != 'true':
-            node = parents.get(node)
-        if node is None:
+    w, h = screen_px()
+    candidates = []
+    for n in root.iter('node'):
+        if n.get('clickable') != 'true':
             continue
-        descs = [d.get('content-desc') for d in node.iter('node')]
-        if any(d in ('Play', 'Pause', 'Replay') for d in descs):
-            x, y = centre(node)
-            return x, y, 'holder+transport ' + node.get('bounds')
-    for label_node in labels:
-        node = label_node
-        while node is not None and node.get('clickable') != 'true':
-            node = parents.get(node)
-        if node is None:
+        b = px_bounds(n)
+        if b is None:
             continue
-        descs = [d for d in (n.get('content-desc') for n in node.iter('node')) if d]
-        x, y = centre(node)
-        return x, y, 'holder ' + node.get('bounds') + ' descs=' + str(descs[:6])
-    for label_node in labels:
-        x, y = centre(label_node)
-        return x, y, 'title ' + (label_node.get('bounds') or '')
-    return None
+        bw, bh = b[2] - b[0], b[3] - b[1]
+        if b[1] < h * 0.6 or bw < w * 0.5 or bh > h * 0.12:
+            continue
+        texts = [(d.get('text') or '') + (d.get('content-desc') or '') for d in n.iter('node')]
+        carries = any(TONE in t for t in texts)
+        candidates.append((1 if carries else 0, -bh, b, carries))
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    score, _, b, carries = candidates[0]
+    print('PILL candidates ' + str([(c[2], c[3]) for c in candidates[:4]]), flush=True)
+    return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2, 'bar ' + str(b) + ' carries-title=' + str(carries)
 
 
 def wait_pill(seconds=45):
@@ -202,9 +205,13 @@ def look(brutalist, tag):
             break
         time.sleep(0.25)
     print('OPENED ' + tag + '=' + str(opened), flush=True)
+    if not opened:
+        print('PLAYER NEVER OPENED ' + tag + ' visible=' + str(visible()), flush=True)
     time.sleep(1.5)
     screen_small('pill_' + tag + '_player')
     record_stop('pill-' + tag + '-expand.mp4', proc, 24, 2.5)
+    if not opened:
+        return
     proc = record_start('pill-' + tag + '-collapse.mp4', 10)
     adb('shell', 'input', 'keyevent', '4')
     time.sleep(2.5)
