@@ -229,7 +229,7 @@ fun BrutalistPlayer(
         // The four things a player is for, named. Not glyphs, not gestures: words along the foot
         // of the page, where a hand already is.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 30.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 46.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

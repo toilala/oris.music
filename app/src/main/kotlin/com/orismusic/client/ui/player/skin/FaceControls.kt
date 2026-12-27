@@ -91,12 +91,31 @@ internal fun Press(
 /** The app's own skip mark, one triangle, mirrored for the other direction. */
 @Composable
 internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
-    Image(
-        painter = painterResource(R.drawable.flagship_skip),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier.size(size.dp).graphicsLayer { if (back) scaleX = -1f },
-    )
+    // A bare wedge reads as rewind and forward, not as previous and next track: the bar is what
+    // makes it skip. So the mark is the pair, drawn here, filled, in the box it is given.
+    androidx.compose.foundation.Canvas(
+        Modifier.size(size.dp).graphicsLayer { if (back) scaleX = -1f },
+    ) {
+        val w = this.size.width
+        val h = this.size.height
+        val bar = w * 0.17f
+        val gap = w * 0.05f
+        val apex = w - bar - gap
+        val top = h * 0.10f
+        val bottom = h * 0.90f
+        drawRect(
+            color = tint,
+            topLeft = androidx.compose.ui.geometry.Offset(w - bar, top),
+            size = androidx.compose.ui.geometry.Size(bar, bottom - top),
+        )
+        val wedge = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, top)
+            lineTo(apex, h / 2f)
+            lineTo(0f, bottom)
+            close()
+        }
+        drawPath(wedge, tint)
+    }
 }
 
 /**

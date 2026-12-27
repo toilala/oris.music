@@ -357,6 +357,7 @@ fun BrutalistMiniPlayer(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(HAIRLINE))
+        // No rule of its own at the foot: the dock draws the hairline right below this band, and
+        // two of them a hair apart read as a mistake rather than as two pieces of paper.
     }
 }

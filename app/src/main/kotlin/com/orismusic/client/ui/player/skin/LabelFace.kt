@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.player.ClusterButton
+import com.orismusic.client.ui.utils.stableNavigationBarsPadding
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import com.orismusic.client.ui.player.PlayerChipShape
 import com.orismusic.client.ui.player.PlayerTextButtonColor
@@ -667,11 +668,13 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         val stackInset = 8.dp + 72.dp + 8.dp
         if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = stackInset, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
+            Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(start = 24.dp, end = stackInset, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
         )
 
         // Title, artist, the times, the transport and the foot, one block at the bottom.
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 22.dp)) {
+        // The system bar is not a place for type: the times sat in the nav band, so the whole
+        // foot lifts by the inset instead of hugging the edge.
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().stableNavigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     state.title,
