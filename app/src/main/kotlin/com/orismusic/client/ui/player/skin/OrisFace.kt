@@ -136,7 +136,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 3. The words sit inside the fade, then the controls sit on the page below it.
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 36.dp),
+                .padding(start = 24.dp, end = 24.dp, bottom = 60.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
             Spacer(Modifier.weight(1f))

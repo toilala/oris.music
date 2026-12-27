@@ -397,9 +397,12 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             // the title in half ("S DAVIS") and read as a mistake, so the label now carries the
             // cover's own colour and lets the paper rings around it do the rest.
             val labelTone = rememberCoverTone(state.artUrl, state.previewArt)
+            // The hue is the cover's, mixed part of the way to the paper: a nearly black cover
+            // would otherwise print a label that reads as a hole in the record.
+            val labelInk = androidx.compose.ui.graphics.lerp(LabelPaper, labelTone.dominant, 0.45f)
             Box(
                 Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center)
-                    .clip(CircleShape).background(labelTone.dominant.copy(alpha = 0.94f)),
+                    .clip(CircleShape).background(labelInk),
             )
             // The spindle: a punched hole, with a lit edge on the top of the bore and a shadow
             // inside it, so it reads as a hole in paper rather than a dark dot.
