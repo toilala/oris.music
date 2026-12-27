@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -202,6 +203,18 @@ internal fun PlayerTray(
                 ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
                 val isVideoTrack = remember(metadata, index) {
                     player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"
+                }
+                // Video artwork is a setting, and the face no longer carries a button for it, so the
+                // tray is where it stays reachable. It reads the setting directly, which is state,
+                // so turning it here shows up on the face the moment the sheet closes.
+                val canvasOn = com.orismusic.client.settings.PlayerSettings.canvas
+                ActionTile(
+                    Icons.Rounded.Movie,
+                    if (canvasOn) "Video artwork on" else "Video artwork",
+                    canvasOn, 56.dp, Modifier.weight(1f),
+                ) {
+                    com.orismusic.client.settings.PlayerSettings.canvas = !canvasOn
+                    com.orismusic.client.settings.PlayerSettings.save()
                 }
                 if (isVideoTrack) ActionTile(Icons.Rounded.OndemandVideo, "Video", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onVideo() }
             }
