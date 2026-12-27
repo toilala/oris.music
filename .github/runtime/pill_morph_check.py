@@ -49,6 +49,22 @@ def nodes():
     return tree()
 
 
+def screen_info():
+    size = adb('shell', 'wm', 'size').decode().strip().replace('\n', ' ')
+    dens = adb('shell', 'wm', 'density').decode().strip().replace('\n', ' ')
+    print('SCREEN ' + size + ' | ' + dens, flush=True)
+
+
+def dock_tabs():
+    """Where the dock's tabs sit, so the pill's bounds can be compared with the stack."""
+    out = []
+    for n in nodes().iter('node'):
+        desc = n.get('content-desc') or ''
+        if desc in ('Home', 'Library', 'Queue', 'Search'):
+            out.append(desc + '=' + (n.get('bounds') or ''))
+    return out
+
+
 def has_label(fragment):
     return any(fragment in (n.get('text'), n.get('content-desc')) for n in nodes().iter('node'))
 
@@ -175,6 +191,7 @@ def look(brutalist, tag):
             print('TREE DUMP FAILED ' + type(e).__name__, flush=True)
         return
     print('PILL ' + tag + ' tap=' + str((pill[0], pill[1])) + ' how=' + pill[2], flush=True)
+    print('DOCK ' + tag + ' ' + str(dock_tabs()), flush=True)
     screen_small('pill_' + tag + '_collapsed')
     proc = record_start('pill-' + tag + '-expand.mp4', 10)
     adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
@@ -195,6 +212,7 @@ def look(brutalist, tag):
     screen_small('pill_' + tag + '_back')
 
 
+screen_info()
 for brutalist, tag in ((False, 'default'), (True, 'brutalist')):
     look(brutalist, tag)
 write_appearance(False)
