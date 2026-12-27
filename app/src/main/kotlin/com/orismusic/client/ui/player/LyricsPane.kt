@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
+import com.orismusic.client.ui.player.skin.drawChosenSeek
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -1540,12 +1541,39 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                 .navigationBarsPadding()
                 .padding(horizontal = 22.dp),
         ) {
-            WaveSeekBar(
-                player = connection.player,
-                durationMs = duration.coerceAtLeast(0L),
-                isPlaying = isPlaying,
-                onSeek = { connection.seekTo(it) },
-                accent = accent,
+            // The words page seeks through the same band the faces use, so the design, the weight
+            // and the thumb the user chose are the ones they get here too, instead of a bar with
+            // its own idea of all three.
+            com.orismusic.client.ui.player.skin.SeekBand(
+                position = { connection.player.currentPosition },
+                duration = duration.coerceAtLeast(0L),
+                onSeekTo = { connection.seekTo(it) },
+                modifier = Modifier.fillMaxWidth(),
+                draw = { fraction, thumb, dragging ->
+                    drawChosenSeek(
+                        com.orismusic.client.settings.PlayerSettings.faceSeekDesign,
+                        fraction, accent, accent, thumb, dragging,
+                    )
+                },
+                times = { at, total ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (total > 0) com.orismusic.client.utils.formatTime(at) else "--:--",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (total <= 0) "--:--" else if (com.orismusic.client.settings.PlayerSettings.remaining) {
+                                "-" + com.orismusic.client.utils.formatTime((total - at).coerceAtLeast(0L))
+                            } else {
+                                com.orismusic.client.utils.formatTime(total)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent.copy(alpha = 0.7f),
+                        )
+                    }
+                },
             )
             Box(Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.Center) {
                 NowPlayingTransport(
