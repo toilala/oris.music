@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -103,9 +104,18 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
         }
 
-        // 2. The cover, edge to edge, its foot dissolving into that page rather than ending on an
-        //    edge. Nothing frames it: no card, no margin, no sleeve.
-        Cover(state, Modifier.fillMaxSize().footFade(page), px = 1200)
+        // 2. The cover, the whole square, at the width of the screen. A square album cover drawn
+        //    to a 9:19.5 screen cannot show itself: filling the height crops it to a third of its
+        //    width, which on real art reads as a zoom into a corner. So the square gets the width
+        //    it was made for and the page around it is the cover's own blurred self, which is what
+        //    makes the artwork own the screen without cutting the composition up.
+        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+            Cover(
+                state,
+                Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter).footFade(page),
+                px = 1200,
+            )
+        }
 
         // 2b. A scrim over the foot of the picture: it keeps the cover visible where it is the
         //     subject and hands the bottom third to the words, so nothing is read against a face.
@@ -114,11 +124,10 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Brush.verticalGradient(
                     colorStops = arrayOf<Pair<Float, Color>>(
                         0f to Color.Transparent,
-                        0.34f to Color.Transparent,
-                        0.46f to Color.Black.copy(alpha = 0.30f),
-                        0.56f to Color.Black.copy(alpha = 0.74f),
-                        0.66f to Color.Black.copy(alpha = 0.92f),
-                        1f to Color.Black.copy(alpha = 0.96f),
+                        0.42f to Color.Transparent,
+                        0.52f to Color.Black.copy(alpha = 0.55f),
+                        0.62f to Color.Black.copy(alpha = 0.86f),
+                        1f to Color.Black.copy(alpha = 0.94f),
                     ),
                 ),
             ),
