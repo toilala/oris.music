@@ -141,21 +141,11 @@ fun MiniPlayer(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val outline = MaterialTheme.colorScheme.outline
 
-    // The pill wears the song: its body and progress ring lean into the artwork's colour,
-    // a little richer while the music is actually playing.
-    val artworkTint = com.orismusic.client.ui.components.rememberArtworkColor(artwork)
-    val pillColor by androidx.compose.animation.animateColorAsState(
-        targetValue = artworkTint?.let {
-            androidx.compose.ui.graphics.lerp(
-                MaterialTheme.colorScheme.surfaceContainerHigh, it, if (isPlaying) 0.22f else 0.14f,
-            )
-        } ?: MaterialTheme.colorScheme.surfaceContainerHigh,
-        animationSpec = OrisMotion.slow(), label = "mini pill colour",
-    )
-    val ringColor by androidx.compose.animation.animateColorAsState(
-        targetValue = artworkTint?.let { androidx.compose.ui.graphics.lerp(primary, it, 0.65f) } ?: primary,
-        animationSpec = OrisMotion.slow(), label = "mini ring colour",
-    )
+    // The pill is a real surface in the look's own palette, with the look's accent, the same accent
+    // the dock below it uses. It used to lean into the artwork's colour, which put a grey or blue
+    // wash on top of the paper the rest of the app is printed on.
+    val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val accent = primary
 
     val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
     val pillShape = RoundedCornerShape(com.orismusic.client.settings.NavSettings.miniShape.radius)
@@ -205,7 +195,24 @@ fun MiniPlayer(
                     },
                 )
             }
-            .heightIn(min = com.orismusic.client.settings.NavSettings.miniHeight.height.dp)
+            // One height for the whole stack: the pill and the dock are the same instrument.
+            .heightIn(min = 56.dp)
+            .drawWithContent {
+                drawContent()
+                // Where you are, said along the foot of the pill in the look's accent: the same
+                // hairline language as every seek in the app, and no ring around the thumbnail.
+                val track = 2.dp.toPx()
+                val y = size.height - track / 2f
+                drawLine(
+                    accent.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), track, StrokeCap.Round,
+                )
+                val played = if (duration > 0) (positionState.value.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                if (played > 0f) {
+                    drawLine(
+                        accent, Offset(0f, y), Offset(size.width * played, y), track, StrokeCap.Round,
+                    )
+                }
+            }
             .then(
                 if (embedded) Modifier
                 else when (miniStyle) {
@@ -224,32 +231,22 @@ fun MiniPlayer(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Artwork with a progress ring around it.
+            // The sleeve, square and clean. The ring that used to sit around it made the artwork
+            // look like a button; the progress lives on the foot of the pill now.
+            val coverShape = RoundedCornerShape(8.dp)
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).drawWithContent {
-                    drawContent()
-                    val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                    val diameter = size.minDimension
-                    val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
-                    drawArc(outline.copy(alpha = 0.2f), 0f, 360f, false, topLeft, Size(diameter, diameter), style = stroke)
-                    drawArc(ringColor, -90f, 360f * (if (duration > 0) (positionState.value.toFloat() / duration).coerceIn(0f, 1f) else 0f), false, topLeft, Size(diameter, diameter), style = stroke)
-                },
+                modifier = Modifier.size(40.dp).graphicsLayer {
+                    val d = offX.value
+                    translationX = d * 0.3f
+                    rotationZ = d * 0.12f
+                    val k = 1f - (abs(d) / 900f).coerceAtMost(0.25f)
+                    scaleX = k; scaleY = k
+                }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(coverShape),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(40.dp).graphicsLayer {
-                        val d = offX.value
-                        translationX = d * 0.3f
-                        rotationZ = d * 0.12f
-                        val k = 1f - (abs(d) / 900f).coerceAtMost(0.25f)
-                        scaleX = k; scaleY = k
-                    }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(CircleShape).border(1.dp, outline.copy(alpha = 0.3f), CircleShape),
-                ) {
-                    Artwork(artwork, Modifier.size(40.dp), CircleShape, metadata.title?.toString(), px = 200, share = true)
-                }
+                Artwork(artwork, Modifier.size(40.dp), coverShape, metadata.title?.toString(), px = 200, share = true)
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
             Column(
                 Modifier.weight(1f).graphicsLayer {
                     // the song info slides with the finger, thins out and softens as it leaves, then the next one springs in
@@ -291,58 +288,33 @@ fun MiniPlayer(
             Spacer(Modifier.width(4.dp))
             val canSkipPrevious by connection.canSkipPrevious.collectAsState()
             val canSkipNext by connection.canSkipNext.collectAsState()
-            // Mini orbit play button, matching the full player's disc and satellite dot.
-            val ringAlpha by animateFloatAsState(if (isPlaying) 1f else 0f, OrisMotion.standard(easing = LinearEasing), label = "mini orbit ring")
-            val spin = rememberInfiniteTransition(label = "mini orbit spin")
-            val degrees by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(OrisMotion.OrbitPeriod, easing = LinearEasing)), label = "mini orbit degrees")
+            // The one play key: the filled disc with the mark cut out of it, the same object the
+            // faces carry, so the app has one play button and not three.
             val ended = playbackState == Player.STATE_ENDED
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+            com.orismusic.client.ui.player.skin.FacePlayKey(
+                playing = isPlaying || ended,
+                ink = accent,
+                page = pillColor,
+                onClick = {
                     if (ended) {
                         connection.player.seekTo(0, 0)
                         connection.player.playWhenReady = true
                     } else connection.togglePlayPause()
                 },
+                diameter = 40,
+            )
+            Spacer(Modifier.width(10.dp))
+            // Next wears the face's skip mark, bar and all, instead of a bare double wedge.
+            Box(
+                Modifier.size(32.dp).clip(CircleShape)
+                    .pressClickable({ if (canSkipNext) connection.seekToNext() }, 0.92f),
+                contentAlignment = Alignment.Center,
             ) {
-                if (!wide) Box(Modifier.size(38.dp).clip(CircleShape).background(primary))
-                if (ringAlpha > 0.01f) {
-                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                        val radius = size.minDimension / 2f - 1.5.dp.toPx()
-                        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-                        drawCircle(
-                            onSurface.copy(alpha = 0.35f * ringAlpha),
-                            radius = radius,
-                            center = center,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()),
-                        )
-                        val rad = Math.toRadians(degrees.toDouble())
-                        drawCircle(
-                            primary.copy(alpha = ringAlpha),
-                            radius = 2.4.dp.toPx(),
-                            center = androidx.compose.ui.geometry.Offset(
-                                (center.x + radius * kotlin.math.cos(rad)).toFloat(),
-                                (center.y + radius * kotlin.math.sin(rad)).toFloat(),
-                            ),
-                        )
-                    }
-                }
-                Crossfade(isPlaying || ended, label = "mini play") { active ->
-                    Icon(
-                        imageVector = if (ended) com.orismusic.client.ui.theme.OrisIcons.Replay else if (active) com.orismusic.client.settings.PlayerSettings.playGlyph.pause() else com.orismusic.client.settings.PlayerSettings.playGlyph.play(),
-                        contentDescription = if (ended) "Replay" else if (active) "Pause" else "Play",
-                        tint = if (wide) onSurface else onPrimary,
-                        modifier = Modifier.size(if (wide) 30.dp else 24.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            IconButton(
-                enabled = canSkipNext,
-                onClick = { connection.seekToNext() },
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", Modifier.size(20.dp), tint = onSurface)
+                com.orismusic.client.ui.player.skin.SkipMark(
+                    back = false,
+                    tint = if (canSkipNext) onSurface else onSurface.copy(alpha = 0.35f),
+                    size = 22,
+                )
             }
         }
     }
