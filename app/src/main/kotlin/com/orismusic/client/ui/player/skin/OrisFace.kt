@@ -114,10 +114,11 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Brush.verticalGradient(
                     colorStops = arrayOf<Pair<Float, Color>>(
                         0f to Color.Transparent,
-                        0.38f to Color.Transparent,
-                        0.58f to Color.Black.copy(alpha = 0.46f),
-                        0.72f to Color.Black.copy(alpha = 0.80f),
-                        1f to Color.Black.copy(alpha = 0.93f),
+                        0.34f to Color.Transparent,
+                        0.46f to Color.Black.copy(alpha = 0.30f),
+                        0.56f to Color.Black.copy(alpha = 0.74f),
+                        0.66f to Color.Black.copy(alpha = 0.92f),
+                        1f to Color.Black.copy(alpha = 0.96f),
                     ),
                 ),
             ),
