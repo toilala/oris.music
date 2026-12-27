@@ -415,7 +415,7 @@ class MainActivity : ComponentActivity() {
                                         contentAlignment = androidx.compose.ui.Alignment.Center,
                                     ) {
                                         Column(
-                                            Modifier.widthIn(max = 360.dp).fillMaxWidth()
+                                            Modifier.widthIn(max = 480.dp).fillMaxWidth()
                                                 .padding(bottom = keepInset.coerceAtLeast(0.dp)),
                                         ) {
                                             Box(
@@ -453,8 +453,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                 } else {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        // 12dp from the screen edges: the pill and the dock share one inset.
-                                        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
+                                        // 12dp from the screen edges: the pill and the dock share one inset. The cap is 480dp so
+                                            // it never bites on a phone: at 360dp a 411dp screen inset the bar 26dp.
+                                        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
                                             conn?.let {
                                                 Box(
                                                     Modifier

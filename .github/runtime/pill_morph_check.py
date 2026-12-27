@@ -135,7 +135,10 @@ def wait_pill(seconds=45):
 
 
 def record_start(name, seconds):
-    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', str(seconds),
+    # Half-resolution capture: the emulator's encoder keeps up at 540x1200 and drops most
+    # frames at 1080x2400, which is why the first attempt held only one frame of a 600ms spring.
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--size', '540x1200',
+                             '--bit-rate', '4000000', '--time-limit', str(seconds),
                              '/sdcard/' + name],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     time.sleep(1.2)
@@ -217,6 +220,12 @@ def look(brutalist, tag):
     time.sleep(2.5)
     record_stop('pill-' + tag + '-collapse.mp4', proc, 12, 2.0)
     screen_small('pill_' + tag + '_back')
+    # The foot of a scrolling page: the last row has to clear the whole stack, not sit under it.
+    for _ in range(5):
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '300')
+        time.sleep(0.8)
+    time.sleep(1.5)
+    screen_small('pill_' + tag + '_end')
 
 
 screen_info()
