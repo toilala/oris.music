@@ -406,8 +406,7 @@ class MainActivity : ComponentActivity() {
                                             // In the second language the two bands are one sheet of
                                             // paper: painted on the full-width box, behind both, so
                                             // nothing from the list shows at the edges either. The
-                                            // column below is capped at 360dp, so painting there left
-                                            // a strip of the list visible on wide screens.
+                                            // bands inside the column keep their own 12dp inset.
                                             if (com.orismusic.client.settings.AppearanceSettings.brutalist)
                                                 Modifier.background(androidx.compose.ui.graphics.Color(0xFFF7F4EE))
                                             else Modifier,
@@ -416,6 +415,9 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         Column(
                                             Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                                                // 12dp from the screen edges: the pill and the dock share one
+                                                // inset. The cap is 480dp so it never eats that inset on a phone.
+                                                .padding(horizontal = 12.dp)
                                                 .padding(bottom = keepInset.coerceAtLeast(0.dp)),
                                         ) {
                                             Box(
@@ -453,8 +455,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 } else {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        // 12dp from the screen edges: the pill and the dock share one inset. The cap is 480dp so
-                                            // it never bites on a phone: at 360dp a 411dp screen inset the bar 26dp.
+                                        // 12dp from the screen edges: the pill and the dock share one inset.
                                         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
                                             conn?.let {
                                                 Box(
