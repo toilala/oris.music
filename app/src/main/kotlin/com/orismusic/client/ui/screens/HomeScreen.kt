@@ -367,7 +367,11 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize()
                         // recording stops with the bar, so a long feed holds no stale snapshot
                         .glassRoot(homeGlass, isActive = { barFade > 0.01f }),
-                    contentPadding = PaddingValues(bottom = 24.dp + bottomInset),
+                    // The list has to clear the whole stack at the foot: the pill, the gap and the
+                    // dock, plus the system bar. Without this the last row sits under the dock.
+                    contentPadding = PaddingValues(
+                        bottom = 24.dp + maxOf(bottomInset, com.orismusic.client.ui.LocalBottomInset.current),
+                    ),
                     verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
                     item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }

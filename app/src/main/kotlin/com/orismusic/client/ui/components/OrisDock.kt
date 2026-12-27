@@ -74,7 +74,9 @@ fun OrisDock(
 ) {
     val effect = NavSettings.effect
     // Icons only: the label toggle is gone, so the dock keeps one fixed height.
-    val tabH = 50.dp + NavSettings.size.extra.dp
+    // 48 plus the body's own 4dp padding on each side is 56: the same height as the pill
+    // above it, so the two read as one instrument instead of two capsules.
+    val tabH = 48.dp + NavSettings.size.extra.dp
     // Floating pill: hugs its tabs and rounds fully, so it reads as one stack with the
     // mini player above it instead of a second anchored bar.
     val shape = CircleShape

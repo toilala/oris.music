@@ -453,7 +453,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 } else {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        // 12dp from the screen edges: the pill and the dock share one inset.
+                                        Column(Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
                                             conn?.let {
                                                 Box(
                                                     Modifier
