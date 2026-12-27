@@ -65,6 +65,12 @@ def dock_tabs():
     return out
 
 
+def player_open():
+    """The player's own close control: a chevron with the label in the first look, the word
+    CLOSE in the paper one. Matching only one of them is what stopped the collapse leg."""
+    return has_label('Collapse player') or has_label('CLOSE')
+
+
 def has_label(fragment):
     return any(fragment in (n.get('text'), n.get('content-desc')) for n in nodes().iter('node'))
 
@@ -203,7 +209,7 @@ def look(brutalist, tag):
     adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
     opened = False
     for _ in range(24):
-        if has_label('Collapse player'):
+        if player_open():
             opened = True
             break
         time.sleep(0.25)
@@ -213,13 +219,15 @@ def look(brutalist, tag):
     time.sleep(1.5)
     screen_small('pill_' + tag + '_player')
     record_stop('pill-' + tag + '-expand.mp4', proc, 24, 2.5)
-    if not opened:
-        return
-    proc = record_start('pill-' + tag + '-collapse.mp4', 10)
-    adb('shell', 'input', 'keyevent', '4')
-    time.sleep(2.5)
-    record_stop('pill-' + tag + '-collapse.mp4', proc, 12, 2.0)
-    screen_small('pill_' + tag + '_back')
+    if opened:
+        proc = record_start('pill-' + tag + '-collapse.mp4', 10)
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(2.5)
+        record_stop('pill-' + tag + '-collapse.mp4', proc, 12, 2.0)
+        screen_small('pill_' + tag + '_back')
+    else:
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(2)
     # The foot of a scrolling page: the last row has to clear the whole stack, not sit under it.
     for _ in range(5):
         adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '300')
