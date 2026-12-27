@@ -41,6 +41,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.ui.player.skin.drawFaceBars
+import com.orismusic.client.ui.player.skin.drawFaceBlock
+import com.orismusic.client.ui.player.skin.drawFaceCapsule
+import com.orismusic.client.ui.player.skin.drawFaceLens
+import com.orismusic.client.ui.player.skin.drawFaceLine
+import com.orismusic.client.ui.player.skin.drawFaceSettle
+import com.orismusic.client.ui.player.skin.drawFaceSquiggle
+import com.orismusic.client.ui.player.skin.drawFaceStretch
+import com.orismusic.client.ui.player.skin.drawFaceThicken
+import com.orismusic.client.ui.player.skin.drawFaceWave
 import com.orismusic.client.ui.theme.OrisMotion
 import com.orismusic.client.utils.formatTime
 
@@ -174,15 +184,22 @@ fun BrutalistPlayer(
                         )
                     },
             ) {
-                Box(Modifier.align(Alignment.Center).fillMaxWidth().height(1.dp).background(INK))
-                // The played part, with the grip at its head: a red square where the song is, so
-                // the line reads as something you can take hold of rather than a divider.
-                Box(
-                    Modifier.align(Alignment.CenterStart)
-                        .fillMaxWidth(played)
-                        .height(3.dp).background(LOUD),
-                ) {
-                    Box(Modifier.align(Alignment.CenterEnd).size(10.dp).background(LOUD))
+                // The same seek every face draws, in this page's ink and red, so the weight, the
+                // thumb and the design he chose apply here as well instead of being ignored.
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val f = played.coerceIn(0f, 1f)
+                    when (com.orismusic.client.settings.PlayerSettings.faceSeekDesign) {
+                        com.orismusic.client.settings.FaceSeekDesign.Line -> drawFaceLine(f, INK, LOUD, 0f)
+                        com.orismusic.client.settings.FaceSeekDesign.Capsule -> drawFaceCapsule(f, INK, LOUD)
+                        com.orismusic.client.settings.FaceSeekDesign.Wave -> drawFaceWave(f, INK, LOUD)
+                        com.orismusic.client.settings.FaceSeekDesign.Stretch -> drawFaceStretch(f, INK, LOUD, dragFraction != null)
+                        com.orismusic.client.settings.FaceSeekDesign.Thicken -> drawFaceThicken(f, INK, LOUD, dragFraction != null, 0f)
+                        com.orismusic.client.settings.FaceSeekDesign.Bars -> drawFaceBars(f, INK, LOUD)
+                        com.orismusic.client.settings.FaceSeekDesign.Squiggle -> drawFaceSquiggle(f, INK, LOUD, dragFraction != null)
+                        com.orismusic.client.settings.FaceSeekDesign.Lens -> drawFaceLens(f, INK, LOUD)
+                        com.orismusic.client.settings.FaceSeekDesign.Settle -> drawFaceSettle(f, INK, LOUD, dragFraction != null)
+                        com.orismusic.client.settings.FaceSeekDesign.Block -> drawFaceBlock(f, INK, LOUD)
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -76,7 +76,6 @@ enum class FaceTransport(val label: String) { Default("Circles and pill"), Expre
 /** The seek's own shape. Hairline is the line he sent; Wave is the Material expressive sine. */
 // One shape: a straight line. The wave was my own invention and he called it a squiggle on his
 // phone, so it is gone rather than tuned.
-enum class SeekDesign(val label: String) { Hairline("Hairline") }
 /** Where the artist line sits. Match the title keeps the two in one column, whatever the title does. */
 enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("Left"), Centre("Centre") }
 
@@ -123,7 +122,6 @@ object PlayerSettings {
     var faceTitleAlign by mutableStateOf(FaceTitleAlign.Centre)
     var faceArtistAlign by mutableStateOf(FaceArtistAlign.Match)
     var faceTransport by mutableStateOf(FaceTransport.Default)
-    var seekDesign by mutableStateOf(SeekDesign.Hairline)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
@@ -227,7 +225,6 @@ object PlayerSettings {
         faceArtistAlign = p.enum("face_artist_align", FaceArtistAlign.Match)
         faceTransport = p.enum("face_transport", FaceTransport.Default)
         // A saved wave reads back as the line: the option no longer exists.
-        seekDesign = SeekDesign.Hairline
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
@@ -303,7 +300,6 @@ object PlayerSettings {
                         ?.putString("face_title_align", faceTitleAlign.name)
                         ?.putString("face_artist_align", faceArtistAlign.name)
                         ?.putString("face_transport", faceTransport.name)
-                        ?.putString("seek_design", seekDesign.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)
