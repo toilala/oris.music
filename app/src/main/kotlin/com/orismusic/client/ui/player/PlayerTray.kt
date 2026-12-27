@@ -82,6 +82,10 @@ internal fun PlayerTray(
     onStyle: () -> Unit = {},
     onVideo: () -> Unit = {},
     onDismiss: () -> Unit,
+    // The like in the tray runs the player's own celebration, anchored on this tile, so the sheet
+    // and the faces answer a like the same way.
+    onLike: (() -> Unit)? = null,
+    likeModifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
     stopAfterSongActive: Boolean = false,
     onStopAfterSong: () -> Unit = {},
     onCancelStopAfterSong: () -> Unit = {},
@@ -198,8 +202,10 @@ internal fun PlayerTray(
                 val isLiked = song != null && liked.any { it.id == song.id }
                 ActionTile(
                     if (isLiked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
-                    if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f),
-                ) { song?.let { library.toggleLike(it) } }
+                    if (isLiked) "Liked" else "Like", isLiked, 56.dp, Modifier.weight(1f).then(likeModifier),
+                ) {
+                    if (onLike != null) onLike() else song?.let { library.toggleLike(it) }
+                }
                 ActionTile(Icons.Rounded.Lyrics, "Lyrics", false, 56.dp, Modifier.weight(1f)) { onDismiss(); onLyrics() }
                 val isVideoTrack = remember(metadata, index) {
                     player.currentMediaItem?.metadata?.musicVideoType == "MUSIC_VIDEO_TYPE_OMV"

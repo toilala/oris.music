@@ -67,7 +67,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Which like button a heart flies home to: the one on the page that's showing. */
-enum class LikeSlot { PLAYER, LYRICS, QUEUE }
+enum class LikeSlot { PLAYER, LYRICS, QUEUE, TRAY }
 
 private val LikeRed = Color(0xFFFF2D55)
 private val LikePink = Color(0xFFFF8FAB)
