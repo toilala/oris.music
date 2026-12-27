@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -155,17 +156,26 @@ fun BrutalistLyrics(connection: PlayerConnection, onClose: () -> Unit, modifier:
         if (lines.isEmpty()) {
             NoWords(title, artist, art, Modifier.weight(1f))
         } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).graphicsLayer {
-                    alpha = arrival
-                    translationY = (1f - arrival) * 26.dp.toPx()
-                },
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
-            ) {
-                itemsIndexed(lines) { index, line ->
-                    WordRow(line, sung = index == current, past = index < current, position = position)
+            Box(Modifier.weight(1f)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = arrival
+                        translationY = (1f - arrival) * 26.dp.toPx()
+                    },
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 88.dp),
+                ) {
+                    itemsIndexed(lines) { index, line ->
+                        WordRow(line, sung = index == current, past = index < current, position = position)
+                    }
                 }
+                // The foot of the sheet fades into the paper, so the words read as continuing past
+                // the edge of the page instead of stopping on blank stock above the seek rule.
+                Box(
+                    Modifier.fillMaxWidth().height(64.dp).align(Alignment.BottomCenter).background(
+                        Brush.verticalGradient(listOf(PAPER.copy(alpha = 0f), PAPER)),
+                    ),
+                )
             }
         }
         FootSeek(position = position, duration = duration, onSeek = { connection.seekTo(it) })
