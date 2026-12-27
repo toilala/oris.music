@@ -262,7 +262,7 @@ fun NowPlayingScreen(
         }
     }
     val likeBurst = remember { com.orismusic.client.ui.player.LikeBurstState() }
-    likeBurst.slotProvider = { if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
+    likeBurst.slotProvider = { if (trayOpen) com.orismusic.client.ui.player.LikeSlot.TRAY else if (lyricsOpen) com.orismusic.client.ui.player.LikeSlot.LYRICS else if (queueOpen) com.orismusic.client.ui.player.LikeSlot.QUEUE else com.orismusic.client.ui.player.LikeSlot.PLAYER }
     // Immersive pages slide the controls away; a page grows its header out of the player's
     var lyricsImmersive by remember { mutableStateOf(false) }
     var queueImmersive by remember { mutableStateOf(false) }
@@ -1070,7 +1070,14 @@ fun NowPlayingScreen(
     com.orismusic.client.ui.player.LikeBurstOverlay(likeBurst)
 
     if (trayOpen) {
+        // The tray's like is the player's like: same store, same celebration, anchored on its own tile.
+        val trayLibrary = remember { com.orismusic.client.library.LibraryStore.get(context) }
+        val trayLiked by trayLibrary.liked.collectAsState()
+        val traySong = remember(metadata, index) { connection.currentSavedSong() }
         PlayerTray(connection,
+            onLike = { traySong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.TRAY, trayLiked.any { it.id == song.id }) { trayLibrary.toggleLike(song) } } },
+            likeModifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.TRAY),
+            likeBurst = likeBurst,
             onLyrics = { trayOpen = false; if (activeFace != null) lyricsOverlay = true else transition.open(com.orismusic.client.ui.player.PlayerPage.LYRICS) },
             onStyle = { trayOpen = false; chooserOpen = true },
             onVideo = { videoMode = true },
