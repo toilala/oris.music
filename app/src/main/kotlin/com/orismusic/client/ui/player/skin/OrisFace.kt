@@ -76,8 +76,10 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val tone = rememberCoverTone(state.artUrl, state.previewArt)
     // The page is the cover's own colour, eased rather than cut when the song changes.
     val page: Color = animateColorAsState(WashColour.page(tone.dominant), tween(700), label = "oris page").value
-    val ink = WashColour.inkFor(page)
-    val soft = ink.copy(alpha = 0.72f)
+    // The words are white on a scrim, the way every fullscreen-art player does it: the cover can
+    // be a bright photograph, so the ink cannot depend on what happens to be behind it.
+    val ink = Color.White
+    val soft = ink.copy(alpha = 0.78f)
     // Light system icons: the page is the cover's dark blur, not a pale surface.
     SideEffect { PlayerInk.dark = false }
 
@@ -104,6 +106,22 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 2. The cover, edge to edge, its foot dissolving into that page rather than ending on an
         //    edge. Nothing frames it: no card, no margin, no sleeve.
         Cover(state, Modifier.fillMaxSize().footFade(page), px = 1200)
+
+        // 2b. A scrim over the foot of the picture: it keeps the cover visible where it is the
+        //     subject and hands the bottom third to the words, so nothing is read against a face.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf<Pair<Float, Color>>(
+                        0f to Color.Transparent,
+                        0.38f to Color.Transparent,
+                        0.58f to Color.Black.copy(alpha = 0.46f),
+                        0.72f to Color.Black.copy(alpha = 0.80f),
+                        1f to Color.Black.copy(alpha = 0.93f),
+                    ),
+                ),
+            ),
+        )
 
         // 3. The words sit inside the fade, then the controls sit on the page below it.
         Column(
@@ -136,7 +154,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(22.dp))
             Seek(state, ink, soft)
             Spacer(Modifier.height(14.dp))
-            Transport(state, ink, page)
+            Transport(state, ink, Color(0xFF101010))
             Spacer(Modifier.height(10.dp))
             Foot(state, ink)
         }
