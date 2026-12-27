@@ -210,10 +210,15 @@ private fun Modifier.footFade(page: Color): Modifier = this
             ),
             blendMode = BlendMode.DstIn,
         )
-        // A breath of the page's colour over the top, so the status bar reads against the picture.
+        // A scrim over the top, because the art now runs under the status bar: without it the
+        // clock and the battery sit black on whatever the cover happens to be up there.
         drawRect(
             brush = Brush.verticalGradient(
-                colorStops = arrayOf<Pair<Float, Color>>(0f to page.copy(alpha = 0.35f), 0.22f to Color.Transparent),
+                colorStops = arrayOf<Pair<Float, Color>>(
+                    0f to Color.Black.copy(alpha = 0.62f),
+                    0.10f to Color.Black.copy(alpha = 0.38f),
+                    0.24f to Color.Transparent,
+                ),
             ),
         )
     }
@@ -284,9 +289,11 @@ private fun Seek(state: PlayerFaceState, ink: Color, soft: Color) {
             Box(Modifier.fillMaxWidth(fraction).height(3.dp).clip(CircleShape).background(ink))
         }
         Row(Modifier.fillMaxWidth()) {
+            // Elapsed on the left, the whole song on the right: one convention, the same one the
+            // vinyl face uses, so the two faces are not saying the same thing two ways.
             Text(time(shown), color = soft, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
-            Text("-" + time((duration - shown).coerceAtLeast(0L)), color = soft, fontSize = 12.sp)
+            Text(time(duration), color = soft, fontSize = 12.sp)
         }
     }
 }

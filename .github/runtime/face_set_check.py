@@ -98,7 +98,7 @@ def first_card():
     return best
 
 
-def open_player(seek, skin=None):
+def open_player(seek, skin=None, cover=None):
     """The player open on the fixture tone, so every frame shows a real duration and a moving
     playhead instead of 0:00 with the thumb parked at the start."""
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
@@ -113,7 +113,11 @@ def open_player(seek, skin=None):
     wait_label('Home', seconds=60)
     wait_label('Quick picks', seconds=60)
     # A minute of local tone: a real duration, a playhead that moves, no network needed.
-    adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
+    cover = cover if cover is not None else COVER_FULL
+    if cover:
+        adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true', '--es', 'coverpath', cover)
+    else:
+        adb('shell', 'am', 'start', '-n', TONE, '--ez', 'fixtures', 'true')
     wait_label('Local audio playing', seconds=30)
     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
     time.sleep(3)
@@ -132,6 +136,47 @@ def open_player(seek, skin=None):
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 
+# Real album art for the frames. The built-in fixture is one test portrait, and a portrait is the
+# one shape no album cover has, so the crop, the label and the blur were all being judged on it.
+# Fetched on the runner from the public iTunes catalogue, pushed to the device, and used by the
+# fixture activity when it is there.
+COVER_FULL = '/data/local/tmp/oris-cover.jpg'
+COVER_SMALL = '/data/local/tmp/oris-cover-small.jpg'
+
+
+def fetch_cover(local, size):
+    """A well-known square cover at the given pixel size, or None when the network is not there."""
+    import json
+    import urllib.parse
+    import urllib.request
+    try:
+        query = urllib.parse.quote('kind of blue miles davis')
+        api = 'https://itunes.apple.com/search?term=' + query + '&entity=album&limit=1'
+        with urllib.request.urlopen(api, timeout=30) as response:
+            data = json.load(response)
+        art = data['results'][0]['artworkUrl100']
+        url = art.replace('100x100bb', str(size) + 'x' + str(size) + 'bb')
+        with urllib.request.urlopen(url, timeout=60) as response:
+            blob = response.read()
+        with open(local, 'wb') as handle:
+            handle.write(blob)
+        print('COVER ' + str(size) + ' ' + str(len(blob)) + ' bytes', flush=True)
+        return local
+    except Exception as error:
+        print('COVER_SKIP ' + str(size) + ' ' + str(error)[:120], flush=True)
+        return None
+
+
+have_full = fetch_cover('/tmp/oris-cover.jpg', 1200)
+have_small = fetch_cover('/tmp/oris-cover-small.jpg', 100)
+for local, device in ((have_full, COVER_FULL), (have_small, COVER_SMALL)):
+    if local:
+        adb('push', local, device)
+if not have_full:
+    COVER_FULL = ''
+if not have_small:
+    COVER_SMALL = ''
+
 # A frame of every face on the real song, then the picker itself.
 for skin in SKINS:
     for attempt in range(3):
@@ -145,6 +190,20 @@ for skin in SKINS:
             time.sleep(2)
     else:
         print('SKIP face=' + skin, flush=True)
+
+# One frame on a 100px cover: what the face does when it has to fill the screen with a thumbnail.
+if COVER_SMALL:
+    for attempt in range(3):
+        try:
+            open_player(SEEKS[0], skin=SKINS[0], cover=COVER_SMALL)
+            screen_small('face_' + SKINS[0] + '_small', width=520)
+            print('FRAME face=' + SKINS[0] + '_small attempt=' + str(attempt + 1), flush=True)
+            break
+        except AssertionError as error:
+            print('RETRY face_small ' + str(error), flush=True)
+            time.sleep(2)
+    else:
+        print('SKIP face_small', flush=True)
 
 if PICKER:
     for attempt in range(3):

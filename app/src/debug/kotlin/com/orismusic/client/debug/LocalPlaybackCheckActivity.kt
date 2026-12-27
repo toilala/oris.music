@@ -48,8 +48,16 @@ class LocalPlaybackCheckActivity : Activity() {
                 p.textAlign = android.graphics.Paint.Align.CENTER
                 c.drawText("SAMPURNA", 600f, 1070f, p)
                 cover.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
-            } else
-            assets.open(if (dark) "fixture-cover-dark.jpg" else "fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
+            } else {
+                // A cover pushed by the frame harness wins over the built-in fixture, so the
+                // frames are shot on real album art instead of the one test portrait.
+                val pushed = intent.getStringExtra("coverpath")?.let { java.io.File(it) }
+                if (pushed != null && pushed.exists()) {
+                    pushed.inputStream().use { input -> cover.outputStream().use { input.copyTo(it) } }
+                } else {
+                    assets.open(if (dark) "fixture-cover-dark.jpg" else "fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
+                }
+            }
             player.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     status.text = if (isPlaying) "Local audio playing" else "Local audio stopped"
