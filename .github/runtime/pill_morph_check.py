@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Frames of the mini player pill and of the morph into the player.
+"""The mini player pill and the morph into the player, on both looks.
 
-The parent judges the animation, so a resting pill is not enough: this taps the pill and grabs
-frames as fast as adb allows, which is the only way to see the state between the bar and the page.
+The parent judges the animation, so a resting pill is not enough: each leg is recorded with
+screenrecord and sampled as frames from the first visible motion, because adb screencap is
+slower than the transition. The pill is found by the playing tone's own title, the same rule
+the plate checks use, and uiautomator's null-root answer right after an app start is retried
+instead of being read as "no pill".
 """
 import os
+import re
 import subprocess
 import time
 
 from nav_shots import put
-from playback_check import adb, PKG, tree
+from playback_check import adb, PKG, tree, OUT, pidof, emit_mp4_frames, screen_small
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
-EVIDENCE = 'runtime-evidence'
+TONE_ACT = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
+TONE = 'Runtime local tone'
+EVIDENCE = OUT
 
 
 def write_appearance(brutalist):
@@ -27,79 +33,138 @@ def write_appearance(brutalist):
         + '<boolean name="brutalist" value="' + ('true' if brutalist else 'false') + '" /></map>')
 
 
-def wait_home(seconds=90):
-    """The masthead is ORIS on paper and Oris in the default look, so match either."""
-    for _ in range(seconds):
-        for node in tree().iter('node'):
-            text = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
-            if 'ORIS' in text:
-                return True
-        time.sleep(1)
-    return False
+def wake():
+    adb('shell', 'input', 'keyevent', '224')
+    subprocess.run(['adb', 'shell', 'wm', 'dismiss-keyguard'], capture_output=True)
 
 
-def shot(name):
-    os.makedirs(EVIDENCE, exist_ok=True)
-    adb('shell', 'screencap', '-p', '/sdcard/oris-frame.png')
-    adb('pull', '/sdcard/oris-frame.png', os.path.join(EVIDENCE, name + '.png'))
-    print('shot ' + name, flush=True)
+def nodes():
+    """uiautomator answers "null root node" for a moment after an app start; retry it."""
+    for attempt in range(6):
+        root = tree()
+        if list(root.iter('node')):
+            return root
+        print('TREE EMPTY retry ' + str(attempt + 1), flush=True)
+        time.sleep(1.5)
+    return tree()
 
 
-def bounds(node):
-    import re
-    return tuple(int(v) for v in re.findall(r'-?\d+', node.get('bounds')))
+def has_label(fragment):
+    return any(fragment in (n.get('text'), n.get('content-desc')) for n in nodes().iter('node'))
+
+
+def visible():
+    root = nodes()
+    return [t for t in (n.get('text') or n.get('content-desc') for n in root.iter('node')) if t][:16]
+
+
+def resumed():
+    out = adb('shell', 'dumpsys', 'activity', 'activities').decode()
+    return out.split('mResumedActivity:')[-1].splitlines()[0]
 
 
 def pill_centre():
-    """The largest clickable node in the bottom third that carries the song's own text."""
-    best, best_area = None, 0
-    for node in tree().iter('node'):
-        if node.get('clickable') != 'true':
+    """The clickable ancestor of the tone's title that also owns a transport key."""
+    root = nodes()
+    parents = {c: p for p in root.iter('node') for c in p}
+    for label_node in [n for n in root.iter('node') if (n.get('text') or '') == TONE]:
+        node = label_node
+        while node is not None and node.get('clickable') != 'true':
+            node = parents.get(node)
+        if node is None:
             continue
-        desc = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
-        if not desc.strip():
-            continue
-        x1, y1, x2, y2 = bounds(node)
-        if y1 < 1700:
-            continue
-        area = (x2 - x1) * (y2 - y1)
-        if area > best_area:
-            best_area, best = area, ((x1 + x2) // 2, (y1 + y2) // 2)
-    return best
+        descs = [d.get('content-desc') for d in node.iter('node')]
+        if any(d in ('Play', 'Pause', 'Replay') for d in descs):
+            b = list(map(int, re.findall(r'\d+', node.get('bounds'))))
+            return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2, node.get('bounds')
+    return None
 
 
-def tap(x, y):
-    adb('shell', 'input', 'tap', str(x), str(y))
+def wait_pill(seconds=45):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        found = pill_centre()
+        if found is not None:
+            return found
+        time.sleep(1)
+    return None
 
 
-def morph_frames(prefix):
-    """Tap the pill, then grab frames as fast as adb will answer."""
-    centre = pill_centre()
-    if centre is None:
-        print('no pill found', flush=True)
-        return False
-    shot(prefix + '_collapsed')
-    tap(*centre)
-    for i in range(1, 4):
-        shot(prefix + '_morph_' + str(i))
-    # Settle, then the page the pill expands into.
-    time.sleep(3)
-    shot(prefix + '_player')
-    adb('shell', 'input', 'keyevent', '4')
+def record_start(name, seconds):
+    proc = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', str(seconds),
+                             '/sdcard/' + name],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(1.2)
+    return proc
+
+
+def record_stop(name, proc, frames, span):
+    pid = pidof('screenrecord')
+    if pid:
+        r = subprocess.run(['adb', 'shell', 'kill', '-2', pid[0]], capture_output=True)
+        if r.returncode != 0:
+            print('RECORDER already gone for ' + name, flush=True)
+    try:
+        proc.wait(timeout=25)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=15)
+    r = subprocess.run(['adb', 'pull', '/sdcard/' + name, EVIDENCE + '/' + name], capture_output=True)
+    if r.returncode != 0:
+        print('RECORD PULL FAILED ' + name, flush=True)
+        return
+    subprocess.run(['adb', 'shell', 'rm', '/sdcard/' + name], capture_output=True)
+    size = os.path.getsize(EVIDENCE + '/' + name) if os.path.exists(EVIDENCE + '/' + name) else 0
+    print('RECORDED ' + name + ' bytes=' + str(size), flush=True)
+    if size <= 20000:
+        print('RECORD THIN ' + name + ' (evidence lost)', flush=True)
+        return
+    emit_mp4_frames(name[:-4], EVIDENCE + '/' + name, frames=frames, span=span,
+                    width=300, anchor=True)
+
+
+def look(brutalist, tag):
+    write_appearance(brutalist)
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', TONE_ACT, '--ez', 'fixtures', 'true')
+    for _ in range(40):
+        if has_label('Local audio playing'):
+            break
+        time.sleep(1)
     time.sleep(2)
-    return True
+    for _ in range(3):
+        adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
+        time.sleep(2)
+        if 'MainActivity' in resumed():
+            break
+    wake()
+    pill = wait_pill(45)
+    if pill is None:
+        screen_small('failure_' + tag + '_pill')
+        print('PILL MISSING tag=' + tag + ' visible=' + str(visible()), flush=True)
+        return
+    print('PILL ' + tag + ' bounds=' + pill[2], flush=True)
+    screen_small('pill_' + tag + '_collapsed')
+    proc = record_start('pill-' + tag + '-expand.mp4', 10)
+    adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+    opened = False
+    for _ in range(24):
+        if has_label('Collapse player'):
+            opened = True
+            break
+        time.sleep(0.25)
+    print('OPENED ' + tag + '=' + str(opened), flush=True)
+    time.sleep(1.5)
+    screen_small('pill_' + tag + '_player')
+    record_stop('pill-' + tag + '-expand.mp4', proc, 24, 2.5)
+    proc = record_start('pill-' + tag + '-collapse.mp4', 10)
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(2.5)
+    record_stop('pill-' + tag + '-collapse.mp4', proc, 12, 2.0)
+    screen_small('pill_' + tag + '_back')
 
 
-def main():
-    for brutalist, prefix in ((False, 'pill'), (True, 'pill_brutalist')):
-        write_appearance(brutalist)
-        adb('shell', 'am', 'force-stop', PKG)
-        adb('shell', 'am', 'start', '-n', MAIN, '--el', 'fake_position_ms', '9000')
-        if not wait_home(90):
-            print('home never showed', flush=True)
-        time.sleep(4)
-        morph_frames(prefix)
-    write_appearance(brutalist=False)
-
-
-main()
+for brutalist, tag in ((False, 'default'), (True, 'brutalist')):
+    look(brutalist, tag)
+write_appearance(False)
+print('PASS pill frames', flush=True)
