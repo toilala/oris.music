@@ -207,6 +207,14 @@ def look(brutalist, tag):
     screen_small('pill_' + tag + '_collapsed')
     proc = record_start('pill-' + tag + '-expand.mp4', 10)
     adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+    # Stills while the sheet is still moving: a screencap is full resolution and costs no
+    # encoder, so a stretched spring shows the window partway up and the cover in flight.
+    time.sleep(0.6)
+    screen_small('pill_' + tag + '_morph_a')
+    time.sleep(1.3)
+    screen_small('pill_' + tag + '_morph_b')
+    time.sleep(1.3)
+    screen_small('pill_' + tag + '_morph_c')
     opened = False
     for _ in range(24):
         if player_open():
