@@ -101,7 +101,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Metrolist)
+    var skin by mutableStateOf(PlayerSkin.Oris)
     var faceSeekDesign by mutableStateOf(FaceSeekDesign.Line)
     var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
@@ -186,7 +186,7 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        skin = p.enum("skin", PlayerSkin.Metrolist)
+        skin = p.enum("skin", PlayerSkin.Oris)
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
         // The four faces I drew myself are gone from the picker, so a saved one reads back as the
@@ -194,8 +194,9 @@ object PlayerSettings {
         // Only the faces that are copies of a real player are offered; anything else reads back as
         // the Metrolist copy, which is the default.
         // Hero left the list and Poster took its place; a saved Hero reads back as the default copy.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Metrolist && skin != PlayerSkin.Label &&
-            skin != PlayerSkin.Poster && skin != PlayerSkin.Tiles) skin = PlayerSkin.Metrolist
+        // Only the two faces that survived Dec 27 are offered. Anything else, including the
+        // cassette and the book he threw out, reads back as the Oris face.
+        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Oris
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest

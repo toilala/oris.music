@@ -896,7 +896,7 @@ private fun clock(ms: Long): String {
  * photograph gets a blue page even when a smaller warm cluster is more saturated.
  */
 @Composable
-private fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
+internal fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
     val context = LocalContext.current
     val sampled by produceState<CoverTone?>(null, url) {
         if (url == null) {
@@ -915,7 +915,7 @@ private fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
 
 /** The cover's hue family, the colour of the rows the clock sits over, and a tiny copy of the
  *  picture itself: the page is built from that copy, so it always belongs to the cover. */
-private class CoverTone(val dominant: Color, val top: Color, val picture: ImageBitmap? = null)
+internal class CoverTone(val dominant: Color, val top: Color, val picture: ImageBitmap? = null)
 
 private fun toneOf(bitmap: Bitmap): CoverTone {
     val w = bitmap.width
