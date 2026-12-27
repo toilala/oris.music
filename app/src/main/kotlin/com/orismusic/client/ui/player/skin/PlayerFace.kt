@@ -124,7 +124,7 @@ fun Modifier.artistTap(state: PlayerFaceState): Modifier {
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
 fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
     when (skin) {
-        PlayerSkin.Oris -> null
+        PlayerSkin.Oris -> { s, m -> OrisFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
         PlayerSkin.Poster -> { s, m -> BookFace(s, m) }
         PlayerSkin.Type -> { s, m -> TypeFace(s, m) }

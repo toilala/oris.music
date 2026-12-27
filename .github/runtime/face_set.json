@@ -1,11 +1,9 @@
 {
-  "skin": "Metrolist",
+  "skin": "Oris",
   "buttons": "Copy",
   "skins": [
     "Oris",
-    "Label",
-    "Metrolist",
-    "Poster"
+    "Label"
   ],
   "seeks": [
     "Line"

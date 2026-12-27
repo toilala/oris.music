@@ -60,7 +60,11 @@ private fun availableSkins(): List<PlayerSkin> =
     // that most of the list was the same thing with nothing to tell them apart: it was Cover
     // without the card. Hero went the same way and Poster takes its place, because a style worth
     // having is a different idea, not the same one moved down the page.
-    listOf(PlayerSkin.Oris, PlayerSkin.Label, PlayerSkin.Metrolist, PlayerSkin.Poster)
+    // Two faces. He threw the cassette and the book out on Dec 27 ("the cassette one is shit
+    // remove it the other white one is shit too"), and with them went the rest: what is left has
+    // to survive a cover that fills the screen, and these two are the ones that do. Oris is the
+    // cover as the page, Vinyl is the cover as the record's label on that same page.
+    listOf(PlayerSkin.Oris, PlayerSkin.Label)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens
