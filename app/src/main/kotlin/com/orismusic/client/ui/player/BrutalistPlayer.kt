@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,18 +110,17 @@ fun BrutalistPlayer(
                 letterSpacing = 2.sp, modifier = Modifier.pressClickable({ onCollapse() }, 0.94f),
             )
         }
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.Center) {
-            // The page carries the song's picture as a plate, the way a printed page carries an
-            // illustration: framed, with the type under it. Type alone asks a person to read the
-            // song's name to know what is playing; a plate lets them see it.
-            // The plate holds the page the way a printed page is held by its picture, not the way
-            // a list row carries a thumbnail: big enough to recognise at a glance across the room.
-            if (!art.isNullOrBlank()) {
-                com.orismusic.client.ui.components.Artwork(
-                    art, Modifier.size(200.dp).border(1.dp, INK), RectangleShape, title, px = 640,
-                )
-                Spacer(Modifier.height(18.dp))
-            }
+        // The plate: the cover whole, at the width of the page, printed edge to edge and closed
+        // with a rule. This is the same answer the other two faces got, said in this language: the
+        // artwork owns the top of the page instead of sitting on it as a thumbnail, and the page
+        // below it stays paper so the rules and the type still read.
+        if (!art.isNullOrBlank()) {
+            com.orismusic.client.ui.components.Artwork(
+                art, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape, title, px = 1200,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).background(INK))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp)) {
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
@@ -130,17 +130,20 @@ fun BrutalistPlayer(
                 label = "brutalist title",
             ) { t ->
                 Text(
-                    t, color = INK, fontWeight = FontWeight.Black, fontSize = 44.sp,
-                    lineHeight = 48.sp,
-                    letterSpacing = (-1.5).sp, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    t, color = INK, fontWeight = FontWeight.Black, fontSize = 40.sp,
+                    lineHeight = 44.sp,
+                    letterSpacing = (-1.4).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 artist.uppercase(), color = LOUD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-                fontSize = 12.sp, letterSpacing = 2.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontSize = 12.sp, letterSpacing = 2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        // The air that holds the page together: the plate and the type at the top, the working
+        // parts at the foot, and nothing competing with the cover in between.
+        Spacer(Modifier.weight(1f))
         // The seek is a hairline with the numbers at each end, and the numbers are the biggest
         // thing on the row because in this language the numbers do the work. It drags and it
         // takes a tap, because a seek that only shows where you are is not a seek.
@@ -193,13 +196,16 @@ fun BrutalistPlayer(
                 )
             }
         }
+        // The one object on the page. In this language everything else is type and rules, so the
+        // action is the single solid square: black while the music plays, the red when it is
+        // stopped, with the mark cut out of it in paper. The eye lands on it before anything else.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Control("PREV", INK) { onPrevious() }
-            Control(if (playing) "PAUSE" else "PLAY", LOUD, size = 18) { onPlayPause() }
+            PlayKey(playing) { onPlayPause() }
             Control("NEXT", INK) { onNext() }
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(INK.copy(alpha = 0.35f)))
@@ -236,5 +242,34 @@ private fun Foot(label: String, active: Boolean, onClick: () -> Unit) {
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
             fontSize = 12.sp, letterSpacing = 2.sp,
         )
+    }
+}
+
+/** The page's only solid object: the play key, with its mark cut out of the paper. */
+@Composable
+private fun PlayKey(playing: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(78.dp)
+            .background(if (playing) INK else LOUD)
+            .pressClickable(onClick, 0.94f),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+            if (playing) {
+                val bar = size.width * 0.26f
+                drawRect(PAPER, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.18f, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height))
+                drawRect(PAPER, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.56f, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height))
+            } else {
+                val mark = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * 0.24f, 0f)
+                    lineTo(size.width, size.height * 0.5f)
+                    lineTo(size.width * 0.24f, size.height)
+                    close()
+                }
+                drawPath(mark, PAPER)
+            }
+        }
     }
 }
