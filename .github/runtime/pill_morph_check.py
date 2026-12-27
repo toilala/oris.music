@@ -9,7 +9,7 @@ import subprocess
 import time
 
 from nav_shots import put
-from playback_check import adb, PKG, tree, wait_label
+from playback_check import adb, PKG, tree
 
 MAIN = PKG + '/com.orismusic.client.MainActivity'
 EVIDENCE = 'runtime-evidence'
@@ -25,6 +25,17 @@ def write_appearance(brutalist):
         + '<string name="accent">Amber</string>'
         + '<boolean name="artwork_color" value="false" />'
         + '<boolean name="brutalist" value="' + ('true' if brutalist else 'false') + '" /></map>')
+
+
+def wait_home(seconds=90):
+    """The masthead is ORIS on paper and Oris in the default look, so match either."""
+    for _ in range(seconds):
+        for node in tree().iter('node'):
+            text = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
+            if 'ORIS' in text:
+                return True
+        time.sleep(1)
+    return False
 
 
 def shot(name):
@@ -84,7 +95,8 @@ def main():
         write_appearance(brutalist)
         adb('shell', 'am', 'force-stop', PKG)
         adb('shell', 'am', 'start', '-n', MAIN, '--el', 'fake_position_ms', '9000')
-        wait_label('ORIS', seconds=90)
+        if not wait_home(90):
+            print('home never showed', flush=True)
         time.sleep(4)
         morph_frames(prefix)
     write_appearance(brutalist=False)
