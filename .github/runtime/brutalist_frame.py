@@ -76,19 +76,30 @@ def main():
     time.sleep(3)
 
     opened = False
-    for dy in (548, 500, 600):
+    for dy in (548, 500, 600, 640):
         adb('shell', 'input', 'tap', str(w // 2), str(h - dy))
-        time.sleep(3)
-        for node in tree().iter('node'):
-            words = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
-            if 'NOW PLAYING' in words:
-                opened = True
+        # The band answers a tap with an open that takes a moment; poll instead of guessing.
+        for _ in range(8):
+            time.sleep(1)
+            for node in tree().iter('node'):
+                words = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).upper()
+                if 'NOW PLAYING' in words:
+                    opened = True
+                    break
+            if opened:
                 break
         if opened:
             break
     if opened:
         time.sleep(2)
         shot('brutalist_player')
+        # The words are the page this pass is about: the foot row opens them, and the frame is
+        # taken once the line being sung has had time to settle onto the page.
+        if tap_text('LYRICS', seconds=8):
+            time.sleep(4)
+            shot('brutalist_words')
+            adb('shell', 'input', 'keyevent', '4')
+            time.sleep(2)
     else:
         print('player did not open', flush=True)
 
