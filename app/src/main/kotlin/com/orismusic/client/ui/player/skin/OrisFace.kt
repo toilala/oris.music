@@ -136,12 +136,12 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 3. The words sit inside the fade, then the controls sit on the page below it.
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
+                .padding(start = 24.dp, end = 24.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
             Spacer(Modifier.weight(1f))
             LyricLine(state, ink)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 state.title,
                 color = ink,
@@ -161,12 +161,12 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),
             )
-            Spacer(Modifier.height(22.dp))
-            Seek(state, ink, soft)
             Spacer(Modifier.height(14.dp))
-            Transport(state, ink, Color(0xFF101010))
+            Seek(state, ink, soft)
             Spacer(Modifier.height(10.dp))
-            Foot(state, ink)
+            FaceTransport(state, ink, Color(0xFF101010))
+            Spacer(Modifier.height(8.dp))
+            FaceFoot(state, ink)
         }
 
         // The way out, over the picture: a chevron on the top left, quiet until it is wanted.
@@ -312,118 +312,4 @@ private fun time(ms: Long): String {
     val m = total / 60
     val s = total % 60
     return m.toString() + ":" + (if (s < 10) "0" else "") + s
-}
-
-/**
- * The transport, sized the way the expressive media samples size it: one key that is obviously the
- * main one, and the two skips small enough to sit beside it without competing. The play key morphs
- * its own shape on the press and springs back, which is the shape-morph behaviour M3 Expressive
- * gives button groups, used here on the one control that matters most.
- */
-@Composable
-private fun Transport(state: PlayerFaceState, ink: Color, page: Color) {
-    var pressed by remember { mutableStateOf(false) }
-    val squash by animateFloatAsState(
-        if (pressed) 0.88f else 1f,
-        PlayerMotion.Press,
-        label = "play squash",
-    )
-    val corner by animateFloatAsState(
-        if (pressed) 34f else 50f,
-        PlayerMotion.Press,
-        label = "play corner",
-    )
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Press(state.onPrevious, enabled = state.canPrevious) {
-            Icon(OrisIcons.SkipPrevious, contentDescription = "Previous", tint = ink, modifier = Modifier.size(38.dp))
-        }
-        Box(
-            Modifier.size(78.dp)
-                .graphicsLayer { scaleX = squash; scaleY = squash }
-                .clip(RoundedCornerShape(percent = corner.toInt()))
-                .background(ink)
-                .pointerInput(state.playing) {
-                    detectTapGestures(
-                        onPress = {
-                            pressed = true
-                            tryAwaitRelease()
-                            pressed = false
-                        },
-                    ) { state.onPlayPause() }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
-                contentDescription = if (state.playing) "Pause" else "Play",
-                tint = page,
-                modifier = Modifier.size(34.dp),
-            )
-        }
-        Press(state.onNext, enabled = state.canNext) {
-            Icon(OrisIcons.SkipNext, contentDescription = "Next", tint = ink, modifier = Modifier.size(38.dp))
-        }
-    }
-}
-
-/** The v3.0.1 foot row: like, words, up next, more. The four things a player is asked for. */
-@Composable
-private fun Foot(state: PlayerFaceState, ink: Color) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Press(state.onToggleLike) {
-            Icon(
-                if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder,
-                contentDescription = if (state.liked) "Liked" else "Like",
-                tint = ink,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Press(state.onOpenLyrics) {
-            Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(24.dp))
-        }
-        Press(state.onOpenQueue) {
-            Icon(OrisIcons.QueueMusic, contentDescription = "Up next", tint = ink, modifier = Modifier.size(24.dp))
-        }
-        Press(state.onOpenTray) {
-            Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(24.dp))
-        }
-    }
-}
-
-/** A 48dp target around a glyph, with the press spring the rest of the player uses. */
-@Composable
-private fun Press(
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    var down by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        if (down) PlayerMotion.PressScale else 1f,
-        PlayerMotion.Press,
-        label = "press",
-    )
-    Box(
-        Modifier.size(48.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else PlayerMotion.DisabledAlpha }
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
-                detectTapGestures(
-                    onPress = {
-                        down = true
-                        tryAwaitRelease()
-                        down = false
-                    },
-                ) { onClick() }
-            },
-        contentAlignment = Alignment.Center,
-    ) { content() }
 }

@@ -393,10 +393,14 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                     }
                 },
         ) {
-            // The label is the cover cropped to a circle and turning with the record, the way a
-            // real label is printed and punched. A square set inside the circle cannot work here:
-            // its corners leave the label and the tonearm crosses them.
-            FaceArtwork(state, CircleShape, Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center), px = 900)
+            // A real label is printed, not a photograph. Cropping the cover into the circle cut
+            // the title in half ("S DAVIS") and read as a mistake, so the label now carries the
+            // cover's own colour and lets the paper rings around it do the rest.
+            val labelTone = rememberCoverTone(state.artUrl, state.previewArt)
+            Box(
+                Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center)
+                    .clip(CircleShape).background(labelTone.dominant.copy(alpha = 0.94f)),
+            )
             // The spindle: a punched hole, with a lit edge on the top of the bore and a shadow
             // inside it, so it reads as a hole in paper rather than a dark dot.
             Box(
@@ -592,15 +596,13 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                 .offset(y = maxHeight * 0.14f),
         )
 
-        val controlsLeft = VinylSettings.controlsSide == VinylSide.Left
-        val railRoom = if (sliderOn) 116.dp else 84.dp
-        val textStart = if (controlsLeft) railRoom else 24.dp
-        val textEnd = if (controlsLeft) 24.dp else railRoom
+        // No rail to clear any more, so the words run the full width, and the block they sit in
+        // ends where the record does rather than where the old stack of chips used to start.
         val lyricsLift = when (VinylSettings.lyricsPos) { VinylLyricsPos.Low -> (-22).dp; VinylLyricsPos.Regular -> 0.dp; VinylLyricsPos.High -> maxHeight * 0.08f }
-        // The synced lines, in the clear space between the record and the title.
+        // The synced lines, in the clear band between the bottom of the record and the title.
         if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).padding(start = textStart, end = textEnd, bottom = 186.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.2f),
+            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
         )
 
         // Title, artist, the times, the transport and the foot, one block at the bottom.
@@ -641,10 +643,10 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             // here is the two numbers: where the song is, and how long it is.
             Spacer(Modifier.height(10.dp))
             VinylTimes(state)
-            Spacer(Modifier.height(14.dp))
-            VinylTransport(state)
-            Spacer(Modifier.height(6.dp))
-            VinylFoot(state)
+            Spacer(Modifier.height(10.dp))
+            FaceTransport(state, PlayerTextButtonColor, Color(0xFF101010))
+            Spacer(Modifier.height(4.dp))
+            FaceFoot(state, PlayerTextButtonColor)
         }
     }
 }
@@ -781,39 +783,4 @@ private fun vinylClock(ms: Long): String {
     return m.toString() + ":" + (if (s < 10) "0" else "") + s
 }
 
-/** Previous, play, next in one row, the play key oversized so it is found first. */
-@Composable
-private fun VinylTransport(state: PlayerFaceState) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        ClusterButton(state.onPrevious, OrisIcons.SkipPrevious, "Previous", PlayerChipShape, enabled = state.canPrevious)
-        ClusterButton(
-            state.onPlayPause,
-            if (state.playing) OrisIcons.Pause else OrisIcons.PlayArrow,
-            if (state.playing) "Pause" else "Play",
-            PlayerChipShape,
-            size = 72.dp,
-        )
-        ClusterButton(state.onNext, OrisIcons.SkipNext, "Next", PlayerChipShape, enabled = state.canNext)
-    }
-}
 
-/** Like, words, up next, more: the four things a player is asked for, in one row. */
-@Composable
-private fun VinylFoot(state: PlayerFaceState) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ClusterButton(state.onToggleLike,
-            if (state.liked) OrisIcons.Favorite else OrisIcons.FavoriteBorder, "Like",
-            PlayerChipShape, active = state.liked, modifier = state.likeTargetModifier)
-        ClusterButton(state.onOpenLyrics, com.orismusic.client.ui.theme.OrisIcons.Lyrics, "Lyrics", PlayerChipShape)
-        ClusterButton(state.onOpenQueue, OrisIcons.QueueMusic, "Up next", PlayerChipShape)
-        ClusterButton(state.onOpenTray, Icons.Rounded.MoreVert, "More", PlayerChipShape)
-    }
-}
