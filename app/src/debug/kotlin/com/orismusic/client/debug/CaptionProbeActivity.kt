@@ -49,13 +49,19 @@ class CaptionProbeActivity : ComponentActivity() {
                 // The code matters: a track that lists es-419 does not answer a request for "es".
                 // So probe several codes and log each count, which tells us whether the translation
                 // route works at all and which code it wants.
-                // The failure message carries the body now, so a zero and a refusal read differently.
-                suspend fun count(code: String): String {
-                    val result = YouTube.translatedCaptions(id, code)
-                    result.getOrNull()?.let { return it.size.toString() }
-                    val error = result.exceptionOrNull()
-                    return "err:" + (error?.message ?: error?.let { it::class.simpleName }.orEmpty()).take(200)
-                }
+                // The plain track first: it is the control. If youtube refuses the untranslated
+                // track too, the refusal is about this network, not about translation, and the
+                // difference decides whether there is a bug to fix at all.
+                val plain = runCatching {
+                    val captions = YouTube.videoCaptions(id).getOrNull()
+                    val track = captions?.tracks?.firstOrNull()
+                    if (captions == null || track == null) "none"
+                    else runCatching { YouTube.captionCues(captions, track).getOrNull()?.size?.toString() ?: "null" }
+                        .getOrElse { error -> "err:" + tail(error) }
+                }.getOrElse { error -> "err:" + tail(error) }
+                suspend fun count(code: String): String = runCatching {
+                    YouTube.translatedCaptions(id, code).getOrNull()?.size?.toString() ?: "null"
+                }.getOrElse { error -> "err:" + tail(error) }
                 val tried = listOf("es", "es-419", "de", "ja")
                 // A plain loop, not joinToString: its transform is not a coroutine context, and
                 // these calls suspend.
@@ -66,11 +72,17 @@ class CaptionProbeActivity : ComponentActivity() {
                 }
                 val hits = hitBuilder.toString()
                 val row = "probe " + id + " tracks=" + tracks.size + " langs=" + languages +
-                    " translations=" + hits
+                    " plain=" + plain + " translations=" + hits
                 Timber.tag("OrisCaptionProbe").i(row)
                 report.append(row).append('\n')
             }
             runOnUiThread { line.value = report.toString().ifBlank { "no songs probed" } }
         }
     }
+}
+
+/** ktor puts the url before the verdict, so the verdict is in the last few characters. */
+private fun tail(error: Throwable): String {
+    val message = error.message ?: error::class.simpleName.orEmpty()
+    return message.takeLast(90).replace('\n', ' ')
 }
