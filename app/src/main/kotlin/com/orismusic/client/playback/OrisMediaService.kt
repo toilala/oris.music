@@ -583,6 +583,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                     queueTitle = snap.title
                     pinnedMediaId = restoredItems.getOrNull(snap.index)?.mediaId
                     player.setMediaItems(restoredItems, snap.index, snap.positionMs)
+                    // The snapshot already carries the place in the song it restores; the per-file
+                    // resume must not step in and move it.
+                    resumeCheckedId = restoredItems.getOrNull(snap.index)?.mediaId
                     player.playWhenReady = false
                     player.prepare()
                     fillUpcomingMusic()
@@ -1122,6 +1125,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onPlaybackStateChanged(state: Int) {
         Timber.d("Playback state changed: $state")
         if (state == Player.STATE_READY) errorRetries = 0
+        if (state == Player.STATE_READY) resumeLongLocalIfNeeded()
+        if (state == Player.STATE_ENDED) forgetFinishedLocal()
         if (state == Player.STATE_READY) pokeScrobbler()
         if (state == Player.STATE_READY || state == Player.STATE_ENDED) fillUpcomingMusic()
         // BUFFERING is followed by READY within a moment; refreshing on both builds the
@@ -1375,6 +1380,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        // A fresh queue is a fresh start: its first long local file gets its saved place again.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) resumeCheckedId = null
         pokeScrobbler(newPlayback = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         currentMediaMetadata.value = mediaItem?.mediaMetadata
         if (mediaItem?.mediaId != pinnedMediaId) pinnedMediaId = null
@@ -1407,6 +1414,10 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     private var positionPersistJob: kotlinx.coroutines.Job? = null
+
+    /** The long local file whose saved place has already been applied in this queue. */
+    private var resumeCheckedId: String? = null
+    private var lastResumeSaveAt = 0L
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         // The guard's pause is retried by tapping play again. PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
@@ -1451,6 +1462,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             positionPersistJob?.cancel()
             positionPersistJob = null
             persistQueue()
+            rememberLocalResume(force = true)
             return
         }
         // Save the position every few seconds while playing, so a system/OEM kill in the
@@ -1460,6 +1472,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
             while (true) {
                 kotlinx.coroutines.delay(5000)
                 persistQueue()
+                rememberLocalResume()
             }
         }
     }
@@ -1475,6 +1488,40 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         scope.launch(Dispatchers.IO) {
             runCatching { QueueSnapshotStore.save(this@OrisMediaService, title, items, index, position) }
         }
+    }
+
+    /** A long local file picks up where it was left, once, when it first becomes ready. */
+    private fun resumeLongLocalIfNeeded() {
+        if (!::player.isInitialized || resourcesReleased) return
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (id == resumeCheckedId) return
+        resumeCheckedId = id
+        val duration = player.duration
+        if (!LocalResumeStore.isLongLocal(id, duration)) return
+        val saved = LocalResumeStore.position(this, id)
+        if (saved > 0L && saved < duration - 5_000L) runCatching { player.seekTo(saved) }
+    }
+
+    /** Remember the place in a long local file, so a pause or a kill does not lose it. */
+    private fun rememberLocalResume(force: Boolean = false) {
+        if (!::player.isInitialized || resourcesReleased) return
+        val id = player.currentMediaItem?.mediaId ?: return
+        val duration = player.duration
+        if (!LocalResumeStore.isLongLocal(id, duration)) return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastResumeSaveAt < 30_000L) return
+        lastResumeSaveAt = now
+        val position = player.currentPosition
+        val ctx = applicationContext
+        scope.launch(Dispatchers.IO) { runCatching { LocalResumeStore.remember(ctx, id, position, duration) } }
+    }
+
+    /** A long local file that played to its end starts from the top next time. */
+    private fun forgetFinishedLocal() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (!id.startsWith("content://")) return
+        val ctx = applicationContext
+        scope.launch(Dispatchers.IO) { runCatching { LocalResumeStore.forget(ctx, id) } }
     }
 
     /** Resolves the streams for [count] songs from [from], quietly, so a boundary never waits on the network. */
