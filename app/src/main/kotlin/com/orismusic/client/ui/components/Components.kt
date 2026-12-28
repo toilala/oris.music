@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -124,6 +125,41 @@ fun Modifier.pressClickable(onClick: () -> Unit, pressedScale: Float = 0.96f): M
     val scale = pressSquishScale(source, pressedScale)
     this
         .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+        .clickable(interactionSource = source, indication = null, onClick = onClick)
+}
+
+/**
+ * The paper look's press: a fast step and an inked control, not a bounce.
+ *
+ * Springs and overshoot are the other faces' language; on a printed page the honest motion is a
+ * snap. So this one barely moves the scale, over about a tenth of a second, and fills the control
+ * with ink while the finger is on it, which is what a printed control does when it is pressed.
+ */
+fun Modifier.paperPressClickable(onClick: () -> Unit): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    val ink = remember { androidx.compose.animation.core.Animatable(0f) }
+    val reduced = rememberReducedMotion()
+    androidx.compose.runtime.LaunchedEffect(source, reduced) {
+        source.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press ->
+                    if (reduced) ink.snapTo(1f) else ink.animateTo(1f, androidx.compose.animation.core.tween(100))
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel ->
+                    if (reduced) ink.snapTo(0f) else ink.animateTo(0f, androidx.compose.animation.core.tween(120))
+            }
+        }
+    }
+    this
+        .graphicsLayer {
+            val k = 1f - 0.015f * ink.value
+            scaleX = k
+            scaleY = k
+        }
+        .drawWithContent {
+            drawContent()
+            if (ink.value > 0.01f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.16f * ink.value))
+        }
         .clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 

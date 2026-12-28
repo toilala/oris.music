@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.orismusic.client.ui.components.paperPressClickable
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.theme.OrisMotion
 import com.music.innertube.models.SongItem
@@ -270,7 +271,7 @@ fun BrutalistDock(
                 val lit by animateFloatAsState(if (on) 1f else 0f, OrisMotion.quick(), label = "dock number " + i)
                 val tint by animateColorAsState(if (on) LOUD else INK, OrisMotion.quick(), label = "dock ink " + i)
                 Box(
-                    Modifier.weight(1f).pressClickable({ onSelect(i) }, 0.94f),
+                    Modifier.weight(1f).paperPressClickable({ onSelect(i) }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

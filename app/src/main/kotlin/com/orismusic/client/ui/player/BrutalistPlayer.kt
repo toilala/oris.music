@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.orismusic.client.ui.components.paperPressClickable
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.player.skin.drawChosenSeek
 import com.orismusic.client.ui.player.skin.drawFaceBars
@@ -124,7 +125,7 @@ fun BrutalistPlayer(
             Spacer(Modifier.weight(1f))
             Text(
                 "CLOSE", color = INK, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                letterSpacing = 2.sp, modifier = Modifier.pressClickable({ onCollapse() }, 0.94f),
+                letterSpacing = 2.sp, modifier = Modifier.paperPressClickable({ onCollapse() }),
             )
         }
         // The plate: the cover whole, at the width of the page, printed edge to edge and closed
@@ -237,7 +238,7 @@ fun BrutalistPlayer(
 
 @Composable
 private fun Control(label: String, colour: Color, size: Int = 16, onClick: () -> Unit) {
-    Box(Modifier.pressClickable(onClick, 0.92f).padding(horizontal = 10.dp, vertical = 10.dp)) {
+    Box(Modifier.paperPressClickable(onClick).padding(horizontal = 10.dp, vertical = 10.dp)) {
         Text(
             label, color = colour, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
             fontSize = size.sp, letterSpacing = 2.sp,
@@ -247,7 +248,7 @@ private fun Control(label: String, colour: Color, size: Int = 16, onClick: () ->
 
 @Composable
 private fun Foot(label: String, active: Boolean, onClick: () -> Unit) {
-    Box(Modifier.pressClickable(onClick, 0.92f).padding(horizontal = 4.dp, vertical = 12.dp)) {
+    Box(Modifier.paperPressClickable(onClick).padding(horizontal = 4.dp, vertical = 12.dp)) {
         Text(
             label, color = if (active) LOUD else INK, fontFamily = FontFamily.Monospace,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
@@ -262,7 +263,7 @@ private fun PlayKey(playing: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(78.dp)
             .background(if (playing) INK else LOUD)
-            .pressClickable(onClick, 0.94f),
+            .paperPressClickable(onClick),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
