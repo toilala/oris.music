@@ -134,9 +134,21 @@ fun BrutalistPlayer(
         if (!art.isNullOrBlank()) {
             // The whole plate, not a crop of it: a portrait sleeve inside a square frame was losing
             // a hair off the top and bottom, which on a print page reads as a printing mistake.
+            // The plate arrives by moving too: a new song's sleeve comes up from just under full
+            // size on the page's spring instead of dissolving into the old one.
+            val plate = androidx.compose.runtime.remember {
+                androidx.compose.animation.core.Animatable(1f)
+            }
+            androidx.compose.runtime.LaunchedEffect(art) {
+                plate.snapTo(0.88f)
+                plate.animateTo(1f, com.orismusic.client.ui.player.skin.PlayerMotion.PageSwitch)
+            }
             Box(Modifier.fillMaxWidth().graphicsLayer { alpha = artAlpha() }) {
                 com.orismusic.client.ui.components.Artwork(
-                    art, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape, title, px = 1200,
+                    art,
+                    Modifier.fillMaxWidth().aspectRatio(1f)
+                        .graphicsLayer { scaleX = plate.value; scaleY = plate.value },
+                    RectangleShape, title, px = 1200,
                     uncropped = true,
                 )
             }

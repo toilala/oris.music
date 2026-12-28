@@ -237,19 +237,17 @@ internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
 @Composable
 internal fun FaceCoverArt(url: String?, modifier: Modifier, title: String?, px: Int) {
     val scale = remember { Animatable(1f) }
-    val fade = remember { Animatable(1f) }
     LaunchedEffect(url) {
         if (url == null) return@LaunchedEffect
-        scale.snapTo(0.94f)
-        fade.snapTo(0f)
-        coroutineScope {
-            launch { scale.animateTo(1f, PlayerMotion.PageSwitch) }
-            launch { fade.animateTo(1f, PlayerMotion.PageSwitch) }
-        }
+        // A new song's cover arrives by moving, not by fading: the picture comes up from just under
+        // full size on the page's spring, at full opacity the whole way, so the change reads as the
+        // cover being replaced rather than one picture dissolving into another.
+        scale.snapTo(0.88f)
+        scale.animateTo(1f, PlayerMotion.PageSwitch)
     }
     Artwork(
         url,
-        modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = fade.value },
+        modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         androidx.compose.ui.graphics.RectangleShape,
         title,
         px = px,

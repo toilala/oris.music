@@ -384,7 +384,9 @@ fun Artwork(
                 // full-size frame loads, so opening the player never shows a blank cover.
                 placeholderMemoryCacheKey(url?.let { "oris-cover-thumb:$it" })
             }
-        }.crossfade(if (fade) 300 else 0).build()
+        // The player's own cover is moved by the face, not faded by the loader: a crossfade on top of
+            // a spring reads as a crossfade. Small placements keep it.
+            }.crossfade(if (fade && px < 1200) 300 else 0).build()
     }
     var loaded by remember(url) { androidx.compose.runtime.mutableStateOf(LoadedCovers.has(url)) }
     var failed by remember(url) { androidx.compose.runtime.mutableStateOf(false) }
