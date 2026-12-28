@@ -278,9 +278,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Press(state.onNext, enabled = state.canNext) { SleeveSkip(back = false, ink = ink) }
         }
 
-        // 7. The volume, a thin line, only when he has asked for one: it is his setting, off by
-        //    default, and a face does not get to overrule it.
-        if (PlayerSettings.faceVolumeBar) {
+        // 7. The volume, a thin line under the transport. It is on this face always: the reference
+        //    has one and a face that hides a control behind a setting reads as one that lost it.
+        run {
             SeekBand(
                 position = { ((state.player?.volume ?: 1f) * 1000f).toLong() },
                 duration = 1000L,
