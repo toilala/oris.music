@@ -190,7 +190,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChosenSeek(
     squareThumb: Boolean = false,
 ) {
     when (design) {
-        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb, squareThumb)
+        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb, squareThumb, dragging)
         FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
         FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
         FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, dragging)
@@ -232,9 +232,19 @@ internal fun DrawScope.drawSeekDesign(
     }
 }
 
-internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, thumb: Float, square: Boolean = false) {
+internal fun DrawScope.drawFaceLine(
+    fraction: Float,
+    ink: Color,
+    accent: Color,
+    thumb: Float,
+    square: Boolean = false,
+    dragging: Boolean = false,
+) {
     val middle = size.height / 2f
-    val thickness = PlayerSettings.seekWeight.weightDp * density
+    val base = PlayerSettings.seekWeight.weightDp * density
+    // A finger on the line lifts it: the bar thickens under the touch and the thumb grows with it.
+    // Without this the one control on the page with no other feedback did nothing at all.
+    val thickness = if (dragging) base * 1.9f else base
     val radius = thickness / 2f
     drawRoundRect(
         ink.copy(alpha = 0.18f),
@@ -248,11 +258,18 @@ internal fun DrawScope.drawFaceLine(fraction: Float, ink: Color, accent: Color, 
         size = Size(size.width * fraction, thickness),
         cornerRadius = CornerRadius(radius),
     )
-    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink, square)
+    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink, square, if (dragging) 1f else 0f)
 }
 
-/** The thumb a line-type seek carries, at the playhead. */
-internal fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color, square: Boolean = false) {
+/** The thumb a line-type seek carries, at the playhead. `lift` grows it while a finger is on it. */
+internal fun DrawScope.drawFaceThumb(
+    centerX: Float,
+    middle: Float,
+    color: Color,
+    square: Boolean = false,
+    lift: Float = 0f,
+) {
+    val grow = 1f + 0.4f * lift
     val cx = centerX.coerceIn(0f, size.width)
     // The thumb speaks the page it sits on: a disc on the faces, a square on the print page. The
     // setting picks which thumb; the look picks its shape.
@@ -260,9 +277,9 @@ internal fun DrawScope.drawFaceThumb(centerX: Float, middle: Float, color: Color
     when (PlayerSettings.faceSeekThumb) {
         FaceSeekThumb.Hidden -> Unit
         FaceSeekThumb.Dot -> if (square) {
-            drawRect(color, Offset(cx - 5.5.dp.toPx(), middle - 5.5.dp.toPx()), Size(11.dp.toPx(), 11.dp.toPx()))
+            drawRect(color, Offset(cx - 5.5.dp.toPx() * grow, middle - 5.5.dp.toPx() * grow), Size(11.dp.toPx() * grow, 11.dp.toPx() * grow))
         } else {
-            drawCircle(color, 5.5.dp.toPx(), Offset(cx, middle))
+            drawCircle(color, 5.5.dp.toPx() * grow, Offset(cx, middle))
         }
         FaceSeekThumb.Bar -> drawRoundRect(
             color,
