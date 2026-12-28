@@ -1042,7 +1042,15 @@ fun NowPlayingScreen(
                 lyricLines = faceLyrics, lyricOffsetMs = com.orismusic.client.settings.LyricTiming.offset(mediaId).toLong(),
                 artworkAlpha = artworkAlpha,
             )
-            activeFace?.invoke(faceState, Modifier.fillMaxSize())
+            // A track that is still resolving says so, on every face. Nothing on the page moved
+            // before this, so a slow load read as a frozen app rather than a loading one.
+            Box(Modifier.fillMaxSize()) {
+                activeFace?.invoke(faceState, Modifier.fillMaxSize())
+                FaceLoading(
+                    loading = playbackState == Player.STATE_BUFFERING,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+                )
+            }
         }
     }
 
@@ -2016,4 +2024,31 @@ private fun OrisSeekSection(
 /** Reads the page transition's header progress without recomposing the caller as it moves. */
 private class PageProgress(private val transition: PlayerPageTransition) {
     val value: Float get() = transition.headerProgress
+}
+
+/**
+ * A track that is still resolving says so, on whichever face is up.
+ *
+ * The moment a song is tapped is the one moment the page has nothing to show: the old artwork has
+ * gone, the new one has not arrived, and without a mark the player reads as frozen. It is small,
+ * it sits over the artwork, and it waits a fifth of a second before appearing, so a fast load
+ * never flashes it.
+ */
+@Composable
+private fun FaceLoading(loading: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = loading,
+        modifier = modifier,
+        enter = androidx.compose.animation.fadeIn(
+            androidx.compose.animation.core.tween(durationMillis = 180, delayMillis = 200),
+        ),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(durationMillis = 120)),
+    ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            modifier = Modifier.padding(top = 96.dp).size(26.dp),
+            color = androidx.compose.ui.graphics.Color.White,
+            strokeWidth = 2.dp,
+            trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f),
+        )
+    }
 }
