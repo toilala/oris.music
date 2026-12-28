@@ -87,6 +87,9 @@ fun QueueScreen(
     // "Saved" belongs to the queue that was saved. Left as a bare flag it stayed on screen after he
     // added or cleared songs, and a button that still says Saved reads as already done.
     var savedCount by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(-1) }
+    // Queues he put aside, and a counter that re-reads the list after one is kept or removed.
+    var keptTick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    val keptQueues = androidx.compose.runtime.remember(keptTick) { connection?.keptQueues().orEmpty() }
     if (saving) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { saving = false },
@@ -451,6 +454,20 @@ fun QueueScreen(
                             )
                         }
                     }
+                    if (keptQueues.isNotEmpty()) {
+                        item(key = "h-kept") { Header("Put aside") }
+                        items(keptQueues, key = { "k" + it.key }) { entry ->
+                            KeptQueueRow(
+                                entry = entry,
+                                inSheet = inSheet,
+                                onOpen = { connection?.playKeptQueue(entry.key) },
+                                onRemove = {
+                                    connection?.removeKeptQueue(entry.key)
+                                    keptTick++
+                                },
+                            )
+                        }
+                    }
                     if (currentIndex > 0) {
                         item(key = "h-prev") { Header("Previously played") }
                         items(count = currentIndex, key = { "p$it" }) { Box(Modifier.animateItem().entrance(it).graphicsLayer { applyPageRowEnter(pageProgress(), it) }) { QueueRow(it, dim = true) } }
@@ -620,6 +637,19 @@ fun QueueScreen(
                                     .padding(horizontal = 10.dp, vertical = 10.dp),
                             )
                             Text(
+                                "PUT ASIDE",
+                                color = ink,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                letterSpacing = 2.sp,
+                                modifier = Modifier
+                                    .clickable(enabled = count > 0) {
+                                        connection?.keepCurrentQueue()
+                                        keptTick++
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                            )
+                            Text(
                                 "OPEN",
                                 color = ink,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
@@ -652,6 +682,13 @@ fun QueueScreen(
                             onClick = { saving = true },
                             enabled = count > 0,
                         ) { Text(if (saved && savedCount == count) "Saved" else "Save") }
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                connection?.keepCurrentQueue()
+                                keptTick++
+                            },
+                            enabled = count > 0,
+                        ) { Text("Put aside") }
                         IconButton(onClick = onOpenPlayer, enabled = count > 0) {
                             Icon(Icons.Filled.ExpandLess, "Open player")
                         }
@@ -662,4 +699,45 @@ fun QueueScreen(
         }
     }
 }
+}
+
+/** One queue he put aside: what it was called, the song it stopped on, and how long ago. */
+@androidx.compose.runtime.Composable
+private fun KeptQueueRow(
+    entry: com.orismusic.client.playback.KeptQueueStore.Entry,
+    inSheet: Boolean,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val stoppedOn = entry.items.getOrNull(entry.index)?.title
+    val ink = if (inSheet) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface
+    val faint = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(start = if (inSheet) 26.dp else 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(entry.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink)
+            Text(
+                (stoppedOn ?: "") + "  " + keptAgo(entry.savedAt),
+                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = faint,
+            )
+        }
+        androidx.compose.material3.TextButton(onClick = onRemove) {
+            Text("Remove", color = faint, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/** How long ago a queue was put aside, in the fewest words that still say it. */
+private fun keptAgo(savedAt: Long): String {
+    val minutes = ((System.currentTimeMillis() - savedAt) / 60_000L).coerceAtLeast(0L)
+    return when {
+        minutes < 1L -> "just now"
+        minutes < 60L -> "$minutes min ago"
+        minutes < 60L * 24L -> "${minutes / 60L} h ago"
+        else -> "${minutes / (60L * 24L)} d ago"
+    }
 }
