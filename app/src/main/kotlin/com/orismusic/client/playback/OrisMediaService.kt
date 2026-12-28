@@ -1118,6 +1118,17 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         Timber.d("Playback state changed: $state")
         if (state == Player.STATE_READY) errorRetries = 0
         if (state == Player.STATE_READY) resumeLongLocalIfNeeded()
+        // A boundary that lands in buffering is a gap between the two songs: the player had to
+        // stop and fetch instead of handing the audio straight over. It is written down so a
+        // gap has a record with a time, since only ears can confirm the seamless case.
+        if (state == Player.STATE_BUFFERING && lastAutoTransitionAt > 0L &&
+            android.os.SystemClock.elapsedRealtime() - lastAutoTransitionAt < 3_000L
+        ) {
+            com.orismusic.client.utils.PlaybackDiagnostic.note(
+                "boundary buffered after an automatic track change; the two songs may not be seamless",
+            )
+            lastAutoTransitionAt = 0L
+        }
         if (state == Player.STATE_READY) measureLocalLoudnessIfNeeded()
         if (state == Player.STATE_ENDED) forgetFinishedLocal()
         if (state == Player.STATE_READY) pokeScrobbler()
@@ -1375,6 +1386,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         // A fresh queue is a fresh start: its first long local file gets its saved place again.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) resumeCheckedId = null
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            lastAutoTransitionAt = android.os.SystemClock.elapsedRealtime()
+        }
         pokeScrobbler(newPlayback = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
         currentMediaMetadata.value = mediaItem?.mediaMetadata
         if (mediaItem?.mediaId != pinnedMediaId) pinnedMediaId = null
@@ -1407,6 +1421,13 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     private var positionPersistJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * When the last automatic track change happened, so a stall right after it can be told apart
+     * from a stall in the middle of a song. Gapless playback is the player handing one track's
+     * audio straight to the next; a boundary that has to buffer is the audible sign it did not.
+     */
+    private var lastAutoTransitionAt = 0L
 
     /** The long local file whose saved place has already been applied in this queue. */
     private var resumeCheckedId: String? = null
@@ -1813,6 +1834,27 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     }
 
     fun keptQueues(): List<KeptQueueStore.Entry> = KeptQueueStore.list(this)
+
+    /**
+     * A search asked for by a controller: Assistant, a car head unit, anything that asks the
+     * session for results instead of opening the app. The songs come back through [onResult] on
+     * the main thread; a search that fails or finds nothing answers with an empty list rather
+     * than leaving the caller waiting.
+     */
+    fun searchForController(query: String, onResult: (List<MediaItem>) -> Unit) {
+        val clean = query.trim()
+        if (clean.isEmpty()) { onResult(emptyList()); return }
+        scope.launch {
+            val items = runCatching {
+                com.music.innertube.YouTube.search(clean, com.music.innertube.YouTube.SearchFilter.FILTER_SONG)
+                    .getOrNull()?.items
+                    ?.filterIsInstance<com.music.innertube.models.SongItem>()
+                    ?.map { it.toMediaItem() }
+                    .orEmpty()
+            }.getOrElse { emptyList() }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onResult(items) }
+        }
+    }
 
     fun removeKeptQueue(key: String) = KeptQueueStore.remove(this, key)
 
