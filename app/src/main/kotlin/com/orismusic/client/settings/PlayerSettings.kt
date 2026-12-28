@@ -83,7 +83,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Oris("Oris"), Metrolist("Tape"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Book"), Type("Type") }
+enum class PlayerSkin(val label: String) { Classic("Classic"), Oris("Oris"), Metrolist("Tape"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Book"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -100,7 +100,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Oris)
+    var skin by mutableStateOf(PlayerSkin.Classic)
     var faceSeekDesign by mutableStateOf(FaceSeekDesign.Line)
     var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
@@ -184,7 +184,12 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        skin = p.enum("skin", PlayerSkin.Oris)
+        // The README face is the default from now on, and it is a face of its own rather than a
+        // rewrite of the Oris page: an install still wearing the old default moves across once,
+        // and picking Oris again afterwards sticks like any other choice.
+        val moved = p.contains("skin_default_readme")
+        skin = if (moved) p.enum("skin", PlayerSkin.Classic) else PlayerSkin.Classic
+        if (!moved) p.edit().putBoolean("skin_default_readme", true).apply()
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
         // The four faces I drew myself are gone from the picker, so a saved one reads back as the
@@ -194,7 +199,7 @@ object PlayerSettings {
         // Hero left the list and Poster took its place; a saved Hero reads back as the default copy.
         // Only the two faces that survived Dec 27 are offered. Anything else, including the
         // cassette and the book he threw out, reads back as the Oris face.
-        if (skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Oris
+        if (skin != PlayerSkin.Classic && skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Classic
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest

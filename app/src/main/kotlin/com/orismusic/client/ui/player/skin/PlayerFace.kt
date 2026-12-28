@@ -69,6 +69,11 @@ class PlayerFaceState(
     // The song's synced lines and the user's timing offset, for faces that show them in place.
     val lyricLines: List<com.orismusic.client.lyrics.LyricLine> = emptyList(),
     val lyricOffsetMs: Long = 0L,
+    // How visible the page's own cover is while the sheet opens and closes. The flying cover is
+    // the one in the air, so the face steps its copy aside for the length of the flight and takes
+    // it back on the frame the flight lands: two copies of the same art a few pixels apart is the
+    // tell that the cover is not one object.
+    val artworkAlpha: () -> Float = { 1f },
 )
 
 /**
@@ -124,6 +129,7 @@ fun Modifier.artistTap(state: PlayerFaceState): Modifier {
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
 fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
     when (skin) {
+        PlayerSkin.Classic -> { s, m -> ReadmeFace(s, m) }
         PlayerSkin.Oris -> { s, m -> OrisFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
         PlayerSkin.Poster -> { s, m -> BookFace(s, m) }
@@ -136,6 +142,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
 
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
 fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
+    PlayerSkin.Classic -> false
     PlayerSkin.Oris, PlayerSkin.Label -> true
     PlayerSkin.Poster, PlayerSkin.Type -> false
     PlayerSkin.Wash -> true
@@ -146,6 +153,7 @@ fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
 
 /** A short line about the look, shown under its name in the chooser. */
 fun skinTagline(skin: PlayerSkin): String = when (skin) {
+    PlayerSkin.Classic -> "The player from the README"
     PlayerSkin.Oris -> "The Oris face you know"
     PlayerSkin.Label -> "The whole face is the record label"
     PlayerSkin.Poster -> "The song as a page in a book"

@@ -109,7 +109,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         //    width, which on real art reads as a zoom into a corner. So the square gets the width
         //    it was made for and the page around it is the cover's own blurred self, which is what
         //    makes the artwork own the screen without cutting the composition up.
-        Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().graphicsLayer { alpha = state.artworkAlpha() }) {
             Cover(
                 state,
                 Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter).footFade(page),
