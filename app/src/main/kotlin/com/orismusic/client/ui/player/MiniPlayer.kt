@@ -17,7 +17,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -244,8 +243,11 @@ fun MiniPlayer(
             .then(
                 if (embedded) Modifier
                 else when (miniStyle) {
+                    // The pill is opaque in every style: the look's own surface, not a window onto
+                    // the list behind it. A translucent bar over a bright cover was the one place
+                    // the page's colour came through the controls and made the words hard to read.
                     com.orismusic.client.settings.MiniStyle.Tinted -> Modifier
-                        .glassBody(pillShape, pillColor.copy(alpha = 0.5f), pillColor)
+                        .background(pillColor, pillShape)
                         .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
                     com.orismusic.client.settings.MiniStyle.Solid -> Modifier
                         .background(pillColor, pillShape)
@@ -290,16 +292,16 @@ fun MiniPlayer(
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
                 )
                 Text(
                     (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
                     color = onSurface.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodySmall,
+                    // One line, cut with an ellipsis. The marquee made the second line drift on its
+                    // own while the title stood still, which read as two things moving at once in a
+                    // bar the height of a thumb.
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
                 )
                 androidx.compose.animation.AnimatedVisibility(visible = error != null && diagForCurrent) {
                     Text(

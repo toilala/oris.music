@@ -131,8 +131,19 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Box(
                 Modifier.fillMaxWidth().offset(y = h * 0.094f).padding(start = side, end = side)
                     .height(w - side * 2).clip(RoundedCornerShape(9.dp))
+                    .background(page)
                     .graphicsLayer { alpha = state.artworkAlpha() },
             ) {
+                // Under the picture sits the picture's own colour, blurred, so the moment before a
+                // cover loads is the page's light rather than an empty grey rectangle.
+                tone.picture?.let { picture ->
+                    Image(
+                        bitmap = picture,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().blur(60.dp),
+                    )
+                }
                 SleeveArt(state, Modifier.fillMaxSize())
             }
         }
