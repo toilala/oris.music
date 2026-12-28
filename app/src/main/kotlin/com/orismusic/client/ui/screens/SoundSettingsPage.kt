@@ -198,6 +198,70 @@ fun SoundSettingsPage(onBack: () -> Unit) {
                             }
                         }
                     }
+                    // Mixes he saved himself sit beside the presets and apply the same way:
+                    // a shape stretched across whatever bands this output has.
+                    var mixName by remember { mutableStateOf("") }
+                    var naming by remember { mutableStateOf(false) }
+                    var mixTick by remember { mutableStateOf(0) }
+                    val mixes = remember(eq.levels, mixTick) {
+                        com.orismusic.client.playback.EqualizerController.savedMixes()
+                    }
+                    val activeMix = mixes.entries.firstOrNull { (_, shape) ->
+                        com.orismusic.client.playback.presetLevels(shape, eq.levels.size, eq.minLevel, eq.maxLevel) == eq.levels
+                    }?.key
+                    if (mixes.isNotEmpty()) {
+                        Column {
+                            Text("Saved mixes", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(8.dp))
+                            androidx.compose.foundation.layout.Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                mixes.forEach { (name, shape) ->
+                                    FilterChip(
+                                        selected = activeMix == name,
+                                        onClick = { com.orismusic.client.playback.EqualizerController.applyPreset(shape) },
+                                        label = { Text(name) },
+                                    )
+                                }
+                            }
+                            if (activeMix != null) {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        com.orismusic.client.playback.EqualizerController.deleteMix(activeMix)
+                                        mixTick++
+                                    },
+                                ) { Text("Delete " + activeMix) }
+                            }
+                        }
+                    }
+                    androidx.compose.material3.TextButton(onClick = { naming = true }) { Text("Save this mix") }
+                    if (naming) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { naming = false },
+                            title = { Text("Name this mix") },
+                            text = {
+                                androidx.compose.material3.OutlinedTextField(
+                                    value = mixName,
+                                    onValueChange = { mixName = it },
+                                    singleLine = true,
+                                    placeholder = { Text("Mix name") },
+                                )
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        if (com.orismusic.client.playback.EqualizerController.saveMix(mixName)) mixTick++
+                                        mixName = ""
+                                        naming = false
+                                    },
+                                ) { Text("Save") }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { naming = false }) { Text("Cancel") }
+                            },
+                        )
+                    }
                     eq.levels.forEachIndexed { band, level ->
                         Column {
                             Text(

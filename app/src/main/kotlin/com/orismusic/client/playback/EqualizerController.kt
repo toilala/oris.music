@@ -186,7 +186,63 @@ object EqualizerController {
         "Treble boost" to listOf(0f, 0f, 0f, 0.6f, 1f),
         "Vocal" to listOf(-0.4f, 0f, 0.7f, 0.5f, -0.2f),
         "Rock" to listOf(0.7f, 0.3f, -0.3f, 0.4f, 0.8f),
+        "Hip hop" to listOf(1f, 0.5f, -0.2f, 0.1f, 0.5f),
+        "Acoustic" to listOf(0.2f, 0.3f, 0.2f, 0.3f, 0.2f),
+        "Classical" to listOf(0.3f, 0.1f, -0.2f, 0.2f, 0.5f),
+        "Podcast" to listOf(-0.3f, 0.2f, 0.8f, 0.5f, -0.4f),
+        "Audiobook" to listOf(-0.5f, 0f, 0.6f, 0.4f, -0.5f),
+        "Late night" to listOf(0.6f, 0.3f, 0f, -0.2f, -0.5f),
     )
+
+    /**
+     * The curve on screen as a shape, the same way a preset is a shape, so a mix he saves
+     * himself stretches across another device's band layout instead of only fitting the one
+     * it was saved on.
+     */
+    fun currentShape(): List<Float>? {
+        val s = _state.value
+        if (!s.available || s.levels.isEmpty()) return null
+        val min = s.minLevel.toFloat()
+        val max = s.maxLevel.toFloat()
+        return s.levels.map { level ->
+            if (level >= 0) (level / max).coerceIn(0f, 1f) else (level / -min).coerceIn(0f, 1f) * -1f
+        }
+    }
+
+    /** Mixes he saved himself, by name, as shapes. */
+    fun savedMixes(): LinkedHashMap<String, List<Float>> {
+        val out = linkedMapOf<String, List<Float>>()
+        val raw = prefs?.getString("mixes", null).orEmpty()
+        for (line in raw.split("\n")) {
+            if (line.isBlank()) continue
+            val name = line.substringBefore('|').trim()
+            val shape = line.substringAfter('|', "").split(",").mapNotNull { it.toFloatOrNull() }
+            if (name.isNotEmpty() && shape.isNotEmpty()) out[name] = shape
+        }
+        return out
+    }
+
+    private fun writeMixes(mixes: Map<String, List<Float>>) {
+        val text = mixes.entries.joinToString("\n") { (name, shape) -> name + "|" + shape.joinToString(",") }
+        prefs?.edit()?.putString("mixes", text)?.apply()
+    }
+
+    /** Saves the curve on screen under [name]. A name already in use replaces that mix. */
+    fun saveMix(name: String): Boolean {
+        val shape = currentShape() ?: return false
+        val clean = name.trim().replace("|", " ").replace("\n", " ").take(24)
+        if (clean.isEmpty()) return false
+        val mixes = savedMixes()
+        mixes[clean] = shape
+        writeMixes(mixes)
+        return true
+    }
+
+    fun deleteMix(name: String) {
+        val mixes = savedMixes()
+        if (mixes.remove(name) == null) return
+        writeMixes(mixes)
+    }
 
     /** Hooks the equalizer to the player now and whenever its audio session changes. */
     fun watch(context: Context, player: Player, exo: androidx.media3.exoplayer.ExoPlayer) {
