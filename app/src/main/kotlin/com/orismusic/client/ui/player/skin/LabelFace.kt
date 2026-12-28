@@ -267,7 +267,9 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             val swing = Math.toDegrees(acos(cosA).toDouble()).toFloat()
             return if (armRight) phiDeg - swing else phiDeg + swing
         }
-        val armStart = armTheta(discR * 0.985f)
+        // The needle lands inside the rim, not on it: the rim ring is the seek, and a stylus
+        // sitting on the same point made the two read as one smudge on the edge.
+        val armStart = armTheta(discR * 0.90f)
         val armEnd = armTheta(discR * 0.52f)
 
         val armAngle = remember(armStart) { Animatable(armStart) }
@@ -765,31 +767,46 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     // The wand and its shadow.
     drawLine(Color.Black.copy(alpha = shadowAlpha),
         Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y),
-        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), 5.5.dp.toPx(), StrokeCap.Round)
-    drawLine(ArmMetal, pivot, tip, 4.5.dp.toPx(), StrokeCap.Round)
+        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), 8.5.dp.toPx(), StrokeCap.Round)
+    drawLine(ArmMetal, pivot, tip, 7.dp.toPx(), StrokeCap.Round)
+    // A darker line down the middle of the wand gives it a round body rather than a stroke.
+    drawLine(ArmMetalDark.copy(alpha = 0.55f), pivot, tip, 2.6.dp.toPx(), StrokeCap.Round)
 
     // The headshell: a cartridge block at the tip, angled into the groove, stylus under it.
     rotate(swung - 14f, pivot = tip) {
         drawRoundRect(
             ArmMetalDark,
-            topLeft = Offset(tip.x - 4.dp.toPx(), tip.y - 6.dp.toPx()),
-            size = Size(26.dp.toPx(), 12.dp.toPx()),
-            cornerRadius = CornerRadius(3.dp.toPx()),
+            topLeft = Offset(tip.x - 5.dp.toPx(), tip.y - 8.dp.toPx()),
+            size = Size(31.dp.toPx(), 16.dp.toPx()),
+            cornerRadius = CornerRadius(7.dp.toPx()),
         )
         drawRoundRect(
             Color(0xFF17171A),
-            topLeft = Offset(tip.x + 14.dp.toPx(), tip.y - 3.5.dp.toPx()),
-            size = Size(9.dp.toPx(), 7.dp.toPx()),
-            cornerRadius = CornerRadius(2.dp.toPx()),
+            topLeft = Offset(tip.x + 16.dp.toPx(), tip.y - 4.5.dp.toPx()),
+            size = Size(11.dp.toPx(), 9.dp.toPx()),
+            cornerRadius = CornerRadius(4.dp.toPx()),
         )
     }
     val perp = Offset(-dir.y, dir.x)
     drawLine(
         Color(0xFF101013),
-        Offset(tip.x + perp.x * 8.dp.toPx(), tip.y + perp.y * 8.dp.toPx()),
-        Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
-        2.5.dp.toPx(), StrokeCap.Round,
+        Offset(tip.x + perp.x * 9.dp.toPx(), tip.y + perp.y * 9.dp.toPx()),
+        Offset(tip.x + perp.x * 18.dp.toPx(), tip.y + perp.y * 18.dp.toPx()),
+        3.dp.toPx(), StrokeCap.Round,
     )
+}
+
+/**
+ * A line of lyrics ends on a word. Cutting inside one leaves half a word and an ellipsis, which
+ * reads as a typo on a page whose only job is the words; so the cut backs up to the last space
+ * that still leaves most of the line, and the ellipsis follows a whole word.
+ */
+private fun cutAtWord(text: String, budget: Int): String {
+    if (text.length <= budget) return text
+    val head = text.take(budget)
+    val space = head.lastIndexOf(' ')
+    val kept = if (space > budget / 2) head.take(space) else head
+    return kept.trimEnd().trimEnd(',', '.', ';', ':') + "…"
 }
 
 /** The sung line in its own voice, a line either side softer. Nothing at all without timed lyrics. */
@@ -820,21 +837,21 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val before = textAt(at - 1)
                 val now = if (at >= 0) textAt(at) else ""
                 val after = textAt(at + 1)
-                if (before.isNotEmpty()) Text(before, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (before.isNotEmpty()) Text(cutAtWord(before, 44), style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Clip)
                 // The sung line and the song title used to sit here in the same weight, size and
                 // white, so the sleeve read as one block. No slant: the name above stays the
                 // boldest, brightest thing on the page, and the line being sung is a lighter
                 // weight in warm paper, a step smaller, so the eye knows which is the song's name
                 // and which is the song.
                 if (now.isNotEmpty()) Text(
-                    now,
+                    cutAtWord(now, 150),
                     style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.1.sp),
                     fontWeight = FontWeight.Normal,
                     color = Color(0xFFF0E2CC),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (after.isNotEmpty()) Text(cutAtWord(after, 88), style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Clip)
             }
         }
     }

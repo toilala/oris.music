@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -110,9 +111,12 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         //    it was made for and the page around it is the cover's own blurred self, which is what
         //    makes the artwork own the screen without cutting the composition up.
         Box(Modifier.fillMaxSize().statusBarsPadding().graphicsLayer { alpha = state.artworkAlpha() }) {
+            // The artwork's box runs down to meet the words, and the square sits inside it uncropped:
+            // the band of empty page between the cover and the title was the box stopping at the
+            // square while the words stayed at the foot of the screen.
             Cover(
                 state,
-                Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter).footFade(page),
+                Modifier.fillMaxWidth().fillMaxHeight(0.60f).align(Alignment.TopCenter).footFade(page),
                 px = 1200,
             )
         }

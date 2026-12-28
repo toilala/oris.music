@@ -2,7 +2,9 @@
   "skin": "Sleeve",
   "buttons": "Copy",
   "skins": [
-    "Sleeve"
+    "Sleeve",
+    "Oris",
+    "Label"
   ],
   "seeks": [
     "Line"
