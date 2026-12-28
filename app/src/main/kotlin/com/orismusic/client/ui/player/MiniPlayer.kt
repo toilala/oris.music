@@ -133,6 +133,7 @@ fun MiniPlayer(
             onToggle = { connection.togglePlayPause() },
             onExpand = onExpand,
             modifier = modifier,
+            progress = { if (duration > 0) positionState.value.toFloat() / duration else 0f },
         )
         return
     }
@@ -144,7 +145,13 @@ fun MiniPlayer(
     // The pill is a real surface in the look's own palette, with the look's accent, the same accent
     // the dock below it uses. It used to lean into the artwork's colour, which put a grey or blue
     // wash on top of the paper the rest of the app is printed on.
-    val pillColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    // A shade toward the page the app is printed on: the plain container tone read muddy taupe
+    // against cream, and the bar wants to sit on the paper, not on top of it.
+    val pillColor = androidx.compose.ui.graphics.lerp(
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+        MaterialTheme.colorScheme.surface,
+        0.6f,
+    )
     val accent = primary
 
     val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
@@ -220,7 +227,7 @@ fun MiniPlayer(
                         .glassBody(pillShape, pillColor.copy(alpha = 0.5f), pillColor)
                         .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
                     com.orismusic.client.settings.MiniStyle.Solid -> Modifier
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, pillShape)
+                        .background(pillColor, pillShape)
                         .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
                     com.orismusic.client.settings.MiniStyle.Clear -> Modifier
                 },

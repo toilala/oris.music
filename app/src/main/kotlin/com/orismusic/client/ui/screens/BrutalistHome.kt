@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -315,6 +316,9 @@ fun BrutalistMiniPlayer(
     onToggle: () -> Unit,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    // How far into the song the band's foot rule has filled red. The band carries no cover and
+    // no marks - in this language every control is a word - but the progress is a rule.
+    progress: () -> Float = { 0f },
 ) {
     // The band arrives instead of blinking into place: it lifts a few pixels as it fades in, the
     // way a piece of paper would be set down on the page.
@@ -357,7 +361,16 @@ fun BrutalistMiniPlayer(
                 }
             }
         }
-        // No rule of its own at the foot: the dock draws the hairline right below this band, and
-        // two of them a hair apart read as a mistake rather than as two pieces of paper.
+        // The foot rule is the progress: a hairline that fills red from the left as the song runs.
+        // It is the same information the other look carries in its hairline, said in a rule.
+        Box(
+            Modifier.fillMaxWidth().height(1.dp).drawBehind {
+                drawRect(HAIRLINE)
+                val played = progress().coerceIn(0f, 1f)
+                if (played > 0f) {
+                    drawRect(LOUD, size = androidx.compose.ui.geometry.Size(size.width * played, size.height))
+                }
+            },
+        )
     }
 }
