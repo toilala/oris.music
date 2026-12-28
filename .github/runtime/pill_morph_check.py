@@ -230,7 +230,10 @@ def look(brutalist, tag):
     if opened:
         proc = record_start('pill-' + tag + '-collapse.mp4', 10)
         adb('shell', 'input', 'keyevent', '4')
-        time.sleep(2.5)
+        time.sleep(1.7)
+        # Halfway down the stretched close: the cover has to be flying back to the sleeve.
+        screen_small('pill_' + tag + '_closemid')
+        time.sleep(0.8)
         record_stop('pill-' + tag + '-collapse.mp4', proc, 12, 2.0)
         screen_small('pill_' + tag + '_back')
     else:

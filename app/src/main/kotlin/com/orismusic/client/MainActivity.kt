@@ -627,7 +627,9 @@ class MainActivity : ComponentActivity() {
                                             (morph.value < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
                                     }
                                     val flying = flyingState.value
-                                    val hideArt = false
+                                    // The page's own cover waits for the fly to land, then swaps in on the
+                                    // same frame: two copies of the same art a few pixels apart is the tell.
+                                    val hideArt = flying
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
                                     val releaseSpeedPx = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
@@ -697,7 +699,14 @@ class MainActivity : ComponentActivity() {
                                                 sheetWindow.left = (rect?.left ?: 0f) * rest
                                                 sheetWindow.right = (rect?.let { size.width - it.right } ?: 0f).coerceAtLeast(0f) * rest
                                                 sheetWindow.bottom = (rect?.height ?: 160f) * rest + fullH * pt
-                                                sheetWindow.radius = 20.dp.toPx() * rest
+                                                // The shape relaxes from the pill's own radius to a
+                                                // square edge across the same progress, so the window
+                                                // starts as the bar and ends as the page.
+                                                val pillRadius = minOf(
+                                                    com.orismusic.client.settings.NavSettings.miniShape.radius.dp.toPx(),
+                                                    (rect?.height ?: 160f) / 2f,
+                                                )
+                                                sheetWindow.radius = pillRadius * rest
                                                 shape = sheetWindow
                                                 clip = true
                                             }
@@ -780,9 +789,16 @@ class MainActivity : ComponentActivity() {
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
-                                                // Carried, not faded in: the player's own cover, title and
-                                                // controls are what the window shows from the first frame.
-                                                alpha = 1f
+                                                // The page comes in behind the flying cover: it fades up from
+                                                // a third of the way and settles from 0.94, so the window's
+                                                // growing edge shows something fading, never a control cut in
+                                                // half.
+                                                val q = progress().coerceIn(0f, 1f)
+                                                alpha = ((q - 0.33f) / 0.45f).coerceIn(0f, 1f)
+                                                val pageScale = 0.94f + 0.06f * q
+                                                scaleX = pageScale
+                                                scaleY = pageScale
+                                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
                                             },
                                         ) {
                                         NowPlayingScreen(
@@ -804,6 +820,39 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             },
                                         )
+                                        // The cover leads the open: from the first frame it is the sleeve's
+                                        // own art, sitting on the sleeve's rect inside the pill-sized window,
+                                        // and it flies to the player's cover rect while the window grows. The
+                                        // page's own cover stays hidden until the fly lands, so the two never
+                                        // show a few pixels apart.
+                                        if (flying) {
+                                            val coverPainter = flyPainter
+                                            val coverFrom = flyFrom
+                                            val coverTo = flyTo
+                                            if (coverPainter != null && coverFrom != null && coverTo != null) {
+                                                androidx.compose.foundation.Image(
+                                                    painter = coverPainter,
+                                                    contentDescription = null,
+                                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                                    modifier = Modifier
+                                                        .size(with(androidx.compose.ui.platform.LocalDensity.current) {
+                                                            coverFrom.width.coerceAtLeast(1f).toDp()
+                                                        })
+                                                        .graphicsLayer {
+                                                            val q = morph.value.coerceIn(0f, 1f)
+                                                            val a = coverFrom.translate(0f, -startTop * (1f - q))
+                                                            val w0 = a.width.coerceAtLeast(1f)
+                                                            val w1 = coverTo.width.coerceAtLeast(1f)
+                                                            val scale = (w0 + (w1 - w0) * q) / w0
+                                                            translationX = a.left + (coverTo.left - a.left) * q
+                                                            translationY = a.top + (coverTo.top - a.top) * q
+                                                            scaleX = scale
+                                                            scaleY = scale
+                                                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                                                        },
+                                                )
+                                            }
+                                        }
                                         }
                                     }
                                 }
