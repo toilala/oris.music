@@ -717,14 +717,6 @@ class MainActivity : ComponentActivity() {
                                                 val rect = from
                                                 val startTop = rect?.top ?: (fullH - 160f)
                                                 val pt = progress()
-                                                if (!canFly) {
-                                                    // No fly available: fade the whole page in over the
-                                                    // home, with no window and no bar-shaped hole.
-                                                    alpha = pt.coerceIn(0f, 1f)
-                                                    translationY = 0f
-                                                    clip = false
-                                                    return@graphicsLayer
-                                                }
                                                 translationY = startTop * (1f - pt)
                                                 val rest = 1f - pt
                                                 sheetWindow.left = (rect?.left ?: 0f) * rest
@@ -809,14 +801,11 @@ class MainActivity : ComponentActivity() {
                                         // Mochy-Music, PlayerPageTransition.kt, GPL-3.0, ported
                                         // 2026-12-11) adapted to our one-progress sheet.
                                         val windowFill = MaterialTheme.colorScheme.surfaceContainerHigh
-                                        Box(Modifier.fillMaxSize().drawBehind {
-                                            val tt = progress().coerceIn(0f, 1f)
-                                            val dim = 0.30f * kotlin.math.sin(Math.PI.toFloat() * tt)
-                                            if (dim > 0.002f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = dim))
-                                            val f = ((tt - 0.30f) / 0.65f).coerceIn(0f, 1f)
-                                            val fill = 1f - f * f * (3f - 2f * f)
-                                            if (fill > 0.002f) drawRect(windowFill.copy(alpha = fill))
-                                        })
+                                        // The window is a surface, not a sheet of glass: opaque from the first
+                                        // frame in both looks, and it is the surface that grows. Only the
+                                        // page's content on top of it fades, so the page underneath can
+                                        // never read through the player at any point in the open or the close.
+                                        Box(Modifier.fillMaxSize().drawBehind { drawRect(windowFill) })
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
