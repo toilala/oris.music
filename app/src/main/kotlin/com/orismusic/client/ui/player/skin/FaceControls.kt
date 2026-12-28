@@ -14,16 +14,23 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +47,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import com.orismusic.client.R
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.components.Artwork
@@ -298,5 +304,51 @@ internal fun FaceLyricLine(state: PlayerFaceState, ink: Color, fontSize: Int = 1
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/**
+ * The phone's volume, on the face.
+ *
+ * One switch for every face: off unless he turns it on, and when it is on it is the same bar in
+ * the same place whatever the face looks like. The speaker is the grip that drags it up or down the
+ * page, and the fader keeps horizontal drags, so the two gestures never fight over a finger.
+ */
+@Composable
+internal fun FaceVolumeBar(
+    screenHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    ink: Color = Color.White,
+) {
+    val settings = com.orismusic.client.settings.PlayerSettings
+    val hPx = with(androidx.compose.ui.platform.LocalDensity.current) { screenHeight.toPx() }
+    Row(
+        modifier
+            .offset(y = screenHeight * settings.faceVolumeY - 22.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .height(44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(30.dp)
+                .pointerInput(hPx) {
+                    detectVerticalDragGestures { _, dy ->
+                        settings.faceVolumeY = (settings.faceVolumeY + dy / hPx).coerceIn(0.86f, 0.975f)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures { settings.save() }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.VolumeUp,
+                contentDescription = "Move the volume bar",
+                tint = ink.copy(alpha = 0.50f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        com.orismusic.client.ui.player.HorizontalVolumeSlider(Modifier.weight(1f))
     }
 }

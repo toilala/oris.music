@@ -493,35 +493,6 @@ fun WashFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
 
-            // The optional volume bar: off unless he turns it on, and its speaker is the grip
-            // that drags it up or down the page. The fader keeps horizontal drags, so the two
-            // gestures never fight over the same finger.
-            if (PlayerSettings.faceVolumeBar) {
-                val hPx = with(LocalDensity.current) { h.toPx() }
-                Row(
-                    Modifier.align(Alignment.TopCenter)
-                        .offset(y = h * PlayerSettings.faceVolumeY - 22.dp)
-                        .fillMaxWidth().padding(horizontal = textInset).height(44.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(30.dp).pointerInput(hPx) {
-                            detectVerticalDragGestures { _, dy ->
-                                PlayerSettings.faceVolumeY =
-                                    (PlayerSettings.faceVolumeY + dy / hPx).coerceIn(0.86f, 0.975f)
-                            }
-                        }.pointerInput(Unit) { detectTapGestures { PlayerSettings.save() } },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.VolumeUp, "Move the volume bar",
-                            tint = ink.copy(alpha = 0.50f), modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    HorizontalVolumeSlider(Modifier.weight(1f))
-                }
-            }
-
             // Previous, the play/pause pill, next: the pill is the one lit thing on the page.
             Row(
                 Modifier.align(Alignment.TopCenter)

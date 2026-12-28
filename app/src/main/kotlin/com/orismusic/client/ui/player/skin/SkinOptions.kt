@@ -104,6 +104,13 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
             // Every face carries the same set at the foot of its own rows, drawn in the preview
             // above them, so no face is a screen you can only look at.
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
+            // One switch for every face: the volume bar is the phone's volume, and where it goes is
+            // the same question whatever the page looks like.
+            ToggleRow(
+                "Volume bar",
+                "The phone's volume as a bar on the player, off unless you turn it on. It appears on whichever face you use; drag its speaker up or down the page to put it where you want it.",
+                PlayerSettings.faceVolumeBar,
+            ) { PlayerSettings.faceVolumeBar = it; PlayerSettings.save() }
             when (skin) {
                 PlayerSkin.Oris -> {
                     ChoiceRow("Background", PlayerBackgroundStyle.entries, PlayerSettings.backgroundStyle, { it.label }) { PlayerSettings.backgroundStyle = it; PlayerSettings.save() }
@@ -121,11 +128,6 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
                     ToggleRow("Artist line", "The artist name above the title.", PlayerSettings.faceArtist) { PlayerSettings.faceArtist = it; PlayerSettings.save() }
                     ToggleRow("Lyric line", "The line being sung, shown between the times and the transport.", PlayerSettings.deckLyrics) { PlayerSettings.deckLyrics = it; PlayerSettings.save() }
                     ChoiceRow("Lyric lines", FaceLyricLines.entries, PlayerSettings.faceLyricLines, { it.label }) { PlayerSettings.faceLyricLines = it; PlayerSettings.save() }
-                    ToggleRow(
-                        "Volume bar",
-                        "A second bar for the phone's volume, off unless you turn it on. Drag its speaker up or down the page to put it where you want it.",
-                        PlayerSettings.faceVolumeBar,
-                    ) { PlayerSettings.faceVolumeBar = it; PlayerSettings.save() }
                 }
                 PlayerSkin.Label -> com.orismusic.client.ui.screens.VinylOptionRows()
                 else -> Unit
