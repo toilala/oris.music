@@ -23,6 +23,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -137,6 +139,50 @@ fun Modifier.pressCombinedClickable(
     this
         .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
         .combinedClickable(interactionSource = source, indication = null, onClick = onClick, onLongClick = onLongClick)
+}
+
+/**
+ * Mochy's pill press: the bar tilts up to [maxTiltDegrees] toward the side the finger landed on
+ * and shrinks to [pressedScale], on a no-bounce spring. A press that does nothing reads as flat.
+ */
+fun Modifier.pressTiltClickable(
+    onClick: () -> Unit,
+    pressedScale: Float = 0.97f,
+    maxTiltDegrees: Float = 6f,
+): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val amount = remember { androidx.compose.animation.core.Animatable(0f) }
+    val side = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(pressed) {
+        amount.animateTo(
+            if (pressed) 1f else 0f,
+            androidx.compose.animation.core.spring(
+                androidx.compose.animation.core.Spring.DampingRatioNoBouncy, 420f,
+            ),
+        )
+    }
+    this
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type == androidx.compose.ui.input.pointer.PointerEventType.Press) {
+                        val x = event.changes.firstOrNull()?.position?.x ?: 0f
+                        val w = size.width.coerceAtLeast(1)
+                        side.floatValue = ((x / w) * 2f - 1f).coerceIn(-1f, 1f)
+                    }
+                }
+            }
+        }
+        .graphicsLayer {
+            val a = amount.value
+            rotationZ = side.floatValue * maxTiltDegrees * a
+            val s = 1f - (1f - pressedScale) * a
+            scaleX = s
+            scaleY = s
+        }
+        .clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 
 /** Moving highlight for loading placeholders. */

@@ -76,6 +76,7 @@ import androidx.media3.common.Player
 import com.orismusic.client.playback.PlayerConnection
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
+import com.orismusic.client.ui.components.pressTiltClickable
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -245,7 +246,7 @@ fun MiniPlayer(
                     com.orismusic.client.settings.MiniStyle.Clear -> Modifier
                 },
             )
-            .pressClickable(onExpand, 0.985f),
+            .pressTiltClickable(onExpand, pressedScale = 0.97f, maxTiltDegrees = 6f),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
