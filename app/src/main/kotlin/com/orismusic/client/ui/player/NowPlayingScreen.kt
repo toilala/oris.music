@@ -1122,9 +1122,13 @@ fun NowPlayingScreen(
     } else if (lyricsOverlay) {
         // The back gesture holds this page and shrinks it, so the player shows through behind.
         val lyricsBack = com.orismusic.client.ui.components.rememberBackProgress(true) { lyricsOverlay = false }
+        // The page is the player continued, so it wears the player's own field, and the ink that
+        // belongs on that field rather than the theme's.
+        val field = com.orismusic.client.ui.player.skin.rememberPlayerField(art, null)
+        val fieldInkDark = com.orismusic.client.ui.player.skin.WashColour.luminance(field.page) >= 0.46f
         // The words are the words on either path, so the overlay carries the same page marker the
         // transition page does: a check or a reader that looks for the words finds them here too.
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        Box(Modifier.fillMaxSize()
             .semantics { contentDescription = "Lyrics page" }
             .pagePullClose(onDown = { lyricsOverlay = false }, onUp = { queueOverlay = true })
             .graphicsLayer {
@@ -1135,9 +1139,10 @@ fun NowPlayingScreen(
                 alpha = 1f - 0.2f * p
                 translationX = 18.dp.toPx() * p
             }) {
-            // The same backdrop the face sits on, so the lyrics keep its colours.
-            CoverBlurBackdrop(art, Modifier.fillMaxSize())
-            CoverVeil(art, { 1f }, Modifier.fillMaxSize(), from = 0.5f)
+            com.orismusic.client.ui.player.skin.PlayerFieldSurface(field, Modifier.fillMaxSize())
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.orismusic.client.ui.player.LocalPlayerInkDark provides fieldInkDark,
+            ) {
             // The page is the player continued, so it keeps the song's own header: the cover, the
             // title, the artist and the way back. The words start below it and end above the seek.
             Row(
@@ -1153,13 +1158,14 @@ fun NowPlayingScreen(
                     Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(artist, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        color = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.72f), maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 androidx.compose.material3.IconButton(onClick = { lyricsOverlay = false }) {
                     androidx.compose.material3.Icon(
                         androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
+                        tint = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -1180,9 +1186,9 @@ fun NowPlayingScreen(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(com.orismusic.client.utils.formatTime(position),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelSmall, color = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.7f))
                     Text(com.orismusic.client.utils.formatTime(duration),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.labelSmall, color = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.7f))
                 }
             }
             if (activeFace != null) {
@@ -1204,6 +1210,7 @@ fun NowPlayingScreen(
                         if (isPlaying) "Pause" else "Play", PlayerChipShape)
                     ClusterButton({ transportTick(); connection.seekToNext() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", PlayerChipShape, enabled = canSkipNext)
                 }
+            }
             }
         }
     }
