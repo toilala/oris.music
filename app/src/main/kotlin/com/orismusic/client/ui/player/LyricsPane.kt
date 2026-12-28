@@ -1175,7 +1175,8 @@ internal fun LyricRow(
                 // word takes over, the way a held note reads in the reference player.
                 val held by animateFloatAsState(
                     if (isCurrent && sung) 1f else 0f,
-                    if (stillLine) androidx.compose.animation.core.snap<Float>() else tween(durationMillis = 320),
+                    if (stillLine) androidx.compose.animation.core.snap<Float>()
+                    else androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 900f),
                     label = "word swell",
                 )
                 val rise by animateFloatAsState(
