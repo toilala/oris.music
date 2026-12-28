@@ -48,10 +48,22 @@ internal enum class PlayerPage { NONE, LYRICS, QUEUE }
  * Opening from the player: a little give at the end, so the page lands rather than stops. A fling
  * carries its speed into it (see [PlayerPageTransition.release]).
  */
-private val OpenSpring = com.orismusic.client.ui.player.skin.PlayerMotion.PageOpen
+private fun openSpec(): androidx.compose.animation.core.AnimationSpec<Float> =
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        // The paper look: the page is a sheet laid down, so it steps in over a sixth of a second
+        // with no spring and no overshoot, the same motion as the keys' press.
+        com.orismusic.client.ui.player.skin.PlayerMotion.PaperPage
+    } else {
+        com.orismusic.client.ui.player.skin.PlayerMotion.PageOpen
+    }
 
 /** Closing back into the card: no bounce - it settles into its slot. */
-private val CloseSpring = com.orismusic.client.ui.player.skin.PlayerMotion.PageClose
+private fun closeSpec(): androidx.compose.animation.core.AnimationSpec<Float> =
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        com.orismusic.client.ui.player.skin.PlayerMotion.PaperPage
+    } else {
+        com.orismusic.client.ui.player.skin.PlayerMotion.PageClose
+    }
 
 /** Switching straight from one page to the other, under a header that stays put. */
 private val SwitchTween = tween<Float>(durationMillis = 420, easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f))
@@ -181,12 +193,12 @@ internal class PlayerPageTransition(private val scope: CoroutineScope) {
                     try {
                         withFrameNanos { }
                         withFrameNanos { }
-                        header.animateTo(1f, OpenSpring)
+                        header.animateTo(1f, openSpec())
                     } finally {
                         preparing = PlayerPage.NONE
                     }
                 } else {
-                    header.animateTo(1f, OpenSpring)
+                    header.animateTo(1f, openSpec())
                 }
             } else {
                 // From the other page: the header stays, the pages trade places.
@@ -195,7 +207,7 @@ internal class PlayerPageTransition(private val scope: CoroutineScope) {
                     linked = PlayerPage.NONE
                 }
                 coroutineScope {
-                    launch { header.animateTo(1f, OpenSpring) }
+                    launch { header.animateTo(1f, openSpec()) }
                     launch { animatableOf(target).animateTo(1f, SwitchTween) }
                     launch { animatableOf(other(target)).animateTo(0f, SwitchTween) }
                 }
@@ -246,7 +258,7 @@ internal class PlayerPageTransition(private val scope: CoroutineScope) {
             }
             val fading = animatableOf(other(linked))
             coroutineScope {
-                launch { header.animateTo(0f, CloseSpring) }
+                launch { header.animateTo(0f, closeSpec()) }
                 launch { fading.animateTo(0f, SwitchTween) }
             }
         }
@@ -327,7 +339,7 @@ internal class PlayerPageTransition(private val scope: CoroutineScope) {
             header.snapTo(from)
             header.animateTo(
                 targetValue = if (open) 1f else 0f,
-                animationSpec = if (open) OpenSpring else CloseSpring,
+                animationSpec = if (open) openSpec() else closeSpec(),
                 initialVelocity = velocity.coerceIn(-MaxCarriedVelocity, MaxCarriedVelocity),
             )
         }
