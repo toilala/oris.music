@@ -241,7 +241,15 @@ internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
  * the page changing rather than a picture being swapped behind glass.
  */
 @Composable
-internal fun FaceCoverArt(url: String?, modifier: Modifier, title: String?, px: Int) {
+internal fun FaceCoverArt(
+    url: String?,
+    modifier: Modifier,
+    title: String?,
+    px: Int,
+    // A cover is a picture, not a background: a face that draws it as the subject asks for the
+    // whole square, never a crop into one corner of it.
+    uncropped: Boolean = false,
+) {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(url) {
         if (url == null) return@LaunchedEffect
@@ -257,6 +265,7 @@ internal fun FaceCoverArt(url: String?, modifier: Modifier, title: String?, px: 
         androidx.compose.ui.graphics.RectangleShape,
         title,
         px = px,
+        uncropped = uncropped,
     )
 }
 

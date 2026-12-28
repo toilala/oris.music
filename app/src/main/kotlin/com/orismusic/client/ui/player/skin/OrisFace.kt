@@ -188,7 +188,7 @@ private fun Cover(state: PlayerFaceState, modifier: Modifier, px: Int) {
     if (state.artUrl == null && preview != null) {
         Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = modifier)
     } else {
-        FaceCoverArt(state.artUrl, modifier, state.title, px)
+        FaceCoverArt(state.artUrl, modifier, state.title, px, uncropped = true)
     }
 }
 

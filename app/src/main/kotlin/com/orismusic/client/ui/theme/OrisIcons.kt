@@ -41,33 +41,32 @@ object OrisIcons {
         }
     }
 
+    // A play mark with no points on it: every corner is a curve, the body is heavy, and the two
+    // long sides bow out a little so the mark reads as a solid object rather than a wedge.
     val PlayArrow: ImageVector by lazy {
         build("PlayArrow", 24.0f, 24.0f) {
-        val tri = "M9.4 6.6 L17.4 12 L9.4 17.4 Z"
-        p(this, tri)
-        ps(this, tri, 3.4f)
+        p(this, "M9.9 5.9 C8.5 5.1 6.8 6.1 6.8 7.7 L6.8 16.3 C6.8 17.9 8.5 18.9 9.9 18.1 L17.6 13.7 C18.9 12.9 18.9 11.1 17.6 10.3 Z")
         }
     }
 
+    // Two blocks, not two strokes: a rounded bar each, as wide as the play mark is heavy.
     val Pause: ImageVector by lazy {
         build("Pause", 24.0f, 24.0f) {
-        val left = "M7.2 7 V17"
-        val right = "M16.8 7 V17"
-        ps(this, left, 4.4f)
-        ps(this, right, 4.4f)
+        p(this, "M8.4 6.2 h1.9 a1.7 1.7 0 0 1 1.7 1.7 v8.2 a1.7 1.7 0 0 1 -1.7 1.7 h-1.9 a1.7 1.7 0 0 1 -1.7 -1.7 v-8.2 a1.7 1.7 0 0 1 1.7 -1.7 Z")
+        p(this, "M13.7 6.2 h1.9 a1.7 1.7 0 0 1 1.7 1.7 v8.2 a1.7 1.7 0 0 1 -1.7 1.7 h-1.9 a1.7 1.7 0 0 1 -1.7 -1.7 v-8.2 a1.7 1.7 0 0 1 1.7 -1.7 Z")
         }
     }
 
     val SkipNext: ImageVector by lazy {
         build("SkipNext", 24.0f, 24.0f) {
-        p(this, "M5.8 6.4 C5.8 5.4 6.9 4.8 7.8 5.4 L13.9 10.6 C14.8 11.2 14.8 12.8 13.9 13.4 L7.8 18.6 C6.9 19.2 5.8 18.6 5.8 17.6 Z")
+        p(this, "M5.2 6.2 C5.2 5.0 6.5 4.3 7.6 5.0 L14.2 10.6 C15.3 11.3 15.3 12.7 14.2 13.4 L7.6 19.0 C6.5 19.7 5.2 19.0 5.2 17.8 Z")
         p(this, "M15.8 5 h2.2 a1.2 1.2 0 0 1 1.2 1.2 v11.6 a1.2 1.2 0 0 1 -1.2 1.2 h-2.2 a1.2 1.2 0 0 1 -1.2-1.2 V6.2 A1.2 1.2 0 0 1 15.8 5 Z")
         }
     }
 
     val SkipPrevious: ImageVector by lazy {
         build("SkipPrevious", 24.0f, 24.0f) {
-        p(this, "M18.2 6.4 C18.2 5.4 17.1 4.8 16.2 5.4 L10.1 10.6 C9.2 11.2 9.2 12.8 10.1 13.4 L16.2 18.6 C17.1 19.2 18.2 18.6 18.2 17.6 Z")
+        p(this, "M18.8 6.2 C18.8 5.0 17.5 4.3 16.4 5.0 L9.8 10.6 C8.7 11.3 8.7 12.7 9.8 13.4 L16.4 19.0 C17.5 19.7 18.8 19.0 18.8 17.8 Z")
         p(this, "M8.2 5 H6 A1.2 1.2 0 0 0 4.8 6.2 v11.6 A1.2 1.2 0 0 0 6 19 h2.2 a1.2 1.2 0 0 0 1.2-1.2 V6.2 A1.2 1.2 0 0 0 8.2 5 Z")
         }
     }

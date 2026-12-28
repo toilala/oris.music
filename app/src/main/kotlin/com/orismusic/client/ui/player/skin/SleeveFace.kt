@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -130,7 +131,15 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // Inset, as the reference insets it: a square in the field it lights, small corners.
             Box(
                 Modifier.fillMaxWidth().offset(y = h * 0.094f).padding(start = side, end = side)
-                    .height(w - side * 2).clip(RoundedCornerShape(9.dp))
+                    .height(w - side * 2)
+                    .shadow(
+                        elevation = 26.dp,
+                        shape = RoundedCornerShape(9.dp),
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.42f),
+                        spotColor = Color.Black.copy(alpha = 0.52f),
+                    )
+                    .clip(RoundedCornerShape(9.dp))
                     .background(page)
                     .graphicsLayer { alpha = state.artworkAlpha() },
             ) {
@@ -187,14 +196,14 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
         // 4. The title row: the song, then the two marks the reference keeps beside it.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.548f).padding(start = side, end = side),
+            Modifier.fillMaxWidth().offset(y = h * 0.543f).padding(start = side, end = side),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 state.title,
                 color = ink,
                 fontSize = 21.sp,
-                lineHeight = 26.sp,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.4).sp,
                 maxLines = 1,
@@ -222,7 +231,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             fontSize = 14.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().offset(y = h * 0.570f)
+            modifier = Modifier.fillMaxWidth().offset(y = h * 0.592f)
                 .padding(start = side, end = side).artistTap(state),
         )
 
@@ -296,17 +305,17 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Press(state.onOpenLyrics) {
-                Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(21.dp))
+                Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(25.dp))
             }
             Press(state.onStartRadio) {
-                Icon(OrisIcons.Radio, contentDescription = "Radio", tint = ink, modifier = Modifier.size(21.dp))
+                Icon(OrisIcons.Radio, contentDescription = "Radio", tint = ink, modifier = Modifier.size(25.dp))
             }
             Press(state.onOpenQueue) {
                 Image(
                     painter = painterResource(R.drawable.flagship_queue),
                     contentDescription = "Up next",
                     colorFilter = ColorFilter.tint(ink),
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(25.dp),
                 )
             }
         }
