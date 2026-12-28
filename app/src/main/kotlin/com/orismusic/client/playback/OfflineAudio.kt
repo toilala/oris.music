@@ -44,14 +44,18 @@ interface OfflineCacheEntryPoint {
 
 /** Turns a YouTube watch address into the real stream address when the data is first read. */
 fun createResolvingFactory(context: Context): DataSource.Factory =
-    resolvingFactory(context) { videoId -> StreamQualityPicker.maxKbps(context, videoId) }
+    resolvingFactory(context, { videoId -> StreamQualityPicker.maxKbps(context, videoId) }, playback = true)
 
 /** The same resolve, pinned to one bitrate tier: what a download at a chosen quality uses. */
 fun createDownloadResolvingFactory(context: Context, capKbps: Int): DataSource.Factory =
-    resolvingFactory(context) { capKbps }
+    resolvingFactory(context, { capKbps }, playback = false)
 
 @OptIn(UnstableApi::class)
-private fun resolvingFactory(context: Context, capFor: (String) -> Int): DataSource.Factory {
+private fun resolvingFactory(
+    context: Context,
+    capFor: (String) -> Int,
+    playback: Boolean = true,
+): DataSource.Factory {
     val http = DefaultHttpDataSource.Factory()
         .setDefaultRequestProperties(mapOf("User-Agent" to "OrisMusic/1.0"))
         .setAllowCrossProtocolRedirects(true)
@@ -59,6 +63,12 @@ private fun resolvingFactory(context: Context, capFor: (String) -> Int): DataSou
         .setReadTimeoutMs(20000)
     val base = DefaultDataSource.Factory(context, http)
     return ResolvingDataSource.Factory(base) { dataSpec ->
+        // Offline only: nothing reaches the network for playback. This resolver only runs when the
+        // cache cannot serve a span, so a song saved on the phone plays and anything else stops
+        // here with a reason instead of quietly fetching it.
+        if (playback && com.orismusic.client.settings.OfflineSettings.offlineOnly) {
+            throw java.io.IOException("Offline only: this song is not saved on the phone")
+        }
         val uri = dataSpec.uri
         val host = uri.host?.lowercase()
         val isWatch = (host == "music.youtube.com" || host == "www.youtube.com" || host == "youtube.com") &&
@@ -114,6 +124,9 @@ object OfflineAudio {
     private val doneFlow = MutableStateFlow<List<SavedSong>>(emptyList())
     private val busyFlow = MutableStateFlow<Set<String>>(emptySet())
     private val failedFlow = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Set when a download was refused because the storage cap was already reached. */
+    val capBlocked = MutableStateFlow(false)
     private val statusFlow = MutableStateFlow<Map<String, OfflineStatus>>(emptyMap())
     private val qualityFlow = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
     private val gate = OfflineRefreshGate(statusFlow, busyFlow)
@@ -262,6 +275,14 @@ object OfflineAudio {
         // previous download's cleanup window, so two writers never share a cache key.
         registry(app).start(song.id, song) {
             val cache: Cache = EntryPointAccessors.fromApplication(app, OfflineCacheEntryPoint::class.java).downloadCache()
+            // The storage cap is a ceiling on new work, not a sweeper: nothing already saved is
+            // deleted to make room, the download simply does not start and the row says why.
+            val capMb = com.orismusic.client.settings.OfflineSettings.storageCapMb
+            if (capMb > 0 && cache.cacheSpace >= capMb.toLong() * 1024L * 1024L) {
+                capBlocked.value = true
+                failedFlow.update { it + song.id }
+                return@start
+            }
             // A song with its own download quality resolves at that tier; the rest follow the
             // download default, and only when that is Auto do they follow the streaming choice.
             val tier = qualityFlow.value[song.id]
