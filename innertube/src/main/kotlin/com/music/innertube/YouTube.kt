@@ -1503,6 +1503,15 @@ object YouTube {
         timedTextToCues(innerTube.timedText(track.baseUrl, captions.client).bodyAsText())
     }
 
+    /** the same track, translated into [language] by youtube itself, as timed cues */
+    suspend fun translatedCaptions(videoId: String, language: String): Result<List<CaptionCue>> = runCatching {
+        val captions = videoCaptions(videoId).getOrThrow()
+        val track = pickCaptionTrack(captions.tracks) ?: throw IllegalStateException("No captions for $videoId")
+        val cues = timedTextToCues(innerTube.timedText(track.baseUrl, captions.client, language).bodyAsText())
+        if (cues.isEmpty()) throw IllegalStateException("No translation for $videoId")
+        cues
+    }
+
     private val CAPTION_CLIENTS = listOf(
         YouTubeClient.ANDROID_VR_NO_AUTH,
         YouTubeClient.IOS,

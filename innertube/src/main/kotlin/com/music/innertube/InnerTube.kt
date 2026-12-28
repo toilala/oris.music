@@ -424,9 +424,11 @@ class InnerTube {
     }
 
     /** one caption track's cues in youtube's json timed-text format, baseUrl comes from a player response made as client and the request goes out as that client too */
-    suspend fun timedText(baseUrl: String, client: YouTubeClient) = withRetry {
+    suspend fun timedText(baseUrl: String, client: YouTubeClient, tlang: String? = null) = withRetry {
         httpClient.get(baseUrl) {
             url.parameters["fmt"] = "json3"
+            // tlang asks youtube to translate the same track into that language itself.
+            if (tlang != null) url.parameters["tlang"] = tlang
             userAgent(client.userAgent)
         }
     }
