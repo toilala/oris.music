@@ -69,10 +69,11 @@ object OrisMotion {
     /** The player sheet rising from the mini player. This is the spring the player opened with
      *  before the looks work tightened it: the sheet was wound up to settle in two thirds of the
      *  time, which reads as the animation being cut short. It is back to the slow one. */
-    fun <T> playerOpen(): TweenSpec<T> =
-        tween(5000, easing = androidx.compose.animation.core.LinearEasing)
+    fun <T> playerOpen(): SpringSpec<T> =
+        // Mochy's PLAYER curve: a 0.46s period with no bounce, so it settles without overshoot.
+        spring(1f, stiff(187f))
 
     /** The player sheet settling back into the mini player: the same spring both ways. */
-    fun <T> playerClose(): TweenSpec<T> =
-        tween(5000, easing = androidx.compose.animation.core.LinearEasing)
+    fun <T> playerClose(): SpringSpec<T> =
+        spring(1f, stiff(187f))
 }

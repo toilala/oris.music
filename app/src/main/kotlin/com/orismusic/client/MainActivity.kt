@@ -646,13 +646,17 @@ class MainActivity : ComponentActivity() {
                                             (morph.value < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
                                     }
                                     val flying = flyingState.value
+                                    // The cover is drawn whenever it can be, and its rect is a pure function
+                                    // of the sheet's own progress, so dragging backwards pulls the art back
+                                    // down into the sleeve in real time: one object, not two animations.
+                                    val coverInHand = flyFrom != null && flyPainter != null && flyFrom.width > 1f
                                     // With no sleeve rect or no painter there is nothing to fly, so the
                                     // open falls back to a plain cross-fade of the page: no window, no
                                     // empty bar, nothing to see through.
                                     val canFly = flyFrom != null && flyPainter != null && flyFrom.width > 1f
                                     // The page's own cover waits for the fly to land, then swaps in on the
                                     // same frame: two copies of the same art a few pixels apart is the tell.
-                                    val hideArt = flying
+                                    val hideArt = coverInHand && morph.value > 0.004f
                                     val from = miniRect
                                     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
                                     val releaseSpeedPx = with(androidx.compose.ui.platform.LocalDensity.current) { 300.dp.toPx() }
@@ -725,10 +729,9 @@ class MainActivity : ComponentActivity() {
                                                 // The shape relaxes from the pill's own radius to a
                                                 // square edge across the same progress, so the window
                                                 // starts as the bar and ends as the page.
-                                                val pillRadius = minOf(
-                                                    com.orismusic.client.settings.NavSettings.miniShape.radius.dp.toPx(),
-                                                    (rect?.height ?: 160f) / 2f,
-                                                )
+                                                // Mochy's PillCornerRadius, relaxing to square on the same
+                                                // progress: 20dp, not the pill's own 50dp.
+                                                val pillRadius = minOf(20.dp.toPx(), (rect?.height ?: 160f) / 2f)
                                                 sheetWindow.radius = pillRadius * rest
                                                 shape = sheetWindow
                                                 clip = true
@@ -809,18 +812,9 @@ class MainActivity : ComponentActivity() {
                                         val startTop = from?.top ?: (fullH - 160f)
                                         Box(
                                             Modifier.fillMaxSize().graphicsLayer {
-                                                // The page comes in behind the flying cover: it fades up from
-                                                // a third of the way and settles from 0.94, so the window's
-                                                // growing edge shows something fading, never a control cut in
-                                                // half.
-                                                val q = progress().coerceIn(0f, 1f)
-                                                // Only fade the page in when the cover is actually flying:
-                                                // without the overlay a faded page is an empty window.
-                                                alpha = if (flying) ((q - 0.33f) / 0.45f).coerceIn(0f, 1f) else 1f
-                                                val pageScale = 0.94f + 0.06f * q
-                                                scaleX = pageScale
-                                                scaleY = pageScale
-                                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
+                                                // Mochy's sheet carries its content at full strength the whole
+                                                // way: only the surface grows, nothing on it fades or scales.
+                                                alpha = 1f
                                             },
                                         ) {
                                         NowPlayingScreen(
@@ -849,7 +843,7 @@ class MainActivity : ComponentActivity() {
                                         // show a few pixels apart.
                                         android.util.Log.i("NAV_FLY", "morph=" + morph.value + " flying=" + flying +
                                             " from=" + flyFrom + " to=" + flyTo + " painter=" + (flyPainter != null))
-                                        if (flying) {
+                                        if (coverInHand && morph.value > 0.004f) {
                                             val coverPainter = flyPainter
                                             val coverFrom = flyFrom
                                             val coverTo = flyTo
