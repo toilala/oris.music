@@ -11,16 +11,18 @@ import time
 from playback_check import adb, PKG, screen_small
 
 FACE = PKG + '/com.orismusic.client.debug.PlayerSkinCheckActivity'
-SKINS = ('Sleeve', 'Oris', 'Label')
+# The activity matches the extra against the enum name lowercased, so the extra is
+# lowercase and the frame keeps the face's own name.
+SKINS = (('sleeve', 'Sleeve'), ('oris', 'Oris'), ('label', 'Label'))
 
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 
-for skin in SKINS:
+for extra, name in SKINS:
     adb('shell', 'am', 'force-stop', PKG)
-    adb('shell', 'am', 'start', '-n', FACE, '--es', 'skin', skin)
+    adb('shell', 'am', 'start', '-n', FACE, '--es', 'skin', extra)
     # The face settles its own art and colour from the preview covers, so a few seconds is the
     # whole wait: there is no network here and nothing to resolve.
     time.sleep(6)
-    screen_small('face_' + skin, width=520)
-    print('FRAME face=' + skin, flush=True)
+    screen_small('face_' + name, width=520)
+    print('FRAME face=' + name, flush=True)
