@@ -58,13 +58,17 @@ class LocalPlaybackCheckActivity : Activity() {
                     assets.open(if (dark) "fixture-cover-dark.jpg" else "fixture-cover.jpg").use { input -> cover.outputStream().use { input.copyTo(it) } }
                 }
             }
+            val toneId = file.toURI().toString()
             player.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     status.text = if (isPlaying) "Local audio playing" else "Local audio stopped"
                 }
             })
-            player.setMediaItem(MediaItem.Builder().setUri(file.toURI().toString())
-                .setMediaId("runtime-local-tone")
+            // The id is the file's own URI. Anything that rebuilds a media item from its id maps a
+            // bare id to a watch URL, and a local file handed to the stream resolver fails as an
+            // unavailable track; an id that is already a URI is passed through untouched.
+            player.setMediaItem(MediaItem.Builder().setUri(toneId)
+                .setMediaId(toneId)
                 .setMediaMetadata(MediaMetadata.Builder().setTitle("Runtime local tone").setArtist("Oris test").setArtworkUri(android.net.Uri.fromFile(cover)).build()).build())
             if (fixtures) seedFixtures(player, file, cover)
             player.repeatMode = Player.REPEAT_MODE_ONE
@@ -79,7 +83,7 @@ class LocalPlaybackCheckActivity : Activity() {
         val titles = listOf("Paper Lanterns", "Slow Burn Summer", "Eleven Windows", "A Very Long Song Title That Should Wrap Or Truncate Cleanly", "Night Bus Home", "Salt and Pepper Skies", "Glass Hour", "Tin Roof Rain", "Second Wind", "Harbour Lights", "The Quiet Part Loud", "Last Train Out")
         titles.forEachIndexed { i, title ->
             player.addMediaItem(MediaItem.Builder().setUri(tone.toURI().toString())
-                .setMediaId("runtime-fixture-" + (i + 2))
+                .setMediaId(tone.toURI().toString() + "#" + (i + 2))
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(if (i % 3 == 0) "Oris test" else "Fixture Artist " + (i + 1)).setArtworkUri(art).build()).build())
         }
         // Word-timed lines, one long instrumental gap after the sixth line, and two duet-tagged
@@ -94,7 +98,7 @@ class LocalPlaybackCheckActivity : Activity() {
             "Harbour lights keep turning home", "Last train out is leaving soon", "Carry what you can and let the rest go",
             "The water keeps the lanterns now",
         )
-        com.orismusic.client.lyrics.LyricsRepository.fixtures["runtime-local-tone"] = com.orismusic.client.lyrics.LyricsDocument(
+        com.orismusic.client.lyrics.LyricsRepository.fixtures[tone.toURI().toString()] = com.orismusic.client.lyrics.LyricsDocument(
             "Fixture", text.mapIndexed { i, line ->
                 val starts = listOf(1000L, 5000L, 9000L, 18000L, 21500L, 25000L) + List(10) { 34000L + it * 3500L }
                 val start = starts[i]
