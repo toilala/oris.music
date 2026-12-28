@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
@@ -220,6 +221,18 @@ fun MiniPlayer(
                     )
                 }
             }
+            // A soft shadow, low and wide, so a bar this close to the page still reads as sitting on
+            // it rather than as a hole in the list. The paper look has its rules for that job and
+            // takes none of this.
+            .then(
+                if (embedded) Modifier
+                else Modifier.shadow(
+                    elevation = 12.dp,
+                    shape = pillShape,
+                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                    spotColor = Color.Black.copy(alpha = 0.14f),
+                ),
+            )
             .then(
                 if (embedded) Modifier
                 else when (miniStyle) {

@@ -54,6 +54,7 @@ import com.orismusic.client.ui.utils.stableNavigationBars
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.orismusic.client.ui.utils.handOffToLaunchIntro
 import com.orismusic.client.ui.utils.stableNavigationBarsPadding
+import com.orismusic.client.ui.utils.stableStatusBars
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
@@ -617,16 +618,32 @@ class MainActivity : ComponentActivity() {
                                     val flyArt = conn.currentMetadata.collectAsState().value?.artworkUri?.toString()
                                     val flyPainter = com.orismusic.client.ui.components.SharedCover.get(flyArt)
                                     val flyFrom = miniCover
-                                    val flyTo = playerCover
+                                    // The target rect is arithmetic on the screen and the look, so it is
+                                    // there on the first frame: no layout callback, no race with the page.
+                                    val coverTarget = com.orismusic.client.ui.player.PlayerCoverGeometry.rect(
+                                        screenWidth = constraints.maxWidth.toFloat(),
+                                        screenHeight = fullH,
+                                        brutalist = com.orismusic.client.settings.AppearanceSettings.brutalist,
+                                        topInset = with(androidx.compose.ui.platform.LocalDensity.current) {
+                                            androidx.compose.foundation.layout.WindowInsets.stableStatusBars
+                                                .asPaddingValues().calculateTopPadding().toPx()
+                                        },
+                                        density = androidx.compose.ui.platform.LocalDensity.current.density,
+                                    )
+                                    val flyTo = coverTarget
                                     // A boolean that only flips where the flight actually starts or
                                     // stops, so the animation invalidates this once at each end
                                     // instead of on every frame.
                                     val flyingState = androidx.compose.runtime.derivedStateOf {
-                                        flyFrom != null && flyTo != null && flyPainter != null &&
+                                        flyFrom != null && flyPainter != null &&
                                             flyFrom.width > 1f && morph.value > 0.004f &&
                                             (morph.value < 0.985f || (!flightSettled && flyArt == openArt && playerCoverShown && playerArtReady != flyArt))
                                     }
                                     val flying = flyingState.value
+                                    // With no sleeve rect or no painter there is nothing to fly, so the
+                                    // open falls back to a plain cross-fade of the page: no window, no
+                                    // empty bar, nothing to see through.
+                                    val canFly = flyFrom != null && flyPainter != null && flyFrom.width > 1f
                                     // The page's own cover waits for the fly to land, then swaps in on the
                                     // same frame: two copies of the same art a few pixels apart is the tell.
                                     val hideArt = flying
@@ -694,6 +711,14 @@ class MainActivity : ComponentActivity() {
                                                 val rect = from
                                                 val startTop = rect?.top ?: (fullH - 160f)
                                                 val pt = progress()
+                                                if (!canFly) {
+                                                    // No fly available: fade the whole page in over the
+                                                    // home, with no window and no bar-shaped hole.
+                                                    alpha = pt.coerceIn(0f, 1f)
+                                                    translationY = 0f
+                                                    clip = false
+                                                    return@graphicsLayer
+                                                }
                                                 translationY = startTop * (1f - pt)
                                                 val rest = 1f - pt
                                                 sheetWindow.left = (rect?.left ?: 0f) * rest

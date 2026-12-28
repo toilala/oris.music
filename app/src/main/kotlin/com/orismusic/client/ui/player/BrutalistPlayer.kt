@@ -107,8 +107,12 @@ fun BrutalistPlayer(
         label = "brutalist seek",
     )
     Column(modifier.fillMaxSize().navigationBarsPadding().background(PAPER)) {
+        // The header's height is the geometry's own constant: the cover starts where the fly
+        // expects it to start, on every screen, without either side measuring the other.
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 14.dp),
+            Modifier.fillMaxWidth()
+                .height(com.orismusic.client.ui.player.PlayerCoverGeometry.BrutalistHeaderHeight)
+                .padding(start = 20.dp, end = 20.dp, top = 56.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
