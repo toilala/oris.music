@@ -46,10 +46,23 @@ class CaptionProbeActivity : ComponentActivity() {
                 val tracks = runCatching { YouTube.videoCaptions(id).getOrNull()?.tracks.orEmpty() }
                     .getOrElse { emptyList() }
                 val languages = tracks.mapNotNull { it.languageCode }.distinct().joinToString("/")
-                val translated = runCatching { YouTube.translatedCaptions(id, "es").getOrNull()?.size ?: 0 }
-                    .getOrElse { 0 }
+                // The code matters: a track that lists es-419 does not answer a request for "es".
+                // So probe several codes and log each count, which tells us whether the translation
+                // route works at all and which code it wants.
+                suspend fun count(code: String) = runCatching {
+                    YouTube.translatedCaptions(id, code).getOrNull()?.size ?: 0
+                }.getOrElse { 0 }
+                val tried = listOf("es", "es-419", "de", "ja")
+                // A plain loop, not joinToString: its transform is not a coroutine context, and
+                // these calls suspend.
+                val hitBuilder = StringBuilder()
+                for (code in tried) {
+                    if (hitBuilder.isNotEmpty()) hitBuilder.append(',')
+                    hitBuilder.append(code).append('=').append(count(code))
+                }
+                val hits = hitBuilder.toString()
                 val row = "probe " + id + " tracks=" + tracks.size + " langs=" + languages +
-                    " translation_es=" + translated
+                    " translations=" + hits
                 Timber.tag("OrisCaptionProbe").i(row)
                 report.append(row).append('\n')
             }
