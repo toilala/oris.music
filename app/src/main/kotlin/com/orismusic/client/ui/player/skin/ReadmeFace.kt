@@ -384,10 +384,11 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         if (playing) {
             Canvas(Modifier.size(34.dp)) {
-                val bar = size.width * 0.34f
-                drawRect(ink, topLeft = Offset(size.width * 0.06f, 0f),
+                // Chunkier than a hairline pair: the reference's pause reads as two blocks of ink.
+                val bar = size.width * 0.42f
+                drawRect(ink, topLeft = Offset(size.width * 0.05f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
-                drawRect(ink, topLeft = Offset(size.width * 0.60f, 0f),
+                drawRect(ink, topLeft = Offset(size.width * 0.53f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
             }
         } else {
