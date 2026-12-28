@@ -109,10 +109,11 @@ internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
         val apex = w - bar - gap
         val top = h * 0.10f
         val bottom = h * 0.90f
-        drawRect(
+        drawRoundRect(
             color = tint,
             topLeft = androidx.compose.ui.geometry.Offset(w - bar, top),
             size = androidx.compose.ui.geometry.Size(bar, bottom - top),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
         )
         val wedge = androidx.compose.ui.graphics.Path().apply {
             moveTo(0f, top)
@@ -121,6 +122,17 @@ internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
             close()
         }
         drawPath(wedge, tint)
+        // A round-join stroke over the filled shape rounds its corners: the wedge's point and its
+        // two back corners become curves, which is the difference between a mark and a spike.
+        drawPath(
+            wedge,
+            tint,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = bar * 0.62f,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            ),
+        )
     }
 }
 
@@ -143,10 +155,10 @@ internal fun FacePlayKey(
         label = "play squash",
     )
     Box(
+        // No disc under the mark: a filled circle on one face and bare marks on another is two
+        // transport languages, and the disc was the heaviest object on the page.
         Modifier.size(diameter.dp)
             .graphicsLayer { scaleX = squash; scaleY = squash }
-            .clip(CircleShape)
-            .background(ink)
             .pointerInput(playing) {
                 detectTapGestures(
                     onPress = {
@@ -159,21 +171,36 @@ internal fun FacePlayKey(
         contentAlignment = Alignment.Center,
     ) {
         if (playing) {
-            // Two bars, cut from the same circle: the flagship set never had a pause mark.
-            Canvas(Modifier.size((diameter * 0.34f).dp)) {
-                val bar = size.width * 0.3f
-                drawRect(page, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, 0f),
-                    size = androidx.compose.ui.geometry.Size(bar, size.height))
-                drawRect(page, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.58f, 0f),
-                    size = androidx.compose.ui.geometry.Size(bar, size.height))
+            // Two rounded bars.
+            Canvas(Modifier.size((diameter * 0.46f).dp)) {
+                val bar = size.width * 0.30f
+                drawRoundRect(
+                    ink,
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                )
+                drawRoundRect(
+                    ink,
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width - bar, 0f),
+                    size = androidx.compose.ui.geometry.Size(bar, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                )
             }
         } else {
-            Image(
-                painter = painterResource(R.drawable.flagship_play),
-                contentDescription = "Play",
-                colorFilter = ColorFilter.tint(page),
-                modifier = Modifier.size((diameter * 0.42f).dp),
-            )
+            // A play mark with no points on it: every corner is a curve.
+            Canvas(Modifier.size((diameter * 0.52f).dp)) {
+                val r = size.width * 0.18f
+                val shape = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(r, 0f)
+                    lineTo(size.width - r * 0.7f, size.height * 0.5f - r * 0.5f)
+                    quadraticBezierTo(size.width, size.height * 0.5f, size.width - r * 0.7f, size.height * 0.5f + r * 0.5f)
+                    lineTo(r, size.height)
+                    quadraticBezierTo(0f, size.height * 0.5f, r, 0f)
+                    close()
+                }
+                drawPath(shape, ink)
+            }
         }
     }
 }

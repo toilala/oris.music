@@ -829,10 +829,45 @@ private fun VinylTimes(state: PlayerFaceState) {
             kotlinx.coroutines.delay(250)
         }
     }
-    Row(Modifier.fillMaxWidth()) {
-        Text(vinylClock(pos), color = PlayerTextButtonColor.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.weight(1f))
-        Text(vinylClock(state.duration), color = PlayerTextButtonColor.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+    // Read once, outside the draw scope: the button colour is a composable read, and a draw
+    // lambda is not a composable context.
+    val tick = PlayerTextButtonColor
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(vinylClock(pos), color = tick.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+        // The line the two clocks were sitting either side of with nothing between them. It is the
+        // seek, thin as the face's other rules, and it drags.
+        SeekBand(
+            position = { pos },
+            duration = state.duration.coerceAtLeast(1L),
+            onSeekTo = state.onSeekTo,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            bandHeight = 30.dp,
+            thumbResting = 0f,
+            // Named, not trailing: the last parameter of SeekBand is the times slot, so a trailing
+            // lambda lands there and the draw code has no DrawScope to read its size from.
+            draw = { fraction, _, _ ->
+            val cy = size.height / 2f
+            val bar = 2.dp.toPx()
+            drawLine(
+                tick.copy(alpha = 0.26f),
+                androidx.compose.ui.geometry.Offset(0f, cy),
+                androidx.compose.ui.geometry.Offset(size.width, cy),
+                bar,
+                androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+            val x = size.width * fraction
+            if (x > 0.5f) {
+                drawLine(
+                    tick.copy(alpha = 0.82f),
+                    androidx.compose.ui.geometry.Offset(0f, cy),
+                    androidx.compose.ui.geometry.Offset(x, cy),
+                    bar,
+                    androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+            }
+            },
+        )
+        Text(vinylClock(state.duration), color = tick.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
     }
 }
 
