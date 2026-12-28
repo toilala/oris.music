@@ -109,8 +109,8 @@ private val ArmMetalDark = Color(0xFF3A3A40)
 // The disc hangs off the top left of the face: centre off-frame, most of the record visible.
 // The tonearm pivots off the disc's top right shoulder, far enough out that the wand reads
 // like a real deck's: down from the corner onto the rim.
-private const val ArmPivotX = 0.92f
-private const val ArmPivotY = 0.10f
+private const val ArmPivotX = 1.06f
+private const val ArmPivotY = 0.04f
 // 33 1/3 rpm in degrees per second.
 
 private fun armAngleFor(positionMs: Long, durationMs: Long, startDeg: Float, endDeg: Float): Float =
@@ -267,9 +267,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             val swing = Math.toDegrees(acos(cosA).toDouble()).toFloat()
             return if (armRight) phiDeg - swing else phiDeg + swing
         }
-        // The needle lands inside the rim, not on it: the rim ring is the seek, and a stylus
-        // sitting on the same point made the two read as one smudge on the edge.
-        val armStart = armTheta(discR * 0.90f)
+        val armStart = armTheta(discR * 0.985f)
         val armEnd = armTheta(discR * 0.52f)
 
         val armAngle = remember(armStart) { Animatable(armStart) }
@@ -408,7 +406,20 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             Box(
                 Modifier.size(discDp * VinylSettings.label.k).align(Alignment.Center)
                     .clip(CircleShape).background(labelInk),
-            )
+            ) {
+                // A record's label carries the art, small and round. A flat disc of colour reads
+                // as a placeholder however good the colour is.
+                com.orismusic.client.ui.components.Artwork(
+                    state.artUrl,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = 0.94f },
+                    CircleShape,
+                    state.title,
+                    px = 400,
+                )
+                // A thin wash of the label's own colour over the art, so the spindle and the paper
+                // ring still read as print on a label rather than as a photo in a hole.
+                Box(Modifier.fillMaxSize().background(labelInk.copy(alpha = 0.14f)))
+            }
             // The spindle: a punched hole, with a lit edge on the top of the bore and a shadow
             // inside it, so it reads as a hole in paper rather than a dark dot.
             Box(
@@ -459,47 +470,9 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                     // says, because a second slider for the same line was a setting he would find in
                     // five minutes and call dead.
                     val ringPx = com.orismusic.client.settings.PlayerSettings.seekWeight.weightDp.dp.toPx()
-                    if (arcAlpha > 0.01f && VinylSettings.ring) {
-                        drawArc(
-                            LabelRed.copy(alpha = 0.22f * arcAlpha), enterDeg, sweepAll, false,
-                            topLeft = Offset(discC.x - rArc, discC.y - rArc),
-                            size = Size(rArc * 2, rArc * 2),
-                            style = Stroke(ringPx, cap = StrokeCap.Round),
-                        )
-                        if (progress > 0.002f) {
-                            // A soft glow under the played arc, then the arc itself running
-                            // from the label's red into warm metal as the side goes on.
-                            drawArc(
-                                RimWarm.copy(alpha = 0.18f * arcAlpha), enterDeg, progress * sweepAll, false,
-                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
-                                size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx * 2.4f, cap = StrokeCap.Butt),
-                            )
-                            drawArc(
-                                Brush.sweepGradient(
-                                    0f to LabelRed.copy(alpha = arcAlpha),
-                                    0.55f to LabelRed.copy(alpha = arcAlpha),
-                                    1f to RimWarm.copy(alpha = arcAlpha),
-                                    center = discC,
-                                ),
-                                enterDeg, progress * sweepAll, false,
-                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
-                                size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx, cap = StrokeCap.Butt),
-                            )
-                        }
-                        // The stylus trace on a fresh side: a brighter pass over the same rim.
-                        if (trace.value > 0.01f && progress > 0.002f) {
-                            drawArc(
-                                Color.White.copy(alpha = 0.55f * trace.value), enterDeg,
-                                progress * sweepAll * trace.value.coerceAtLeast(0.15f), false,
-                                topLeft = Offset(discC.x - rArc, discC.y - rArc),
-                                size = Size(rArc * 2, rArc * 2),
-                                style = Stroke(ringPx + 1.5.dp.toPx(), cap = StrokeCap.Butt),
-                            )
-                        }
-                    }
-
+                    // No seek arc on this face: the arm is the position, and two indicators on the
+                    // same rim read as one smudge. The rim is still the drag target, it just
+                    // does not draw a second playhead.
                     if (armOn) drawArm(pivot, armAngle.value, reach, armLift.value)
                 }
                 .pointerInput(state.duration) {
@@ -600,7 +573,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // Top bar, as before.
         Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).stableStatusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).pressClickable(state.onCollapse, 0.9f), Alignment.Center) {
-                Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
+                Icon(OrisIcons.KeyboardArrowDown, "Collapse", tint = PlayerTextButtonColor.copy(alpha = 0.7f), modifier = Modifier.size(28.dp))
             }
         }
 
@@ -638,9 +611,13 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
             StackKey("PREV", mark = {
                 SkipMark(back = true, tint = PlayerTextButtonColor, size = 26)
             }, enabled = state.canPrevious) { stackTick(); state.onPrevious() }
-            FacePlayKey(state.playing, PlayerTextButtonColor, Color(0xFF101010), {
-                stackTick(); state.onPlayPause()
-            }, diameter = 72)
+            // The play key sits in the same slot as every other key, at the size the stack can
+            // carry: the 72dp disc was the heaviest object on the page and broke the rhythm.
+            StackKey("PLAY", mark = {
+                FacePlayKey(state.playing, PlayerTextButtonColor, Color(0xFF101010), {
+                    stackTick(); state.onPlayPause()
+                }, diameter = 44)
+            }) { stackTick(); state.onPlayPause() }
             StackKey("NEXT", mark = {
                 SkipMark(back = false, tint = PlayerTextButtonColor, size = 26)
             }, enabled = state.canNext) { stackTick(); state.onNext() }
@@ -767,46 +744,31 @@ private fun DrawScope.drawArm(pivot: Offset, angleDeg: Float, reach: Float, lift
     // The wand and its shadow.
     drawLine(Color.Black.copy(alpha = shadowAlpha),
         Offset(pivot.x + shadowOff.x, pivot.y + shadowOff.y),
-        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), 8.5.dp.toPx(), StrokeCap.Round)
-    drawLine(ArmMetal, pivot, tip, 7.dp.toPx(), StrokeCap.Round)
-    // A darker line down the middle of the wand gives it a round body rather than a stroke.
-    drawLine(ArmMetalDark.copy(alpha = 0.55f), pivot, tip, 2.6.dp.toPx(), StrokeCap.Round)
+        Offset(tip.x + shadowOff.x, tip.y + shadowOff.y), 5.5.dp.toPx(), StrokeCap.Round)
+    drawLine(ArmMetal, pivot, tip, 4.5.dp.toPx(), StrokeCap.Round)
 
     // The headshell: a cartridge block at the tip, angled into the groove, stylus under it.
     rotate(swung - 14f, pivot = tip) {
         drawRoundRect(
             ArmMetalDark,
-            topLeft = Offset(tip.x - 5.dp.toPx(), tip.y - 8.dp.toPx()),
-            size = Size(31.dp.toPx(), 16.dp.toPx()),
-            cornerRadius = CornerRadius(7.dp.toPx()),
+            topLeft = Offset(tip.x - 4.dp.toPx(), tip.y - 6.dp.toPx()),
+            size = Size(26.dp.toPx(), 12.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
         )
         drawRoundRect(
             Color(0xFF17171A),
-            topLeft = Offset(tip.x + 16.dp.toPx(), tip.y - 4.5.dp.toPx()),
-            size = Size(11.dp.toPx(), 9.dp.toPx()),
-            cornerRadius = CornerRadius(4.dp.toPx()),
+            topLeft = Offset(tip.x + 14.dp.toPx(), tip.y - 3.5.dp.toPx()),
+            size = Size(9.dp.toPx(), 7.dp.toPx()),
+            cornerRadius = CornerRadius(2.dp.toPx()),
         )
     }
     val perp = Offset(-dir.y, dir.x)
     drawLine(
         Color(0xFF101013),
-        Offset(tip.x + perp.x * 9.dp.toPx(), tip.y + perp.y * 9.dp.toPx()),
-        Offset(tip.x + perp.x * 18.dp.toPx(), tip.y + perp.y * 18.dp.toPx()),
-        3.dp.toPx(), StrokeCap.Round,
+        Offset(tip.x + perp.x * 8.dp.toPx(), tip.y + perp.y * 8.dp.toPx()),
+        Offset(tip.x + perp.x * 15.dp.toPx(), tip.y + perp.y * 15.dp.toPx()),
+        2.5.dp.toPx(), StrokeCap.Round,
     )
-}
-
-/**
- * A line of lyrics ends on a word. Cutting inside one leaves half a word and an ellipsis, which
- * reads as a typo on a page whose only job is the words; so the cut backs up to the last space
- * that still leaves most of the line, and the ellipsis follows a whole word.
- */
-private fun cutAtWord(text: String, budget: Int): String {
-    if (text.length <= budget) return text
-    val head = text.take(budget)
-    val space = head.lastIndexOf(' ')
-    val kept = if (space > budget / 2) head.take(space) else head
-    return kept.trimEnd().trimEnd(',', '.', ';', ':') + "…"
 }
 
 /** The sung line in its own voice, a line either side softer. Nothing at all without timed lyrics. */
@@ -837,21 +799,21 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val before = textAt(at - 1)
                 val now = if (at >= 0) textAt(at) else ""
                 val after = textAt(at + 1)
-                if (before.isNotEmpty()) Text(cutAtWord(before, 44), style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Clip)
+                if (before.isNotEmpty()) Text(before, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The sung line and the song title used to sit here in the same weight, size and
                 // white, so the sleeve read as one block. No slant: the name above stays the
                 // boldest, brightest thing on the page, and the line being sung is a lighter
                 // weight in warm paper, a step smaller, so the eye knows which is the song's name
                 // and which is the song.
                 if (now.isNotEmpty()) Text(
-                    cutAtWord(now, 150),
+                    now,
                     style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.1.sp),
                     fontWeight = FontWeight.Normal,
                     color = Color(0xFFF0E2CC),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (after.isNotEmpty()) Text(cutAtWord(after, 88), style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Clip)
+                if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -884,23 +846,33 @@ private fun vinylClock(ms: Long): String {
 /** One key of the side stack: the app's mark over its word, with the press spring. */
 @Composable
 private fun StackKey(
-    word: String,
+    word: String?,
     active: Boolean = false,
     enabled: Boolean = true,
     mark: @Composable () -> Unit,
     onClick: () -> Unit,
 ) {
     Press(onClick, enabled = enabled) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Every key is the same height whether or not it carries a word, so the spacing down the
+        // stack is one rhythm: the play key used to be taller and pushed its neighbours apart.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.height(46.dp),
+        ) {
             mark()
-            androidx.compose.material3.Text(
-                word,
-                color = if (active) PlayerTextButtonColor else PlayerTextButtonColor.copy(alpha = 0.62f),
-                fontSize = 8.sp,
-                letterSpacing = 1.2.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                maxLines = 1,
-            )
+            if (word != null) {
+                androidx.compose.material3.Text(
+                    word,
+                    color = if (active) PlayerTextButtonColor else PlayerTextButtonColor.copy(alpha = 0.62f),
+                    fontSize = 8.sp,
+                    letterSpacing = 1.2.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
+
+
