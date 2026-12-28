@@ -1596,6 +1596,9 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
                 if (status.items.isNotEmpty()) {
                     pinnedMediaId = status.items.getOrNull(status.mediaItemIndex)?.mediaId
                     player.setMediaItems(status.items, status.mediaItemIndex, status.position)
+                    // One queue at a time: a blend started for the previous list stops with it,
+                    // so the old queue cannot keep sounding over the new one.
+                    crossfadeEngine?.onQueueReplaced()
                     // Intent to play goes down before prepare so autoplay starts the moment the
                     // stream is ready, and a slow resolve never leaves a loaded-but-stopped queue.
                     player.playWhenReady = playWhenReady

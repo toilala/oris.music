@@ -79,6 +79,15 @@ class CrossfadeEngine(
         }
     }
 
+    /**
+     * A new queue replaces the old one. A blend in flight belongs to the old queue: the aux
+     * player is still sounding the next song of a list that no longer exists, so it stops here
+     * and the main player takes back the volume for the song that has just become current.
+     */
+    fun onQueueReplaced() {
+        if (inBlend || preparedForId != null) cancelBlend()
+    }
+
     fun release() {
         watchJob?.cancel()
         rampJob?.cancel()
