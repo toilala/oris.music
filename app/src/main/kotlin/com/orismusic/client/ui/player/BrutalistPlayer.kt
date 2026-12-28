@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,7 @@ fun BrutalistPlayer(
     // The song's picture, carried as a plate on the page. Type alone asked a person to read the
     // name to know what was playing.
     art: String? = null,
+    artAlpha: () -> Float = { 1f },
     position: Long,
     duration: Long,
     playing: Boolean,
@@ -132,10 +134,12 @@ fun BrutalistPlayer(
         if (!art.isNullOrBlank()) {
             // The whole plate, not a crop of it: a portrait sleeve inside a square frame was losing
             // a hair off the top and bottom, which on a print page reads as a printing mistake.
-            com.orismusic.client.ui.components.Artwork(
-                art, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape, title, px = 1200,
-                uncropped = true,
-            )
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = artAlpha() }) {
+                com.orismusic.client.ui.components.Artwork(
+                    art, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape, title, px = 1200,
+                    uncropped = true,
+                )
+            }
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(INK))
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp)) {

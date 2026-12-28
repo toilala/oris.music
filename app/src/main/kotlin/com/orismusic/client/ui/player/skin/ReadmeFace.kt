@@ -29,11 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -54,12 +57,15 @@ import com.orismusic.client.ui.theme.OrisIcons
  * fraction of the screen's height read off that screenshot, so the page lands in the same place on
  * any phone instead of drifting with the text above it.
  *
+ * The page under the art is the art: the cover's own picture, blurred and washed with its own
+ * colour, so the light under the artwork is the light inside it and the art's foot has nowhere to
+ * end. That is the difference between this face and a dark page with a picture on top.
+ *
  * The Oris face is not this face: it keeps its own layout and stays in the picker as an option.
  */
 @Composable
 fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val tone = rememberCoverTone(state.artUrl, state.previewArt)
-    // The page under the cover is the cover's own colour, eased rather than cut on a song change.
     val page: Color = animateColorAsState(WashColour.page(tone.dominant), tween(700), label = "readme page").value
     val ink = Color.White
     SideEffect { PlayerInk.dark = false }
@@ -67,12 +73,12 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
         val h = maxHeight
         val w = maxWidth
-        // The left and right margin the screenshot uses: 7.3% of the width, which is the same
-        // rule for the title, the seek, the times and the words.
+        // The margin the screenshot uses: 7.3% of the width, one rule for the title, the seek,
+        // the times and the words.
         val side = w * 0.073f
 
-        // 1. The page: the cover's colour, with its own picture washed over it so the half of the
-        //    screen below the art still belongs to the art.
+        // 1. The page: the cover's own picture, blurred past recognition but never past its
+        //    colour, so the half of the screen under the art is lit by the art.
         Box(Modifier.fillMaxSize().background(page))
         tone.picture?.let { picture ->
             Image(
@@ -80,14 +86,15 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = 1.25f; scaleY = 1.25f; alpha = 0.34f }
-                    .blur(72.dp),
+                    .graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }
+                    .blur(64.dp),
             )
-            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.72f)))
+            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.42f)))
         }
 
-        // 2. The cover: full width, from the very top, its rect ending at 45% of the height. It
-        //    dissolves into the page at its foot instead of stopping on an edge.
+        // 2. The cover: full width, from the very top, its rect ending at 45% of the height. Its
+        //    foot dissolves over a long gradient into the page, which is made of the same picture,
+        //    so there is no edge to see where the art stops.
         Box(Modifier.fillMaxWidth().height(h * 0.45f).graphicsLayer { alpha = state.artworkAlpha() }) {
             val preview = state.previewArt
             if (state.artUrl == null && preview != null) {
@@ -102,18 +109,18 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
         }
 
-        // 3. A scrim from the art's foot down: it hands the bottom of the screen to the words and
-        //    keeps the top of the art readable under the status bar.
+        // 3. The darkening the words need, in the page's own colour rather than black, and a
+        //    scrim at the top so the clock stays readable over a bright cover.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf<Pair<Float, Color>>(
-                        0f to Color.Black.copy(alpha = 0.34f),
-                        0.12f to Color.Transparent,
+                        0f to Color.Black.copy(alpha = 0.30f),
+                        0.10f to Color.Transparent,
                         0.34f to Color.Transparent,
-                        0.46f to Color.Black.copy(alpha = 0.30f),
-                        0.60f to Color.Black.copy(alpha = 0.62f),
-                        1f to Color.Black.copy(alpha = 0.80f),
+                        0.52f to page.copy(alpha = 0.30f),
+                        0.70f to page.copy(alpha = 0.44f),
+                        1f to page.copy(alpha = 0.58f),
                     ),
                 ),
             ),
@@ -135,14 +142,14 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Press(state.onToggleLike) {
+            RingedMark(state.onToggleLike, 28.dp) {
                 Image(
                     painter = painterResource(
                         if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
                     ),
                     contentDescription = if (state.liked) "Liked" else "Like",
                     colorFilter = ColorFilter.tint(ink),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(15.dp),
                 )
             }
         }
@@ -157,12 +164,25 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 .padding(start = side, end = side).artistTap(state),
         )
 
-        FaceSeek(
-            state,
-            ink,
-            ink,
-            modifier = Modifier.fillMaxWidth().offset(y = h * 0.628f).padding(start = side, end = side),
-            showTimes = false,
+        // 5. The seek: the played part simply ends, in a cap a hair taller than the bar. There is
+        //    no dot riding on this face's line.
+        SeekBand(
+            position = { state.position() },
+            duration = state.duration.coerceAtLeast(1L),
+            onSeekTo = state.onSeekTo,
+            modifier = Modifier.fillMaxWidth().offset(y = h * 0.626f).padding(start = side, end = side),
+            bandHeight = 34.dp,
+            thumbResting = 0f,
+            draw = { fraction, _, _ ->
+                val cy = size.height / 2f
+                val bar = 3.dp.toPx()
+                drawLine(ink.copy(alpha = 0.34f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
+                val x = size.width * fraction
+                if (x > 0.5f) {
+                    drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
+                    drawLine(ink, Offset(x, cy - 3.dp.toPx()), Offset(x, cy + 3.dp.toPx()), bar + 1.dp.toPx(), StrokeCap.Round)
+                }
+            },
         )
 
         Row(
@@ -179,28 +199,26 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             )
         }
 
-        // 5. The transport, as bare marks with no discs around them.
+        // 6. The transport: fat marks with no discs, the same weight as the title rather than
+        //    hairlines drawn beside it.
         Row(
             Modifier.fillMaxWidth().offset(y = h * 0.741f).padding(start = side, end = side),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Press(state.onPrevious, enabled = state.canPrevious) {
-                SkipMark(back = true, tint = ink, size = 40)
-            }
+            Press(state.onPrevious, enabled = state.canPrevious) { FatSkip(back = true, ink = ink) }
             Press(state.onPlayPause) { BarePlayKey(state.playing, ink) }
-            Press(state.onNext, enabled = state.canNext) {
-                SkipMark(back = false, tint = ink, size = 40)
-            }
+            Press(state.onNext, enabled = state.canNext) { FatSkip(back = false, ink = ink) }
         }
 
-        // 6. Four marks, each inside a thin ring: like, words, up next, more.
+        // 7. Four marks, each inside a thin ring, gathered around the middle the way the
+        //    screenshot has them.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.838f).padding(start = side, end = side),
+            Modifier.fillMaxWidth().offset(y = h * 0.832f).padding(start = w * 0.18f, end = w * 0.18f),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RingedMark(state.onToggleLike) {
+            RingedMark(state.onToggleLike, 34.dp) {
                 Image(
                     painter = painterResource(
                         if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
@@ -210,10 +228,10 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     modifier = Modifier.size(17.dp),
                 )
             }
-            RingedMark(state.onOpenLyrics) {
+            RingedMark(state.onOpenLyrics, 34.dp) {
                 Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(17.dp))
             }
-            RingedMark(state.onOpenQueue) {
+            RingedMark(state.onOpenQueue, 34.dp) {
                 Image(
                     painter = painterResource(R.drawable.flagship_queue),
                     contentDescription = "Up next",
@@ -221,12 +239,13 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     modifier = Modifier.size(17.dp),
                 )
             }
-            RingedMark(state.onOpenTray) {
+            RingedMark(state.onOpenTray, 34.dp) {
                 Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(17.dp))
             }
         }
 
-        // 7. The hairline, with its dot at the left end, then the song's two lines under it.
+        // 8. The hairline, with its dot at the left end, then the song's two lines under it: the
+        //    one just sung dim above, the one being sung bright below.
         Row(
             Modifier.fillMaxWidth().offset(y = h * 0.884f).padding(start = side, end = side),
             verticalAlignment = Alignment.CenterVertically,
@@ -236,21 +255,20 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         Column(
-            Modifier.fillMaxWidth().offset(y = h * 0.896f).padding(start = side, end = side)
+            Modifier.fillMaxWidth().offset(y = h * 0.906f).padding(start = side, end = side)
                 .navigationBarsPadding(),
         ) {
             val at = state.position() - state.lyricOffsetMs
             val lines = state.lyricLines
             val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
-            // The screenshot has the line just sung dim above the line being sung, so the bright
-            // line is the lower of the two.
             val sung = lines.getOrNull(index)?.text?.trim().orEmpty()
             val before = lines.getOrNull(index - 1)?.text?.trim().orEmpty()
             if (before.isNotEmpty()) {
                 Text(
                     before,
-                    color = ink.copy(alpha = 0.42f),
+                    color = ink.copy(alpha = 0.34f),
                     fontSize = 13.sp,
+                    lineHeight = 27.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -258,8 +276,9 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             if (sung.isNotEmpty()) {
                 Text(
                     sung,
-                    color = ink.copy(alpha = 0.95f),
+                    color = ink.copy(alpha = 0.97f),
                     fontSize = 13.sp,
+                    lineHeight = 27.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -281,9 +300,9 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Erases the art towards its foot so it ends in the page instead of on a straight edge: a
- * destination-in gradient multiplies what is already drawn by its own alpha, which fades the
- * picture itself rather than painting over it.
+ * Erases the art towards its foot over a long, soft gradient so it ends in the page instead of on
+ * a straight edge: a destination-in gradient multiplies what is already drawn by its own alpha,
+ * which fades the picture itself rather than painting over it.
  */
 private fun Modifier.dissolve(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -293,9 +312,10 @@ private fun Modifier.dissolve(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.58f to Color.Black,
-                    0.80f to Color.Black.copy(alpha = 0.72f),
-                    0.94f to Color.Black.copy(alpha = 0.22f),
+                    0.42f to Color.Black,
+                    0.62f to Color.Black.copy(alpha = 0.82f),
+                    0.80f to Color.Black.copy(alpha = 0.52f),
+                    0.92f to Color.Black.copy(alpha = 0.20f),
                     1f to Color.Transparent,
                 ),
             ),
@@ -309,10 +329,10 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         if (playing) {
             Canvas(Modifier.size(28.dp)) {
-                val bar = size.width * 0.26f
-                drawRect(ink, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.10f, 0f),
+                val bar = size.width * 0.32f
+                drawRect(ink, topLeft = Offset(size.width * 0.08f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
-                drawRect(ink, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.64f, 0f),
+                drawRect(ink, topLeft = Offset(size.width * 0.60f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
             }
         } else {
@@ -326,12 +346,32 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
     }
 }
 
+/** Previous or next as the screenshot draws them: a filled triangle with a bar beside it. */
+@Composable
+private fun FatSkip(back: Boolean, ink: Color) {
+    Canvas(Modifier.size(44.dp)) {
+        val height = size.height * 0.86f
+        val top = (size.height - height) / 2f
+        val barW = size.width * 0.15f
+        val barLeft = if (back) size.width * 0.10f else size.width * 0.75f
+        drawRect(ink, topLeft = Offset(barLeft, top), size = androidx.compose.ui.geometry.Size(barW, height))
+        val path = Path()
+        val triangleLeft = if (back) size.width * 0.30f else size.width * 0.05f
+        val triangleRight = if (back) size.width * 0.95f else size.width * 0.70f
+        path.moveTo(if (back) triangleRight else triangleLeft, top)
+        path.lineTo(if (back) triangleRight else triangleLeft, top + height)
+        path.lineTo(if (back) triangleLeft else triangleRight, top + height / 2f)
+        path.close()
+        drawPath(path, ink)
+    }
+}
+
 /** A mark inside a thin ring, on a 48dp target so the ring can stay as small as the reference. */
 @Composable
-private fun RingedMark(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun RingedMark(onClick: () -> Unit, ring: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     Press(onClick) {
         Box(
-            Modifier.size(34.dp).border(1.dp, Color.White.copy(alpha = 0.62f), CircleShape),
+            Modifier.size(ring).border(1.dp, Color.White.copy(alpha = 0.62f), CircleShape),
             contentAlignment = Alignment.Center,
         ) { content() }
     }

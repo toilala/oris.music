@@ -68,7 +68,7 @@ def dock_tabs():
 def player_open():
     """The player's own close control: a chevron with the label in the first look, the word
     CLOSE in the paper one. Matching only one of them is what stopped the collapse leg."""
-    return has_label('Collapse player') or has_label('CLOSE')
+    return has_label('Collapse player') or has_label('CLOSE') or has_label('Close')
 
 
 def has_label(fragment):
@@ -138,6 +138,69 @@ def wait_pill(seconds=45):
             return found
         time.sleep(1)
     return None
+
+
+def motionevent(kind, x, y):
+    """A finger the harness can hold. `input swipe` is a whole gesture with its own release, so
+    it can never photograph the sheet while it is still in a hand; a DOWN, a few MOVEs and an UP
+    can. The command only exists on newer platforms, so its absence is reported, not assumed."""
+    r = subprocess.run(['adb', 'shell', 'input', 'motionevent', kind, str(int(x)), str(int(y))],
+                       capture_output=True)
+    text = (r.stdout or b'').decode(errors='replace') + (r.stderr or b'').decode(errors='replace')
+    if 'Unknown' in text or 'Error' in text:
+        print('MOTIONEVENT ' + kind + ' refused: ' + text.strip()[:120], flush=True)
+        return False
+    return True
+
+
+def drag_frames(tag):
+    """The sheet in the hand, photographed while it is held.
+
+    Two legs: dragged down and let go past the commit, and dragged down then brought back up so
+    it returns. The cover has to sit in the sleeve's rect for the whole of both, because it rides
+    the sheet's own progress rather than an animation of its own.
+    """
+    for leg, moves in (
+        ('throwback', [(1250, 'a'), (1650, 'b'), (960, None)]),
+        ('drop', [(1250, 'a'), (1750, 'b'), (2150, None)]),
+    ):
+        pill = wait_pill(25)
+        if pill is None:
+            print('DRAG NO PILL ' + tag + ' ' + leg, flush=True)
+            return
+        adb('shell', 'input', 'tap', str(pill[0]), str(pill[1]))
+        opened = False
+        for _ in range(24):
+            if player_open():
+                opened = True
+                break
+            time.sleep(0.25)
+        if not opened:
+            print('DRAG NEVER OPENED ' + tag + ' ' + leg, flush=True)
+            return
+        time.sleep(1.8)
+        grab_x, grab_y = pill[0], 900
+        if not motionevent('DOWN', grab_x, grab_y):
+            print('DRAG UNSUPPORTED ' + tag, flush=True)
+            adb('shell', 'input', 'keyevent', '4')
+            time.sleep(1.5)
+            return
+        for y, shot in moves:
+            # Two moves per step, so the sheet follows a finger rather than a jump.
+            motionevent('MOVE', grab_x, (grab_y + y) // 2)
+            time.sleep(0.12)
+            motionevent('MOVE', grab_x, y)
+            time.sleep(0.45)
+            if shot:
+                screen_small('pill_' + tag + '_drag_' + leg + '_' + shot)
+                print('DRAG HELD ' + tag + ' ' + leg + ' at y=' + str(y), flush=True)
+            grab_y = y
+        motionevent('UP', grab_x, grab_y)
+        time.sleep(1.5)
+        screen_small('pill_' + tag + '_drag_' + leg + '_after')
+        if player_open():
+            adb('shell', 'input', 'keyevent', '4')
+            time.sleep(1.8)
 
 
 def record_start(name, seconds):
@@ -242,6 +305,7 @@ def look(brutalist, tag):
     else:
         adb('shell', 'input', 'keyevent', '4')
         time.sleep(2)
+    drag_frames(tag)
     # The foot of a scrolling page: the last row has to clear the whole stack, not sit under it.
     for _ in range(5):
         adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '300')
