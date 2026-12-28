@@ -187,10 +187,9 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 val bar = 3.dp.toPx()
                 drawLine(ink.copy(alpha = 0.34f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
                 val x = size.width * fraction
-                if (x > 0.5f) {
-                    drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
-                    drawLine(ink, Offset(x, cy - 3.dp.toPx()), Offset(x, cy + 3.dp.toPx()), bar + 1.dp.toPx(), StrokeCap.Round)
-                }
+                // The played part simply ends, rounded, at the height of the bar: no cap standing
+                // up on it and no dot riding on it.
+                if (x > 0.5f) drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
             },
         )
 
