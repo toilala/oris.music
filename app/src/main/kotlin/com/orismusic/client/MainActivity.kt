@@ -629,7 +629,10 @@ class MainActivity : ComponentActivity() {
                                     val coverTarget = com.orismusic.client.ui.player.PlayerCoverGeometry.rect(
                                         screenWidth = constraints.maxWidth.toFloat(),
                                         screenHeight = fullH,
-                                        brutalist = com.orismusic.client.settings.AppearanceSettings.brutalist,
+                                        look = com.orismusic.client.ui.player.PlayerCoverGeometry.lookOf(
+                                            brutalist = com.orismusic.client.settings.AppearanceSettings.brutalist,
+                                            skin = com.orismusic.client.settings.PlayerSettings.skin,
+                                        ),
                                         topInset = with(androidx.compose.ui.platform.LocalDensity.current) {
                                             androidx.compose.foundation.layout.WindowInsets.stableStatusBars
                                                 .asPaddingValues().calculateTopPadding().toPx()
