@@ -388,7 +388,8 @@ fun NowPlayingScreen(
             val likedSongs by library.liked.collectAsState()
             val savedSong = remember(metadata, index) { connection.currentSavedSong() }
             com.orismusic.client.ui.player.BrutalistPlayer(
-                title = title, artist = artist, art = art, position = position, duration = duration,
+                title = title, artist = artist, art = art, artAlpha = artworkAlpha,
+                position = position, duration = duration,
                 playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
                 onPlayPause = { connection.togglePlayPause() },
                 onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
@@ -521,6 +522,10 @@ fun NowPlayingScreen(
                         .padding(top = blockTop)
                         .fillMaxWidth()
                         .height(coverSide)
+                        // The page's own cover steps aside while the flying cover is in the air, and
+                        // comes back on the frame the fly lands: two copies a few pixels apart is the
+                        // classic tell.
+                        .graphicsLayer { alpha = artworkAlpha() }
                         // The foot dissolves into the page on BitChord's curve rather than a
                         // straight ramp: smootherstep has no slope at either end, so the fade has
                         // no line where it starts and none where it finishes.
@@ -1035,6 +1040,7 @@ fun NowPlayingScreen(
                 repeatMode = repeatMode, onRepeat = { connection.toggleRepeatMode() },
                 queueOpen = queueOpen, ended = playbackState == Player.STATE_ENDED,
                 lyricLines = faceLyrics, lyricOffsetMs = com.orismusic.client.settings.LyricTiming.offset(mediaId).toLong(),
+                artworkAlpha = artworkAlpha,
             )
             activeFace?.invoke(faceState, Modifier.fillMaxSize())
         }
