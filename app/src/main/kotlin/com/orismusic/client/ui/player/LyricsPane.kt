@@ -252,7 +252,9 @@ fun LyricsPane(connection: PlayerConnection, onClose: () -> Unit, embedded: Bool
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
     // An untimed sheet has no sung line; the estimate is what the list follows and what it marks.
     val plainActive = if (document?.timed == true) -1 else document?.let { plainAnchorRow(it.lines, position + lyricOffset, duration.coerceAtLeast(0L)) } ?: -1
-    val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
+    val romanizedLines = rememberRomanizedLines(document)
+    val lyricLines = rememberTranslatedLines(id, romanizedLines ?: document?.lines, document?.timed == true)
+        ?: romanizedLines ?: (document?.lines ?: emptyList())
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -981,6 +983,41 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
     return lines
 }
 
+/**
+ * Translated view of the lines, or null when translation is off or the song has no translation.
+ * Only [LyricLine.translatedText] is filled, so timing, selection and sharing keep working on the
+ * same line objects. The translation is youtube's own of the song's caption track, in the phone's
+ * language; a line whose translation matches it is left alone.
+ */
+@Composable
+private fun rememberTranslatedLines(id: String?, lines: List<LyricLine>?, timed: Boolean): List<LyricLine>? {
+    val settings = com.orismusic.client.settings.PlayerSettings
+    if (!settings.lyricsTranslate) return null
+    val language = remember { java.util.Locale.getDefault().language.ifBlank { "en" } }
+    val out by produceState<List<LyricLine>?>(initialValue = null, id, lines) {
+        if (id == null || lines.isNullOrEmpty()) { value = null; return@produceState }
+        val cues = com.orismusic.client.lyrics.LyricsRepository.translated(id, language)
+        if (cues.isNullOrEmpty()) { value = null; return@produceState }
+        value = if (timed) {
+            lines.map { line ->
+                val at = line.timeMs
+                if (at == null) line else {
+                    val cue = cues.minByOrNull { kotlin.math.abs(it.startMs - at) }
+                    if (cue == null || cue.text.isBlank() || cue.text.equals(line.text, ignoreCase = true)) line
+                    else line.copy(translatedText = cue.text)
+                }
+            }
+        } else {
+            lines.mapIndexed { i, line ->
+                val cue = cues.getOrNull(i)
+                if (cue == null || cue.text.isBlank() || cue.text.equals(line.text, ignoreCase = true)) line
+                else line.copy(translatedText = cue.text)
+            }
+        }
+    }
+    return out
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LyricRow(
@@ -1231,6 +1268,17 @@ internal fun LyricRow(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    // The translation sits under everything else the line carries, dimmer than the original and
+    // a little smaller than the reading aid, so it reads as an aside rather than a second lyric.
+    val translated = line.translatedText?.takeIf { it.isNotBlank() && it != line.text && it != roman }
+    if (translated != null) {
+        Text(
+            translated,
+            style = lineStyle.copy(fontSize = lineStyle.fontSize * 0.72f, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+            color = PlayerTextButtonColor.copy(alpha = alpha * 0.78f),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     }
 }
 
@@ -1393,7 +1441,9 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
     }
     val lyricOffset = com.orismusic.client.settings.LyricTiming.offset(id)
     val active = document?.let { activeLyric(it.lines, position + lyricOffset) } ?: -1
-    val lyricLines = rememberRomanizedLines(document) ?: (document?.lines ?: emptyList())
+    val romanizedLines = rememberRomanizedLines(document)
+    val lyricLines = rememberTranslatedLines(id, romanizedLines ?: document?.lines, document?.timed == true)
+        ?: romanizedLines ?: (document?.lines ?: emptyList())
     val rows = remember(lyricLines) { buildLyricRows(lyricLines) }
     val useAgent = remember(lyricLines) { usesAgentAlignment(lyricLines) }
     val mirrored = lyricsReadRtl(lyricLines) != (LocalLayoutDirection.current == LayoutDirection.Rtl)
