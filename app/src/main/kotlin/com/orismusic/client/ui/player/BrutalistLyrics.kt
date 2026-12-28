@@ -201,7 +201,8 @@ private fun WordRow(line: LyricLine, sung: Boolean, past: Boolean, position: Lon
     // away on the one it left, so a change of line is answered by the page instead of blinking.
     val marker by animateFloatAsState(
         if (sung) 1f else 0f,
-        spring(dampingRatio = 0.7f, stiffness = 520f),
+        // A marker on a printed page steps to its place; a spring there reads as a wobble.
+        com.orismusic.client.ui.player.skin.PlayerMotion.PaperPage,
         label = "line marker",
     )
     val headline = headlineSp(line.text)
@@ -263,7 +264,7 @@ private fun Headline(line: LyricLine, position: Long, size: Int, modifier: Modif
             // ones still to come are held back in tone, which is the karaoke this page can carry.
             val swell by animateFloatAsState(
                 if (sung) 1.06f else 1f,
-                spring(dampingRatio = 0.6f, stiffness = 420f),
+                com.orismusic.client.ui.player.skin.PlayerMotion.PaperStep,
                 label = "word swell",
             )
             Text(

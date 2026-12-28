@@ -142,7 +142,8 @@ fun BrutalistPlayer(
             }
             androidx.compose.runtime.LaunchedEffect(art) {
                 plate.snapTo(0.88f)
-                plate.animateTo(1f, com.orismusic.client.ui.player.skin.PlayerMotion.PageSwitch)
+                // The plate is a page being turned on paper: it steps across, no spring.
+                plate.animateTo(1f, com.orismusic.client.ui.player.skin.PlayerMotion.PaperPage)
             }
             Box(Modifier.fillMaxWidth().graphicsLayer { alpha = artAlpha() }) {
                 com.orismusic.client.ui.components.Artwork(

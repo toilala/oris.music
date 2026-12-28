@@ -1,6 +1,7 @@
 package com.orismusic.client.ui.player.skin
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -29,6 +30,14 @@ object PlayerMotion {
 
     /** Chrome and menus appearing and going: the same family, a little quicker. */
     val Chrome = spring<Float>(dampingRatio = 0.92f, stiffness = 340f, visibilityThreshold = 0.0005f)
+
+    /**
+     * The paper look's motion. A printed page does not bounce: a control, a marker or a word
+     * lands in about a tenth of a second with no overshoot, and what changes is the ink, not
+     * the size. These are the same steps the paper press uses, so one look moves one way.
+     */
+    val PaperStep = tween<Float>(durationMillis = 110, easing = LinearOutSlowInEasing)
+    val PaperPage = tween<Float>(durationMillis = 160, easing = FastOutSlowInEasing)
 
     /** A hold that repeats while the finger stays down. */
     val Hold = spring<Float>(dampingRatio = 0.6f, stiffness = 520f)
