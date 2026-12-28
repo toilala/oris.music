@@ -993,11 +993,20 @@ private fun rememberRomanizedLines(document: LyricsDocument?): List<LyricLine>? 
 private fun rememberTranslatedLines(id: String?, lines: List<LyricLine>?, timed: Boolean): List<LyricLine>? {
     val settings = com.orismusic.client.settings.PlayerSettings
     if (!settings.lyricsTranslate) return null
-    val language = remember { java.util.Locale.getDefault().language.ifBlank { "en" } }
+    // The chosen language, or the phone's own when none was picked. A translation into the
+    // language a song is already sung in comes back identical and is dropped line by line.
+    val language = remember(settings.lyricsTranslateLanguage) {
+        settings.lyricsTranslateLanguage.ifBlank { java.util.Locale.getDefault().language.ifBlank { "en" } }
+    }
     val out by produceState<List<LyricLine>?>(initialValue = null, id, lines) {
         if (id == null || lines.isNullOrEmpty()) { value = null; return@produceState }
         val cues = com.orismusic.client.lyrics.LyricsRepository.translated(id, language)
-        if (cues.isNullOrEmpty()) { value = null; return@produceState }
+        if (cues.isNullOrEmpty()) {
+            timber.log.Timber.tag("OrisTranslate").i("no translation for " + id + " in " + language)
+            value = null
+            return@produceState
+        }
+        timber.log.Timber.tag("OrisTranslate").i("translated " + cues.size + " lines for " + id + " in " + language)
         value = if (timed) {
             lines.map { line ->
                 val at = line.timeMs
