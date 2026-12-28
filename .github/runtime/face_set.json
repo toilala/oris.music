@@ -8,30 +8,5 @@
     "Line"
   ],
   "picker": false,
-  "screens": [
-    [
-      "__brutalist__",
-      "home_brutalist"
-    ],
-    [
-      "__brutalist_player__",
-      "player_brutalist"
-    ],
-    [
-      "__brutalist_words__",
-      "words_brutalist"
-    ],
-    [
-      "__brutalist_library__",
-      "library_brutalist"
-    ],
-    [
-      "__home__",
-      "home"
-    ],
-    [
-      "__looks__",
-      "looks"
-    ]
-  ]
+  "screens": []
 }
