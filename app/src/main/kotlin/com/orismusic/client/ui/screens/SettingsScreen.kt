@@ -461,6 +461,17 @@ private fun DownloadsSettingsPage(onBack: () -> Unit) {
                 icon = Icons.Rounded.Storage, tint = MaterialTheme.colorScheme.secondary,
                 detail = "Saved songs stop growing at this size; nothing already saved is deleted.",
             ) { com.orismusic.client.settings.OfflineSettings.updateStorageCapMb(it) }
+            // The cap is his own limit doing its job, so it says so and says where to change it,
+            // rather than borrowing the word the app uses when something actually broke.
+            val capReached by com.orismusic.client.playback.OfflineAudio.capBlocked.collectAsState()
+            if (capReached) {
+                Text(
+                    "A download did not start because your saved songs are at the size limit. Raise the limit above to let new ones in; nothing already saved was deleted.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+                )
+            }
             Spacer(Modifier.height(4.dp))
             var imagesCleared by remember { mutableStateOf(false) }
             val storagePrefs = remember(context) { context.getSharedPreferences("storage", android.content.Context.MODE_PRIVATE) }

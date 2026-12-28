@@ -127,6 +127,13 @@ object OfflineAudio {
 
     /** Set when a download was refused because the storage cap was already reached. */
     val capBlocked = MutableStateFlow(false)
+
+    /**
+     * Songs a download was refused for because of the cap the user set. Kept apart from failures
+     * on purpose: nothing broke, the limit he chose did its job, and a row that says "failed" for
+     * that would teach him not to trust the word.
+     */
+    val cappedFlow = MutableStateFlow<Set<String>>(emptySet())
     private val statusFlow = MutableStateFlow<Map<String, OfflineStatus>>(emptyMap())
     private val qualityFlow = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
     private val gate = OfflineRefreshGate(statusFlow, busyFlow)
@@ -271,6 +278,7 @@ object OfflineAudio {
         // Atomic per-flow update: a concurrent failure marker or removal for another
         // key can never be lost by this clear.
         failedFlow.update { it - song.id }
+        cappedFlow.update { it - song.id }
         // The registry refuses the start when this key is already owned, including a
         // previous download's cleanup window, so two writers never share a cache key.
         registry(app).start(song.id, song) {
@@ -280,7 +288,7 @@ object OfflineAudio {
             val capMb = com.orismusic.client.settings.OfflineSettings.storageCapMb
             if (capMb > 0 && cache.cacheSpace >= capMb.toLong() * 1024L * 1024L) {
                 capBlocked.value = true
-                failedFlow.update { it + song.id }
+                cappedFlow.update { it + song.id }
                 return@start
             }
             // A song with its own download quality resolves at that tier; the rest follow the
