@@ -1122,6 +1122,7 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         Timber.d("Playback state changed: $state")
         if (state == Player.STATE_READY) errorRetries = 0
         if (state == Player.STATE_READY) resumeLongLocalIfNeeded()
+        if (state == Player.STATE_READY) measureLocalLoudnessIfNeeded()
         if (state == Player.STATE_ENDED) forgetFinishedLocal()
         if (state == Player.STATE_READY) pokeScrobbler()
         if (state == Player.STATE_READY || state == Player.STATE_ENDED) fillUpcomingMusic()
@@ -1510,6 +1511,23 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         val position = player.currentPosition
         val ctx = applicationContext
         scope.launch(Dispatchers.IO) { runCatching { LocalResumeStore.remember(ctx, id, position, duration) } }
+    }
+
+    /**
+     * A local file brings no loudness figure, so even volume has nothing to work from. Measure one
+     * in the background and keep it under the file's id; the gain is applied at the next track
+     * boundary, so the first play of a file is untouched and every later play is levelled.
+     */
+    private fun measureLocalLoudnessIfNeeded() {
+        if (!EvenVolume.enabled || !::player.isInitialized || resourcesReleased) return
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (!id.startsWith("content://")) return
+        if (EvenVolume.gainFor(id) != 1f) return
+        val ctx = applicationContext
+        scope.launch(Dispatchers.IO) {
+            val loudness = LocalLoudness.measure(ctx, id) ?: return@launch
+            EvenVolume.remember(id, loudnessDb = loudness - EvenVolume.TARGET_LUFS, perceptualLoudnessDb = null)
+        }
     }
 
     /** A long local file that played to its end starts from the top next time. */
