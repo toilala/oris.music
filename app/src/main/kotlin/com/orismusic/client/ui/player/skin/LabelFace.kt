@@ -580,10 +580,13 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
                         if (settled > commitPx || (settled > 0f && quick)) { pull.floatValue = 0f; state.onCollapse() }
                         else if (settled < -commitPx || (settled < 0f && quick)) { pull.floatValue = 0f; state.onOpenLyrics() }
                         else {
-                            // A pull that does not commit springs back into place instead of jumping.
+                            // A pull that does not commit springs back into place instead of jumping,
+                            // and it carries the hand's velocity with it: a flick that did not go far
+                            // enough still throws the face back rather than letting it glide home.
                             pullScope.launch {
                                 androidx.compose.animation.core.animate(
                                     initialValue = pull.floatValue, targetValue = 0f,
+                                    initialVelocity = velocity,
                                     animationSpec = PlayerMotion.PageClose,
                                 ) { v, _ -> pull.floatValue = v }
                             }
