@@ -49,9 +49,13 @@ class CaptionProbeActivity : ComponentActivity() {
                 // The code matters: a track that lists es-419 does not answer a request for "es".
                 // So probe several codes and log each count, which tells us whether the translation
                 // route works at all and which code it wants.
-                suspend fun count(code: String): String = runCatching {
-                    YouTube.translatedCaptions(id, code).getOrNull()?.size?.toString() ?: "null"
-                }.getOrElse { error -> "err:" + (error.message ?: error::class.simpleName.orEmpty()).take(160) }
+                // The failure message carries the body now, so a zero and a refusal read differently.
+                suspend fun count(code: String): String {
+                    val result = YouTube.translatedCaptions(id, code)
+                    result.getOrNull()?.let { return it.size.toString() }
+                    val error = result.exceptionOrNull()
+                    return "err:" + (error?.message ?: error?.let { it::class.simpleName }.orEmpty()).take(200)
+                }
                 val tried = listOf("es", "es-419", "de", "ja")
                 // A plain loop, not joinToString: its transform is not a coroutine context, and
                 // these calls suspend.
