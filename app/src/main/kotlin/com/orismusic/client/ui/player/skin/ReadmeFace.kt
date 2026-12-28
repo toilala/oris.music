@@ -86,10 +86,10 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }
-                    .blur(64.dp),
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
+                    .blur(120.dp),
             )
-            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.42f)))
+            Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.56f)))
         }
 
         // 2. The cover: full width, from the very top, its rect ending at 45% of the height. Its
@@ -97,7 +97,15 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         //    so there is no edge to see where the art stops.
         Box(Modifier.fillMaxWidth().height(h * 0.45f).graphicsLayer { alpha = state.artworkAlpha() }) {
             val preview = state.previewArt
+            // The handover: the same art at a heavy blur rises in under the sharp copy as that
+            // copy leaves, so the last strip of the picture gets softer rather than stopping.
             if (state.artUrl == null && preview != null) {
+                Image(
+                    bitmap = preview,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(44.dp).riseIn(),
+                )
                 Image(
                     bitmap = preview,
                     contentDescription = state.title,
@@ -105,6 +113,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize().dissolve(),
                 )
             } else {
+                FaceCoverArt(state.artUrl, Modifier.fillMaxSize().blur(44.dp).riseIn(), null, 1200)
                 FaceCoverArt(state.artUrl, Modifier.fillMaxSize().dissolve(), state.title, 1200)
             }
         }
@@ -202,7 +211,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 6. The transport: fat marks with no discs, the same weight as the title rather than
         //    hairlines drawn beside it.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.741f).padding(start = side, end = side),
+            Modifier.fillMaxWidth().offset(y = h * 0.739f).padding(start = w * 0.17f, end = w * 0.17f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -214,7 +223,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 7. Four marks, each inside a thin ring, gathered around the middle the way the
         //    screenshot has them.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.832f).padding(start = w * 0.18f, end = w * 0.18f),
+            Modifier.fillMaxWidth().offset(y = h * 0.828f).padding(start = w * 0.18f, end = w * 0.18f),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -247,7 +256,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 8. The hairline, with its dot at the left end, then the song's two lines under it: the
         //    one just sung dim above, the one being sung bright below.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.884f).padding(start = side, end = side),
+            Modifier.fillMaxWidth().offset(y = h * 0.880f).padding(start = side, end = side),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(3.dp).background(ink.copy(alpha = 0.55f), CircleShape))
@@ -255,7 +264,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         Column(
-            Modifier.fillMaxWidth().offset(y = h * 0.906f).padding(start = side, end = side)
+            Modifier.fillMaxWidth().offset(y = h * 0.891f).padding(start = side, end = side)
                 .navigationBarsPadding(),
         ) {
             val at = state.position() - state.lyricOffsetMs
@@ -267,8 +276,8 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     before,
                     color = ink.copy(alpha = 0.34f),
-                    fontSize = 13.sp,
-                    lineHeight = 27.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 29.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -277,8 +286,8 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     sung,
                     color = ink.copy(alpha = 0.97f),
-                    fontSize = 13.sp,
-                    lineHeight = 27.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 29.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -323,12 +332,35 @@ private fun Modifier.dissolve(): Modifier = this
         )
     }
 
+/**
+ * The other half of the handover: the blurred copy of the art is invisible until the sharp copy
+ * starts to leave, then takes over, so the two are never two layers butted together.
+ */
+private fun Modifier.riseIn(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf<Pair<Float, Color>>(
+                    0f to Color.Transparent,
+                    0.45f to Color.Transparent,
+                    0.62f to Color.Black.copy(alpha = 0.35f),
+                    0.80f to Color.Black.copy(alpha = 0.72f),
+                    0.92f to Color.Black,
+                    1f to Color.Black,
+                ),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
 /** The play mark with nothing around it: a bare triangle, or the two bars of pause. */
 @Composable
 private fun BarePlayKey(playing: Boolean, ink: Color) {
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(28.dp)) {
+            Canvas(Modifier.size(24.dp)) {
                 val bar = size.width * 0.32f
                 drawRect(ink, topLeft = Offset(size.width * 0.08f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
@@ -340,7 +372,7 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
                 painter = painterResource(R.drawable.flagship_play),
                 contentDescription = "Play",
                 colorFilter = ColorFilter.tint(ink),
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -349,7 +381,7 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
 /** Previous or next as the screenshot draws them: a filled triangle with a bar beside it. */
 @Composable
 private fun FatSkip(back: Boolean, ink: Color) {
-    Canvas(Modifier.size(44.dp)) {
+    Canvas(Modifier.size(52.dp)) {
         val height = size.height * 0.86f
         val top = (size.height - height) / 2f
         val barW = size.width * 0.15f
