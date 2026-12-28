@@ -312,10 +312,10 @@ private fun Modifier.dissolve(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.42f to Color.Black,
-                    0.62f to Color.Black.copy(alpha = 0.82f),
-                    0.80f to Color.Black.copy(alpha = 0.52f),
-                    0.92f to Color.Black.copy(alpha = 0.20f),
+                    0.30f to Color.Black,
+                    0.55f to Color.Black.copy(alpha = 0.88f),
+                    0.75f to Color.Black.copy(alpha = 0.62f),
+                    0.90f to Color.Black.copy(alpha = 0.26f),
                     1f to Color.Transparent,
                 ),
             ),
