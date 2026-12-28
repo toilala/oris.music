@@ -129,7 +129,7 @@ fun Modifier.artistTap(state: PlayerFaceState): Modifier {
 /** The face a skin draws, or null while a skin is still being built (it falls back to Oris). */
 fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Unit)? =
     when (skin) {
-        PlayerSkin.Classic -> { s, m -> ReadmeFace(s, m) }
+        PlayerSkin.Sleeve -> { s, m -> SleeveFace(s, m) }
         PlayerSkin.Oris -> { s, m -> OrisFace(s, m) }
         PlayerSkin.Label -> { s, m -> LabelFace(s, m) }
         PlayerSkin.Poster -> { s, m -> BookFace(s, m) }
@@ -142,7 +142,7 @@ fun faceOrNull(skin: PlayerSkin): (@Composable (PlayerFaceState, Modifier) -> Un
 
 /** Whether a face has options of its own, so the chooser never offers an Edit that opens nothing. */
 fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
-    PlayerSkin.Classic -> false
+    PlayerSkin.Sleeve -> false
     PlayerSkin.Oris, PlayerSkin.Label -> true
     PlayerSkin.Poster, PlayerSkin.Type -> false
     PlayerSkin.Wash -> true
@@ -153,7 +153,7 @@ fun faceHasOptions(skin: PlayerSkin): Boolean = when (skin) {
 
 /** A short line about the look, shown under its name in the chooser. */
 fun skinTagline(skin: PlayerSkin): String = when (skin) {
-    PlayerSkin.Classic -> "The player from the README"
+    PlayerSkin.Sleeve -> "The cover's own light, with the controls on it"
     PlayerSkin.Oris -> "The Oris face you know"
     PlayerSkin.Label -> "The whole face is the record label"
     PlayerSkin.Poster -> "The song as a page in a book"

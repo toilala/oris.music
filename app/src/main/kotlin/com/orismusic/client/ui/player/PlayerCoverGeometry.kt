@@ -48,7 +48,7 @@ object PlayerCoverGeometry {
     /** Which of the three page looks is up, so the page and the flight agree on one number. */
     fun lookOf(brutalist: Boolean, skin: com.orismusic.client.settings.PlayerSkin? = null): CoverLook = when {
         brutalist -> CoverLook.Paper
-        skin == com.orismusic.client.settings.PlayerSkin.Classic -> CoverLook.Readme
+        skin == com.orismusic.client.settings.PlayerSkin.Sleeve -> CoverLook.Readme
         else -> CoverLook.Oris
     }
 }

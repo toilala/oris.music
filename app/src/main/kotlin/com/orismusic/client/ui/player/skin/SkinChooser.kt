@@ -64,7 +64,7 @@ private fun availableSkins(): List<PlayerSkin> =
     // remove it the other white one is shit too"), and with them went the rest: what is left has
     // to survive a cover that fills the screen, and these two are the ones that do. Oris is the
     // cover as the page, Vinyl is the cover as the record's label on that same page.
-    listOf(PlayerSkin.Classic, PlayerSkin.Oris, PlayerSkin.Label)
+    listOf(PlayerSkin.Sleeve, PlayerSkin.Oris, PlayerSkin.Label)
 
 /**
  * The player style studio: swipe through the faces, live, and Set the one you want. Edit opens

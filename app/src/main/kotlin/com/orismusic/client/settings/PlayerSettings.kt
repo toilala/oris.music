@@ -83,7 +83,7 @@ enum class FaceArtistAlign(val label: String) { Match("Match the title"), Left("
 enum class FaceLyricLines(val label: String) { One("One line"), Two("Two lines") }
 
 /** Which face the open player wears. */
-enum class PlayerSkin(val label: String) { Classic("Classic"), Oris("Oris"), Metrolist("Tape"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Book"), Type("Type") }
+enum class PlayerSkin(val label: String) { Sleeve("Sleeve"), Oris("Oris"), Metrolist("Tape"), LastWave("Hero"), Tiles("Tiles"), Wash("Wash"), Label("Vinyl"), Poster("Book"), Type("Type") }
 
 /** Where a tapped song starts playing. */
 enum class TapOpen(val label: String) { Fullscreen("Full player"), Miniplayer("Miniplayer") }
@@ -100,7 +100,7 @@ object PlayerSettings {
     var transportSize by mutableStateOf(TransportSize.Regular)
     var transportButtons by mutableStateOf(TransportButtons.Three)
     var backgroundStyle by mutableStateOf(PlayerBackgroundStyle.Gradient)
-    var skin by mutableStateOf(PlayerSkin.Classic)
+    var skin by mutableStateOf(PlayerSkin.Sleeve)
     var faceSeekDesign by mutableStateOf(FaceSeekDesign.Line)
     var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
@@ -124,6 +124,11 @@ object PlayerSettings {
     var faceTransport by mutableStateOf(FaceTransport.Default)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
+    /**
+     * While the artwork's shape is being chosen, the sleeve face draws the cover edge to edge
+     * instead of inset. Off means inset, which is the reference's own composition.
+     */
+    var sleeveBleed by mutableStateOf(false)
     /** Where the volume bar sits, as a fraction of the face's height. Drag its speaker to move it. */
     var faceVolumeY by mutableFloatStateOf(0.945f)
     var remaining by mutableStateOf(false)
@@ -188,25 +193,19 @@ object PlayerSettings {
         transportSize = p.enum("transport_size", TransportSize.Regular)
         transportButtons = p.enum("transport_buttons", TransportButtons.Three)
         backgroundStyle = p.enum("background_style", PlayerBackgroundStyle.Gradient)
-        // The README face is the default from now on, and it is a face of its own rather than a
-        // rewrite of the Oris page: an install still wearing the old default moves across once,
-        // and picking Oris again afterwards sticks like any other choice.
-        val moved = p.contains("skin_default_readme")
-        // The earlier move only helped an install that had never picked a face: an install that
-        // had already written the marker kept whatever it was wearing, which is how a phone could
-        // sit on the old default through two builds. This one moves every install once, whatever
-        // its saved skin says, and writes the choice down so the next launch reads it back rather
-        // than undoing it. Picking another face afterwards sticks like any other choice.
-        val forced = p.getBoolean("skin_forced_readme", false)
-        if (forced) {
-            skin = p.enum("skin", PlayerSkin.Classic)
+        // The face this build stands on, forced by name rather than by a flag that says it was
+        // already done. A one-shot boolean only ever moves an install once: the next time the
+        // default changes, the flag is already there, the move never runs, and the phone sits on a
+        // face the build no longer offers. So the key holds the name of the face last forced, and
+        // the move runs whenever that name is not this build's default. Picking a face by hand
+        // leaves the key alone, so a hand-picked face still sticks until the default itself moves.
+        val target = PlayerSkin.Sleeve
+        val forced = p.getString("skin_forced_target", null)
+        if (forced == target.name) {
+            skin = p.enum("skin", target)
         } else {
-            skin = PlayerSkin.Classic
-            p.edit()
-                .putBoolean("skin_forced_readme", true)
-                .putBoolean("skin_default_readme", true)
-                .putString("skin", PlayerSkin.Classic.name)
-                .apply()
+            skin = target
+            p.edit().putString("skin_forced_target", target.name).apply()
         }
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
@@ -217,7 +216,7 @@ object PlayerSettings {
         // Hero left the list and Poster took its place; a saved Hero reads back as the default copy.
         // Only the two faces that survived Dec 27 are offered. Anything else, including the
         // cassette and the book he threw out, reads back as the Oris face.
-        if (skin != PlayerSkin.Classic && skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Classic
+        if (skin != PlayerSkin.Sleeve && skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Sleeve
         playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
@@ -249,6 +248,7 @@ object PlayerSettings {
         faceTransport = p.enum("face_transport", FaceTransport.Default)
         // A saved wave reads back as the line: the option no longer exists.
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
+        sleeveBleed = p.getBoolean("sleeve_bleed", false)
         faceVolumeY = p.getFloat("face_volume_y", 0.945f)
         remaining = p.getBoolean("remaining", false)
         lyricSize = p.enum("lyric_size", LyricSize.Regular)
@@ -326,6 +326,7 @@ object PlayerSettings {
                         ?.putString("face_artist_align", faceArtistAlign.name)
                         ?.putString("face_transport", faceTransport.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
+                        ?.putBoolean("sleeve_bleed", sleeveBleed)
                         ?.putFloat("face_volume_y", faceVolumeY)
             ?.putBoolean("remaining", remaining)
             ?.putString("lyric_size", lyricSize.name)?.putBoolean("lyrics_centered", lyricsCentered)
