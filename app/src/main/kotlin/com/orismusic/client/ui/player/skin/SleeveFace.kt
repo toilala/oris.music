@@ -69,8 +69,8 @@ import com.orismusic.client.ui.theme.OrisIcons
  */
 @Composable
 fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
-    val tone = rememberCoverTone(state.artUrl, state.previewArt)
-    val page: Color = animateColorAsState(WashColour.page(tone.dominant), tween(700), label = "sleeve page").value
+    val field = rememberPlayerField(state.artUrl, state.previewArt)
+    val page = field.page
     val ink = Color.White
     SideEffect { PlayerInk.dark = false }
     val bleed = PlayerSettings.sleeveBleed
@@ -81,42 +81,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // The reference's side margin for the artwork and for every line of type.
         val side = w * 0.083f
 
-        // 1. The field. The cover's colour, not a grey slab: lifted at the top so the top of the
-        //    page is the brightest part of it, deepened at the foot so the words have their ground.
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    colorStops = arrayOf<Pair<Float, Color>>(
-                        0f to lerp(page, Color.White, 0.16f),
-                        0.46f to page,
-                        1f to lerp(page, Color.Black, 0.52f),
-                    ),
-                ),
-            ),
-        )
-        // The picture itself, blurred past recognition but never past its colour, so the light
-        // behind the words belongs to the artwork rather than to a colour picked off it.
-        tone.picture?.let { picture ->
-            Image(
-                bitmap = picture,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = 1.14f; scaleY = 1.14f }
-                    .blur(110.dp),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf<Pair<Float, Color>>(
-                            0f to page.copy(alpha = 0.30f),
-                            0.44f to page.copy(alpha = 0.40f),
-                            1f to page.copy(alpha = 0.62f),
-                        ),
-                    ),
-                ),
-            )
-        }
+        // The field, from the one definition the words page uses too.
+        PlayerFieldSurface(field, Modifier.fillMaxSize())
 
         // 2. The artwork.
         if (bleed) {
@@ -145,7 +111,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) {
                 // Under the picture sits the picture's own colour, blurred, so the moment before a
                 // cover loads is the page's light rather than an empty grey rectangle.
-                tone.picture?.let { picture ->
+                field.picture?.let { picture ->
                     Image(
                         bitmap = picture,
                         contentDescription = null,
