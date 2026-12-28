@@ -425,7 +425,10 @@ class MainActivity : ComponentActivity() {
                                                 Modifier
                                                     .padding(bottom = 10.dp)
                                                     .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                    .graphicsLayer { alpha = ((0.45f - morph.value) / 0.45f).coerceIn(0f, 1f) },
+                                                    // Out of the way early: the flying cover takes over from the
+                                                    // sleeve on the first frames, and a bar still at half strength
+                                                    // would sit on top of it.
+                                                    .graphicsLayer { alpha = ((0.16f - morph.value) / 0.16f).coerceIn(0f, 1f) },
                                             ) {
                                                 MiniPlayer(
                                                     connection = conn,
@@ -463,7 +466,10 @@ class MainActivity : ComponentActivity() {
                                                     Modifier
                                                         .padding(bottom = 10.dp)
                                                         .onGloballyPositioned { if (morph.value < 0.01f) miniRect = it.boundsInRoot() }
-                                                        .graphicsLayer { alpha = ((0.45f - morph.value) / 0.45f).coerceIn(0f, 1f) },
+                                                        // Out of the way early: the flying cover takes over from the
+                                                    // sleeve on the first frames, and a bar still at half strength
+                                                    // would sit on top of it.
+                                                    .graphicsLayer { alpha = ((0.16f - morph.value) / 0.16f).coerceIn(0f, 1f) },
                                                 ) {
                                                     MiniPlayer(
                                                         connection = it,
