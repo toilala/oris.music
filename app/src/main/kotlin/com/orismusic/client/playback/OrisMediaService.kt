@@ -73,12 +73,10 @@ import com.orismusic.client.di.AudioLabStore
 import com.orismusic.client.di.AudioSpectrum
 import com.orismusic.client.di.CarLyrics
 import com.orismusic.client.di.CastConnectionHandler
-import com.orismusic.client.di.CustomEqualizerAudioProcessor
 import com.orismusic.client.di.CustomStreamResult
 import com.orismusic.client.di.DownloadCache
 import com.orismusic.client.di.EqualizerService
 import com.orismusic.client.di.ForcedRoute
-import com.orismusic.client.di.HapticAudioProcessor
 import com.orismusic.client.di.LoudnessEnhancer
 import com.orismusic.client.di.LyricsHelper
 import com.orismusic.client.di.MochyWidgetManager
@@ -389,7 +387,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
     val playerFlow = _playerFlow.asStateFlow()
 
     private val playerReplayGain = java.util.HashMap<Player, ReplayGainTags>()
-    private val playerEqProcessors = java.util.HashMap<Player, CustomEqualizerAudioProcessor>()
     private val playerSpectra = java.util.WeakHashMap<Player, AudioSpectrum>()
 
     fun spectrumOf(player: Player): AudioSpectrum? = playerSpectra[player]
@@ -398,7 +395,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     private var isAudioEffectSessionOpened = false
     private var loudnessEnhancer: LoudnessEnhancer? = null
-    private var hapticAudioProcessor: HapticAudioProcessor? = null
 
     // Minimal ScrobbleTimer
     private val scrobbleTimer = object {

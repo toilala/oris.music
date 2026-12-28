@@ -79,11 +79,7 @@ interface CustomStreamResult {
 
 interface LoudnessEnhancer
 
-interface HapticAudioProcessor
-
 interface ReplayGainTags
-
-interface CustomEqualizerAudioProcessor
 
 interface AudioSpectrum
 
