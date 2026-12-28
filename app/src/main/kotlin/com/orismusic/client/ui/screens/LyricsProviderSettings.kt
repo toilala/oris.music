@@ -76,6 +76,7 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
                 ToggleRow("Romanized lyrics", "A reading aid: a Latin-script reading under lines in other scripts. Devanagari is read on the phone with no download; other scripts fetch a small dictionary once.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
                 ToggleRow("Romanized as main text", "Show the Latin reading in place of the original where it can.", PlayerSettings.lyricsRomanizeAsMain) { PlayerSettings.lyricsRomanizeAsMain = it; PlayerSettings.save() }
+                ToggleRow("Translated lyrics", "A translation under each line, in your phone's language, from youtube's own translation of the song's captions.", PlayerSettings.lyricsTranslate) { PlayerSettings.lyricsTranslate = it; PlayerSettings.save() }
             }
             SettingsFold("Sources and priority") {
                 Text("Enabled sources are tried in order. Synced lyrics are preferred.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -141,6 +141,8 @@ object PlayerSettings {
     var lyricsShareStyle by mutableStateOf("")
     var lyricsRomanize by mutableStateOf(false)
     var lyricsRomanizeAsMain by mutableStateOf(false)
+    /** A translated line under the original, in the phone's language, from youtube's own translation. */
+    var lyricsTranslate by mutableStateOf(false)
     var lyricsTinted by mutableStateOf(false)
     var lyricsColourMode by mutableStateOf(LyricsColourMode.Off)
     /** Lift a cover-derived lyric colour toward white when the artwork reads too dark. Off by default. */
@@ -246,6 +248,7 @@ object PlayerSettings {
         lyricsShareStyle = p.getString("lyrics_share_style", "") ?: ""
         lyricsRomanize = p.getBoolean("lyrics_romanize", false)
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
+        lyricsTranslate = p.getBoolean("lyrics_translate", false)
         lyricsTinted = p.getBoolean("lyrics_tinted", false)
         // lyrics default to plain white; artwork tint is opt-in in Lyrics settings
         lyricsColourMode = p.enum("lyrics_colour_mode", LyricsColourMode.Off)
@@ -318,6 +321,7 @@ object PlayerSettings {
             ?.putString("lyrics_share_style", lyricsShareStyle)
             ?.putBoolean("lyrics_romanize", lyricsRomanize)
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
+            ?.putBoolean("lyrics_translate", lyricsTranslate)
             ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putString("lyrics_colour_mode", lyricsColourMode.name)
             ?.putBoolean("lyrics_lighter", lyricsLighter)
@@ -353,7 +357,7 @@ object PlayerSettings {
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
-        lyricsRomanize = false; lyricsRomanizeAsMain = false
+        lyricsRomanize = false; lyricsRomanizeAsMain = false; lyricsTranslate = false
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
         lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true

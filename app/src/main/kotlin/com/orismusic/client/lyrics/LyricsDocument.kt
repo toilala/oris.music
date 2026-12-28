@@ -10,6 +10,8 @@ data class LyricLine(
     val isBackground: Boolean = false,
     // Latin-script reading of the line, filled in the pane when romanized lyrics are on
     val romanizedText: String? = null,
+    // Translation of the line, filled in the pane when translated lyrics are on
+    val translatedText: String? = null,
 )
 data class LyricCredit(val label: String, val url: String)
 data class LyricsDocument(val source: String, val lines: List<LyricLine>, val credits: List<LyricCredit> = emptyList()) {

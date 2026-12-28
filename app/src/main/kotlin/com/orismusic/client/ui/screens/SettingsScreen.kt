@@ -324,6 +324,7 @@ private val settingsIndex = listOf(
     SettingEntry(SettingsFolder.Lyrics, "Strict timestamp matching"),
     SettingEntry(SettingsFolder.Lyrics, "Romanized lyrics"),
     SettingEntry(SettingsFolder.Lyrics, "Romanized as main text"),
+    SettingEntry(SettingsFolder.Lyrics, "Translated lyrics"),
     SettingEntry(SettingsFolder.Lyrics, "Text size"),
 )
 

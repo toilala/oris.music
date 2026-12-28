@@ -87,6 +87,10 @@ object LyricsRepository {
         return "$id|$source|${choices.map { it.id }}"
     }
 
+    /** The song's caption track translated into [language] by youtube, or null when it has none. */
+    suspend fun translated(id: String, language: String): List<com.music.innertube.CaptionCue>? =
+        com.music.innertube.YouTube.translatedCaptions(id, language).getOrNull()?.takeIf { it.isNotEmpty() }
+
     /** True when the last lookup for this key failed on the network rather than finding nothing. */
     fun failed(key: String): Boolean = errors[key] == true
 
