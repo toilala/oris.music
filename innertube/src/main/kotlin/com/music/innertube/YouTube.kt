@@ -1507,8 +1507,16 @@ object YouTube {
     suspend fun translatedCaptions(videoId: String, language: String): Result<List<CaptionCue>> = runCatching {
         val captions = videoCaptions(videoId).getOrThrow()
         val track = pickCaptionTrack(captions.tracks) ?: throw IllegalStateException("No captions for $videoId")
-        val cues = timedTextToCues(innerTube.timedText(track.baseUrl, captions.client, language).bodyAsText())
-        if (cues.isEmpty()) throw IllegalStateException("No translation for $videoId")
+        val body = innerTube.timedText(track.baseUrl, captions.client, language).bodyAsText()
+        val cues = timedTextToCues(body)
+        // The body is in the message: an empty answer, an XML answer and a refusal all come back as
+        // zero cues, and only the body says which one it was.
+        if (cues.isEmpty()) {
+            throw IllegalStateException(
+                "No translation for " + videoId + " lang=" + language +
+                    " len=" + body.length + " body=" + body.take(120).replace('\n', ' '),
+            )
+        }
         cues
     }
 
