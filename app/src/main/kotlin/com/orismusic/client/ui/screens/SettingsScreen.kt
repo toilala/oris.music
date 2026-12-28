@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.LinearScale
@@ -444,6 +446,21 @@ private fun DownloadsSettingsPage(onBack: () -> Unit) {
                 icon = Icons.Rounded.Favorite,
                 tint = MaterialTheme.colorScheme.primary,
             ) { com.orismusic.client.settings.OfflineSettings.updateAutoSaveLiked(it) }
+            ToggleRow(
+                "Offline only",
+                "Play only what is already saved on the phone. Nothing reaches the network for playback, so a saved library keeps working with no connection.",
+                com.orismusic.client.settings.OfflineSettings.offlineOnly,
+                icon = Icons.Rounded.CloudOff,
+                tint = MaterialTheme.colorScheme.tertiary,
+            ) { com.orismusic.client.settings.OfflineSettings.updateOfflineOnly(it) }
+            ChoiceRow(
+                "Download storage limit",
+                listOf(0, 1000, 2000, 5000, 10000),
+                com.orismusic.client.settings.OfflineSettings.storageCapMb,
+                { if (it == 0) "No limit" else if (it >= 1000) "${it / 1000} GB" else "$it MB" },
+                icon = Icons.Rounded.Storage, tint = MaterialTheme.colorScheme.secondary,
+                detail = "Saved songs stop growing at this size; nothing already saved is deleted.",
+            ) { com.orismusic.client.settings.OfflineSettings.updateStorageCapMb(it) }
             Spacer(Modifier.height(4.dp))
             var imagesCleared by remember { mutableStateOf(false) }
             val storagePrefs = remember(context) { context.getSharedPreferences("storage", android.content.Context.MODE_PRIVATE) }
