@@ -75,7 +75,6 @@ import com.orismusic.client.di.CarLyrics
 import com.orismusic.client.di.CastConnectionHandler
 import com.orismusic.client.di.CustomEqualizerAudioProcessor
 import com.orismusic.client.di.CustomStreamResult
-import com.orismusic.client.di.DiscordPresence
 import com.orismusic.client.di.DownloadCache
 import com.orismusic.client.di.EqualizerService
 import com.orismusic.client.di.ForcedRoute
@@ -173,9 +172,6 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
 
     @Inject
     lateinit var scrobbler: Scrobbler
-
-    @Inject
-    lateinit var discordPresence: DiscordPresence
 
     @Inject
     lateinit var sourceModules: SourceModules

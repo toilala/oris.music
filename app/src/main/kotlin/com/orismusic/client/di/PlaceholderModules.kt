@@ -52,8 +52,6 @@ interface SongTuning
 
 interface Scrobbler
 
-interface DiscordPresence
-
 interface SourceModules
 
 interface MochyWidgetManager
@@ -137,10 +135,6 @@ object PlaceholderModule {
     @Provides
     @Singleton
     fun provideScrobbler(): Scrobbler = object : Scrobbler {}
-
-    @Provides
-    @Singleton
-    fun provideDiscordPresence(): DiscordPresence = object : DiscordPresence {}
 
     @Provides
     @Singleton
