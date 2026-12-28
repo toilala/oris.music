@@ -108,7 +108,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     bitmap = preview,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(44.dp).riseIn(),
+                    modifier = Modifier.fillMaxSize().blur(96.dp).riseIn(),
                 )
                 Image(
                     bitmap = preview,
@@ -117,7 +117,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxSize().dissolve(),
                 )
             } else {
-                FaceCoverArt(state.artUrl, Modifier.fillMaxSize().blur(44.dp).riseIn(), null, 1200)
+                FaceCoverArt(state.artUrl, Modifier.fillMaxSize().blur(96.dp).riseIn(), null, 1200)
                 FaceCoverArt(state.artUrl, Modifier.fillMaxSize().dissolve(), state.title, 1200)
             }
         }
@@ -226,7 +226,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 7. Four marks, each inside a thin ring, gathered around the middle the way the
         //    screenshot has them.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.828f).padding(start = w * 0.18f, end = w * 0.18f),
+            Modifier.fillMaxWidth().offset(y = h * 0.822f).padding(start = w * 0.18f, end = w * 0.18f),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -259,7 +259,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 8. The hairline, with its dot at the left end, then the song's two lines under it: the
         //    one just sung dim above, the one being sung bright below.
         Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.880f).padding(start = side, end = side),
+            Modifier.fillMaxWidth().offset(y = h * 0.874f).padding(start = side, end = side),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(3.dp).background(ink.copy(alpha = 0.55f), CircleShape))
@@ -267,7 +267,7 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         Column(
-            Modifier.fillMaxWidth().offset(y = h * 0.891f).padding(start = side, end = side)
+            Modifier.fillMaxWidth().offset(y = h * 0.886f).padding(start = side, end = side)
                 .navigationBarsPadding(),
         ) {
             val at = state.position() - state.lyricOffsetMs
@@ -279,8 +279,8 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     before,
                     color = ink.copy(alpha = 0.34f),
-                    fontSize = 14.sp,
-                    lineHeight = 29.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 32.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -289,8 +289,8 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     sung,
                     color = ink.copy(alpha = 0.97f),
-                    fontSize = 14.sp,
-                    lineHeight = 29.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 32.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -324,10 +324,10 @@ private fun Modifier.dissolve(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.30f to Color.Black,
-                    0.55f to Color.Black.copy(alpha = 0.88f),
-                    0.75f to Color.Black.copy(alpha = 0.62f),
-                    0.90f to Color.Black.copy(alpha = 0.26f),
+                    0.40f to Color.Black,
+                    0.60f to Color.Black.copy(alpha = 0.72f),
+                    0.75f to Color.Black.copy(alpha = 0.34f),
+                    0.88f to Color.Black.copy(alpha = 0.06f),
                     1f to Color.Transparent,
                 ),
             ),
@@ -347,7 +347,7 @@ private fun Modifier.footOut(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.86f to Color.Black,
+                    0.92f to Color.Black,
                     1f to Color.Transparent,
                 ),
             ),
@@ -367,10 +367,10 @@ private fun Modifier.riseIn(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Transparent,
-                    0.45f to Color.Transparent,
-                    0.62f to Color.Black.copy(alpha = 0.35f),
-                    0.80f to Color.Black.copy(alpha = 0.72f),
-                    0.92f to Color.Black,
+                    0.38f to Color.Transparent,
+                    0.58f to Color.Black.copy(alpha = 0.40f),
+                    0.76f to Color.Black.copy(alpha = 0.82f),
+                    0.88f to Color.Black,
                     1f to Color.Black,
                 ),
             ),
@@ -383,9 +383,9 @@ private fun Modifier.riseIn(): Modifier = this
 private fun BarePlayKey(playing: Boolean, ink: Color) {
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(24.dp)) {
-                val bar = size.width * 0.32f
-                drawRect(ink, topLeft = Offset(size.width * 0.08f, 0f),
+            Canvas(Modifier.size(34.dp)) {
+                val bar = size.width * 0.34f
+                drawRect(ink, topLeft = Offset(size.width * 0.06f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
                 drawRect(ink, topLeft = Offset(size.width * 0.60f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height))
@@ -404,7 +404,7 @@ private fun BarePlayKey(playing: Boolean, ink: Color) {
 /** Previous or next as the screenshot draws them: a filled triangle with a bar beside it. */
 @Composable
 private fun FatSkip(back: Boolean, ink: Color) {
-    Canvas(Modifier.size(52.dp)) {
+    Canvas(Modifier.size(56.dp)) {
         val height = size.height * 0.86f
         val top = (size.height - height) / 2f
         val barW = size.width * 0.15f
