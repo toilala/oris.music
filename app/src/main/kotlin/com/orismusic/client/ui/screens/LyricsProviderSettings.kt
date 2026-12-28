@@ -76,7 +76,10 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
                 ToggleRow("Strict timestamp matching", "Only accept lyrics within two seconds of the song's length.", PlayerSettings.lyricsStrictMatch) { PlayerSettings.lyricsStrictMatch = it; PlayerSettings.save() }
                 ToggleRow("Romanized lyrics", "A reading aid: a Latin-script reading under lines in other scripts. Devanagari is read on the phone with no download; other scripts fetch a small dictionary once.", PlayerSettings.lyricsRomanize) { PlayerSettings.lyricsRomanize = it; PlayerSettings.save() }
                 ToggleRow("Romanized as main text", "Show the Latin reading in place of the original where it can.", PlayerSettings.lyricsRomanizeAsMain) { PlayerSettings.lyricsRomanizeAsMain = it; PlayerSettings.save() }
-                ToggleRow("Translated lyrics", "A translation under each line, in your phone's language, from youtube's own translation of the song's captions.", PlayerSettings.lyricsTranslate) { PlayerSettings.lyricsTranslate = it; PlayerSettings.save() }
+                ToggleRow("Translated lyrics", "A translation under each line, from youtube's own translation of the song's captions.", PlayerSettings.lyricsTranslate) { PlayerSettings.lyricsTranslate = it; PlayerSettings.save() }
+                if (PlayerSettings.lyricsTranslate) {
+                    ChoiceRow("Translation language", TranslateLanguageCodes, PlayerSettings.lyricsTranslateLanguage, { TranslateLanguageNames[it] ?: it }) { PlayerSettings.lyricsTranslateLanguage = it; PlayerSettings.save() }
+                }
             }
             SettingsFold("Sources and priority") {
                 Text("Enabled sources are tried in order. Synced lyrics are preferred.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,3 +110,23 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
         }
     }
 }
+
+/** Languages a translation can be asked for; blank follows the phone. */
+private val TranslateLanguageCodes = listOf("", "en", "es", "fr", "de", "pt", "it", "ru", "ar", "hi", "ne", "ja", "ko", "zh")
+
+private val TranslateLanguageNames = mapOf(
+    "" to "Phone language",
+    "en" to "English",
+    "es" to "Spanish",
+    "fr" to "French",
+    "de" to "German",
+    "pt" to "Portuguese",
+    "it" to "Italian",
+    "ru" to "Russian",
+    "ar" to "Arabic",
+    "hi" to "Hindi",
+    "ne" to "Nepali",
+    "ja" to "Japanese",
+    "ko" to "Korean",
+    "zh" to "Chinese",
+)

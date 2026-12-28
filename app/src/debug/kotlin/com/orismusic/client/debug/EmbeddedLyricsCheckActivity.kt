@@ -59,6 +59,12 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
     }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // The translation check needs a language it can see change, so the extra sets the
+        // lyrics switches before the pane renders. Debug builds only.
+        intent?.getStringExtra("translate_language")?.let { language ->
+            com.orismusic.client.settings.PlayerSettings.lyricsTranslate = true
+            com.orismusic.client.settings.PlayerSettings.lyricsTranslateLanguage = language
+        }
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         startService(Intent(this, OrisMediaService::class.java))
