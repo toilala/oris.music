@@ -28,6 +28,8 @@ import javax.inject.Inject
 class EmbeddedLyricsCheckActivity : ComponentActivity() {
     @Inject lateinit var database: MusicDatabase
     private var playerConnection: PlayerConnection? = null
+    /** The song the pane is shown for; a check may point it at one with a caption track. */
+    private var videoId: String = "wXTJBr9tt8Q"
     private var bound = false
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -38,7 +40,7 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
             val tintProbe = false
             val songMeta = MediaMetadata.Builder().setTitle("Yesterday").setArtist("The Beatles").setAlbumTitle("Help!")
             if (tintProbe) songMeta.setArtworkUri(android.net.Uri.parse("android.resource://" + packageName + "/" + com.orismusic.client.R.drawable.tint_probe_cover))
-            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId("wXTJBr9tt8Q")
+            local.service.player.setMediaItem(MediaItem.Builder().setUri("file:///metadata-only-not-prepared.wav").setMediaId(videoId)
                 .setMediaMetadata(songMeta.build()).build())
             val connection = PlayerConnection(this@EmbeddedLyricsCheckActivity, local, database, lifecycleScope)
             playerConnection = connection
@@ -64,7 +66,12 @@ class EmbeddedLyricsCheckActivity : ComponentActivity() {
         intent?.getStringExtra("translate_language")?.let { language ->
             com.orismusic.client.settings.PlayerSettings.lyricsTranslate = true
             com.orismusic.client.settings.PlayerSettings.lyricsTranslateLanguage = language
+            // Persisted as well as set: anything that reloads the settings during the run would
+            // otherwise put the switches back and the pane would draw no translation at all.
+            com.orismusic.client.settings.PlayerSettings.save()
         }
+        // Which song to show, so a run can use one that really carries a caption track.
+        intent?.getStringExtra("video_id")?.takeIf { it.isNotBlank() }?.let { videoId = it }
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         startService(Intent(this, OrisMediaService::class.java))
