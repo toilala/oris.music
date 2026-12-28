@@ -192,8 +192,22 @@ object PlayerSettings {
         // rewrite of the Oris page: an install still wearing the old default moves across once,
         // and picking Oris again afterwards sticks like any other choice.
         val moved = p.contains("skin_default_readme")
-        skin = if (moved) p.enum("skin", PlayerSkin.Classic) else PlayerSkin.Classic
-        if (!moved) p.edit().putBoolean("skin_default_readme", true).apply()
+        // The earlier move only helped an install that had never picked a face: an install that
+        // had already written the marker kept whatever it was wearing, which is how a phone could
+        // sit on the old default through two builds. This one moves every install once, whatever
+        // its saved skin says, and writes the choice down so the next launch reads it back rather
+        // than undoing it. Picking another face afterwards sticks like any other choice.
+        val forced = p.getBoolean("skin_forced_readme", false)
+        if (forced) {
+            skin = p.enum("skin", PlayerSkin.Classic)
+        } else {
+            skin = PlayerSkin.Classic
+            p.edit()
+                .putBoolean("skin_forced_readme", true)
+                .putBoolean("skin_default_readme", true)
+                .putString("skin", PlayerSkin.Classic.name)
+                .apply()
+        }
         // The wash face took over as the default once, in 3.2.34: an install still wearing the
         // old default moves across a single time, and picking it again afterwards sticks.
         // The four faces I drew myself are gone from the picker, so a saved one reads back as the
