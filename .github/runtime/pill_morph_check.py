@@ -215,6 +215,9 @@ def look(brutalist, tag):
     screen_small('pill_' + tag + '_morph_b')
     time.sleep(1.3)
     screen_small('pill_' + tag + '_morph_c')
+    print('NAVFLY ' + tag + ' ' + ' | '.join(
+        line.split('NAV_FLY: ')[-1] for line in adb('logcat', '-d', '-s', 'NAV_FLY:I').decode().splitlines()[-5:]
+    ), flush=True)
     opened = False
     for _ in range(24):
         if player_open():

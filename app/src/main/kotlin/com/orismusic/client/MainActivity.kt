@@ -794,7 +794,9 @@ class MainActivity : ComponentActivity() {
                                                 // growing edge shows something fading, never a control cut in
                                                 // half.
                                                 val q = progress().coerceIn(0f, 1f)
-                                                alpha = ((q - 0.33f) / 0.45f).coerceIn(0f, 1f)
+                                                // Only fade the page in when the cover is actually flying:
+                                                // without the overlay a faded page is an empty window.
+                                                alpha = if (flying) ((q - 0.33f) / 0.45f).coerceIn(0f, 1f) else 1f
                                                 val pageScale = 0.94f + 0.06f * q
                                                 scaleX = pageScale
                                                 scaleY = pageScale
@@ -825,6 +827,8 @@ class MainActivity : ComponentActivity() {
                                         // and it flies to the player's cover rect while the window grows. The
                                         // page's own cover stays hidden until the fly lands, so the two never
                                         // show a few pixels apart.
+                                        android.util.Log.i("NAV_FLY", "morph=" + morph.value + " flying=" + flying +
+                                            " from=" + flyFrom + " to=" + flyTo + " painter=" + (flyPainter != null))
                                         if (flying) {
                                             val coverPainter = flyPainter
                                             val coverFrom = flyFrom
