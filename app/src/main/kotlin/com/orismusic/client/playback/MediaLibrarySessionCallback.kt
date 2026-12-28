@@ -5,6 +5,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -30,6 +32,45 @@ class MediaLibrarySessionCallback : MediaLibrarySession.Callback {
             onAutomotiveConnected?.invoke()
         }
         return super.onConnect(session, controller)
+    }
+
+    /** The last search per query, so the browser's follow-up page request can be answered. */
+    private val searchResults = java.util.concurrent.ConcurrentHashMap<String, List<MediaItem>>()
+
+    /**
+     * A search from Assistant, a car head unit or any browser of this session. The session does
+     * not carry results here: it is told how many there are, and the browser asks for the pages
+     * through [onGetSearchResult], which is the shape media3 gives a library session.
+     */
+    override fun onSearch(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<Void>> {
+        val svc = service ?: return Futures.immediateFuture(LibraryResult.ofVoid())
+        val done = com.google.common.util.concurrent.SettableFuture.create<LibraryResult<Void>>()
+        svc.searchForController(query) { items ->
+            searchResults[query] = items
+            session.notifySearchResultChanged(browser, query, items.size, params)
+            done.set(LibraryResult.ofVoid())
+        }
+        return done
+    }
+
+    /** One page of the songs the search found, in the order they were found. */
+    override fun onGetSearchResult(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        page: Int,
+        pageSize: Int,
+        params: MediaLibraryService.LibraryParams?,
+    ): ListenableFuture<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>> {
+        val slice = searchResults[query].orEmpty().drop(page * pageSize).take(pageSize)
+        return Futures.immediateFuture(
+            LibraryResult.ofItemList(com.google.common.collect.ImmutableList.copyOf(slice), params),
+        )
     }
 
     override fun onCustomCommand(
