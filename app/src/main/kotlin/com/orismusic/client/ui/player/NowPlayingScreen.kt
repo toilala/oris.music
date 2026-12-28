@@ -1058,6 +1058,14 @@ fun NowPlayingScreen(
                     loading = playbackState == Player.STATE_BUFFERING,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
                 )
+                // One volume bar, drawn above whichever face is up, so the switch means the same
+                // thing on all of them and no face has to grow its own copy.
+                if (com.orismusic.client.settings.PlayerSettings.faceVolumeBar) {
+                    com.orismusic.client.ui.player.skin.FaceVolumeBar(
+                        screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp,
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+                    )
+                }
             }
         }
     }
