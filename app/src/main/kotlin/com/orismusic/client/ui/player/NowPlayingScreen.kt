@@ -182,6 +182,14 @@ fun NowPlayingScreen(
             m.id, m.title, m.artists.joinToString { it.name }, m.duration.toLong(), m.musicVideoType,
         )
     }
+    // Every transport key answers the finger. The like, the seek end, the volume bar and a lyric
+    // tap already ticked; play, pause, next and previous were the silent ones, on every face.
+    val transportView = androidx.compose.ui.platform.LocalView.current
+    val transportTick: () -> Unit = {
+        if (com.orismusic.client.settings.PlayerSettings.haptics) {
+            transportView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
     val playbackState by connection.playbackState.collectAsState()
     val repeatMode by connection.repeatMode.collectAsState()
     val shuffle by connection.shuffleModeEnabled.collectAsState()
@@ -391,8 +399,8 @@ fun NowPlayingScreen(
                 title = title, artist = artist, art = art, artAlpha = artworkAlpha,
                 position = position, duration = duration,
                 playing = isPlaying, onSeekTo = { ms -> connection.seekTo(ms) },
-                onPlayPause = { connection.togglePlayPause() },
-                onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
+                onPlayPause = { transportTick(); connection.togglePlayPause() },
+                onNext = { transportTick(); connection.seekToNext() }, onPrevious = { transportTick(); connection.seekToPrevious() },
                 onCollapse = onCollapse,
                 liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
                 onToggleLike = { savedSong?.let { song -> library.toggleLike(song) } },
@@ -830,14 +838,14 @@ fun NowPlayingScreen(
                             ended = playbackState == Player.STATE_ENDED,
                             canPrevious = canSkipPrevious,
                             canNext = canSkipNext,
-                            onPrevious = { connection.seekToPrevious() },
+                            onPrevious = { transportTick(); connection.seekToPrevious() },
                             onPlayPause = {
                                 if (playbackState == Player.STATE_ENDED) {
                                     connection.player.seekTo(0, 0)
                                     connection.player.playWhenReady = true
-                                } else connection.togglePlayPause()
+                                } else { transportTick(); connection.togglePlayPause() }
                             },
-                            onNext = { connection.seekToNext() },
+                            onNext = { transportTick(); connection.seekToNext() },
                             layout = com.orismusic.client.settings.PlayerSettings.transportButtons,
                             queueOpen = queueOpen,
                             onQueue = { transition.open(com.orismusic.client.ui.player.PlayerPage.QUEUE) },
@@ -1025,8 +1033,8 @@ fun NowPlayingScreen(
                 liked = savedSong != null && likedSongs.any { it.id == savedSong.id },
                 nextTitle = nextMeta?.title?.toString(), nextArtUrl = nextMeta?.artworkUri?.toString(),
                 position = { position },
-                onPlayPause = { connection.togglePlayPause() },
-                onNext = { connection.seekToNext() }, onPrevious = { connection.seekToPrevious() },
+                onPlayPause = { transportTick(); connection.togglePlayPause() },
+                onNext = { transportTick(); connection.seekToNext() }, onPrevious = { transportTick(); connection.seekToPrevious() },
                 onSeekTo = { ms -> connection.seekTo(ms) },
                 onToggleLike = { savedSong?.let { song -> likeBurst.likeFromButton(com.orismusic.client.ui.player.LikeSlot.PLAYER, savedSong != null && likedSongs.any { it.id == song.id }) { library.toggleLike(song) } } },
                 likeTargetModifier = Modifier.likeButtonTarget(likeBurst, com.orismusic.client.ui.player.LikeSlot.PLAYER),
@@ -1182,11 +1190,11 @@ fun NowPlayingScreen(
                     ClusterButton({ savedSong?.let { library.toggleLike(it) } },
                         if (liked) com.orismusic.client.ui.theme.OrisIcons.Favorite else com.orismusic.client.ui.theme.OrisIcons.FavoriteBorder,
                         "Like", PlayerChipShape, active = liked)
-                    ClusterButton({ connection.seekToPrevious() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.previous(), "Previous", PlayerChipShape, enabled = canSkipPrevious)
-                    ClusterButton({ connection.togglePlayPause() },
+                    ClusterButton({ transportTick(); connection.seekToPrevious() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.previous(), "Previous", PlayerChipShape, enabled = canSkipPrevious)
+                    ClusterButton({ transportTick(); connection.togglePlayPause() },
                         if (isPlaying) com.orismusic.client.settings.PlayerSettings.playGlyph.pause() else com.orismusic.client.settings.PlayerSettings.playGlyph.play(),
                         if (isPlaying) "Pause" else "Play", PlayerChipShape)
-                    ClusterButton({ connection.seekToNext() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", PlayerChipShape, enabled = canSkipNext)
+                    ClusterButton({ transportTick(); connection.seekToNext() }, com.orismusic.client.settings.PlayerSettings.skipGlyph.next(), "Next", PlayerChipShape, enabled = canSkipNext)
                 }
             }
         }
