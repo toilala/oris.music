@@ -95,7 +95,11 @@ fun ReadmeFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // 2. The cover: full width, from the very top, its rect ending at 45% of the height. Its
         //    foot dissolves over a long gradient into the page, which is made of the same picture,
         //    so there is no edge to see where the art stops.
-        Box(Modifier.fillMaxWidth().height(h * 0.45f).graphicsLayer { alpha = state.artworkAlpha() }) {
+        Box(
+            Modifier.fillMaxWidth().height(h * 0.45f)
+                .graphicsLayer { alpha = state.artworkAlpha() }
+                .footOut(),
+        ) {
             val preview = state.previewArt
             // The handover: the same art at a heavy blur rises in under the sharp copy as that
             // copy leaves, so the last strip of the picture gets softer rather than stopping.
@@ -324,6 +328,26 @@ private fun Modifier.dissolve(): Modifier = this
                     0.55f to Color.Black.copy(alpha = 0.88f),
                     0.75f to Color.Black.copy(alpha = 0.62f),
                     0.90f to Color.Black.copy(alpha = 0.26f),
+                    1f to Color.Transparent,
+                ),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/**
+ * The last of the handover: the whole cover block, sharp copy and blurred copy together, thins out
+ * over its final eighth so neither of them ends on a straight edge against the page.
+ */
+private fun Modifier.footOut(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf<Pair<Float, Color>>(
+                    0f to Color.Black,
+                    0.86f to Color.Black,
                     1f to Color.Transparent,
                 ),
             ),
