@@ -175,22 +175,18 @@ internal fun FacePlayKey(
 /** Previous, play, next: two marks either side of the one key that is obviously the main one. */
 @Composable
 internal fun FaceTransportRow(state: PlayerFaceState, ink: Color, page: Color) {
-    val view = LocalView.current
-    val tick = {
-        if (PlayerSettings.haptics) {
-            view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-        }
-    }
+    // The tick for these keys is the player's, in the state's own callbacks, so every face gets it
+    // once whether it draws the shared row or its own keys.
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Press({ tick(); state.onPrevious() }, enabled = state.canPrevious) {
+        Press(state.onPrevious, enabled = state.canPrevious) {
             SkipMark(back = true, tint = ink, size = 46)
         }
-        FacePlayKey(state.playing, ink, page, { tick(); state.onPlayPause() })
-        Press({ tick(); state.onNext() }, enabled = state.canNext) {
+        FacePlayKey(state.playing, ink, page, state.onPlayPause)
+        Press(state.onNext, enabled = state.canNext) {
             SkipMark(back = false, tint = ink, size = 46)
         }
     }

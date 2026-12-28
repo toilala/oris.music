@@ -97,6 +97,13 @@ fun MiniPlayer(
         androidx.compose.runtime.SideEffect { onBounds(androidx.compose.ui.geometry.Rect.Zero) }
         return
     }
+    // The pill's transport keys answer the finger the same way the player's do.
+    val pillView = androidx.compose.ui.platform.LocalView.current
+    val pillTick: () -> Unit = {
+        if (com.orismusic.client.settings.PlayerSettings.haptics) {
+            pillView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
+    }
     val scope = rememberCoroutineScope()
     val offX = remember { Animatable(0f) }
     val offY = remember { Animatable(0f) }
@@ -132,7 +139,7 @@ fun MiniPlayer(
             title = tagOverride?.title ?: metadata.title?.toString().orEmpty(),
             artist = tagOverride?.artist ?: metadata.artist?.toString().orEmpty(),
             playing = isPlaying,
-            onToggle = { connection.togglePlayPause() },
+            onToggle = { pillTick(); connection.togglePlayPause() },
             onExpand = onExpand,
             modifier = modifier,
             progress = { if (duration > 0) positionState.value.toFloat() / duration else 0f },
@@ -185,8 +192,8 @@ fun MiniPlayer(
                             val flickLeft = velocity.x < -flingPx && x < -nudgePx && abs(velocity.x) > abs(velocity.y)
                             val flickUp = velocity.y < -flingPx && y < -nudgePx / 2 && abs(velocity.y) > abs(velocity.x)
                             when {
-                                x > skipThreshold || flickRight -> { offX.animateTo(360f, OrisMotion.micro()); connection.seekToPrevious(); offX.snapTo(-360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
-                                x < -skipThreshold || flickLeft -> { offX.animateTo(-360f, OrisMotion.micro()); connection.seekToNext(); offX.snapTo(360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
+                                x > skipThreshold || flickRight -> { offX.animateTo(360f, OrisMotion.micro()); pillTick(); connection.seekToPrevious(); offX.snapTo(-360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
+                                x < -skipThreshold || flickLeft -> { offX.animateTo(-360f, OrisMotion.micro()); pillTick(); connection.seekToNext(); offX.snapTo(360f); offX.animateTo(0f, androidx.compose.animation.core.spring(0.62f, 380f)) }
                                 y < -90f || flickUp -> { launch { offY.animateTo(0f, OrisMotion.soft()) }; onExpand() }
                                 y > 100f -> { offY.animateTo(500f, OrisMotion.micro()); connection.pause(); dismissed = true; offY.snapTo(0f) }
                                 else -> { launch { offX.animateTo(0f, OrisMotion.settle()) }; offY.animateTo(0f, OrisMotion.settle()) }
@@ -320,7 +327,7 @@ fun MiniPlayer(
                     if (ended) {
                         connection.player.seekTo(0, 0)
                         connection.player.playWhenReady = true
-                    } else connection.togglePlayPause()
+                    } else { pillTick(); connection.togglePlayPause() }
                 },
                 diameter = 40,
             )
@@ -328,7 +335,7 @@ fun MiniPlayer(
             // Next wears the face's skip mark, bar and all, instead of a bare double wedge.
             Box(
                 Modifier.size(32.dp).clip(CircleShape)
-                    .pressClickable({ if (canSkipNext) connection.seekToNext() }, 0.92f),
+                    .pressClickable({ if (canSkipNext) { pillTick(); connection.seekToNext() } }, 0.92f),
                 contentAlignment = Alignment.Center,
             ) {
                 com.orismusic.client.ui.player.skin.SkipMark(
