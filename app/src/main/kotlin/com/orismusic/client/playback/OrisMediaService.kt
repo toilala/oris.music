@@ -1121,8 +1121,8 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         // A boundary that lands in buffering is a gap between the two songs: the player had to
         // stop and fetch instead of handing the audio straight over. It is written down so a
         // gap has a record with a time, since only ears can confirm the seamless case.
-        if (state == Player.STATE_BUFFERING && lastAutoTransitionAt > 0L &&
-            android.os.SystemClock.elapsedRealtime() - lastAutoTransitionAt < 3_000L
+        if (state == Player.STATE_BUFFERING &&
+            BoundaryStall.followsAutoTransition(lastAutoTransitionAt, android.os.SystemClock.elapsedRealtime())
         ) {
             com.orismusic.client.utils.PlaybackDiagnostic.note(
                 "boundary buffered after an automatic track change; the two songs may not be seamless",
