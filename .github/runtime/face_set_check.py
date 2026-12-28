@@ -98,7 +98,7 @@ def first_card():
     return best
 
 
-def open_player(seek, skin=None, cover=None):
+def open_player(seek, skin=None, cover=None, bleed=None):
     """The player open on the fixture tone, so every frame shows a real duration and a moving
     playhead instead of 0:00 with the thumb parked at the start."""
     head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
@@ -107,6 +107,8 @@ def open_player(seek, skin=None, cover=None):
         + '<string name="skin">' + (skin or SKIN) + '</string>'
         + '<string name="face_seek_design">' + seek + '</string>'
         + '<string name="face_button_design">' + BUTTONS + '</string>'
+        + ('' if bleed is None else '<boolean name="sleeve_bleed" value="'
+           + ('true' if bleed else 'false') + '" />')
         + '<boolean name="face_artist" value="true" /></map>')
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', MAIN)
@@ -190,6 +192,22 @@ for skin in SKINS:
             time.sleep(2)
     else:
         print('SKIP face=' + skin, flush=True)
+
+# The artwork's shape is the open question on this face, so the same page is shot twice: the cover
+# inset in the field it lights, and the cover edge to edge from the top. Same song, same screen,
+# so the two frames are the only difference.
+for bleed, name in ((False, 'face_sleeve_inset'), (True, 'face_sleeve_bleed')):
+    for attempt in range(3):
+        try:
+            open_player(SEEKS[0], skin='Sleeve', bleed=bleed)
+            screen_small(name, width=520)
+            print('FRAME ' + name + ' attempt=' + str(attempt + 1), flush=True)
+            break
+        except AssertionError as error:
+            print('RETRY ' + name + ' ' + str(error), flush=True)
+            time.sleep(2)
+    else:
+        print('SKIP ' + name, flush=True)
 
 # One frame on a 100px cover: what the face does when it has to fill the screen with a thumbnail.
 if COVER_SMALL:

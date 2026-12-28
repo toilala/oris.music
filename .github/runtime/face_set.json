@@ -1,14 +1,13 @@
 {
-  "skin": "Oris",
+  "skin": "Sleeve",
   "buttons": "Copy",
   "skins": [
-    "Oris",
-    "Label"
+    "Sleeve"
   ],
   "seeks": [
     "Line"
   ],
-  "picker": true,
+  "picker": false,
   "screens": [
     [
       "__brutalist__",

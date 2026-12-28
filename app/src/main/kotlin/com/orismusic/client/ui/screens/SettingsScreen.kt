@@ -768,7 +768,10 @@ private fun BackupAboutSettingsPage(onBack: () -> Unit) {
             val versionName = remember(context) {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "dev"
             }
-            Text("Oris Music $versionName", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Oris Music $versionName, ${com.orismusic.client.settings.PlayerSettings.skin.label} face",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Text("Made by ${com.orismusic.client.settings.Support.AUTHOR}", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Free software under GPL-3.0. No ads, no tracking, no account.", style = MaterialTheme.typography.bodySmall,
