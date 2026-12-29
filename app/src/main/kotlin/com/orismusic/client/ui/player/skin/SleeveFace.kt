@@ -81,7 +81,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val page = field.page
     // A cream cover makes a cream page, and white type on it disappears. The ink follows the page,
     // and so does the play key: a white disc on a pale page is not a loud key, it is a hole.
-    val lightPage = page.luminance() > 0.55f
+    // The switch is where dark ink starts to beat white on contrast, not where the page looks pale:
+    // white on a page at 0.18 luminance is already down at 2.6 to 1, while dark ink there is 7 to 1.
+    val lightPage = page.luminance() > 0.18f
     val ink = if (lightPage) Color(0xFF16151C) else Color.White
     val key = if (lightPage) Color(0xFF16151C) else Color.White
     SideEffect { PlayerInk.dark = lightPage }
