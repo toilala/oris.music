@@ -337,9 +337,21 @@ fun HomeScreen(
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(com.orismusic.client.ui.components.LocalEntranceSeen provides entranceSeen) {
-    // Home wears a tint of the song that is playing (or the last one played), like the Library.
-    val homeArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
-        ?: history.firstOrNull()?.thumbnail
+    // Home wears the cover it is given, in this order: what is playing now, then the last song
+    // played, which is the cover the pill and the player are already wearing, then the first real
+    // cover in the feed. The choice is held for the session: the feed arrives in stages, and a page
+    // that repainted on every stage would walk through three colours while it loaded. It changes
+    // only when the song changes.
+    val playingArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+    val lastPlayedArt = history.firstOrNull()?.thumbnail
+    val feedArt = feedSongs.firstOrNull()?.thumbnail
+    val chosenArt = playingArt ?: lastPlayedArt ?: feedArt
+    var heldArt by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(chosenArt, playingArt) {
+        if (heldArt == null) heldArt = chosenArt
+        else if (playingArt != null && playingArt != heldArt) heldArt = playingArt
+    }
+    val homeArt = heldArt ?: chosenArt
     val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
     // Home wears what is playing: the same lifted page colour the player builds from the cover, so
     // the page and the player are one surface rather than two themes.
