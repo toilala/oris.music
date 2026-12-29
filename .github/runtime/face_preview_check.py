@@ -146,10 +146,28 @@ try:
 except Exception as e:
     print('POSTER FRAME SKIPPED: %s: %s' % (type(e).__name__, e), flush=True)
 
+# The tallest cover the app can be handed: the same artwork stretched to 340 by 760, so the hero
+# hits its height cap and has to scale the art down with the page's own colour at the sides. This
+# is the frame that proves the transport, the lyric line and the foot row are still on screen on a
+# cover that is taller than the screen can give it, without a crop and without a strip.
+try:
+    tall_src = OUT + '/tall-cover.jpg'
+    subprocess.run(
+        ['ffmpeg', '-y', '-loglevel', 'error', '-i', '.github/runtime/fixture-poster.jpg',
+         '-vf', 'scale=340:760', tall_src],
+        check=True,
+    )
+    tall = '/sdcard/Android/data/%s/files/tall.jpg' % PKG
+    adb('push', tall_src, tall)
+    print('TALL pushed to ' + tall, flush=True)
+    shoot('SleeveTall', ['--es', 'skin', 'sleeve', '--es', 'cover', tall])
+except Exception as e:
+    print('TALL FRAME SKIPPED: %s: %s' % (type(e).__name__, e), flush=True)
+
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
 try:
     open(OUT + '/face-logcat.txt', 'wb').write(adb('shell', 'logcat', '-d'))
 except Exception:
     pass
-print('FRAMES lit: ' + ', '.join(n for _, n in SKINS) + ', SleeveEdge, SleeveMid', flush=True)
+print('FRAMES lit: ' + ', '.join(n for _, n in SKINS) + ', SleeveEdge, SleeveMid, SleevePoster, SleeveTall', flush=True)

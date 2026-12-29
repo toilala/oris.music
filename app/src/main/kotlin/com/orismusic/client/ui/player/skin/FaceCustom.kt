@@ -138,6 +138,9 @@ internal fun FaceSeek(
     modifier: Modifier = Modifier,
     showTimes: Boolean = true,
     timeLeft: Boolean = false,
+    // One readout on the face: the time still to come, on the right, with no elapsed number
+    // beside it. A second number turns the seek row into a dashboard.
+    elapsed: Boolean = true,
     timeAlpha: Float = 0.85f,
     // A face's own chip or badge, drawn between the two times.
     centerSlot: (@Composable () -> Unit)? = null,
@@ -152,23 +155,27 @@ internal fun FaceSeek(
         draw = { fraction, thumb, dragging -> drawChosenSeek(design, fraction, ink, accent, thumb, dragging) },
         times = { at, total ->
             if (showTimes) {
-                val elapsed = at.coerceIn(0L, total)
+                val elapsedAt = at.coerceIn(0L, total)
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        faceClock(elapsed),
-                        color = ink.copy(alpha = timeAlpha),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    if (elapsed) {
+                        Text(
+                            faceClock(elapsedAt),
+                            color = ink.copy(alpha = timeAlpha),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                     if (centerSlot != null) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { centerSlot() }
                     }
                     Text(
-                        if (timeLeft) "\u2212" + faceClock((total - elapsed).coerceAtLeast(0L)) else faceClock(total),
+                        if (timeLeft) "\u2212" + faceClock((total - elapsedAt).coerceAtLeast(0L)) else faceClock(total),
                         color = ink.copy(alpha = timeAlpha),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,

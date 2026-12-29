@@ -10,7 +10,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -110,6 +110,10 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val side = 22.dp
 
         var heroFootPx by remember { mutableStateOf(0f) }
+        // The page's own size, read here rather than inside the column: an implicit receiver from
+        // two scopes deep is ambiguous to the compiler, so the numbers are taken once at the top.
+        val pageWidth = maxWidth
+        val pageHeight = maxHeight
 
         // The page: the cover's own colours, drifting. Everything below the art is this page.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
@@ -146,18 +150,29 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         }
 
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Top) {
-            // 1. The hero is the cover's own shape: full width, square, anchored at the very top
-            //    edge under the status bar. A square cover is exactly as tall as the screen is wide
-            //    and nothing is cut; a cover that is not square is contained by its width and the
-            //    page colour fills the rest. It is never cropped to fill a wider box.
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()
-                    .onGloballyPositioned { heroFootPx = it.boundsInRoot().bottom },
-            ) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
-                    // The cover is whole, uncut, to its own last row. The page meets it in the
-                    // colour it ends on, so nothing of the artwork is faded or covered.
-                    SleeveArt(state, Modifier.fillMaxSize())
+            // 1. The hero is the cover's own shape, at full width, anchored at the very top edge
+            //    under the status bar, and it is never cropped and never squared up: a square cover
+            //    gives a square, a 340 by 404 poster gives 340 by 404. The aspect is the artwork's
+            //    own, taken from the picture the page is built from, so the art fills the hero
+            //    exactly and its own last row is the hero's foot. A cover tall enough to push the
+            //    transport off the screen is scaled down to 58 percent of the height instead, and
+            //    the page's own colour fills the sides: never a crop, never a strip of another
+            //    colour beside the art.
+            val coverAspect = field.picture
+                ?.let { it.width.toFloat() / it.height.toFloat() }
+                ?.takeIf { it > 0.2f && it < 5f } ?: 1f
+            val heroHeight = (pageWidth / coverAspect).coerceAtMost(pageHeight * 0.58f)
+            val heroWidth = heroHeight * coverAspect
+            Box(Modifier.fillMaxWidth().height(heroHeight), contentAlignment = Alignment.TopCenter) {
+                Box(
+                    Modifier.width(heroWidth).height(heroHeight).clipToBounds()
+                        .onGloballyPositioned { heroFootPx = it.boundsInRoot().bottom },
+                ) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
+                        // The cover is whole, uncut, to its own last row. The page meets it in the
+                        // colour it ends on, so nothing of the artwork is faded or covered.
+                        SleeveArt(state, Modifier.fillMaxSize())
+                    }
                 }
                 // The status bar's own shade, so the clock stays readable over a bright cover.
                 Box(
@@ -234,12 +249,13 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     }
                 },
             )
+            // One readout, and it is what is left: how much of the song is still to come is the
+            // only number the page needs, and a second one beside it makes the row a dashboard.
             Row(
                 Modifier.fillMaxWidth().padding(start = side, end = side, top = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
             ) {
                 val now = state.position().coerceIn(0L, state.duration.coerceAtLeast(1L))
-                Text(faceClock(now), color = ink.copy(alpha = 0.64f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Text(
                     "-" + faceClock((state.duration - now).coerceAtLeast(0L)),
                     color = ink.copy(alpha = 0.64f),
