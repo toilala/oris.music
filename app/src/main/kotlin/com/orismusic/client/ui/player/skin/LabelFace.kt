@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.player.skin
 
+import com.orismusic.client.ui.theme.OrisMotion
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -805,14 +806,29 @@ private fun FaceLyrics(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 // boldest, brightest thing on the page, and the line being sung is a lighter
                 // weight in warm paper, a step smaller, so the eye knows which is the song's name
                 // and which is the song.
-                if (now.isNotEmpty()) Text(
-                    now,
-                    style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.1.sp),
-                    fontWeight = FontWeight.Normal,
-                    color = Color(0xFFF0E2CC),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // The sung line springs rather than swapping, so the face has motion of its own
+                // and the words arrive with the beat instead of blinking.
+                androidx.compose.animation.AnimatedContent(
+                    targetState = now,
+                    transitionSpec = {
+                        (androidx.compose.animation.fadeIn(OrisMotion.quick()) +
+                            androidx.compose.animation.slideInVertically(OrisMotion.quick()) { it / 3 })
+                            .togetherWith(
+                                androidx.compose.animation.fadeOut(OrisMotion.micro()) +
+                                    androidx.compose.animation.slideOutVertically(OrisMotion.micro()) { -it / 3 },
+                            )
+                    },
+                    label = "vinyl line",
+                ) { line ->
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.1.sp),
+                        fontWeight = FontWeight.Normal,
+                        color = Color(0xFFF0E2CC),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (after.isNotEmpty()) Text(after, style = MaterialTheme.typography.titleMedium, color = PlayerTextButtonColor.copy(alpha = 0.38f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

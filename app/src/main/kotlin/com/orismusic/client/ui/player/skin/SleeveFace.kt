@@ -1,5 +1,7 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.animation.togetherWith
+import com.orismusic.client.ui.theme.OrisMotion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -145,17 +147,31 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val lines = state.lyricLines
         val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
         val sung = lines.getOrNull(index)?.text?.trim().orEmpty()
-        if (sung.isNotEmpty()) {
+        // The line springs from one to the next rather than swapping: the page has one moving
+        // thing on it, and it is the song.
+        androidx.compose.animation.AnimatedContent(
+            targetState = sung,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(OrisMotion.quick()) +
+                    androidx.compose.animation.slideInVertically(OrisMotion.quick()) { it / 3 })
+                    .togetherWith(
+                        androidx.compose.animation.fadeOut(OrisMotion.micro()) +
+                            androidx.compose.animation.slideOutVertically(OrisMotion.micro()) { -it / 3 },
+                    )
+            },
+            label = "sleeve line",
+            modifier = Modifier.fillMaxWidth().offset(y = h * 0.838f)
+                .padding(start = side, end = side),
+        ) { line ->
             Text(
-                sung,
+                line,
                 color = ink.copy(alpha = 0.78f),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().offset(y = h * 0.838f)
-                    .padding(start = side, end = side),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
