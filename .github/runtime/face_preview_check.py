@@ -90,11 +90,13 @@ try:
 except Exception:
     pass
 
-for extra, name in SKINS:
+
+def shoot(name, args):
+    """One face, one frame, and the numbers that prove the frame is not empty."""
     adb('shell', 'am', 'force-stop', PKG)
     # -W blocks until the activity is displayed, so the wait starts from the first frame the
     # system has actually put on screen rather than from the moment the launch was requested.
-    start = adb('shell', 'am', 'start', '-W', '-n', FACE, '--es', 'skin', extra)
+    start = adb('shell', 'am', 'start', '-W', '-n', FACE, *args)
     print('START face=' + name + ' ' + start.decode('utf-8', 'replace').strip().replace('\n', ' | '),
           flush=True)
     stats, png = lit_frame()
@@ -108,10 +110,18 @@ for extra, name in SKINS:
         'was displayed, so this frame shows nothing and cannot stand as evidence'
         % (name, stats[0], stats[1], stats[2]))
 
+
+for extra, name in SKINS:
+    shoot(name, ['--es', 'skin', extra])
+
+# The same face over a sleeve set the way real ones are, with type hard against the top edge and a
+# mark in the corner: the player's hero crops, and this is the frame that shows what a crop takes.
+shoot('SleeveEdge', ['--es', 'skin', 'sleeve', '--ei', 'art', '3'])
+
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
 try:
     open(OUT + '/face-logcat.txt', 'wb').write(adb('shell', 'logcat', '-d'))
 except Exception:
     pass
-print('FRAMES lit: ' + ', '.join(n for _, n in SKINS), flush=True)
+print('FRAMES lit: ' + ', '.join(n for _, n in SKINS) + ', SleeveEdge', flush=True)

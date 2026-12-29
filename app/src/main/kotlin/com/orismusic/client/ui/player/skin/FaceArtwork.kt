@@ -100,7 +100,7 @@ fun FaceArtwork(
 object PreviewCovers {
     private var cache: List<ImageBitmap>? = null
 
-    fun all(): List<ImageBitmap> = cache ?: listOf(dusk(), ember(), moss()).also { cache = it }
+    fun all(): List<ImageBitmap> = cache ?: listOf(dusk(), ember(), moss(), sleeve()).also { cache = it }
 
     private fun cover(paint: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit): ImageBitmap {
         val bmp = ImageBitmap(640, 640)
@@ -111,6 +111,38 @@ object PreviewCovers {
             canvas, androidx.compose.ui.geometry.Size(640f, 640f),
         ) { paint() }
         return bmp
+    }
+
+
+    /**
+     * A sleeve the way real ones are set: type hard against the top edge and a mark in the corner.
+     * The player's hero crops, so this is the cover that proves a crop takes a title or does not.
+     */
+    private fun sleeve() = cover {
+        drawRect(Color(0xFFE9E2D4))
+        drawRect(
+            Color(0xFF16161A),
+            androidx.compose.ui.geometry.Offset(0f, 0f),
+            androidx.compose.ui.geometry.Size(640f, 92f),
+        )
+        for (i in 0 until 4) {
+            drawRect(
+                Color(0xFF16161A),
+                androidx.compose.ui.geometry.Offset(36f, 128f + i * 72f),
+                androidx.compose.ui.geometry.Size(540f - i * 96f, 40f),
+            )
+        }
+        drawCircle(
+            Color(0xFF16161A),
+            190f,
+            androidx.compose.ui.geometry.Offset(420f, 430f),
+            style = Stroke(6f),
+        )
+        drawRect(
+            Color(0xFFB3402F),
+            androidx.compose.ui.geometry.Offset(0f, 556f),
+            androidx.compose.ui.geometry.Size(150f, 84f),
+        )
     }
 
     private fun dusk() = cover {

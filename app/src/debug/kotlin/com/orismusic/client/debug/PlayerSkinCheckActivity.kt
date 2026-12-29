@@ -22,22 +22,14 @@ class PlayerSkinCheckActivity : ComponentActivity() {
         super.onCreate(state)
         val skinName = intent.getStringExtra("skin") ?: "meridian"
         val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Label
-        // The settings move an install onto the build's default face whenever the stored target is
-        // not that default, which on a fresh runner is every launch: the frame then shows the
-        // default whatever was asked for. So the stored target is set to the default and the stored
-        // face to the one this frame wants, which is the state a person would be in after picking
-        // that face by hand.
-        getSharedPreferences("player", android.content.Context.MODE_PRIVATE).edit()
-            .putString("skin_forced_target", PlayerSkin.Sleeve.name)
-            .putString("skin", skin.name)
-            .apply()
-        PlayerSettings.skin = skin
         setContent {
             OrisTheme {
                 // OrisTheme reads the saved settings when it composes, so the extras go on after it
                 // has, never before: set in onCreate they were read back to their saved values.
                 LaunchedEffect(Unit) { applySeek(intent) }
+                // --ei art 3 shoots the sleeve that has type at its top edge, so a crop shows.
                 val covers = remember { PreviewCovers.all() }
+                val artIndex = intent.getIntExtra("art", 0).coerceIn(0, covers.lastIndex)
                 val faceState = remember {
                     PlayerFaceState(
                         title = "Slow Orbit",
@@ -52,8 +44,8 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {},
                         onToggleLike = {}, onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {},
                         onOpenTray = {}, onOpenChooser = {},
-                        previewArt = covers[0],
-                        previewArtNext = covers[1],
+                        previewArt = covers[artIndex],
+                        previewArtNext = covers[(artIndex + 1) % covers.size],
                         lyricLines = listOf(
                             com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
                             com.orismusic.client.lyrics.LyricLine(66_000L, "round the corners of the sun"),
