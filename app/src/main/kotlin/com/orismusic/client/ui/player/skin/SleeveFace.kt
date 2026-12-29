@@ -234,15 +234,15 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                GlassDisc(state.onPrevious, "Previous", ink, size = 48, enabled = state.canPrevious) {
+                GlassDisc(state.onPrevious, "Previous", ink, size = 44, enabled = state.canPrevious) {
                     SleeveSkip(back = true, ink = ink)
                 }
                 Press(state.onPlayPause) {
-                    Box(Modifier.size(76.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(92.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         SleevePlay(state.playing, page)
                     }
                 }
-                GlassDisc(state.onNext, "Next", ink, size = 48, enabled = state.canNext) {
+                GlassDisc(state.onNext, "Next", ink, size = 44, enabled = state.canNext) {
                     SleeveSkip(back = false, ink = ink)
                 }
             }
@@ -266,7 +266,6 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 GlassDisc(state.onOpenLyrics, "Lyrics", ink, size = 44) { FootMark(FootMarkKind.LYRICS, ink, page, 22) }
                 GlassDisc(state.onOpenQueue, "Up next", ink, size = 44) { FootMark(FootMarkKind.QUEUE, ink, page, 22) }
-                GlassDisc(state.onOpenTray, "More", ink, size = 44) { FootMark(FootMarkKind.MORE, ink, page, 22) }
             }
         }
     }
@@ -288,7 +287,7 @@ private fun GlassDisc(
     Press(onClick, enabled = enabled) {
         Box(
             Modifier.size(size.dp).clip(CircleShape)
-                .background(if (enabled) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.05f)),
+                .background(if (enabled) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.04f)),
             contentAlignment = Alignment.Center,
         ) { content() }
     }
@@ -336,8 +335,8 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
     // The loud row: bigger than anything else on the page, so the play key is found first.
     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(38.dp)) {
-                val bar = size.width * 0.40f
+            Canvas(Modifier.size(34.dp)) {
+                val bar = size.width * 0.34f
                 drawRoundRect(
                     ink,
                     topLeft = Offset(0f, 0f),
