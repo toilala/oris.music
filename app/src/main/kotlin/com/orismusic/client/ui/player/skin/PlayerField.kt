@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +48,10 @@ internal class PlayerField(
     // page drawing a line under it: a dark cover against a lifted page is a hard edge no matter how
     // short the fade is, and this is what removes it.
     val bottom: Color? = null,
+    // The cover shrunk to a few dozen pixels before it is ever drawn as a wash. Blurring the full
+    // size picture keeps its shapes: a poster's own lettering came through the page legible, which
+    // reads as a rendering fault. At this size only the colours are left.
+    val wash: ImageBitmap? = null,
 )
 
 
@@ -79,10 +84,20 @@ internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): Player
     val page: Color = animateColorAsState(liftedPage(WashColour.page(tone.dominant)), tween(700), label = "player field").value
     val corners = remember(tone.picture) { cornersOf(tone.picture) }
     val top = remember(tone.picture) { topBandOf(tone.picture) }
-    val bottom = remember(tone.picture) { bandOf(tone.picture, 0.88f, 1f) }
-    return PlayerField(page, tone.picture, corners, top, bottom)
+    val bottom = remember(tone.picture) { bandOf(tone.picture, 0.965f, 1f) }
+    val wash = remember(tone.picture) { washOf(tone.picture) }
+    return PlayerField(page, tone.picture, corners, top, bottom, wash)
 }
 
+
+/** The cover at a handful of pixels across: the colour of the artwork with none of its shapes. */
+private fun washOf(picture: ImageBitmap?): ImageBitmap? {
+    if (picture == null) return null
+    val bitmap = picture.asAndroidBitmap()
+    if (bitmap.width < 2 || bitmap.height < 2) return null
+    val small = android.graphics.Bitmap.createScaledBitmap(bitmap, 24, 24, true)
+    return small.asImageBitmap()
+}
 
 /** The average of the cover's top band, where the discs sit. Null when there is no picture. */
 private fun topBandOf(picture: ImageBitmap?): Color? = bandOf(picture, 0f, 0.125f)
@@ -213,17 +228,16 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
             ),
         ),
     ) {
-        field.picture?.let { picture ->
+        field.wash?.let { wash ->
             Image(
-                bitmap = picture,
+                bitmap = wash,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                // The picture is a hint of the artwork's light under the page, not the ground the
-                // page is painted on: at full strength it drags the whole field back down to the
-                // cover's own darkness, which is the thing the lifted page exists to stop.
+                // The wash is the artwork's colour, not a picture of it: it is drawn from a 24 pixel
+                // copy, so blurring it leaves light and hue and nothing legible.
                 modifier = Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = 1.14f; scaleY = 1.14f; alpha = 0.24f }
-                    .blur(110.dp),
+                    .graphicsLayer { scaleX = 1.14f; scaleY = 1.14f; alpha = 0.34f }
+                    .blur(90.dp),
             )
         }
         // The page the cover paints: four soft pools of its own corner colours, placed where those
