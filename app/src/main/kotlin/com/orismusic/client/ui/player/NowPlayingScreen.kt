@@ -229,6 +229,14 @@ fun NowPlayingScreen(
     )
     var lyricsOverlay by remember { mutableStateOf(false) }
     var queueOverlay by remember { mutableStateOf(false) }
+    // The player owns back while it is the top thing on the page, and closes onto the screen it
+    // was opened from. Pages and overlays above it register their own handlers later in the
+    // composition, so they win while they are open. Without this the press reached nothing and
+    // fell through to the activity, which finished and dropped him on the launcher.
+    androidx.activity.compose.BackHandler(
+        enabled = transition.page == com.orismusic.client.ui.player.PlayerPage.NONE &&
+            !lyricsOverlay && !queueOverlay,
+    ) { onCollapse() }
     // Video mode: the song's own video over the player, the audio session untouched.
     // It re-arms per song; a failed resolve or stream just closes it and the music plays on.
     var videoMode by remember(mediaId) { mutableStateOf(false) }
@@ -1171,26 +1179,8 @@ fun NowPlayingScreen(
             }
             com.orismusic.client.ui.player.LyricsPane(
                 connection, onClose = { lyricsOverlay = false }, embedded = true,
-                modifier = Modifier.stableStatusBarsPadding().padding(top = 64.dp, bottom = 132.dp),
+                modifier = Modifier.stableStatusBarsPadding().padding(top = 64.dp, bottom = 104.dp),
             )
-            // The seek sits directly under the words, with both times, above the transport row.
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
-            ) {
-                val span = duration.coerceAtLeast(1L)
-                androidx.compose.material3.Slider(
-                    value = (position.toFloat() / span).coerceIn(0f, 1f),
-                    onValueChange = { fraction -> connection.seekTo((fraction * span).toLong()) },
-                    modifier = Modifier.fillMaxWidth().height(28.dp),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(com.orismusic.client.utils.formatTime(position),
-                        style = MaterialTheme.typography.labelSmall, color = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.7f))
-                    Text(com.orismusic.client.utils.formatTime(duration),
-                        style = MaterialTheme.typography.labelSmall, color = com.orismusic.client.ui.player.PlayerTextButtonColor.copy(alpha = 0.7f))
-                }
-            }
             if (activeFace != null) {
                 val library = remember { com.orismusic.client.library.LibraryStore.get(context) }
                 val likedSongs by library.liked.collectAsState()
