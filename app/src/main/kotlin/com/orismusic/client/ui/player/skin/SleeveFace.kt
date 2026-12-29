@@ -295,20 +295,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Press(state.onOpenLyrics) {
-                    Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(24.dp))
-                }
-                Press(state.onOpenQueue) {
-                    Image(
-                        painter = painterResource(R.drawable.flagship_queue),
-                        contentDescription = "Up next",
-                        colorFilter = ColorFilter.tint(ink),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Press(state.onOpenTray) {
-                    Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(24.dp))
-                }
+                Press(state.onOpenLyrics) { FootMark(FootMarkKind.LYRICS, ink, page, 24) }
+                Press(state.onOpenQueue) { FootMark(FootMarkKind.QUEUE, ink, page, 24) }
+                Press(state.onOpenTray) { FootMark(FootMarkKind.MORE, ink, page, 24) }
             }
         }
     }

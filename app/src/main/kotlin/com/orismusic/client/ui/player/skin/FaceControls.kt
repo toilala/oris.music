@@ -225,9 +225,73 @@ internal fun FaceTransportRow(state: PlayerFaceState, ink: Color, page: Color) {
     }
 }
 
+
+/** Which mark the foot row draws. */
+internal enum class FootMarkKind { LYRICS, QUEUE, MORE }
+
+/**
+ * A foot-row mark, drawn as a filled shape with the page's own colour cut into it, so it carries
+ * the same weight as the transport and still says what it does.
+ */
+@Composable
+internal fun FootMark(kind: FootMarkKind, ink: Color, page: Color, size: Int = 26) {
+    androidx.compose.foundation.Canvas(Modifier.size(size.dp)) {
+        val w = this.size.width
+        val h = this.size.height
+        when (kind) {
+            FootMarkKind.LYRICS -> {
+                drawRoundRect(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(0f, h * 0.06f),
+                    androidx.compose.ui.geometry.Size(w, h * 0.64f),
+                    androidx.compose.ui.geometry.CornerRadius(w * 0.20f),
+                )
+                drawRoundRect(
+                    page,
+                    androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.26f),
+                    androidx.compose.ui.geometry.Size(w * 0.64f, h * 0.10f),
+                    androidx.compose.ui.geometry.CornerRadius(h * 0.05f),
+                )
+                drawRoundRect(
+                    page,
+                    androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.44f),
+                    androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.10f),
+                    androidx.compose.ui.geometry.CornerRadius(h * 0.05f),
+                )
+                val tail = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.24f, h * 0.68f)
+                    lineTo(w * 0.54f, h * 0.68f)
+                    lineTo(w * 0.24f, h * 0.96f)
+                    close()
+                }
+                drawPath(tail, ink)
+            }
+            FootMarkKind.QUEUE -> {
+                for (i in 0..2) {
+                    drawRoundRect(
+                        ink,
+                        androidx.compose.ui.geometry.Offset(0f, h * (0.14f + i * 0.27f)),
+                        androidx.compose.ui.geometry.Size(w * (1f - i * 0.20f), h * 0.15f),
+                        androidx.compose.ui.geometry.CornerRadius(h * 0.075f),
+                    )
+                }
+            }
+            FootMarkKind.MORE -> {
+                for (i in 0..2) {
+                    drawCircle(
+                        ink,
+                        w * 0.10f,
+                        androidx.compose.ui.geometry.Offset(w * (0.18f + i * 0.32f), h * 0.5f),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Like, words, up next, more: four marks, evenly spaced, no boxes. */
 @Composable
-internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
+internal fun FaceFoot(state: PlayerFaceState, ink: Color, page: Color = Color.Black) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -245,20 +309,12 @@ internal fun FaceFoot(state: PlayerFaceState, ink: Color) {
                 modifier = Modifier.size(30.dp),
             )
         }
-        Press(state.onOpenLyrics) {
-            Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(28.dp))
-        }
-        Press(state.onOpenQueue) {
-            Image(
-                painter = painterResource(R.drawable.flagship_queue),
-                contentDescription = "Up next",
-                colorFilter = ColorFilter.tint(ink),
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Press(state.onOpenTray) {
-            Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(28.dp))
-        }
+        // The foot's marks are drawn here rather than borrowed from an outline icon set: at this
+        // size an outline glyph next to a filled transport reads as two different hands on the
+        // same page, which is what he kept pointing at.
+        Press(state.onOpenLyrics) { FootMark(FootMarkKind.LYRICS, ink, page, 26) }
+        Press(state.onOpenQueue) { FootMark(FootMarkKind.QUEUE, ink, page, 26) }
+        Press(state.onOpenTray) { FootMark(FootMarkKind.MORE, ink, page, 26) }
     }
 }
 

@@ -200,7 +200,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
             Spacer(Modifier.height(12.dp))
-            FaceFoot(state, ink)
+            FaceFoot(state, ink, Color(0xFF101010))
         }
     }
 }
