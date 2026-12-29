@@ -23,22 +23,31 @@ FACE = PKG + '/com.orismusic.client.debug.PlayerSkinCheckActivity'
 # The activity matches the extra against the enum name lowercased, so the extra is
 # lowercase and the frame keeps the face's own name.
 SKINS = (('sleeve', 'Sleeve'), ('oris', 'Oris'), ('label', 'Label'))
-# A face is a lit surface: the field, the cover, the words. Even the darkest of them sits well
-# above this, and an undrawn surface sits at almost nothing.
-LIT = 30
+# A frame counts as drawn when it has bright pixels and a real share of lit ones. A face can be
+# dark on purpose (the vinyl face is), but an undrawn surface has no bright pixel anywhere.
+TOP = 140
+SHARE = 0.002
 
 
-def mean_luma(png):
-    """Mean luma of a PNG frame, 0..255. None when it cannot be measured."""
-    tmp = OUT + '/.luma.png'
+def frame_stats(png):
+    """(mean luma, share of pixels brighter than 60, brightest pixel) of a PNG frame.
+
+    A face is not necessarily bright: the vinyl face is deliberately dark, and gating on the mean
+    alone failed it while it was drawing perfectly. A surface that has not been drawn yet has no
+    bright pixels at all, so the brightest pixel and the share of lit ones separate a dark face from
+    an empty one.
+    """
+    tmp = OUT + '/.stats.png'
     open(tmp, 'wb').write(png)
     if not ensure_ffmpeg():
         return None
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', tmp, '-vf', 'scale=1:1',
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', tmp, '-vf', 'scale=270:600',
                         '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True)
-    if r.returncode != 0 or len(r.stdout) < 1:
+    if r.returncode != 0 or len(r.stdout) < 100:
         return None
-    return r.stdout[0]
+    px = r.stdout
+    n = len(px)
+    return sum(px) // n, sum(1 for v in px if v > 60) / n, max(px)
 
 
 def lit_frame(timeout=60):
@@ -48,12 +57,13 @@ def lit_frame(timeout=60):
     png = b''
     while time.monotonic() < end:
         png = adb('exec-out', 'screencap', '-p')
-        luma = mean_luma(png)
-        if luma is None:
+        stats = frame_stats(png)
+        if stats is None:
             return None, png
-        best = luma if best is None else max(best, luma)
-        if luma >= LIT:
-            return luma, png
+        if best is None or stats[2] > best[2]:
+            best = stats
+        if stats[2] >= TOP and stats[1] >= SHARE:
+            return stats, png
         time.sleep(1.5)
     return best, png
 
@@ -87,13 +97,16 @@ for extra, name in SKINS:
     start = adb('shell', 'am', 'start', '-W', '-n', FACE, '--es', 'skin', extra)
     print('START face=' + name + ' ' + start.decode('utf-8', 'replace').strip().replace('\n', ' | '),
           flush=True)
-    luma, png = lit_frame()
+    stats, png = lit_frame()
     emit_frame(name, png)
-    print('FRAME face=%s luma=%s' % (name, luma), flush=True)
-    assert luma is not None, 'FRAME UNREADABLE face=' + name
-    assert luma >= LIT, (
-        'FRAME BLACK face=%s luma=%d - the screen never lit up after the face was displayed, so '
-        'this frame shows nothing and cannot stand as evidence' % (name, luma))
+    print('FRAME face=%s mean=%s bright=%s top=%s' % (
+        name, stats[0] if stats else None,
+        round(stats[1], 4) if stats else None, stats[2] if stats else None), flush=True)
+    assert stats is not None, 'FRAME UNREADABLE face=' + name
+    assert stats[2] >= TOP and stats[1] >= SHARE, (
+        'FRAME BLANK face=%s mean=%d bright=%.4f top=%d - the screen never lit up after the face '
+        'was displayed, so this frame shows nothing and cannot stand as evidence'
+        % (name, stats[0], stats[1], stats[2]))
 
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
