@@ -89,6 +89,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
         val side = 22.dp
+        // Read here, in the constraints scope: inside the column the implicit receiver is the
+        // column's own, and the width is no longer reachable by name.
+        val heroSide = maxWidth
 
         // The page: the cover's own colours, drifting. Everything below the art is this page.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
@@ -98,8 +101,10 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             //    the page colour at its foot, so the screen is one surface rather than a picture in
             //    a box. It takes whatever height is left over, so a short screen shortens the hero
             //    instead of opening a gap under it.
-            Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
-                // Anchored to the top: a cover taller than its box loses its foot, never its title.
+            // The hero is the cover's own shape: full width, no margins, anchored at the top, so a
+            // square cover is exactly as tall as the screen is wide and nothing is cropped. A cover
+            // that is not square is contained by its width and the page colour fills the rest.
+            Box(Modifier.fillMaxWidth().height(heroSide).clipToBounds()) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
                     SleeveArt(state, Modifier.fillMaxSize())
                 }
@@ -195,8 +200,10 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
 
-            // 4. The seek: a real track with weight and a thumb with an edge, directly under the
-            //    words so nothing floats between them.
+            // The page takes over here, between the words and the controls, which is what keeps the
+            // cover whole without opening a gap under it.
+            Spacer(Modifier.weight(1f))
+            // 4. The seek: a real track with weight and a thumb with an edge.
             Spacer(Modifier.height(16.dp))
             SeekBand(
                 position = { state.position() },
@@ -310,9 +317,9 @@ private fun SleeveArt(state: PlayerFaceState, modifier: Modifier) {
     // Whole, never cropped: the sleeve is the cover, so the cover keeps its own shape and the
     // picture's own blur fills whatever the box has around it.
     if (state.artUrl == null && preview != null) {
-        Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = modifier)
+        Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Fit, modifier = modifier)
     } else {
-        FaceCoverArt(state.artUrl, modifier, state.title, 1200)
+        FaceCoverArt(state.artUrl, modifier, state.title, 1200, uncropped = true)
     }
 }
 
