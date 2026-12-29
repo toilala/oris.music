@@ -21,6 +21,10 @@ def texts():
     return [(n.get('text') or '') for n in tree().iter('node')]
 
 
+def descriptions():
+    return [(n.get('content-desc') or '') for n in tree().iter('node')]
+
+
 def focused():
     out = adb('shell', 'dumpsys', 'window', 'displays').decode(errors='replace')
     match = re.search(r'mCurrentFocus=Window\{[^}]*\s(\S+/\S+)\}', out)
@@ -36,17 +40,23 @@ def in_front(where):
 
 
 def player_open():
-    return 'Sleep timer' in texts()
+    """The player's own marks: the close chevron and the bottom row are on the face itself, so
+    this holds for every face, unlike a label that only lives in the tray."""
+    descs = descriptions()
+    return 'Close' in descs and ('Up next' in descs or 'Lyrics' in descs)
 
 
 def open_player(tag):
     adb('shell', 'am', 'start', '-n', MAIN, '--ez', 'open_player', 'true')
-    time.sleep(3)
-    try:
-        wait_label('Sleep timer', seconds=20)
-    except AssertionError:
-        raise AssertionError(tag + ': the player did not open')
-    screen(tag)
+    deadline = time.time() + 25
+    while time.time() < deadline:
+        if player_open():
+            time.sleep(1)
+            screen(tag)
+            return
+        time.sleep(0.5)
+    print('DESCS ' + ' | '.join(d for d in descriptions() if d)[:400], flush=True)
+    raise AssertionError(tag + ': the player did not open')
 
 
 def size():
