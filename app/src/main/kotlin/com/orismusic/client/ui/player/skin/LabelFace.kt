@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.ui.draw.blur
 import com.orismusic.client.ui.theme.OrisMotion
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
@@ -228,15 +229,17 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         // covers nine tenths of the sleeve, almost everything the eye saw around the record was
         // the blur: a sharp band at the top left and a soft ghost of the rest. This is the same
         // answer the cover gave on the other face, at the largest request the art host serves.
-        FaceCoverArt(state.artUrl, Modifier.fillMaxSize(), state.title, 2000)
+        // The picture is pushed back: it is the page under the record, not a second subject, so it
+        // is softened and darkened rather than shown at full strength.
+        FaceCoverArt(state.artUrl, Modifier.fillMaxSize().blur(7.dp), state.title, 2000)
         // A scrim over the page so the record's edge separates from it and the words stay legible.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f),
-                    0.30f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.20f),
-                    0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
-                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.82f),
+                    0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.58f),
+                    0.30f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.46f),
+                    0.62f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f),
+                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.90f),
                 ),
             ),
         )
@@ -654,7 +657,7 @@ private fun LabelFaceBody(state: PlayerFaceState, modifier: Modifier = Modifier)
         val stackInset = 8.dp + 72.dp + 8.dp
         if (VinylSettings.lyrics) FaceLyrics(
             state,
-            Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(start = 24.dp, end = stackInset, bottom = 252.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
+            Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(start = 24.dp, end = stackInset, bottom = 138.dp + lyricsLift).fillMaxWidth().height(maxHeight * 0.13f),
         )
 
         // Title, artist, the times, the transport and the foot, one block at the bottom.
