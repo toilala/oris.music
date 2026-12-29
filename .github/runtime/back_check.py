@@ -47,6 +47,11 @@ def player_open():
 
 
 def open_player(tag):
+    # A cold start, so the extra is the activity's own intent: a warm activity receives it as a new
+    # intent instead, and the debug reader only looks at the one the activity was created with.
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', TONE)
+    time.sleep(6)
     adb('shell', 'am', 'start', '-n', MAIN, '--ez', 'open_player', 'true')
     deadline = time.time() + 25
     while time.time() < deadline:
