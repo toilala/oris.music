@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,230 +81,237 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val bleed = PlayerSettings.sleeveBleed
 
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
-        val h = maxHeight
-        val w = maxWidth
-        // The reference's side margin for the artwork and for every line of type.
-        val side = w * 0.083f
+        val side = maxWidth * 0.083f
 
         // The field, from the one definition the words page uses too.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
 
-        // 2. The artwork.
-        if (bleed) {
-            // Edge to edge from the top of the screen, ending in the page rather than on a line.
-            Box(
-                Modifier.fillMaxWidth().height(h * 0.52f)
-                    .graphicsLayer { alpha = state.artworkAlpha() },
-            ) {
-                SleeveArt(state, Modifier.fillMaxSize().sleeveDissolve())
-            }
-        } else {
-            // Inset, as the reference insets it: a square in the field it lights, small corners.
-            Box(
-                Modifier.fillMaxWidth().offset(y = h * 0.094f).padding(start = side, end = side)
-                    .height(w - side * 2)
-                    .shadow(
-                        elevation = 26.dp,
-                        shape = RoundedCornerShape(9.dp),
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.42f),
-                        spotColor = Color.Black.copy(alpha = 0.52f),
-                    )
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(page)
-                    .graphicsLayer { alpha = state.artworkAlpha() },
-            ) {
-                // Under the picture sits the picture's own colour, blurred, so the moment before a
-                // cover loads is the page's light rather than an empty grey rectangle.
-                field.picture?.let { picture ->
-                    Image(
-                        bitmap = picture,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().blur(60.dp),
-                    )
-                }
-                SleeveArt(state, Modifier.fillMaxSize())
-            }
-        }
-
-        // A scrim only where the words are, in the page's own colour, so the top of the artwork is
-        // untouched and the bottom of the page is still the artwork's.
+        // The words' own scrim, in the page's own colour, so the type always has a floor to sit
+        // on and the top of the artwork is never dimmed for no reason.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf<Pair<Float, Color>>(
-                        0f to Color.Black.copy(alpha = 0.26f),
-                        0.09f to Color.Transparent,
-                        0.50f to Color.Transparent,
-                        0.66f to page.copy(alpha = 0.22f),
-                        1f to page.copy(alpha = 0.48f),
+                        0f to Color.Black.copy(alpha = 0.20f),
+                        0.10f to Color.Transparent,
+                        0.55f to Color.Transparent,
+                        0.74f to page.copy(alpha = 0.30f),
+                        1f to page.copy(alpha = 0.62f),
                     ),
                 ),
             ),
         )
 
-        // 3. The lyric line, one line, where the volume row used to be: he asked for the volume
-        //    gone and the words in its place, so the words sit under the transport now.
-        val at = state.position() - state.lyricOffsetMs
-        val lines = state.lyricLines
-        val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
-        val sung = lines.getOrNull(index)?.text?.trim().orEmpty()
-        // The line springs from one to the next rather than swapping: the page has one moving
-        // thing on it, and it is the song.
-        androidx.compose.animation.AnimatedContent(
-            targetState = sung,
-            transitionSpec = {
-                (androidx.compose.animation.fadeIn(OrisMotion.quick()) +
-                    androidx.compose.animation.slideInVertically(OrisMotion.quick()) { it / 3 })
-                    .togetherWith(
-                        androidx.compose.animation.fadeOut(OrisMotion.micro()) +
-                            androidx.compose.animation.slideOutVertically(OrisMotion.micro()) { -it / 3 },
+        // Everything flows in one column. The page used to place each element at a fraction of the
+        // screen's height, which is why closing one gap opened another: the gaps were the layout.
+        // Here the cover takes whatever room is left over, so a short screen shrinks the cover and
+        // no gap can grow, and every other row sits directly under the one above it.
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+            verticalArrangement = Arrangement.Top,
+        ) {
+            // 1. The way out gets its own row on the field. Nothing is drawn over the artwork.
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).padding(start = 12.dp, end = side),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Press(state.onCollapse) {
+                    Icon(
+                        OrisIcons.KeyboardArrowDown,
+                        contentDescription = "Close",
+                        tint = ink,
+                        modifier = Modifier.size(26.dp),
                     )
-            },
-            label = "sleeve line",
-            modifier = Modifier.fillMaxWidth().offset(y = h * 0.838f)
-                .padding(start = side, end = side),
-        ) { line ->
-            Text(
-                line,
-                color = ink.copy(alpha = 0.78f),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+                }
+            }
 
-        // 4. The title row: the song, then the two marks the reference keeps beside it.
-        Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.543f).padding(start = side, end = side),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                state.title,
-                color = ink,
-                fontSize = 21.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Press(state.onToggleLike) {
-                Image(
-                    painter = painterResource(
-                        if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
-                    ),
-                    contentDescription = if (state.liked) "Liked" else "Like",
-                    colorFilter = ColorFilter.tint(ink),
-                    modifier = Modifier.size(17.dp),
+            // 2. The cover, whole. The square is fitted inside the room that is left, never
+            //    cropped and never stretched, and the same picture blurred fills the rest of the
+            //    box, so the space around it is the artwork rather than a bare bar.
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().weight(1f)
+                    .padding(horizontal = if (bleed) 0.dp else side, vertical = 6.dp),
+            ) {
+                val artSide = minOf(maxWidth, maxHeight)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    field.picture?.let { picture ->
+                        Image(
+                            bitmap = picture,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().blur(60.dp),
+                        )
+                    }
+                    Box(
+                        Modifier.size(artSide)
+                            .shadow(
+                                elevation = if (bleed) 0.dp else 26.dp,
+                                shape = RoundedCornerShape(if (bleed) 0.dp else 9.dp),
+                                clip = false,
+                                ambientColor = Color.Black.copy(alpha = 0.42f),
+                                spotColor = Color.Black.copy(alpha = 0.52f),
+                            )
+                            .clip(RoundedCornerShape(if (bleed) 0.dp else 9.dp))
+                            .graphicsLayer { alpha = state.artworkAlpha() },
+                    ) {
+                        SleeveArt(state, Modifier.fillMaxSize())
+                    }
+                }
+            }
+
+            // 3. The words: the song's line, the title, the artist, as one block directly under the
+            //    cover. The line is the smallest thing in it, so it reads as part of the song's name
+            //    rather than as a label sitting on its shoulder.
+            val at = state.position() - state.lyricOffsetMs
+            val lines = state.lyricLines
+            val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
+            val sung = lines.getOrNull(index)?.text?.trim().orEmpty()
+            Column(
+                Modifier.fillMaxWidth().padding(start = side, end = side, top = 18.dp),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                // The line springs from one to the next rather than swapping: the page has one
+                // moving thing on it, and it is the song.
+                androidx.compose.animation.AnimatedContent(
+                    targetState = sung,
+                    transitionSpec = {
+                        (androidx.compose.animation.fadeIn(OrisMotion.quick()) +
+                            androidx.compose.animation.slideInVertically(OrisMotion.quick()) { it / 3 })
+                            .togetherWith(
+                                androidx.compose.animation.fadeOut(OrisMotion.micro()) +
+                                    androidx.compose.animation.slideOutVertically(OrisMotion.micro()) { -it / 3 },
+                            )
+                    },
+                    label = "sleeve line",
+                    modifier = Modifier.fillMaxWidth(),
+                ) { line ->
+                    Text(
+                        line,
+                        color = ink.copy(alpha = 0.78f),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        state.title,
+                        color = ink,
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Press(state.onToggleLike) {
+                        Image(
+                            painter = painterResource(
+                                if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
+                            ),
+                            contentDescription = if (state.liked) "Liked" else "Like",
+                            colorFilter = ColorFilter.tint(ink),
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    state.artist.ifBlank { "Unknown artist" },
+                    color = ink.copy(alpha = 0.72f),
+                    fontSize = 14.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().artistTap(state),
                 )
             }
-            Press(state.onOpenTray) {
-                Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(19.dp))
-            }
-        }
 
-        Text(
-            state.artist.ifBlank { "Unknown artist" },
-            color = ink.copy(alpha = 0.72f),
-            fontSize = 14.5.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().offset(y = h * 0.592f)
-                .padding(start = side, end = side).artistTap(state),
-        )
-
-        // 5. The seek: full width, the played part a little heavier than the track.
-        SeekBand(
-            position = { state.position() },
-            duration = state.duration.coerceAtLeast(1L),
-            onSeekTo = state.onSeekTo,
-            modifier = Modifier.fillMaxWidth().offset(y = h * 0.637f).padding(start = side, end = side),
-            bandHeight = 34.dp,
-            thumbResting = 0f,
-            draw = { fraction, _, _ ->
-                val cy = size.height / 2f
-                val bar = 6.dp.toPx()
-                drawLine(ink.copy(alpha = 0.34f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
-                val x = size.width * fraction
-                if (x > 0.5f) drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
-            },
-        )
-
-        Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.658f).padding(start = side, end = side),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            val now = state.position().coerceIn(0L, state.duration.coerceAtLeast(1L))
-            Text(faceClock(now), color = ink.copy(alpha = 0.70f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-            Text(
-                "-" + faceClock((state.duration - now).coerceAtLeast(0L)),
-                color = ink.copy(alpha = 0.70f),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
+            // 4. The seek: a real track, the played part in the page's ink, and a thumb he can see
+            //    and grab. It sits directly under the words, with nothing between them.
+            Spacer(Modifier.height(18.dp))
+            SeekBand(
+                position = { state.position() },
+                duration = state.duration.coerceAtLeast(1L),
+                onSeekTo = state.onSeekTo,
+                modifier = Modifier.fillMaxWidth().padding(start = side, end = side),
+                bandHeight = 34.dp,
+                thumbResting = 9f,
+                draw = { fraction, thumb, _ ->
+                    val cy = size.height / 2f
+                    val bar = 6.dp.toPx()
+                    drawLine(ink.copy(alpha = 0.30f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
+                    val x = size.width * fraction
+                    if (x > 0.5f) drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
+                    if (thumb > 0.5f) drawCircle(ink, thumb.dp.toPx(), Offset(x.coerceIn(thumb.dp.toPx(), size.width - thumb.dp.toPx()), cy))
+                },
             )
-        }
 
-        // 6. The transport, lighter than the old face's: bare marks, no discs, sized to the
-        //    reference rather than to the edge of the screen.
-        Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.726f).padding(start = w * 0.19f, end = w * 0.19f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Press(state.onPrevious, enabled = state.canPrevious) { SleeveSkip(back = true, ink = ink) }
-            Press(state.onPlayPause) { SleevePlay(state.playing, ink) }
-            Press(state.onNext, enabled = state.canNext) { SleeveSkip(back = false, ink = ink) }
-        }
-
-        // 8. The bottom row: lyrics, up next and the three dots, smaller than the transport so the
-        //    page has one loud row rather than three.
-        Row(
-            Modifier.fillMaxWidth().offset(y = h * 0.893f).padding(start = side, end = side),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Press(state.onOpenLyrics) {
-                Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(22.dp))
-            }
-            Press(state.onOpenQueue) {
-                Image(
-                    painter = painterResource(R.drawable.flagship_queue),
-                    contentDescription = "Up next",
-                    colorFilter = ColorFilter.tint(ink),
-                    modifier = Modifier.size(22.dp),
+            Row(
+                Modifier.fillMaxWidth().padding(start = side, end = side, top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val now = state.position().coerceIn(0L, state.duration.coerceAtLeast(1L))
+                Text(faceClock(now), color = ink.copy(alpha = 0.70f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "-" + faceClock((state.duration - now).coerceAtLeast(0L)),
+                    color = ink.copy(alpha = 0.70f),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
                 )
             }
-            Press(state.onOpenTray) {
-                Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(22.dp))
-            }
-        }
 
-        // The way out, over the picture, where every player puts it.
-        Box(
-            Modifier.statusBarsPadding().padding(start = 12.dp, top = 6.dp).size(48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Press(state.onCollapse) {
-                Icon(OrisIcons.KeyboardArrowDown, contentDescription = "Close", tint = ink, modifier = Modifier.size(26.dp))
+            // 5. The transport: the loud row on the page, heavier than the marks in the foot.
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = side * 1.6f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Press(state.onPrevious, enabled = state.canPrevious) { SleeveSkip(back = true, ink = ink) }
+                Press(state.onPlayPause) { SleevePlay(state.playing, ink) }
+                Press(state.onNext, enabled = state.canNext) { SleeveSkip(back = false, ink = ink) }
+            }
+
+            // 6. The foot: words, up next, and the one three-dots on this page.
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(start = side, end = side, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Press(state.onOpenLyrics) {
+                    Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(24.dp))
+                }
+                Press(state.onOpenQueue) {
+                    Image(
+                        painter = painterResource(R.drawable.flagship_queue),
+                        contentDescription = "Up next",
+                        colorFilter = ColorFilter.tint(ink),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Press(state.onOpenTray) {
+                    Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(24.dp))
+                }
             }
         }
     }
 }
-
 /** The artwork itself, or the chooser's generated cover when there is no song to fetch one for. */
 @Composable
 private fun SleeveArt(state: PlayerFaceState, modifier: Modifier) {
     val preview = state.previewArt
+    // Whole, never cropped: the sleeve is the cover, so the cover keeps its own shape and the
+    // picture's own blur fills whatever the box has around it.
     if (state.artUrl == null && preview != null) {
-        Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = modifier)
+        Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Fit, modifier = modifier)
     } else {
-        FaceCoverArt(state.artUrl, modifier, state.title, 1200)
+        FaceCoverArt(state.artUrl, modifier, state.title, 1200, uncropped = true)
     }
 }
 
@@ -332,9 +342,10 @@ private fun Modifier.sleeveDissolve(): Modifier = this
 /** The play mark with nothing around it: a rounded triangle, or two rounded bars of pause. */
 @Composable
 private fun SleevePlay(playing: Boolean, ink: Color) {
-    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    // The loud row: bigger than anything else on the page, so the play key is found first.
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(32.dp)) {
+            Canvas(Modifier.size(34.dp)) {
                 val bar = size.width * 0.34f
                 drawRoundRect(
                     ink,
@@ -350,7 +361,7 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
                 )
             }
         } else {
-            Canvas(Modifier.size(30.dp)) {
+            Canvas(Modifier.size(34.dp)) {
                 val r = size.width * 0.16f
                 val shape = Path().apply {
                     moveTo(r, 0f)
@@ -369,7 +380,7 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
 /** Previous or next: a filled triangle with a bar beside it, every corner rounded. */
 @Composable
 private fun SleeveSkip(back: Boolean, ink: Color) {
-    Canvas(Modifier.size(48.dp)) {
+    Canvas(Modifier.size(52.dp)) {
         val height = size.height * 0.78f
         val top = (size.height - height) / 2f
         val barW = size.width * 0.15f
