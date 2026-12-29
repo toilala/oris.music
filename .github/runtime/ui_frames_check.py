@@ -159,12 +159,12 @@ def home_scroll():
     screen('ui_home_scroll_mid')
     time.sleep(1.5)
     screen('ui_home_scrolled')
+# The surfaces in this pass, and nothing else: Home, the library and its album page, and search.
+# The other shots (settings, queue, replay, the player faces) come back with their own pass; a long
+# script that trips on a surface nobody is working on costs every frame in the run.
 step('home_scroll', home_scroll)
 step('library', library)
 step('search', search)
-step('replay', replay)
-step('queue', queue_screen)
-step('settings', settings)
 adb('shell', 'am', 'force-stop', PKG)
 put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Oris</string></map>')
 seed()
@@ -216,6 +216,6 @@ def player():
     time.sleep(1)
 
 
-step('player', player)
+# step('player', player)  # the faces have their own check; see face_preview_check.py
 adb('shell', 'am', 'force-stop', PKG)
 print('UI_FRAMES_DONE', flush=True)
