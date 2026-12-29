@@ -135,10 +135,16 @@ shoot('SleeveMid', ['--es', 'skin', 'sleeve', '--ei', 'art', '4'])
 # The same face on a real poster cover: the artwork he sent, pushed to the device, so the frame
 # proves a cover of the wrong shape is contained whole with its own title band still readable.
 try:
-    adb('push', '.github/runtime/fixture-poster.jpg', '/sdcard/poster.jpg')
-    shoot('SleevePoster', ['--es', 'skin', 'sleeve', '--es', 'cover', '/sdcard/poster.jpg'])
+    # The app reads the cover from its own external files directory: /sdcard itself is not
+    # readable by the app on this API level, which is why the first attempt fell back to the
+    # drawn cover and shot the wrong picture.
+    poster = '/sdcard/Android/data/%s/files/poster.jpg' % PKG
+    adb('shell', 'mkdir', '-p', '/sdcard/Android/data/%s/files' % PKG)
+    adb('push', '.github/runtime/fixture-poster.jpg', poster)
+    print('POSTER pushed to ' + poster, flush=True)
+    shoot('SleevePoster', ['--es', 'skin', 'sleeve', '--es', 'cover', poster])
 except Exception as e:
-    print('POSTER FRAME SKIPPED: %s' % type(e).__name__, flush=True)
+    print('POSTER FRAME SKIPPED: %s: %s' % (type(e).__name__, e), flush=True)
 
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
