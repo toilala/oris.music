@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -32,13 +34,57 @@ import androidx.compose.ui.unit.dp
  * picture blurred underneath so the light belongs to the artwork rather than to a colour picked off
  * it. One definition, so the face and the words page cannot drift apart.
  */
-internal class PlayerField(val page: Color, val picture: ImageBitmap?)
+internal class PlayerField(
+    val page: Color,
+    val picture: ImageBitmap?,
+    // The cover's own four corners, top left to bottom right, so the page can be painted with the
+    // picture's colours in the places they actually sit rather than one average of all of them.
+    val corners: List<Color> = emptyList(),
+)
 
 @Composable
 internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): PlayerField {
     val tone = rememberCoverTone(artUrl, preview)
     val page: Color = animateColorAsState(WashColour.page(tone.dominant), tween(700), label = "player field").value
-    return PlayerField(page, tone.picture)
+    val corners = remember(tone.picture) { cornersOf(tone.picture) }
+    return PlayerField(page, tone.picture, corners)
+}
+
+
+/** The cover's four quadrant averages, in reading order. Empty when there is no picture. */
+private fun cornersOf(picture: ImageBitmap?): List<Color> {
+    if (picture == null) return emptyList()
+    val bitmap = picture.asAndroidBitmap()
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w < 2 || h < 2) return emptyList()
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    fun average(x0: Int, y0: Int, x1: Int, y1: Int): Color {
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var n = 0L
+        for (y in y0 until y1) {
+            for (x in x0 until x1) {
+                val c = pixels[y * w + x]
+                r += android.graphics.Color.red(c)
+                g += android.graphics.Color.green(c)
+                b += android.graphics.Color.blue(c)
+                n++
+            }
+        }
+        if (n == 0L) return Color.Gray
+        return Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+    }
+    val mx = w / 2
+    val my = h / 2
+    return listOf(
+        average(0, 0, mx, my),
+        average(mx, 0, w, my),
+        average(0, my, mx, h),
+        average(mx, my, w, h),
+    )
 }
 
 @Composable
@@ -64,6 +110,32 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
         targetValue = 0.24f,
         animationSpec = infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Reverse),
         label = "field light alpha",
+    )
+    // Each pool of colour drifts on its own loop, and no two loops are the same length, so the
+    // page never repeats itself: it is the cover's colours moving slowly, not a video of them.
+    val m1 by drift.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(19_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "mesh one",
+    )
+    val m2 by drift.animateFloat(
+        initialValue = 1f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(tween(23_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "mesh two",
+    )
+    val m3 by drift.animateFloat(
+        initialValue = 0.2f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(29_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "mesh three",
+    )
+    val m4 by drift.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 0.1f,
+        animationSpec = infiniteRepeatable(tween(31_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "mesh four",
     )
     Box(
         // The picture is drawn at 1.14 so its blur reaches the edges; without a clip that extra
@@ -97,6 +169,37 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
                         ),
                     ),
                 ),
+            )
+        }
+        // The page the cover paints: four soft pools of its own corner colours, placed where those
+        // corners are, each drifting on its own slow loop. This is the mesh the reference has, and
+        // it is why every song gets a page of its own instead of one flat wash.
+        if (field.corners.size == 4) {
+            Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    drawContent()
+                    val pool = field.corners
+                    val spots = listOf(
+                        Offset(size.width * (0.20f + 0.14f * m1), size.height * (0.16f + 0.10f * m2)),
+                        Offset(size.width * (0.80f - 0.14f * m3), size.height * (0.26f + 0.10f * m1)),
+                        Offset(size.width * (0.22f + 0.14f * m4), size.height * (0.74f - 0.10f * m2)),
+                        Offset(size.width * (0.82f - 0.14f * m2), size.height * (0.84f - 0.10f * m3)),
+                    )
+                    spots.forEachIndexed { i, at ->
+                        val colour = lerp(page, pool[i], 0.62f)
+                        drawRect(
+                            Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0f to colour.copy(alpha = 0.52f),
+                                    0.55f to colour.copy(alpha = 0.22f),
+                                    1f to Color.Transparent,
+                                ),
+                                center = at,
+                                radius = size.maxDimension * 0.66f,
+                            ),
+                        )
+                    }
+                },
             )
         }
         // The moving light, drawn over the picture so it lifts the whole page rather than one band.
