@@ -121,8 +121,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         Brush.verticalGradient(
                             colorStops = arrayOf<Pair<Float, Color>>(
                                 0f to Color.Transparent,
-                                0.52f to Color.Transparent,
-                                0.78f to page.copy(alpha = 0.72f),
+                                0.42f to Color.Transparent,
+                                0.68f to page.copy(alpha = 0.55f),
+                                0.86f to page.copy(alpha = 0.94f),
                                 1f to page,
                             ),
                         ),
@@ -151,9 +152,13 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
             }
 
-            // 2. The words, on the page the cover painted. Huge, and the song's line is the small
-            //    line in the block rather than a caption stuck to the title.
-            Column(Modifier.fillMaxWidth().padding(start = side, end = side, top = 18.dp)) {
+            // 2. The words, the seek and the controls are one column, and the room the cover leaves
+            //    is shared above and below it rather than dropped into the middle of it.
+            Column(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+            Column(Modifier.fillMaxWidth().padding(start = side, end = side)) {
                 val at = state.position() - state.lyricOffsetMs
                 val lines = state.lyricLines
                 val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
@@ -206,10 +211,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 )
             }
 
-            // The page takes over here, between the words and the controls, which is what keeps the
-            // cover whole without opening a gap under it.
-            Spacer(Modifier.weight(1f))
-            // 4. The seek: a real track with weight and a thumb with an edge.
+            // 4. The seek: a real track with weight and a thumb with an edge, directly under the
+            //    words so nothing floats between them.
             Spacer(Modifier.height(16.dp))
             SeekBand(
                 position = { state.position() },
@@ -285,6 +288,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 GlassDisc(state.onOpenLyrics, "Lyrics", ink, size = 44) { FootMark(FootMarkKind.LYRICS, ink, page, 22) }
                 GlassDisc(state.onOpenQueue, "Up next", ink, size = 44) { FootMark(FootMarkKind.QUEUE, ink, page, 22) }
             }
+            }
         }
     }
 }
@@ -306,7 +310,7 @@ private fun GlassDisc(
         Box(
             Modifier.size(size.dp).clip(CircleShape)
                 .background(
-                    if (enabled) ink.copy(alpha = 0.13f) else ink.copy(alpha = 0.05f),
+                    if (enabled) ink.copy(alpha = 0.17f) else ink.copy(alpha = 0.06f),
                 ),
             contentAlignment = Alignment.Center,
         ) { content() }

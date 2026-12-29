@@ -42,10 +42,34 @@ internal class PlayerField(
     val corners: List<Color> = emptyList(),
 )
 
+
+/**
+ * The page colour lifted out of the shadows.
+ *
+ * The wash takes a cover's dominant colour and darkens it, which is right for a scrim and wrong for
+ * a page: pages were landing at 0.04 to 0.24 luminance, which is a dark room with a tint in it
+ * rather than a colour. This keeps the hue and holds the saturation, and raises the lightness to a
+ * floor, so the page reads as the cover's colour the way the references do.
+ */
+internal fun liftedPage(colour: Color, floor: Float = 0.44f): Color {
+    val max = maxOf(colour.red, colour.green, colour.blue)
+    val min = minOf(colour.red, colour.green, colour.blue)
+    val lightness = (max + min) / 2f
+    val delta = max - min
+    if (delta < 0.001f) return Color.hsl(0f, 0f, maxOf(lightness, floor))
+    val saturation = if (lightness > 0.5f) delta / (2f - max - min) else delta / (max + min)
+    val hue = when (max) {
+        colour.red -> ((colour.green - colour.blue) / delta + if (colour.green < colour.blue) 6f else 0f) / 6f
+        colour.green -> ((colour.blue - colour.red) / delta + 2f) / 6f
+        else -> ((colour.red - colour.green) / delta + 4f) / 6f
+    }
+    return Color.hsl(hue * 360f, saturation.coerceIn(0.32f, 1f), maxOf(lightness, floor))
+}
+
 @Composable
 internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): PlayerField {
     val tone = rememberCoverTone(artUrl, preview)
-    val page: Color = animateColorAsState(WashColour.page(tone.dominant), tween(700), label = "player field").value
+    val page: Color = animateColorAsState(liftedPage(WashColour.page(tone.dominant)), tween(700), label = "player field").value
     val corners = remember(tone.picture) { cornersOf(tone.picture) }
     return PlayerField(page, tone.picture, corners)
 }
