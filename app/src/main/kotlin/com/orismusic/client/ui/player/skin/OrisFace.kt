@@ -111,12 +111,13 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         //    it was made for and the page around it is the cover's own blurred self, which is what
         //    makes the artwork own the screen without cutting the composition up.
         Box(Modifier.fillMaxSize().statusBarsPadding().graphicsLayer { alpha = state.artworkAlpha() }) {
-            // The artwork's box runs down to meet the words, and the square sits inside it uncropped:
-            // the band of empty page between the cover and the title was the box stopping at the
-            // square while the words stayed at the foot of the screen.
+            // The square, whole, at the width of the screen. Stretching the box down to the words
+            // to close the gap cut the top of the cover off the screen, and a cropped cover is the
+            // one thing he will not have: the square keeps its own shape and the words come up to
+            // it instead.
             Cover(
                 state,
-                Modifier.fillMaxWidth().fillMaxHeight(0.60f).align(Alignment.TopCenter).footFade(page),
+                Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter).footFade(page),
                 px = 1200,
             )
         }
@@ -137,13 +138,15 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ),
         )
 
-        // 3. The words sit inside the fade, then the controls sit on the page below it.
+        // 3. The words come up to the square, and the controls keep the foot of the page. The gap
+        //    he called a highway was the words staying at the bottom while the cover stopped short,
+        //    so the words clear the square by their own spacer and the controls take the weight.
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, bottom = 60.dp),
-            verticalArrangement = Arrangement.Bottom,
+            verticalArrangement = Arrangement.Top,
         ) {
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(w + 16.dp))
             LyricLine(state, ink)
             Spacer(Modifier.height(8.dp))
             Text(
@@ -165,6 +168,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),
             )
+            Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(14.dp))
             FaceSeek(state, ink, ink, showTimes = true, timeLeft = com.orismusic.client.settings.PlayerSettings.remaining)
             Spacer(Modifier.height(10.dp))
