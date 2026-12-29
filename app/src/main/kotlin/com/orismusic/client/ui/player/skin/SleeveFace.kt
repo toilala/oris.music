@@ -106,6 +106,29 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // The page: the cover's own colours, drifting. Everything below the art is this page.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
 
+        // The join between the art and the page. The art ends at the hero's foot; if the page there
+        // is the lifted colour, a dark cover meets a lighter page on a straight line, and no fade
+        // short enough to keep the artwork whole can hide it. So the page starts in the cover's own
+        // foot colour and lifts into the page colour over a short band: the art ends inside its own
+        // colour, and the page becomes itself below that.
+        val heroFoot = maxWidth
+        val footTone = field.bottom
+        if (footTone != null) {
+            val melt = lerp(page, footTone, 0.92f)
+            Box(
+                Modifier.fillMaxWidth().height(300.dp).offset(y = heroFoot).background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to melt,
+                            0.30f to melt.copy(alpha = 0.72f),
+                            0.62f to melt.copy(alpha = 0.30f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+                ),
+            )
+        }
+
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Top) {
             // 1. The hero is the cover's own shape: full width, square, anchored at the very top
             //    edge under the status bar. A square cover is exactly as tall as the screen is wide
@@ -220,7 +243,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 Press(state.onPlayPause) {
                     Box(Modifier.size(92.dp).clip(CircleShape).background(key), contentAlignment = Alignment.Center) {
-                        SleevePlay(state.playing, page)
+                        SleevePlay(state.playing, if (PLAY_HAS_DISC) page else ink)
                     }
                 }
                 BareMark(state.onNext, "Next", enabled = state.canNext) {
@@ -251,21 +274,20 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) { line ->
                 Text(
                     line,
-                    color = ink.copy(alpha = 0.78f),
-                    fontSize = 14.sp,
+                    color = ink.copy(alpha = 0.92f),
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            Spacer(Modifier.weight(1f))
-
-            // 7. The small buttons: like, up next and the words, smaller than the transport, bare,
-            //    clear of the navigation bar.
+            // 7. The small buttons: like, up next and the words, directly under the lyric line, with
+            //    the air below them rather than between them and the words above.
+            Spacer(Modifier.height(14.dp))
             Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = side, end = side, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier.fillMaxWidth().padding(start = side, end = side),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BareMark(state.onToggleLike, if (state.liked) "Liked" else "Like") {
@@ -275,12 +297,13 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         ),
                         contentDescription = if (state.liked) "Liked" else "Like",
                         colorFilter = ColorFilter.tint(ink),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
-                BareMark(state.onOpenQueue, "Up next") { FootMark(FootMarkKind.QUEUE, ink, page, 20) }
-                BareMark(state.onOpenLyrics, "Lyrics") { FootMark(FootMarkKind.LYRICS, ink, page, 20) }
+                BareMark(state.onOpenQueue, "Up next") { FootMark(FootMarkKind.QUEUE, ink, page, 24) }
+                BareMark(state.onOpenLyrics, "Lyrics") { FootMark(FootMarkKind.LYRICS, ink, page, 24) }
             }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -338,6 +361,14 @@ private fun Modifier.sleeveDissolve(): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
+
+/**
+ * Whether the play key keeps its solid disc. It does, because both references carry one and the
+ * page needs one loud key; the mark under it is drawn in the page's own colour so it is cut out of
+ * the disc, and flipping this to false draws the same mark in the ink instead, so the key still
+ * reads if the disc ever goes.
+ */
+private const val PLAY_HAS_DISC = true
 
 /** The play mark with nothing around it: a rounded triangle, or two rounded bars of pause. */
 @Composable

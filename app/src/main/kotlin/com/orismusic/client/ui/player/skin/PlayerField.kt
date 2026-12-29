@@ -43,6 +43,10 @@ internal class PlayerField(
     // The cover's top band. The back and more discs sit on the art, not on the page, so their ink
     // has to be chosen against what is under them, which is this and not the page colour.
     val top: Color? = null,
+    // The cover's bottom band. The page begins in this colour, so the artwork can end without the
+    // page drawing a line under it: a dark cover against a lifted page is a hard edge no matter how
+    // short the fade is, and this is what removes it.
+    val bottom: Color? = null,
 )
 
 
@@ -75,20 +79,25 @@ internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): Player
     val page: Color = animateColorAsState(liftedPage(WashColour.page(tone.dominant)), tween(700), label = "player field").value
     val corners = remember(tone.picture) { cornersOf(tone.picture) }
     val top = remember(tone.picture) { topBandOf(tone.picture) }
-    return PlayerField(page, tone.picture, corners, top)
+    val bottom = remember(tone.picture) { bandOf(tone.picture, 0.88f, 1f) }
+    return PlayerField(page, tone.picture, corners, top, bottom)
 }
 
 
 /** The average of the cover's top band, where the discs sit. Null when there is no picture. */
-private fun topBandOf(picture: ImageBitmap?): Color? {
+private fun topBandOf(picture: ImageBitmap?): Color? = bandOf(picture, 0f, 0.125f)
+
+/** The average of a horizontal band of the cover, from `from` to `to` of its height. */
+private fun bandOf(picture: ImageBitmap?, from: Float, to: Float): Color? {
     if (picture == null) return null
     val bitmap = picture.asAndroidBitmap()
     val w = bitmap.width
     val h = bitmap.height
     if (w < 2 || h < 2) return null
-    val rows = (h / 8).coerceAtLeast(1)
+    val y0 = (h * from).toInt().coerceIn(0, h - 1)
+    val rows = ((h * (to - from)).toInt()).coerceIn(1, h - y0)
     val pixels = IntArray(w * rows)
-    bitmap.getPixels(pixels, 0, w, 0, 0, w, rows)
+    bitmap.getPixels(pixels, 0, w, 0, y0, w, rows)
     var r = 0L
     var g = 0L
     var b = 0L
