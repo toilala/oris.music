@@ -68,9 +68,20 @@ def library():
 
 
 def search():
+    # The library steps can leave the app on a sub-screen with the dock hidden, which made the tap
+    # on the dock's Search icon wait until the step gave up and no frame was taken. Come back to the
+    # root first, then tap.
+    for _ in range(3):
+        back()
+        time.sleep(0.6)
+    adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
+    time.sleep(1)
     tap('Search')
-    time.sleep(2)
+    time.sleep(2.5)
     screen('ui_search')
+    adb('shell', 'input', 'text', 'slow')
+    time.sleep(1.5)
+    screen('ui_search_typing')
 
 
 def settings():
