@@ -67,7 +67,13 @@ def lit_frame(timeout=60):
         if best is None or stats[2] > best[2]:
             best = stats
         if stats[2] >= TOP and stats[1] >= SHARE:
-            return stats, png
+            # Lit is not the same as settled. A frame caught mid-transition can be bright and still
+            # show the wrong thing, so the frame that ships has to be the same as the next one.
+            time.sleep(1.5)
+            again = adb('exec-out', 'screencap', '-p')
+            second = frame_stats(again)
+            if second is not None and abs(second[0] - stats[0]) <= 3:
+                return stats, again
         time.sleep(1.5)
     return best, png
 
