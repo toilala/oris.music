@@ -132,6 +132,14 @@ shoot('SleeveEdge', ['--es', 'skin', 'sleeve', '--ei', 'art', '3'])
 # contrast rather than by a threshold.
 shoot('SleeveMid', ['--es', 'skin', 'sleeve', '--ei', 'art', '4'])
 
+# The same face on a real poster cover: the artwork he sent, pushed to the device, so the frame
+# proves a cover of the wrong shape is contained whole with its own title band still readable.
+try:
+    adb('push', '.github/runtime/fixture-poster.jpg', '/sdcard/poster.jpg')
+    shoot('SleevePoster', ['--es', 'skin', 'sleeve', '--es', 'cover', '/sdcard/poster.jpg'])
+except Exception as e:
+    print('POSTER FRAME SKIPPED: %s' % type(e).__name__, flush=True)
+
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
 try:

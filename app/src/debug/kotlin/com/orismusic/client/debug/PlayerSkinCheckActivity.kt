@@ -11,6 +11,7 @@ import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.settings.PlayerSkin
 import com.orismusic.client.settings.SeekThumb
 import com.orismusic.client.settings.SeekWeight
+import androidx.compose.ui.graphics.asImageBitmap
 import com.orismusic.client.ui.player.skin.PreviewCovers
 import com.orismusic.client.ui.player.skin.PlayerFaceState
 import com.orismusic.client.ui.player.skin.faceOrNull
@@ -30,6 +31,17 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                 // --ei art 3 shoots the sleeve that has type at its top edge, so a crop shows.
                 val covers = remember { PreviewCovers.all() }
                 val artIndex = intent.getIntExtra("art", 0).coerceIn(0, covers.lastIndex)
+                // --es cover <path> shoots the face on a real cover pushed to the device, so a
+                // frame can prove what a cover of the wrong shape does rather than a drawn one.
+                val pushedCover = remember {
+                    intent.getStringExtra("cover")?.let { path ->
+                        runCatching {
+                            android.graphics.BitmapFactory.decodeFile(path)?.let { bmp ->
+                                bmp.asImageBitmap()
+                            }
+                        }.getOrNull()
+                    }
+                }
                 val faceState = remember {
                     PlayerFaceState(
                         title = "Slow Orbit",
@@ -44,7 +56,7 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {},
                         onToggleLike = {}, onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {},
                         onOpenTray = {}, onOpenChooser = {},
-                        previewArt = covers[artIndex],
+                        previewArt = pushedCover ?: covers[artIndex],
                         previewArtNext = covers[(artIndex + 1) % covers.size],
                         lyricLines = listOf(
                             com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
