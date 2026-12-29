@@ -236,15 +236,10 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
-                // Debug only: a check has no finger, and the mini player is not always reachable on
-                // an emulator, so a runtime check can ask for the player by intent instead of by tap.
+                // Debug source set only: the release build compiles a stub that always answers
+                // false, so no launch-by-extra path exists in the APK he installs.
                 androidx.compose.runtime.LaunchedEffect(Unit) {
-                    if (BuildConfig.DEBUG &&
-                        intent?.getBooleanExtra("open_player", false) == true
-                    ) {
-                        navigation = navigation.openPlayer()
-                        intent.removeExtra("open_player")
-                    }
+                    if (debugWantsPlayerOpen(intent)) navigation = navigation.openPlayer()
                 }
                 val connection = connectionState.value
                 // A shared or opened link plays as soon as there is a player to play it on.
