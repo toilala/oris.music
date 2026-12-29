@@ -6,19 +6,30 @@ from nav_shots import *
 from playback_check import back
 
 
+def dock_shows(label):
+    """Whether the dock's own item is on screen, in this app and not another one."""
+    for node in tree().iter('node'):
+        if (node.get('package') or '') != PKG:
+            continue
+        if label in ((node.get('text') or ''), (node.get('content-desc') or '')):
+            return True
+    return False
+
+
 def surface(label, shot, extra=None, seconds=2.5):
     """One dock surface, reached the same way every time, and shot.
 
-    Three backs to the app's root, a scroll to the top, a wait for the dock, then a tap scoped to
-    the app's package. Without the package the tap on Search landed in the system search app, and
-    without the reset it landed nowhere because the dock was hidden.
+    Back out only while the dock is not on screen, so the app is never left at its root by a blind
+    back, then scroll to the top, wait for the dock's own item, and tap it with the app package
+    attached: without the package the tap on Search landed in the system search app.
     """
-    for _ in range(3):
+    for _ in range(4):
+        if dock_shows(label):
+            break
         back()
-        time.sleep(0.5)
+        time.sleep(0.7)
     adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
     time.sleep(0.8)
-    wait_label(label, pkg=PKG)
     tap(label, pkg=PKG)
     time.sleep(seconds)
     screen(shot)
