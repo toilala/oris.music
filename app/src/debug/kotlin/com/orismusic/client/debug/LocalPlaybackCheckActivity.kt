@@ -67,9 +67,12 @@ class LocalPlaybackCheckActivity : Activity() {
             // The id is the file's own URI. Anything that rebuilds a media item from its id maps a
             // bare id to a watch URL, and a local file handed to the stream resolver fails as an
             // unavailable track; an id that is already a URI is passed through untouched.
+            // The artist is a plain name and nothing else, which is the case the artist line has
+            // to answer: a check can name one the service knows, so a tap has somewhere to go.
+            val artistName = intent.getStringExtra("artist") ?: "Oris test"
             player.setMediaItem(MediaItem.Builder().setUri(toneId)
                 .setMediaId(toneId)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle("Runtime local tone").setArtist("Oris test").setArtworkUri(android.net.Uri.fromFile(cover)).build()).build())
+                .setMediaMetadata(MediaMetadata.Builder().setTitle("Runtime local tone").setArtist(artistName).setArtworkUri(android.net.Uri.fromFile(cover)).build()).build())
             if (fixtures) seedFixtures(player, file, cover)
             player.repeatMode = Player.REPEAT_MODE_ONE
             player.prepare()
