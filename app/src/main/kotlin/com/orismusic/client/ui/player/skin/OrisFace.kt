@@ -89,22 +89,11 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
         val w = maxWidth
 
-        // 1. The page: the cover's own picture, blurred and darkened, so the part of the screen
-        //    below the artwork still belongs to the artwork instead of being a slab of grey.
-        Box(Modifier.fillMaxSize().background(page)) {
-            val picture = tone.picture
-            if (picture != null) {
-                Image(
-                    bitmap = picture,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                        .graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }
-                        .blur(64.dp),
-                )
-                Box(Modifier.fillMaxSize().background(page.copy(alpha = 0.62f)))
-            }
-        }
+        // 1. The page: the same field the Sleeve face paints. The wash is drawn from a 24 pixel
+        //    copy of the cover, so the page carries the artwork's colour and none of its shapes:
+        //    a blurred full size picture left the cover's own rings and crescent legible behind
+        //    the words, which reads as a rendering fault rather than as a page.
+        PlayerFieldSurface(rememberPlayerField(state.artUrl, state.previewArt), Modifier.fillMaxSize())
 
         // 2. Everything flows in one column: the way out in its own row, then the cover taking
         //    whatever room is left, then the words and the controls directly under it. The page
@@ -136,36 +125,10 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ) {
                 val artSide = minOf(maxWidth, maxHeight)
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    val picture = tone.picture
-                    if (picture != null) {
-                        Image(
-                            bitmap = picture,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }
-                                .blur(48.dp),
-                        )
-                    }
-                    // The page darkens as it moves away from the cover, so the cover reads as
-                    // the centre of the screen instead of a picture pasted on a flat band.
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.radialGradient(
-                                colorStops = arrayOf(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f)),
-                            ),
-                        ),
-                    )
-                    // The cover is an object on the page, so it casts: without an edge it reads as
-                    // the same picture continued rather than a whole cover sitting on it.
-                    Box(
-                        Modifier.size(artSide).shadow(
-                            elevation = 26.dp,
-                            shape = RectangleShape,
-                            clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.46f),
-                            spotColor = Color.Black.copy(alpha = 0.56f),
-                        ),
-                    ) {
+                    // The box is the cover's own shape and nothing else. It used to carry a heavy
+                    // shadow and a darkening ring, which drew a black band along the art's top and
+                    // foot: a cover is an object, but it must not look like a broken image.
+                    Box(Modifier.size(artSide)) {
                         Cover(state, Modifier.fillMaxSize().footSoft(), px = 1200)
                     }
                 }

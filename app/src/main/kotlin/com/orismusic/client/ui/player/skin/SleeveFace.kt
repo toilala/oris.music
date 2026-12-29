@@ -30,6 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +53,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +65,7 @@ import com.orismusic.client.R
 import com.orismusic.client.settings.PlayerSettings
 import com.orismusic.client.ui.player.PlayerInk
 import com.orismusic.client.ui.theme.OrisIcons
+import kotlin.math.roundToInt
 
 /**
  * Sleeve: the cover's own light, with the controls on it.
@@ -103,6 +109,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
         val side = 22.dp
 
+        var heroFootPx by remember { mutableStateOf(0f) }
+
         // The page: the cover's own colours, drifting. Everything below the art is this page.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
 
@@ -111,12 +119,16 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // short enough to keep the artwork whole can hide it. So the page starts in the cover's own
         // foot colour and lifts into the page colour over a short band: the art ends inside its own
         // colour, and the page becomes itself below that.
-        val heroFoot = maxWidth
+        // The hero's foot is measured, not assumed: the column starts under the status bar, so the
+        // square's bottom is not the width of the screen from the top of the root, and a band placed
+        // at the width left a strip of the art showing under the wrong colour.
         val footTone = field.bottom
         if (footTone != null) {
             val melt = lerp(page, footTone, 0.92f)
             Box(
-                Modifier.fillMaxWidth().height(300.dp).offset(y = heroFoot).background(
+                Modifier.fillMaxWidth().height(300.dp)
+                    .offset { androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt()) }
+                    .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
                             0f to melt,
@@ -134,7 +146,10 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             //    edge under the status bar. A square cover is exactly as tall as the screen is wide
             //    and nothing is cut; a cover that is not square is contained by its width and the
             //    page colour fills the rest. It is never cropped to fill a wider box.
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()
+                    .onGloballyPositioned { heroFootPx = it.boundsInRoot().bottom },
+            ) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
                     // The cover is whole. Only its own foot softens, over the last few percent, so
                     // the picture does not end on a ruled line; everything above that is the
