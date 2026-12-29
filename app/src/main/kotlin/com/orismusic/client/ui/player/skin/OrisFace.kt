@@ -166,20 +166,17 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             spotColor = Color.Black.copy(alpha = 0.56f),
                         ),
                     ) {
-                        Cover(state, Modifier.fillMaxSize(), px = 1200)
+                        Cover(state, Modifier.fillMaxSize().footSoft(), px = 1200)
                     }
                 }
             }
 
             Spacer(Modifier.height(18.dp))
-            LyricLine(state, ink)
-            // Its own line with air under it: at 8dp it read as the title's subtitle.
-            Spacer(Modifier.height(14.dp))
             Text(
                 state.title,
                 color = ink,
-                fontSize = 30.sp,
-                lineHeight = 34.sp,
+                fontSize = if (state.title.length > 24) 25.sp else 30.sp,
+                lineHeight = if (state.title.length > 24) 29.sp else 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.6).sp,
                 maxLines = 2,
@@ -199,8 +196,14 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             FaceSeek(state, ink, ink, showTimes = true, timeLeft = com.orismusic.client.settings.PlayerSettings.remaining)
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
+            // The words are one quiet line under the controls, not a button in the row below them.
+            Spacer(Modifier.height(10.dp))
+            LyricLine(state, ink)
             Spacer(Modifier.height(12.dp))
-            FaceFoot(state, ink, Color(0xFF101010))
+            FaceFoot(
+                state, ink, Color(0xFF101010),
+                lyrics = false, more = false, markSize = 24, spacing = 22.dp,
+            )
         }
     }
 }
@@ -220,6 +223,27 @@ private fun Cover(state: PlayerFaceState, modifier: Modifier, px: Int) {
         if (video != null) video(Modifier.fillMaxSize())
     }
 }
+
+/**
+ * The cover's own last few percent, softened so the picture does not end on a ruled line across the
+ * page. Short enough that the artwork is whole: only the edge stops being a line.
+ */
+private fun Modifier.footSoft(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0f to Color.Black,
+                    0.94f to Color.Black,
+                    0.975f to Color.Black.copy(alpha = 0.45f),
+                    1f to Color.Transparent,
+                ),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 /**
  * Erases the cover towards the bottom of the screen so it ends in the page rather than on an edge.

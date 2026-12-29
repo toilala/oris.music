@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
@@ -216,11 +217,11 @@ internal fun FaceTransportRow(state: PlayerFaceState, ink: Color, page: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Press(state.onPrevious, enabled = state.canPrevious) {
-            SkipMark(back = true, tint = ink, size = 46)
+            SkipMark(back = true, tint = ink, size = 40)
         }
         FacePlayKey(state.playing, ink, page, state.onPlayPause)
         Press(state.onNext, enabled = state.canNext) {
-            SkipMark(back = false, tint = ink, size = 46)
+            SkipMark(back = false, tint = ink, size = 40)
         }
     }
 }
@@ -291,10 +292,20 @@ internal fun FootMark(kind: FootMarkKind, ink: Color, page: Color, size: Int = 2
 
 /** Like, words, up next, more: four marks, evenly spaced, no boxes. */
 @Composable
-internal fun FaceFoot(state: PlayerFaceState, ink: Color, page: Color = Color.Black) {
+internal fun FaceFoot(
+    state: PlayerFaceState,
+    ink: Color,
+    page: Color = Color.Black,
+    // Which marks a face carries. The sleeve and Oris drop the lyrics mark because the lyric line
+    // itself is the way in, and Oris drops the more mark because that face has no three dots on it.
+    lyrics: Boolean = true,
+    more: Boolean = true,
+    markSize: Int = 26,
+    spacing: Dp = 0.dp,
+) {
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = if (spacing > 0.dp) Arrangement.spacedBy(spacing) else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The heart is the app's own pair of marks, filled and outlined, as it was before the
@@ -306,15 +317,15 @@ internal fun FaceFoot(state: PlayerFaceState, ink: Color, page: Color = Color.Bl
                 ),
                 contentDescription = if (state.liked) "Liked" else "Like",
                 colorFilter = ColorFilter.tint(ink),
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size((markSize + 4).dp),
             )
         }
         // The foot's marks are drawn here rather than borrowed from an outline icon set: at this
         // size an outline glyph next to a filled transport reads as two different hands on the
         // same page, which is what he kept pointing at.
-        Press(state.onOpenLyrics) { FootMark(FootMarkKind.LYRICS, ink, page, 26) }
-        Press(state.onOpenQueue) { FootMark(FootMarkKind.QUEUE, ink, page, 26) }
-        Press(state.onOpenTray) { FootMark(FootMarkKind.MORE, ink, page, 26) }
+        if (lyrics) Press(state.onOpenLyrics) { FootMark(FootMarkKind.LYRICS, ink, page, markSize) }
+        Press(state.onOpenQueue) { FootMark(FootMarkKind.QUEUE, ink, page, markSize) }
+        if (more) Press(state.onOpenTray) { FootMark(FootMarkKind.MORE, ink, page, markSize) }
     }
 }
 
