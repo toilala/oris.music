@@ -137,7 +137,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // 2. The words, on the page the cover painted. Huge, and the song's line is the small
             //    line in the block rather than a caption stuck to the title.
-            Column(Modifier.fillMaxWidth().padding(start = side, end = side, top = 10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = side, end = side, top = 18.dp)) {
                 val at = state.position() - state.lyricOffsetMs
                 val lines = state.lyricLines
                 val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
@@ -157,7 +157,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 ) { line ->
                     Text(
                         line,
-                        color = ink.copy(alpha = 0.72f),
+                        color = ink.copy(alpha = 0.90f),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -178,16 +178,6 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Press(state.onToggleLike) {
-                        Image(
-                            painter = painterResource(
-                                if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
-                            ),
-                            contentDescription = if (state.liked) "Liked" else "Like",
-                            colorFilter = ColorFilter.tint(ink),
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -244,7 +234,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                GlassDisc(state.onPrevious, "Previous", ink, size = 56, enabled = state.canPrevious) {
+                GlassDisc(state.onPrevious, "Previous", ink, size = 48, enabled = state.canPrevious) {
                     SleeveSkip(back = true, ink = ink)
                 }
                 Press(state.onPlayPause) {
@@ -252,7 +242,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                         SleevePlay(state.playing, page)
                     }
                 }
-                GlassDisc(state.onNext, "Next", ink, size = 56, enabled = state.canNext) {
+                GlassDisc(state.onNext, "Next", ink, size = 48, enabled = state.canNext) {
                     SleeveSkip(back = false, ink = ink)
                 }
             }
@@ -260,12 +250,23 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // 6. The foot: the same glass family, smaller, clear of the navigation bar.
             Spacer(Modifier.height(14.dp))
             Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = side, end = side, bottom = 10.dp),
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = side, end = side, bottom = 2.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassDisc(state.onOpenLyrics, "Lyrics", ink, size = 46) { FootMark(FootMarkKind.LYRICS, ink, page, 24) }
-                GlassDisc(state.onOpenQueue, "Up next", ink, size = 46) { FootMark(FootMarkKind.QUEUE, ink, page, 24) }
+                GlassDisc(state.onToggleLike, if (state.liked) "Liked" else "Like", ink, size = 44) {
+                    Image(
+                        painter = painterResource(
+                            if (state.liked) R.drawable.flagship_heart else R.drawable.flagship_heart_outline,
+                        ),
+                        contentDescription = if (state.liked) "Liked" else "Like",
+                        colorFilter = ColorFilter.tint(ink),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                GlassDisc(state.onOpenLyrics, "Lyrics", ink, size = 44) { FootMark(FootMarkKind.LYRICS, ink, page, 22) }
+                GlassDisc(state.onOpenQueue, "Up next", ink, size = 44) { FootMark(FootMarkKind.QUEUE, ink, page, 22) }
+                GlassDisc(state.onOpenTray, "More", ink, size = 44) { FootMark(FootMarkKind.MORE, ink, page, 22) }
             }
         }
     }
@@ -287,7 +288,7 @@ private fun GlassDisc(
     Press(onClick, enabled = enabled) {
         Box(
             Modifier.size(size.dp).clip(CircleShape)
-                .background(if (enabled) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.07f)),
+                .background(if (enabled) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.05f)),
             contentAlignment = Alignment.Center,
         ) { content() }
     }
@@ -335,8 +336,8 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
     // The loud row: bigger than anything else on the page, so the play key is found first.
     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(34.dp)) {
-                val bar = size.width * 0.34f
+            Canvas(Modifier.size(38.dp)) {
+                val bar = size.width * 0.40f
                 drawRoundRect(
                     ink,
                     topLeft = Offset(0f, 0f),

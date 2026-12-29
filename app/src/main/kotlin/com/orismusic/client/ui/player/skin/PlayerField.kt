@@ -186,12 +186,12 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
                         Offset(size.width * (0.82f - 0.14f * m2), size.height * (0.84f - 0.10f * m3)),
                     )
                     spots.forEachIndexed { i, at ->
-                        val colour = lerp(page, pool[i], 0.62f)
+                        val colour = lerp(page, pool[i], 0.80f)
                         drawRect(
                             Brush.radialGradient(
                                 colorStops = arrayOf(
-                                    0f to colour.copy(alpha = 0.52f),
-                                    0.55f to colour.copy(alpha = 0.22f),
+                                    0f to colour.copy(alpha = 0.72f),
+                                    0.55f to colour.copy(alpha = 0.32f),
                                     1f to Color.Transparent,
                                 ),
                                 center = at,
