@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,8 +79,12 @@ import com.orismusic.client.ui.theme.OrisIcons
 fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val field = rememberPlayerField(state.artUrl, state.previewArt)
     val page = field.page
-    val ink = Color.White
-    SideEffect { PlayerInk.dark = false }
+    // A cream cover makes a cream page, and white type on it disappears. The ink follows the page,
+    // and so does the play key: a white disc on a pale page is not a loud key, it is a hole.
+    val lightPage = page.luminance() > 0.55f
+    val ink = if (lightPage) Color(0xFF16151C) else Color.White
+    val key = if (lightPage) Color(0xFF16151C) else Color.White
+    SideEffect { PlayerInk.dark = lightPage }
     val bleed = PlayerSettings.sleeveBleed
 
     BoxWithConstraints(modifier.fillMaxSize().facePull(state)) {
@@ -238,7 +243,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     SleeveSkip(back = true, ink = ink)
                 }
                 Press(state.onPlayPause) {
-                    Box(Modifier.size(92.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(92.dp).clip(CircleShape).background(key), contentAlignment = Alignment.Center) {
                         SleevePlay(state.playing, page)
                     }
                 }
@@ -287,7 +292,13 @@ private fun GlassDisc(
     Press(onClick, enabled = enabled) {
         Box(
             Modifier.size(size.dp).clip(CircleShape)
-                .background(if (enabled) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.04f)),
+                .background(
+                    if (ink.luminance() > 0.5f) {
+                        if (enabled) Color.Black.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)
+                    } else {
+                        if (enabled) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.04f)
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) { content() }
     }
