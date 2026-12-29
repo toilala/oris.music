@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.player.skin
 
+import androidx.compose.ui.graphics.luminance
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.MarqueeSpacing
@@ -881,7 +882,17 @@ internal fun rememberCoverTone(url: String?, preview: ImageBitmap?): CoverTone {
     }
     val fromPreview = remember(preview) { preview?.let { toneOf(it.asAndroidBitmap()) } }
     return sampled ?: fromPreview
-        ?: CoverTone(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+        // A song whose art never arrives still gets a page: a defined mid tone from the theme, dark
+        // in the dark look and pale in the paper one. Never the theme's near-black surface, which
+        // made the whole player read as a blank screen.
+        ?: run {
+            val fallback = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                Color(0xFF34323B)
+            } else {
+                Color(0xFFE6E1D7)
+            }
+            CoverTone(fallback, fallback)
+        }
 }
 
 /** The cover's hue family, the colour of the rows the clock sits over, and a tiny copy of the
