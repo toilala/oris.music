@@ -125,19 +125,22 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         val footTone = field.bottom
         if (footTone != null) {
             val melt = lerp(page, footTone, 0.92f)
+            // The join, painted rather than faded: the art is drawn whole to its own foot and its
+            // last few percent are covered by the art's own foot colour, so the two sides of the
+            // join are the same colour by construction. Below the hero the page becomes itself.
             Box(
-                Modifier.fillMaxWidth().height(300.dp)
+                Modifier.fillMaxWidth().height(320.dp)
                     .offset { androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt()) }
                     .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to melt,
-                            0.30f to melt.copy(alpha = 0.72f),
-                            0.62f to melt.copy(alpha = 0.30f),
-                            1f to Color.Transparent,
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to melt,
+                                0.28f to melt.copy(alpha = 0.80f),
+                                0.58f to melt.copy(alpha = 0.34f),
+                                1f to Color.Transparent,
+                            ),
                         ),
                     ),
-                ),
             )
         }
 
@@ -154,7 +157,22 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     // The cover is whole. Only its own foot softens, over the last few percent, so
                     // the picture does not end on a ruled line; everything above that is the
                     // artwork, uncut, because the sleeve is the picture.
-                    SleeveArt(state, Modifier.fillMaxSize().sleeveDissolve())
+                    SleeveArt(state, Modifier.fillMaxSize())
+                }
+                // The art's own foot, in the art's own colour, so the picture ends in itself rather
+                // than on a line against a lighter page.
+                field.bottom?.let { tone ->
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0f to Color.Transparent,
+                                    0.90f to Color.Transparent,
+                                    1f to lerp(page, tone, 0.92f),
+                                ),
+                            ),
+                        ),
+                    )
                 }
                 // The status bar's own shade, so the clock stays readable over a bright cover.
                 Box(
@@ -257,7 +275,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     SleeveSkip(back = true, ink = ink, px = 34)
                 }
                 Press(state.onPlayPause) {
-                    Box(Modifier.size(92.dp).clip(CircleShape).background(key), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(92.dp).clip(CircleShape)
+                            .then(if (PLAY_HAS_DISC) Modifier.background(key) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         SleevePlay(state.playing, if (PLAY_HAS_DISC) page else ink)
                     }
                 }
