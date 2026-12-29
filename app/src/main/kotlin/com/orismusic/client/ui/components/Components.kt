@@ -493,6 +493,16 @@ fun Artwork(
     }
     val coverModifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }.clip(shape).background(pulse)
     if (uncropped) {
+        // The picture itself is decoded uncropped and at the size it is drawn, so the artwork the
+        // face receives is the whole sleeve and its own last row really is its last row. Only this
+        // path asks for it: grids and cards want a cheap cropped thumbnail and keep getting one.
+        val fitRequest = remember(request, px) {
+            request.newBuilder()
+                .size(px)
+                .scale(coil3.size.Scale.FIT)
+                .precision(coil3.size.Precision.INEXACT)
+                .build()
+        }
         // An uncropped cover sits on its own blurred copy of itself, so the whole picture shows
         // inside whatever frame the caller gives it: no edge lost, and no bare bar behind it.
         Box(coverModifier) {
@@ -507,7 +517,7 @@ fun Artwork(
                     ),
             )
             AsyncImage(
-                model = request,
+                model = fitRequest,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Fit,
                 onSuccess = onCoverLoaded,

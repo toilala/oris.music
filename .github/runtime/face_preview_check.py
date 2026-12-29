@@ -164,6 +164,16 @@ try:
 except Exception as e:
     print('TALL FRAME SKIPPED: %s: %s' % (type(e).__name__, e), flush=True)
 
+# What the uncropped decode costs: the tall cover is the heaviest hero the app can be handed, so
+# the run says out loud what the process is holding after it, rather than leaving it to a guess.
+try:
+    mem = adb('shell', 'dumpsys', 'meminfo', PKG).decode('utf-8', 'replace')
+    for line in mem.splitlines():
+        if any(k in line for k in ('TOTAL', 'Java Heap', 'Native Heap', 'Graphics')):
+            print('MEM ' + line.strip(), flush=True)
+except Exception as e:
+    print('MEM SKIPPED: %s: %s' % (type(e).__name__, e), flush=True)
+
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
 try:
