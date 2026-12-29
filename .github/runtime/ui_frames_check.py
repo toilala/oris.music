@@ -6,6 +6,26 @@ from nav_shots import *
 from playback_check import back
 
 
+def surface(label, shot, extra=None, seconds=2.5):
+    """One dock surface, reached the same way every time, and shot.
+
+    Three backs to the app's root, a scroll to the top, a wait for the dock, then a tap scoped to
+    the app's package. Without the package the tap on Search landed in the system search app, and
+    without the reset it landed nowhere because the dock was hidden.
+    """
+    for _ in range(3):
+        back()
+        time.sleep(0.5)
+    adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
+    time.sleep(0.8)
+    wait_label(label, pkg=PKG)
+    tap(label, pkg=PKG)
+    time.sleep(seconds)
+    screen(shot)
+    if extra is not None:
+        step(shot + '_more', lambda: extra())
+
+
 def step(name, fn):
     try:
         fn()
@@ -50,44 +70,35 @@ screen('ui_home_scrolled')
 
 
 def library():
-    tap('Library')
-    time.sleep(2)
-    screen('ui_library_liked')
-    tap('Playlists 1')
+    surface('Library', 'ui_library_liked')
+    tap('Playlists 1', pkg=PKG)
     time.sleep(1.5)
     screen('ui_library_playlists')
-    step('lib_local', lambda: (tap('Local files'), time.sleep(1.5), screen('ui_local_files'), back(), time.sleep(1)))
-    tap('Frame mix')
+    step('lib_local', lambda: (tap('Local files', pkg=PKG), time.sleep(1.5), screen('ui_local_files'), back(), time.sleep(1)))
+    tap('Frame mix', pkg=PKG)
     time.sleep(1.5)
     screen('ui_playlist_open')
     back()
     for label, shot in (('Songs 6', 'ui_lib_songs'), ('Albums 3', 'ui_lib_albums'), ('Artists 5', 'ui_lib_artists'), ('History 6', 'ui_lib_history')):
         if label == 'History 6': adb('shell', 'input', 'swipe', '950', '300', '150', '300', '300'); time.sleep(0.8)
         step(shot, lambda label=label, shot=shot: (tap(label), time.sleep(1.5), screen(shot)))
-    step('lib_grid', lambda: (tap('Albums 3'), time.sleep(1), tap('Show as grid'), time.sleep(1.5), screen('ui_lib_albums_grid')))
+    step('lib_grid', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1), tap('Show as grid', pkg=PKG), time.sleep(1.5), screen('ui_lib_albums_grid')))
+    # The album page itself: the surface after the library, shot from the library's own albums list.
+    step('lib_album', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.2), tap('Frame album 1', pkg=PKG),
+                               time.sleep(2.5), screen('ui_album'), back(), time.sleep(1)))
 
 
 def search():
-    # The library steps can leave the app on a sub-screen with the dock hidden, which made the tap
-    # on the dock's Search icon wait until the step gave up and no frame was taken. Come back to the
-    # root first, then tap.
-    for _ in range(3):
-        back()
-        time.sleep(0.6)
-    adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
-    time.sleep(1)
-    # The dock's Search icon must be the app's own: without the package the tap landed on the
-    # system search app, which is a Google field on a white page and not this surface at all.
-    tap('Search', pkg=PKG)
-    time.sleep(2.5)
-    screen('ui_search')
-    adb('shell', 'input', 'text', 'slow')
-    time.sleep(1.5)
-    screen('ui_search_typing')
+    def type_and_shoot():
+        adb('shell', 'input', 'text', 'slow')
+        time.sleep(1.8)
+        screen('ui_search_typing')
+
+    surface('Search', 'ui_search', extra=type_and_shoot)
 
 
 def settings():
-    tap('Library')
+    tap('Library', pkg=PKG)
     time.sleep(1)
     tap('Settings', bottom=False, pkg=PKG)
     wait_label('Appearance', pkg=PKG)
@@ -108,11 +119,11 @@ def settings():
 
 
 def replay():
-    tap('Library')
+    tap('Library', pkg=PKG)
     time.sleep(1.5)
     adb('shell', 'input', 'swipe', '150', '300', '950', '300', '300')
     time.sleep(0.8)
-    tap('Playlists 1')
+    tap('Playlists 1', pkg=PKG)
     time.sleep(1.5)
     tap('Replay')
     time.sleep(2)
@@ -122,7 +133,7 @@ def replay():
 
 
 def queue_screen():
-    tap('Library')
+    tap('Library', pkg=PKG)
     time.sleep(1.5)
     tap('Queue', pkg=PKG)
     time.sleep(2)
