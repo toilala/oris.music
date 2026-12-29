@@ -40,6 +40,13 @@ seed()
 adb('shell', 'am', 'start', '-n', MAIN)
 wait_label('Home', seconds=60)
 time.sleep(3)
+# Home itself: the surface the moods and genres sit on, shot before anything is tapped, so the
+# tiles are judged on the page they actually land on.
+screen('ui_home')
+time.sleep(1)
+adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '320')
+time.sleep(1.5)
+screen('ui_home_scrolled')
 
 
 def library():
