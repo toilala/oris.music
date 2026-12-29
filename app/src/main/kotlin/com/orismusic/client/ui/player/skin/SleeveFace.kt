@@ -114,6 +114,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // two scopes deep is ambiguous to the compiler, so the numbers are taken once at the top.
         val pageWidth = maxWidth
         val pageHeight = maxHeight
+        // The shape of the picture the hero actually draws. The page's own copy of the cover is a
+        // few dozen pixels across and its aspect is not the artwork's, so a hero sized from it was
+        // a little shorter than the art and the art's own last rows fell outside it. This is the
+        // decoded picture's size, reported by the loader when it draws it.
+        var drawnSize by remember(state.artUrl) { mutableStateOf<Pair<Int, Int>?>(null) }
 
         // The page: the cover's own colours, drifting. Everything below the art is this page.
         PlayerFieldSurface(field, Modifier.fillMaxSize())
@@ -158,9 +163,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             //    transport off the screen is scaled down to 58 percent of the height instead, and
             //    the page's own colour fills the sides: never a crop, never a strip of another
             //    colour beside the art.
-            val coverAspect = field.picture
-                ?.let { it.width.toFloat() / it.height.toFloat() }
-                ?.takeIf { it > 0.2f && it < 5f } ?: 1f
+            val coverAspect = (
+                drawnSize?.let { (w, h) -> w.toFloat() / h.toFloat() }
+                    ?: state.previewArt?.let { it.width.toFloat() / it.height.toFloat() }
+                    ?: field.picture?.let { it.width.toFloat() / it.height.toFloat() }
+                )?.takeIf { it > 0.2f && it < 5f } ?: 1f
             val heroHeight = (pageWidth / coverAspect).coerceAtMost(pageHeight * 0.58f)
             val heroWidth = heroHeight * coverAspect
             Box(Modifier.fillMaxWidth().height(heroHeight), contentAlignment = Alignment.TopCenter) {
@@ -171,7 +178,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
                         // The cover is whole, uncut, to its own last row. The page meets it in the
                         // colour it ends on, so nothing of the artwork is faded or covered.
-                        SleeveArt(state, Modifier.fillMaxSize())
+                        SleeveArt(state, Modifier.fillMaxSize()) { w, h -> drawnSize = w to h }
                     }
                 }
                 // The status bar's own shade, so the clock stays readable over a bright cover.
@@ -365,14 +372,14 @@ private fun BareMark(
 }
 /** The artwork itself, or the chooser's generated cover when there is no song to fetch one for. */
 @Composable
-private fun SleeveArt(state: PlayerFaceState, modifier: Modifier) {
+private fun SleeveArt(state: PlayerFaceState, modifier: Modifier, onSize: (Int, Int) -> Unit = { _, _ -> }) {
     val preview = state.previewArt
     // Whole, never cropped: the sleeve is the cover, so the cover keeps its own shape and the
     // picture's own blur fills whatever the box has around it.
     if (state.artUrl == null && preview != null) {
         Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Fit, modifier = modifier)
     } else {
-        FaceCoverArt(state.artUrl, modifier, state.title, 1200, uncropped = true)
+        FaceCoverArt(state.artUrl, modifier, state.title, 1200, uncropped = true, onSize = onSize)
     }
 }
 

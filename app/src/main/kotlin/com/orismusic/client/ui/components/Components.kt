@@ -371,6 +371,9 @@ fun Artwork(
     contentDescription: String? = null,
     px: Int = 600,
     onLoaded: (() -> Unit)? = null,
+    // The size of the picture that was actually decoded, so a caller that has to lay out around
+    // the artwork's own shape can use the picture it is given instead of a copy of it.
+    onSize: ((Int, Int) -> Unit)? = null,
     fade: Boolean = true,
     share: Boolean = false,
     deletterbox: Boolean = false,
@@ -472,6 +475,8 @@ fun Artwork(
     var zoom by remember(url) { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val onCoverLoaded: (coil3.compose.AsyncImagePainter.State.Success) -> Unit = { result ->
         loaded = true; LoadedCovers.add(url); onLoaded?.invoke(); onResolved?.invoke(url)
+        val image = result.result.image
+        if (image.width > 0 && image.height > 0) onSize?.invoke(image.width, image.height)
         if (deletterbox) {
             val ih = result.result.image.height
             val aspect = if (ih > 0) result.result.image.width.toFloat() / ih else 0f

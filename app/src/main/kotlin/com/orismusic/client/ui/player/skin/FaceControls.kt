@@ -343,6 +343,8 @@ internal fun FaceCoverArt(
     // A cover is a picture, not a background: a face that draws it as the subject asks for the
     // whole square, never a crop into one corner of it.
     uncropped: Boolean = false,
+    // The decoded picture's own size, so a face can build the hero around the shape it is given.
+    onSize: ((Int, Int) -> Unit)? = null,
 ) {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(url) {
@@ -360,6 +362,7 @@ internal fun FaceCoverArt(
         title,
         px = px,
         uncropped = uncropped,
+        onSize = onSize,
     )
 }
 
