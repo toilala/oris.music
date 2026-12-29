@@ -118,10 +118,14 @@ for extra, name in SKINS:
 # mark in the corner: the player's hero crops, and this is the frame that shows what a crop takes.
 shoot('SleeveEdge', ['--es', 'skin', 'sleeve', '--ei', 'art', '3'])
 
+# A mid-tone cover: the range where a page sits in the middle and the ink has to be chosen by
+# contrast rather than by a threshold.
+shoot('SleeveMid', ['--es', 'skin', 'sleeve', '--ei', 'art', '4'])
+
 # The device log travels with the frames: a frame that looks wrong is diagnosed from the log
 # rather than guessed at.
 try:
     open(OUT + '/face-logcat.txt', 'wb').write(adb('shell', 'logcat', '-d'))
 except Exception:
     pass
-print('FRAMES lit: ' + ', '.join(n for _, n in SKINS) + ', SleeveEdge', flush=True)
+print('FRAMES lit: ' + ', '.join(n for _, n in SKINS) + ', SleeveEdge, SleeveMid', flush=True)

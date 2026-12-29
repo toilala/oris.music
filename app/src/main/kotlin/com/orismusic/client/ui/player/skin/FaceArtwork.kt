@@ -100,7 +100,7 @@ fun FaceArtwork(
 object PreviewCovers {
     private var cache: List<ImageBitmap>? = null
 
-    fun all(): List<ImageBitmap> = cache ?: listOf(dusk(), ember(), moss(), sleeve()).also { cache = it }
+    fun all(): List<ImageBitmap> = cache ?: listOf(dusk(), ember(), moss(), sleeve(), haze()).also { cache = it }
 
     private fun cover(paint: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit): ImageBitmap {
         val bmp = ImageBitmap(640, 640)
@@ -142,6 +142,26 @@ object PreviewCovers {
             Color(0xFFB3402F),
             androidx.compose.ui.geometry.Offset(0f, 556f),
             androidx.compose.ui.geometry.Size(150f, 84f),
+        )
+    }
+
+
+    /**
+     * A mid-tone cover: saturated but not bright, the range where a page lands in the middle and
+     * where white ink and a white key both start to go weak. The player's ink is chosen against it.
+     */
+    private fun haze() = cover {
+        drawRect(Brush.linearGradient(listOf(Color(0xFFB98A3E), Color(0xFF6E7A4E)), start = Offset(0f, 0f), end = Offset(640f, 640f)))
+        drawCircle(Color(0xFFE8CFA6), 190f, androidx.compose.ui.geometry.Offset(320f, 300f))
+        drawRect(
+            Color(0xFF3B3226),
+            androidx.compose.ui.geometry.Offset(0f, 470f),
+            androidx.compose.ui.geometry.Size(640f, 170f),
+        )
+        drawRect(
+            Color(0xFF3B3226),
+            androidx.compose.ui.geometry.Offset(40f, 510f),
+            androidx.compose.ui.geometry.Size(420f, 34f),
         )
     }
 

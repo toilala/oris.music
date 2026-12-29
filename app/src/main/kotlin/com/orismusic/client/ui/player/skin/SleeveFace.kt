@@ -81,9 +81,13 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val page = field.page
     // A cream cover makes a cream page, and white type on it disappears. The ink follows the page,
     // and so does the play key: a white disc on a pale page is not a loud key, it is a hole.
-    // The switch is where dark ink starts to beat white on contrast, not where the page looks pale:
-    // white on a page at 0.18 luminance is already down at 2.6 to 1, while dark ink there is 7 to 1.
-    val lightPage = page.luminance() > 0.18f
+    // The ink is picked by contrast against the page itself, not by how pale the page looks: the two
+    // candidates are white and near-black, and whichever carries the higher ratio on this colour
+    // wins. On a mid-tone page neither is comfortable, so the glass discs carry a little more of it.
+    val pageL = page.luminance()
+    val whiteContrast = 1.05f / (pageL + 0.05f)
+    val darkContrast = (pageL + 0.05f) / 0.056f
+    val lightPage = darkContrast > whiteContrast
     val ink = if (lightPage) Color(0xFF16151C) else Color.White
     val key = if (lightPage) Color(0xFF16151C) else Color.White
     SideEffect { PlayerInk.dark = lightPage }
@@ -302,11 +306,7 @@ private fun GlassDisc(
         Box(
             Modifier.size(size.dp).clip(CircleShape)
                 .background(
-                    if (ink.luminance() > 0.5f) {
-                        if (enabled) Color.Black.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.05f)
-                    } else {
-                        if (enabled) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.04f)
-                    },
+                    if (enabled) ink.copy(alpha = 0.13f) else ink.copy(alpha = 0.05f),
                 ),
             contentAlignment = Alignment.Center,
         ) { content() }
