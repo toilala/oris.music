@@ -18,11 +18,24 @@ SKINS = (('sleeve', 'Sleeve'), ('oris', 'Oris'), ('label', 'Label'))
 adb('wait-for-device')
 adb('shell', 'input', 'keyevent', '82')
 
+def resumed():
+    out = adb('shell', 'dumpsys', 'activity', 'activities').decode(errors='replace')
+    return FACE.split('/')[1] in out and 'mResumedActivity' in out
+
+
 for extra, name in SKINS:
     adb('shell', 'am', 'force-stop', PKG)
-    adb('shell', 'am', 'start', '-n', FACE, '--es', 'skin', extra)
-    # The face settles its own art and colour from the preview covers, so a few seconds is the
-    # whole wait: there is no network here and nothing to resolve.
-    time.sleep(6)
+    started = adb('shell', 'am', 'start', '-n', FACE, '--es', 'skin', extra).decode(errors='replace').strip()
+    print('START ' + name + ' :: ' + started.replace('\n', ' '), flush=True)
+    # A cold start on the runner is slow, and a screenshot taken before the activity is on screen
+    # is a black frame that says nothing about the face. Wait for it, and say so if it never comes.
+    deadline = time.time() + 45
+    while time.time() < deadline:
+        if resumed():
+            break
+        time.sleep(1)
+    else:
+        print('NOT_RESUMED ' + name, flush=True)
+    time.sleep(3)
     screen_small('face_' + name, width=520)
     print('FRAME face=' + name, flush=True)

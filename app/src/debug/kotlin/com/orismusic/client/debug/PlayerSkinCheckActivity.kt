@@ -22,6 +22,16 @@ class PlayerSkinCheckActivity : ComponentActivity() {
         super.onCreate(state)
         val skinName = intent.getStringExtra("skin") ?: "meridian"
         val skin = PlayerSkin.entries.firstOrNull { it.name.lowercase() == skinName } ?: PlayerSkin.Label
+        // The settings move an install onto the build's default face whenever the stored target is
+        // not that default, which on a fresh runner is every launch: the frame then shows the
+        // default whatever was asked for. So the stored target is set to the default and the stored
+        // face to the one this frame wants, which is the state a person would be in after picking
+        // that face by hand.
+        getSharedPreferences("player", android.content.Context.MODE_PRIVATE).edit()
+            .putString("skin_forced_target", PlayerSkin.Sleeve.name)
+            .putString("skin", skin.name)
+            .apply()
+        PlayerSettings.skin = skin
         setContent {
             OrisTheme {
                 // OrisTheme reads the saved settings when it composes, so the extras go on after it
