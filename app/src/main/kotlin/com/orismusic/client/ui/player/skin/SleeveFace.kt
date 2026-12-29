@@ -90,6 +90,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
     val lightPage = darkContrast > whiteContrast
     val ink = if (lightPage) Color(0xFF16151C) else Color.White
     val key = if (lightPage) Color(0xFF16151C) else Color.White
+    // The back and more discs sit on the art, not on the page, so their ink is chosen against the
+    // cover's own top band. On a pale page over a cover with a dark header, page ink draws them
+    // black on black and they disappear.
+    val artTop = field.top?.luminance() ?: pageL
+    val discInk = if ((artTop + 0.05f) / 0.056f > 1.05f / (artTop + 0.05f)) Color(0xFF16151C) else Color.White
     SideEffect { PlayerInk.dark = lightPage }
     val bleed = PlayerSettings.sleeveBleed
 
@@ -112,23 +117,13 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // that is not square is contained by its width and the page colour fills the rest.
             Box(Modifier.fillMaxWidth().height(heroSide).clipToBounds()) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
-                    SleeveArt(state, Modifier.fillMaxSize())
+                    // The art is the top of the page, and its foot is not an edge. The picture fades
+                    // itself out over its last stretch, so what shows through under it is the very
+                    // same field that carries the rest of the screen. Nothing is laid over the
+                    // art's foot: a flat page colour on top can only ever meet the field at a line,
+                    // and that line is the seam.
+                    SleeveArt(state, Modifier.fillMaxSize().sleeveDissolve())
                 }
-                // The melt: the art's own foot dissolves into the page, so there is no edge and no
-                // band. Drawn as a gradient of the page colour, not a black scrim.
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf<Pair<Float, Color>>(
-                                0f to Color.Transparent,
-                                0.42f to Color.Transparent,
-                                0.68f to page.copy(alpha = 0.55f),
-                                0.86f to page.copy(alpha = 0.94f),
-                                1f to page,
-                            ),
-                        ),
-                    ),
-                )
                 // The status bar's own shade, so the clock stays readable over a bright cover.
                 Box(
                     Modifier.fillMaxWidth().height(120.dp).background(
@@ -143,11 +138,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    GlassDisc(state.onCollapse, "Close", ink) {
-                        Icon(OrisIcons.KeyboardArrowDown, contentDescription = "Close", tint = ink, modifier = Modifier.size(24.dp))
+                    GlassDisc(state.onCollapse, "Close", discInk) {
+                        Icon(OrisIcons.KeyboardArrowDown, contentDescription = "Close", tint = discInk, modifier = Modifier.size(24.dp))
                     }
-                    GlassDisc(state.onOpenTray, "More", ink) {
-                        Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(24.dp))
+                    GlassDisc(state.onOpenTray, "More", discInk) {
+                        Icon(OrisIcons.MoreVert, contentDescription = "More", tint = discInk, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -342,10 +337,10 @@ private fun Modifier.sleeveDissolve(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.62f to Color.Black,
-                    0.74f to Color.Black.copy(alpha = 0.80f),
-                    0.86f to Color.Black.copy(alpha = 0.38f),
-                    0.95f to Color.Black.copy(alpha = 0.08f),
+                    0.48f to Color.Black.copy(alpha = 0.85f),
+                    0.62f to Color.Black.copy(alpha = 0.55f),
+                    0.74f to Color.Black.copy(alpha = 0.28f),
+                    0.86f to Color.Black.copy(alpha = 0.08f),
                     1f to Color.Transparent,
                 ),
             ),

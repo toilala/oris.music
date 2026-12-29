@@ -40,6 +40,9 @@ internal class PlayerField(
     // The cover's own four corners, top left to bottom right, so the page can be painted with the
     // picture's colours in the places they actually sit rather than one average of all of them.
     val corners: List<Color> = emptyList(),
+    // The cover's top band. The back and more discs sit on the art, not on the page, so their ink
+    // has to be chosen against what is under them, which is this and not the page colour.
+    val top: Color? = null,
 )
 
 
@@ -71,9 +74,32 @@ internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): Player
     val tone = rememberCoverTone(artUrl, preview)
     val page: Color = animateColorAsState(liftedPage(WashColour.page(tone.dominant)), tween(700), label = "player field").value
     val corners = remember(tone.picture) { cornersOf(tone.picture) }
-    return PlayerField(page, tone.picture, corners)
+    val top = remember(tone.picture) { topBandOf(tone.picture) }
+    return PlayerField(page, tone.picture, corners, top)
 }
 
+
+/** The average of the cover's top band, where the discs sit. Null when there is no picture. */
+private fun topBandOf(picture: ImageBitmap?): Color? {
+    if (picture == null) return null
+    val bitmap = picture.asAndroidBitmap()
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w < 2 || h < 2) return null
+    val rows = (h / 8).coerceAtLeast(1)
+    val pixels = IntArray(w * rows)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, rows)
+    var r = 0L
+    var g = 0L
+    var b = 0L
+    for (c in pixels) {
+        r += android.graphics.Color.red(c)
+        g += android.graphics.Color.green(c)
+        b += android.graphics.Color.blue(c)
+    }
+    val n = pixels.size.toLong()
+    return Color((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+}
 
 /** The cover's four quadrant averages, in reading order. Empty when there is no picture. */
 private fun cornersOf(picture: ImageBitmap?): List<Color> {
@@ -165,11 +191,15 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
         // The picture is drawn at 1.14 so its blur reaches the edges; without a clip that extra
         // band shows past the page as a lighter strip along one side.
         modifier.fillMaxSize().clipToBounds().background(
+            // The page is the cover's colour, kept. It lifts a little at the top so the top of the
+            // screen is the lightest part of it, and settles by almost nothing at the foot: the
+            // words are set on the colour itself, and their ink is chosen by contrast against it,
+            // so the page has no need to be darkened into a ground for them.
             Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
-                    0f to lerp(page, Color.White, 0.16f),
-                    0.46f to page,
-                    1f to lerp(page, Color.Black, 0.52f),
+                    0f to lerp(page, Color.White, 0.10f),
+                    0.50f to page,
+                    1f to lerp(page, Color.Black, 0.07f),
                 ),
             ),
         ),
@@ -179,20 +209,12 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
                 bitmap = picture,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                // The picture is a hint of the artwork's light under the page, not the ground the
+                // page is painted on: at full strength it drags the whole field back down to the
+                // cover's own darkness, which is the thing the lifted page exists to stop.
                 modifier = Modifier.fillMaxSize()
-                    .graphicsLayer { scaleX = 1.14f; scaleY = 1.14f }
+                    .graphicsLayer { scaleX = 1.14f; scaleY = 1.14f; alpha = 0.24f }
                     .blur(110.dp),
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf<Pair<Float, Color>>(
-                            0f to page.copy(alpha = 0.30f),
-                            0.44f to page.copy(alpha = 0.40f),
-                            1f to page.copy(alpha = 0.62f),
-                        ),
-                    ),
-                ),
             )
         }
         // The page the cover paints: four soft pools of its own corner colours, placed where those
@@ -210,7 +232,10 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
                         Offset(size.width * (0.82f - 0.14f * m2), size.height * (0.84f - 0.10f * m3)),
                     )
                     spots.forEachIndexed { i, at ->
-                        val colour = lerp(page, pool[i], 0.80f)
+                        // The pools are the cover's corners at the page's own lightness, so they
+                        // tint the page rather than sink it: hue and saturation travel, value does
+                        // not.
+                        val colour = lerp(page, liftedPage(pool[i], 0.40f), 0.65f)
                         drawRect(
                             Brush.radialGradient(
                                 colorStops = arrayOf(
