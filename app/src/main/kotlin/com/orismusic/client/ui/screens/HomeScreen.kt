@@ -341,7 +341,9 @@ fun HomeScreen(
     val homeArt = playerConnection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
         ?: history.firstOrNull()?.thumbnail
     val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
-    val pageColor = MaterialTheme.colorScheme.background
+    // Home wears what is playing: the same lifted page colour the player builds from the cover, so
+    // the page and the player are one surface rather than two themes.
+    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(homeArt, null).page
     Scaffold(
         modifier = modifier,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -376,31 +378,21 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
                     item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
+                    // The moods are the tiles below, so there is no second row of them up here: one
+                    // row, one way in. What stays is the way back out of a picked shelf, because a
+                    // shelf replaces the feed and the back gesture was the only way home, and the
+                    // surprise button, which is not a mood at all.
                     item(key = "chips") {
-                        EchoChips(
-                            chips = (feed as? HomeFeedState.Ready)?.page?.chips.orEmpty()
-                                .filter { HomeSettings.podcasts || !it.title.contains("podcast", ignoreCase = true) }.map { it to it.title },
-                            current = selectedChip,
-                            onUpdate = { selectedChip = if (selectedChip == it) null else it },
-                            modifier = Modifier.animateItem().launchRise(1),
-                            leading = {
-                                if (moods.isNotEmpty()) {
-                                    // A picked shelf replaces the feed below, so the way back to the
-                                    // whole feed has to be a visible chip: the system back gesture was
-                                    // the only way out of a shelf.
-                                    if (selectedMood != null) {
-                                        EchoMoodButton("All", active = false) { selectedMood = null }
-                                        Spacer(Modifier.width(8.dp))
-                                    }
-                                    EchoMoodButton(
-                                        label = selectedMood?.title ?: "Moods & genres",
-                                        active = selectedMood != null,
-                                    ) { moodPicker = true }
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                EchoSurpriseButton(surprise)
-                            },
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (selectedMood != null) {
+                                EchoMoodButton("All", active = false) { selectedMood = null }
+                            }
+                            EchoSurpriseButton(surprise)
+                        }
                     }
                     if (selectedMood == null && moods.isNotEmpty()) {
                         // Large tinted tiles, one per mood, so the moods read as places to go
@@ -676,7 +668,11 @@ private fun EchoMoodTile(
     androidx.compose.runtime.LaunchedEffect(browseId) {
         if (moodArt.containsKey(browseId)) return@LaunchedEffect
         val page = YouTube.moodShelf(browseId, params).getOrNull()
-        val picture = page?.sections?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+        // The shelf's sections carry no picture of their own, so the tile takes the first cover
+        // that is actually in the shelf: a real sleeve from the mood, not a made-up card.
+        val picture = page?.sections?.firstNotNullOfOrNull { section ->
+            section.items.firstNotNullOfOrNull { item -> item.thumbnail?.takeIf { it.isNotBlank() } }
+        } ?: page?.sections?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
         moodArt[browseId] = picture
         art = picture
     }
