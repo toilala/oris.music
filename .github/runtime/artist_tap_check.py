@@ -43,8 +43,10 @@ def focused():
 
 
 def player_open():
+    """The player's own marks. Every face carries the close chevron and the more disc on the art;
+    the foot row is not a mark every face shares, so it cannot be the test."""
     descs = descriptions()
-    return 'Close' in descs and ('Up next' in descs or 'Lyrics' in descs)
+    return 'Close' in descs and 'More' in descs
 
 
 def artist_page():
@@ -102,7 +104,24 @@ assert ARTIST in visible, (
     'ARTIST MISSING: the player does not name the artist %r, so there is no line to tap; saw %r'
     % (ARTIST, [t for t in visible if t][:12]))
 
-tap(ARTIST)
+# The home screen behind the player can carry the same artist name on a row, so the line that is
+# tapped is the lowest one on screen: the player's words sit under the home content, and a tap on a
+# row behind the card would start a different song instead of opening the artist.
+def artist_point():
+    best = None
+    for node in tree().iter('node'):
+        if (node.get('text') or '') != ARTIST:
+            continue
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
+        if best is None or (y1 + y2) > best[1]:
+            best = ((x1 + x2) // 2, (y1 + y2) // 2, y1 + y2)
+    return best
+
+
+point = artist_point()
+assert point is not None, 'ARTIST MISSING: no node carries the artist name ' + ARTIST
+print('TAP artist at %d,%d' % (point[0], point[1]), flush=True)
+adb('shell', 'input', 'tap', str(point[0]), str(point[1]))
 opened_page = wait_for(artist_page, 20)
 time.sleep(1)
 screen('artist_tap_result')
