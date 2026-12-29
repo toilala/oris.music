@@ -1,6 +1,11 @@
 package com.orismusic.client.ui.player.skin
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -36,6 +43,27 @@ internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): Player
 @Composable
 internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifier) {
     val page = field.page
+    // The field is never still: a slow light crosses it, so the page reads as lit rather than
+    // painted. It is a gradient, not the blurred picture, because a moving blur costs frames.
+    val drift = rememberInfiniteTransition(label = "field drift")
+    val lightX by drift.animateFloat(
+        initialValue = 0.16f,
+        targetValue = 0.84f,
+        animationSpec = infiniteRepeatable(tween(17_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "field light x",
+    )
+    val lightY by drift.animateFloat(
+        initialValue = 0.22f,
+        targetValue = 0.62f,
+        animationSpec = infiniteRepeatable(tween(23_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "field light y",
+    )
+    val lightAlpha by drift.animateFloat(
+        initialValue = 0.10f,
+        targetValue = 0.24f,
+        animationSpec = infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Reverse),
+        label = "field light alpha",
+    )
     Box(
         modifier.fillMaxSize().background(
             Brush.verticalGradient(
@@ -68,5 +96,22 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
                 ),
             )
         }
+        // The moving light, drawn over the picture so it lifts the whole page rather than one band.
+        Box(
+            Modifier.fillMaxSize().drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0f to lerp(page, Color.White, 0.55f).copy(alpha = lightAlpha),
+                            0.55f to lerp(page, Color.White, 0.30f).copy(alpha = lightAlpha * 0.45f),
+                            1f to Color.Transparent,
+                        ),
+                        center = Offset(size.width * lightX, size.height * lightY),
+                        radius = size.maxDimension * 0.75f,
+                    ),
+                )
+            },
+        )
     }
 }

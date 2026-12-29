@@ -74,23 +74,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** True when the user asked the OS for no animations (animator duration scale 0). */
+/**
+ * Whether the app should hold its own motion back.
+ *
+ * This used to follow the OS animator duration scale, and that was wrong: the toggle is about
+ * window transitions, and reading it here switched off every spring, press and lyric move in the
+ * app at once on any phone with animations turned down. The motion is the product, so the app's
+ * own motion no longer depends on a system switch. A person who wants less of it has the speed
+ * setting, which slows the same motion rather than deleting it.
+ */
 @Composable
-fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        // The OS "Remove animations" toggle writes the Global namespace; the System
-        // constant is deprecated. Read Global first, fall back to System on devices
-        // where the setting still lives there.
-        val global = Settings.Global.getFloat(
-            context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, Float.NaN,
-        )
-        if (!global.isNaN()) global == 0f
-        else Settings.System.getFloat(
-            context.contentResolver, Settings.System.ANIMATOR_DURATION_SCALE, 1f,
-        ) == 0f
-    }
-}
+fun rememberReducedMotion(): Boolean = false
 
 /** Squish-and-bounce press scale driven by an interaction source. A quick tap inside a list reports its press and release together, so the release plays the squish first when it never showed. */
 @Composable
