@@ -11,7 +11,12 @@ The tone's artist is set through the debug harness to a name that exists on the 
 has something to resolve and open. The page is asserted by its own marks: the artist hero carries
 Shuffle, Play and Back, and the player's own marks are gone, so the tap replaced the player with
 the artist rather than doing nothing.
+
+The opening sequence is the one back_check.py already proves on this emulator: the app is brought
+up once, then the player is opened by intent on a cold start, because a warm activity receives the
+extra as a new intent and only the creation intent is read.
 """
+import re
 import time
 
 from playback_check import adb, PKG, screen, tap, tree, wait_label
@@ -29,6 +34,14 @@ def descriptions():
     return [(n.get('content-desc') or '') for n in tree().iter('node')]
 
 
+def focused():
+    out = adb('shell', 'dumpsys', 'window', 'displays').decode(errors='replace')
+    match = re.search(r'mCurrentFocus=Window\{[^}]*\s(\S+/\S+)\}', out)
+    if not match:
+        match = re.search(r'mFocusedApp=.*?\s(\S+/\S+)', out)
+    return match.group(1) if match else ''
+
+
 def player_open():
     descs = descriptions()
     return 'Close' in descs and ('Up next' in descs or 'Lyrics' in descs)
@@ -41,7 +54,7 @@ def artist_page():
     return 'Shuffle' in descs and 'Back' in descs
 
 
-def wait_for(predicate, seconds, tag):
+def wait_for(predicate, seconds):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if predicate():
@@ -50,18 +63,36 @@ def wait_for(predicate, seconds, tag):
     return False
 
 
+def play_tone():
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', TONE, '--es', 'artist', ARTIST)
+    wait_label('Local audio playing', seconds=90)
+    time.sleep(1)
+
+
+# 1. Bring the app up once. The first cold start of a freshly installed debug build compiles
+#    Compose on the main thread and takes far longer than any later start; doing it here means the
+#    measured start below is the player's own.
 adb('shell', 'am', 'force-stop', PKG)
-# A local tone whose artist is a name and nothing else: no artist object, so no artist id extra.
-adb('shell', 'am', 'start', '-n', TONE, '--es', 'artist', ARTIST)
-# The tone activity says when the service is actually playing, so the player is opened onto a
-# song that exists rather than onto whatever the first cold start of the app happened to do.
-wait_label('Local audio playing', seconds=90)
-time.sleep(2)
+adb('shell', 'am', 'start', '-n', TONE)
+time.sleep(6)
+adb('shell', 'am', 'start', '-n', MAIN)
+wait_label('Home', seconds=90)
+print('WARM app up on Home', flush=True)
+
+# 2. A local tone whose artist is a name and nothing else: no artist object, so no artist id extra.
+play_tone()
+print('TONE playing as %r' % ARTIST, flush=True)
+
+# 3. The player, opened by intent on a cold start so the extra is the activity's creation intent.
 adb('shell', 'am', 'start', '-n', MAIN, '--ez', 'open_player', 'true')
-# The first cold start of the app on a fresh emulator compiles Compose and asks for the
-# notification permission; 25 seconds raced it and the run failed before the tap was reached.
-assert wait_for(player_open, 90, 'player'), (
-    'PLAYER MISSING: the player did not open, so the artist line was never reached')
+opened = wait_for(player_open, 90)
+if not opened:
+    print('DIAG focus=' + focused(), flush=True)
+    print('DIAG texts=' + ' | '.join(t for t in texts() if t)[:400], flush=True)
+    print('DIAG descs=' + ' | '.join(d for d in descriptions() if d)[:400], flush=True)
+    raise AssertionError(
+        'PLAYER MISSING: the player did not open, so the artist line was never reached')
 time.sleep(1)
 screen('artist_tap_player')
 
@@ -72,13 +103,12 @@ assert ARTIST in visible, (
     % (ARTIST, [t for t in visible if t][:12]))
 
 tap(ARTIST)
-opened = wait_for(artist_page, 20, 'artist page')
+opened_page = wait_for(artist_page, 20)
 time.sleep(1)
 screen('artist_tap_result')
-descs = descriptions()
-print('AFTER TAP descs=' + ' | '.join(d for d in descs if d)[:300], flush=True)
+print('AFTER TAP descs=' + ' | '.join(d for d in descriptions() if d)[:300], flush=True)
 print('AFTER TAP texts=' + ' | '.join(t for t in texts() if t)[:300], flush=True)
-assert opened, (
+assert opened_page, (
     'ARTIST_TAP_DEAD: tapping the artist on the player did not open the artist page. The line was '
     'named %r and nothing happened: player still open=%s, visible=%r'
     % (ARTIST, player_open(), [t for t in texts() if t][:12]))
