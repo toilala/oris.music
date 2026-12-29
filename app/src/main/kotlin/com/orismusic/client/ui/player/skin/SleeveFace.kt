@@ -126,14 +126,21 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         if (footTone != null) {
             val melt = lerp(page, footTone, 0.92f)
             Box(
-                Modifier.fillMaxWidth().height(300.dp)
-                    .offset { androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt()) }
+                Modifier.fillMaxWidth().height(460.dp)
+                    // The band starts above the art's foot, not at it: the art fades out over its
+                    // last few percent, and if the band begins only at the foot the art fades into
+                    // the page instead and the band then starts on a line. Beginning early means
+                    // the art fades into its own foot colour, and the page becomes itself below.
+                    .offset {
+                        androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt() - 150.dp.toPx().toInt())
+                    }
                     .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
                             0f to melt,
-                            0.30f to melt.copy(alpha = 0.72f),
-                            0.62f to melt.copy(alpha = 0.30f),
+                            0.33f to melt,
+                            0.52f to melt.copy(alpha = 0.72f),
+                            0.72f to melt.copy(alpha = 0.34f),
                             1f to Color.Transparent,
                         ),
                     ),
