@@ -337,10 +337,11 @@ private fun Modifier.sleeveDissolve(): Modifier = this
             brush = Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to Color.Black,
-                    0.48f to Color.Black.copy(alpha = 0.85f),
-                    0.62f to Color.Black.copy(alpha = 0.55f),
-                    0.74f to Color.Black.copy(alpha = 0.28f),
-                    0.86f to Color.Black.copy(alpha = 0.08f),
+                    0.36f to Color.Black.copy(alpha = 0.90f),
+                    0.50f to Color.Black.copy(alpha = 0.66f),
+                    0.62f to Color.Black.copy(alpha = 0.40f),
+                    0.72f to Color.Black.copy(alpha = 0.18f),
+                    0.84f to Color.Black.copy(alpha = 0.05f),
                     1f to Color.Transparent,
                 ),
             ),
