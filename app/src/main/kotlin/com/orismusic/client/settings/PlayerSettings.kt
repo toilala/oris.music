@@ -105,8 +105,6 @@ object PlayerSettings {
     var faceSeekThumb by mutableStateOf(FaceSeekThumb.Dot)
     var faceButtonDesign by mutableStateOf(FaceButtonDesign.Ours)
     /** The artwork treatment the player draws: the picker's Layout row sets it. */
-    var artworkStyle by mutableStateOf(ArtworkStyle.Classic)
-    var playButton by mutableStateOf(PlayButtonStyle.Bare)
     var seekWeight by mutableStateOf(SeekWeight.Thin)
     var seekThumb by mutableStateOf(SeekThumb.Always)
     var faceIsland by mutableStateOf(FaceIsland.Off)
@@ -121,7 +119,6 @@ object PlayerSettings {
     var faceArtist by mutableStateOf(false)
     var faceTitleAlign by mutableStateOf(FaceTitleAlign.Centre)
     var faceArtistAlign by mutableStateOf(FaceArtistAlign.Match)
-    var faceTransport by mutableStateOf(FaceTransport.Default)
     /** The optional volume bar on the wash face. Off unless he turns it on. */
     var faceVolumeBar by mutableStateOf(false)
     /**
@@ -138,7 +135,6 @@ object PlayerSettings {
     var lyricsAutoScroll by mutableStateOf(true)
     var swipeSensitivity by mutableStateOf(SwipeSensitivity.Regular)
     var haptics by mutableStateOf(true)
-    var meridianDot by mutableStateOf(true)
     var tapOpen by mutableStateOf(TapOpen.Miniplayer)
     var canvas by mutableStateOf(false)
     /** Muted video loop behind the artist name on artist pages. Off by default, unmetered networks only. */
@@ -150,7 +146,6 @@ object PlayerSettings {
     var lyricsTranslate by mutableStateOf(false)
     /** The language translated lyrics are shown in; blank means the phone's own language. */
     var lyricsTranslateLanguage by mutableStateOf("")
-    var lyricsTinted by mutableStateOf(false)
     var lyricsColourMode by mutableStateOf(LyricsColourMode.Off)
     /** Lift a cover-derived lyric colour toward white when the artwork reads too dark. Off by default. */
     var lyricsLighter by mutableStateOf(false)
@@ -217,7 +212,6 @@ object PlayerSettings {
         // Only the two faces that survived Dec 27 are offered. Anything else, including the
         // cassette and the book he threw out, reads back as the Oris face.
         if (skin != PlayerSkin.Sleeve && skin != PlayerSkin.Oris && skin != PlayerSkin.Label) skin = PlayerSkin.Sleeve
-        playButton = PlayButtonStyle.Bare
         seekWeight = p.enum("seek_weight", SeekWeight.Thin)
         // The five old seek designs are gone. An install that had picked one keeps the nearest
         // weight, once; after this the weight is its own setting and nothing reads the old key.
@@ -234,7 +228,6 @@ object PlayerSettings {
         faceButtonDesign = p.enum("face_button_design", FaceButtonDesign.Ours)
         // The layout row that set this is gone: it changed the picker's own thumbnails and
         // nothing on the player, so a stored choice would have kept a treatment with no way back.
-        artworkStyle = ArtworkStyle.Classic
         faceIsland = p.enum("face_island", FaceIsland.Off)
         faceLift = p.enum("face_lift", FaceLift.Medium)
         faceFont = p.enum("face_font", FaceFont.Frame)
@@ -245,7 +238,6 @@ object PlayerSettings {
         faceArtist = p.getBoolean("face_artist", false)
         faceTitleAlign = p.enum("face_title_align", FaceTitleAlign.Centre)
         faceArtistAlign = p.enum("face_artist_align", FaceArtistAlign.Match)
-        faceTransport = p.enum("face_transport", FaceTransport.Default)
         // A saved wave reads back as the line: the option no longer exists.
         faceVolumeBar = p.getBoolean("face_volume_bar", false)
         sleeveBleed = p.getBoolean("sleeve_bleed", false)
@@ -257,7 +249,6 @@ object PlayerSettings {
         lyricsAutoScroll = p.getBoolean("lyrics_auto_scroll", true)
         swipeSensitivity = p.enum("swipe_sensitivity", SwipeSensitivity.Regular)
         haptics = p.getBoolean("haptics", true)
-        meridianDot = p.getBoolean("meridian_dot", true)
         tapOpen = p.enum("tap_open", TapOpen.Miniplayer)
         canvas = p.getBoolean("canvas", false)
         artistVideo = p.getBoolean("artist_video", false)
@@ -266,7 +257,6 @@ object PlayerSettings {
         lyricsRomanizeAsMain = p.getBoolean("lyrics_romanize_as_main", false)
         lyricsTranslate = p.getBoolean("lyrics_translate", false)
         lyricsTranslateLanguage = p.getString("lyrics_translate_language", "").orEmpty()
-        lyricsTinted = p.getBoolean("lyrics_tinted", false)
         // lyrics default to plain white; artwork tint is opt-in in Lyrics settings
         lyricsColourMode = p.enum("lyrics_colour_mode", LyricsColourMode.Off)
         lyricsLighter = p.getBoolean("lyrics_lighter", false)
@@ -311,7 +301,6 @@ object PlayerSettings {
             ?.putString("face_seek_design", faceSeekDesign.name)
             ?.putString("face_seek_thumb", faceSeekThumb.name)
             ?.putString("face_button_design", faceButtonDesign.name)
-            ?.putString("artwork_style", artworkStyle.name)
                         ?.putString("seek_weight", seekWeight.name)
                         ?.putString("seek_thumb", seekThumb.name)
                         ?.putString("face_island", faceIsland.name)
@@ -324,7 +313,6 @@ object PlayerSettings {
                         ?.putBoolean("face_artist", faceArtist)
                         ?.putString("face_title_align", faceTitleAlign.name)
                         ?.putString("face_artist_align", faceArtistAlign.name)
-                        ?.putString("face_transport", faceTransport.name)
                         ?.putBoolean("face_volume_bar", faceVolumeBar)
                         ?.putBoolean("sleeve_bleed", sleeveBleed)
                         ?.putFloat("face_volume_y", faceVolumeY)
@@ -333,7 +321,6 @@ object PlayerSettings {
             ?.putBoolean("lyrics_tap_seek", lyricsTapSeek)?.putBoolean("lyrics_auto_scroll", lyricsAutoScroll)
             ?.putString("swipe_sensitivity", swipeSensitivity.name)
             ?.putBoolean("haptics", haptics)
-            ?.putBoolean("meridian_dot", meridianDot)
             ?.putBoolean("canvas", canvas)
             ?.putBoolean("artist_video", artistVideo)
             ?.putString("lyrics_share_style", lyricsShareStyle)
@@ -341,7 +328,6 @@ object PlayerSettings {
             ?.putBoolean("lyrics_romanize_as_main", lyricsRomanizeAsMain)
             ?.putBoolean("lyrics_translate", lyricsTranslate)
             ?.putString("lyrics_translate_language", lyricsTranslateLanguage)
-            ?.putBoolean("lyrics_tinted", lyricsTinted)
             ?.putString("lyrics_colour_mode", lyricsColourMode.name)
             ?.putBoolean("lyrics_lighter", lyricsLighter)
             ?.putBoolean("lyrics_dark_treatment", lyricsDarkTreatment)
@@ -370,15 +356,14 @@ object PlayerSettings {
     fun reset() {
         skipGlyph = SkipGlyph.Double; playGlyph = PlayGlyph.Rounded; transportSize = TransportSize.Regular
         transportButtons = TransportButtons.Three
-        backgroundStyle = PlayerBackgroundStyle.Gradient; playButton = PlayButtonStyle.Bare; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
+        backgroundStyle = PlayerBackgroundStyle.Gradient; seekWeight = SeekWeight.Thin; seekThumb = SeekThumb.Always
         faceSeekDesign = FaceSeekDesign.Line; faceSeekThumb = FaceSeekThumb.Dot; faceButtonDesign = FaceButtonDesign.Ours
-        artworkStyle = ArtworkStyle.Classic
         remaining = false; lyricSize = LyricSize.Regular; lyricsCentered = false
         lyricsTapSeek = true; lyricsAutoScroll = true; swipeSensitivity = SwipeSensitivity.Regular
         haptics = true; tapOpen = TapOpen.Miniplayer; canvas = false; artistVideo = false; lyricsShareStyle = ""
         lyricsRomanize = false; lyricsRomanizeAsMain = false; lyricsTranslate = false; lyricsTranslateLanguage = ""
         lyricsSourceChip = true; lyricsImmersive = true; deckLyrics = true
-        lyricsTinted = false; lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
+        lyricsColourMode = LyricsColourMode.Off; lyricsLighter = false; lyricsCustomColour = 0xFFFFC857.toInt(); lyricsLineAnim = LyricAnim.Glow; lyricsStrictMatch = false
         showFormatBadge = false; showFormatSampleRate = true; playerStatusBar = true; playerNavBar = true
         transportFade = FadeLength.Short; focusPause = true; songCrossfadeMs = 0
         streamQuality = StreamQuality.Auto; streamQualityMobile = StreamQuality.Auto; downloadQuality = StreamQuality.Auto

@@ -38,7 +38,6 @@ object NavSettings {
 
     var miniStyle by mutableStateOf(MiniStyle.Tinted)
     var miniShape by mutableStateOf(MiniShape.Pill)
-    var miniHeight by mutableStateOf(MiniHeight.Comfy)
 
     private inline fun <reified E : Enum<E>> android.content.SharedPreferences.enum(key: String, default: E): E =
         enumValues<E>().firstOrNull { it.name == getString(key, "") } ?: default
@@ -61,7 +60,6 @@ object NavSettings {
         glassDebug = prefs.getInt("glass_debug", 0)
         miniStyle = prefs.enum("mini_style", MiniStyle.Tinted)
         miniShape = prefs.enum("mini_shape", MiniShape.Pill)
-        miniHeight = prefs.enum("mini_height", MiniHeight.Comfy)
     }
 
     fun save() {
@@ -78,7 +76,6 @@ object NavSettings {
             ?.putInt("glass_debug", glassDebug)
             ?.putString("mini_style", miniStyle.name)
             ?.putString("mini_shape", miniShape.name)
-            ?.putString("mini_height", miniHeight.name)
             ?.apply()
     }
 

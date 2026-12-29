@@ -237,7 +237,7 @@ private fun HomePreview() {
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy((HomeSettings.density.gap / 2).dp)) {
             if (HomeSettings.bannerOn) {
-                val deck = HomeSettings.heroStyle == com.orismusic.client.settings.HeroStyle.Deck
+                val deck = true
                 androidx.compose.foundation.layout.Box(
                     Modifier.fillMaxWidth().height(if (deck) 70.dp else 54.dp)
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(if (deck) 20.dp else 6.dp))

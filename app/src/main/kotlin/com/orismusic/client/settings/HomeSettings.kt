@@ -49,12 +49,10 @@ object HomeSettings {
     val bannerOn get() = hero && (!minimal || minimalBanner)
     var youtube by mutableStateOf(true)
     var podcasts by mutableStateOf(true)
-    var heroStyle by mutableStateOf(HeroStyle.Deck)
     var shelfStyle by mutableStateOf(ShelfStyle.Scatter)
     var density by mutableStateOf(HomeDensity.Cozy)
     var corners by mutableStateOf(HomeCorners.Soft)
     var coverSize by mutableStateOf(HomeCoverSize.Medium)
-    var jumpStyle by mutableStateOf(JumpStyle.Tiles)
     var becauseCount by mutableStateOf(3)
     var quickPicks by mutableStateOf(QuickPicksSource.Recent)
     var randomOrder by mutableStateOf(false)
@@ -76,12 +74,10 @@ object HomeSettings {
         minimalBanner = if (p.contains("minimal_banner")) p.getBoolean("minimal_banner", true) else !p.contains("minimal")
         youtube = p.getBoolean("youtube", true)
         podcasts = p.getBoolean("podcasts", true)
-        heroStyle = p.enum("hero_style_chosen", p.enum("hero_style", HeroStyle.Deck))
         shelfStyle = p.enum("shelf_style", ShelfStyle.Scatter)
         density = p.enum("density", HomeDensity.Cozy)
         corners = p.enum("corners", HomeCorners.Soft)
         coverSize = p.enum("cover_size", HomeCoverSize.Medium)
-        jumpStyle = p.enum("jump_style", JumpStyle.Tiles)
         becauseCount = p.getInt("because_count", 3).coerceIn(1, 5)
         quickPicks = p.enum("quick_picks", QuickPicksSource.Recent)
         randomOrder = p.getBoolean("random_order", false)
@@ -89,13 +85,6 @@ object HomeSettings {
         order.clear(); order.addAll(saved + HomeSection.entries.filter { it !in saved })
         hidden.clear()
         hidden.addAll((p.getString("hidden", "") ?: "").split(",").mapNotNull { n -> HomeSection.entries.firstOrNull { it.name == n } })
-    }
-
-    /** New installs start on Deck: he judged the big top banner bad on Nov 30, and a saved choice is kept. */
-    fun chooseHero(style: HeroStyle) {
-        heroStyle = style
-        store?.edit()?.putString("hero_style_chosen", style.name)?.apply()
-        save()
     }
 
     fun visible(s: HomeSection) = s !in hidden
@@ -121,12 +110,10 @@ object HomeSettings {
             ?.putBoolean("minimal_banner", minimalBanner)
             ?.putBoolean("youtube", youtube)
             ?.putBoolean("podcasts", podcasts)
-            ?.putString("hero_style", heroStyle.name)
             ?.putString("shelf_style", shelfStyle.name)
             ?.putString("density", density.name)
             ?.putString("corners", corners.name)
             ?.putString("cover_size", coverSize.name)
-            ?.putString("jump_style", jumpStyle.name)
             ?.putInt("because_count", becauseCount)
             ?.putString("quick_picks", quickPicks.name)
             ?.putBoolean("random_order", randomOrder)
@@ -138,8 +125,8 @@ object HomeSettings {
     fun reset() {
         minimal = false
         logo = true
-        shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; heroStyle = HeroStyle.Deck; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
-        coverSize = HomeCoverSize.Medium; jumpStyle = JumpStyle.Tiles; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
+        shelfStyle = ShelfStyle.Scatter; hero = false; minimalBanner = true; youtube = true; density = HomeDensity.Cozy; corners = HomeCorners.Soft
+        coverSize = HomeCoverSize.Medium; becauseCount = 3; quickPicks = QuickPicksSource.Recent; randomOrder = false
         order.clear(); order.addAll(HomeSection.entries); hidden.clear()
         store?.edit()?.remove("hero_style_chosen")?.apply()
         save()

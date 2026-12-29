@@ -102,8 +102,6 @@ fun NavigationSettings(onBack: () -> Unit) {
                     icon = Icons.Rounded.PlayCircle, tint = MaterialTheme.colorScheme.secondary) { NavSettings.miniStyle = it; NavSettings.save() }
                 ChoiceRow("Shape", com.orismusic.client.settings.MiniShape.entries, NavSettings.miniShape, { it.label },
                     icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary) { NavSettings.miniShape = it; NavSettings.save() }
-                ChoiceRow("Height", com.orismusic.client.settings.MiniHeight.entries, NavSettings.miniHeight, { it.label },
-                    icon = Icons.Rounded.LinearScale, tint = MaterialTheme.colorScheme.secondary) { NavSettings.miniHeight = it; NavSettings.save() }
                 ToggleRow("Mini player swipes", "Swipe the mini player sideways to skip, up to open it, down to stop.",
                     com.orismusic.client.settings.MotionSettings.miniGestures, icon = Icons.Rounded.Swipe,
                     tint = MaterialTheme.colorScheme.tertiary) {
