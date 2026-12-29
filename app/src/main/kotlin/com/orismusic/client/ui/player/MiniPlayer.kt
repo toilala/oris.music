@@ -212,19 +212,27 @@ fun MiniPlayer(
             }
             // One height for the whole stack: the pill and the dock are the same instrument.
             .heightIn(min = 56.dp)
+            // Nothing inside the pill may leave its outline, the progress line included.
+            .clip(pillShape)
             .drawWithContent {
                 drawContent()
                 // Where you are, said along the foot of the pill in the look's accent: the same
                 // hairline language as every seek in the app, and no ring around the thumbnail.
                 val track = 2.dp.toPx()
+                // The line lives inside the pill, not across its feet: it starts and ends where the
+                // corner curve has finished, so it can never poke out of the shape it belongs to.
+                val corner = com.orismusic.client.settings.NavSettings.miniShape.radius / 100f *
+                    minOf(size.width, size.height)
+                val left = corner * 0.9f
+                val right = size.width - left
                 val y = size.height - track / 2f
                 drawLine(
-                    accent.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), track, StrokeCap.Round,
+                    accent.copy(alpha = 0.18f), Offset(left, y), Offset(right, y), track, StrokeCap.Round,
                 )
                 val played = if (duration > 0) (positionState.value.toFloat() / duration).coerceIn(0f, 1f) else 0f
                 if (played > 0f) {
                     drawLine(
-                        accent, Offset(0f, y), Offset(size.width * played, y), track, StrokeCap.Round,
+                        accent, Offset(left, y), Offset(left + (right - left) * played, y), track, StrokeCap.Round,
                     )
                 }
             }
