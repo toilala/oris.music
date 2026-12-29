@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.text.font.FontWeight
@@ -150,17 +151,19 @@ fun MiniPlayer(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val outline = MaterialTheme.colorScheme.outline
 
-    // The pill is a real surface in the look's own palette, with the look's accent, the same accent
-    // the dock below it uses. It used to lean into the artwork's colour, which put a grey or blue
-    // wash on top of the paper the rest of the app is printed on.
-    // A shade toward the page the app is printed on: the plain container tone read muddy taupe
-    // against cream, and the bar wants to sit on the paper, not on top of it.
-    val pillColor = androidx.compose.ui.graphics.lerp(
-        MaterialTheme.colorScheme.surfaceContainerHigh,
-        MaterialTheme.colorScheme.surface,
-        0.6f,
+    // The pill wears the song's own colour. It is the page colour the player face paints, from the
+    // cover's own tone and lifted the same way, so the bar and the player read as one thing rather
+    // than a bar in the app's palette sitting over a player in the artwork's.
+    val pillTone = com.orismusic.client.ui.player.skin.rememberCoverTone(artwork, null)
+    val pillColor = com.orismusic.client.ui.player.skin.liftedPage(
+        com.orismusic.client.ui.player.skin.WashColour.page(pillTone.dominant),
+        0.34f,
     )
-    val accent = primary
+    // The ink on the pill is chosen the same way the face chooses it: by measured contrast against
+    // the colour the pill actually is, not by a fixed assumption.
+    val pillL = pillColor.luminance()
+    val onPill = if ((pillL + 0.05f) / 0.056f > 1.05f / (pillL + 0.05f)) Color(0xFF16151C) else Color.White
+    val accent = onPill
 
     val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
     val pillShape = RoundedCornerShape(com.orismusic.client.settings.NavSettings.miniShape.radius)
@@ -256,10 +259,8 @@ fun MiniPlayer(
                     // the page's colour came through the controls and made the words hard to read.
                     com.orismusic.client.settings.MiniStyle.Tinted -> Modifier
                         .background(pillColor, pillShape)
-                        .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
                     com.orismusic.client.settings.MiniStyle.Solid -> Modifier
                         .background(pillColor, pillShape)
-                        .border(1.dp, outline.copy(alpha = 0.3f), pillShape)
                     com.orismusic.client.settings.MiniStyle.Clear -> Modifier
                 },
             )
@@ -296,14 +297,14 @@ fun MiniPlayer(
             ) {
                 Text(
                     (tagOverride?.title ?: metadata.title?.toString().orEmpty()),
-                    color = onSurface,
+                    color = onPill,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
-                    color = onSurface.copy(alpha = 0.7f),
+                    color = onPill.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodySmall,
                     // One line, cut with an ellipsis. The marquee made the second line drift on its
                     // own while the title stood still, which read as two things moving at once in a
@@ -350,7 +351,7 @@ fun MiniPlayer(
             ) {
                 com.orismusic.client.ui.player.skin.SkipMark(
                     back = false,
-                    tint = if (canSkipNext) onSurface else onSurface.copy(alpha = 0.35f),
+                    tint = if (canSkipNext) onPill else onPill.copy(alpha = 0.35f),
                     size = 22,
                 )
             }
