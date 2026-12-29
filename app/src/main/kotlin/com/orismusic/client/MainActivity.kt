@@ -236,6 +236,16 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 var navigation by rememberSaveable { mutableStateOf(NavigationState()) }
+                // Debug only: a check has no finger, and the mini player is not always reachable on
+                // an emulator, so a runtime check can ask for the player by intent instead of by tap.
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    if (BuildConfig.DEBUG &&
+                        intent?.getBooleanExtra("open_player", false) == true
+                    ) {
+                        navigation = navigation.openPlayer()
+                        intent.removeExtra("open_player")
+                    }
+                }
                 val connection = connectionState.value
                 // A shared or opened link plays as soon as there is a player to play it on.
                 val linkPending by com.orismusic.client.playback.LinkIntake.pending.collectAsState()
