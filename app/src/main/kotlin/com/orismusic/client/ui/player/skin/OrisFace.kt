@@ -156,7 +156,7 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             )
 
             Spacer(Modifier.height(18.dp))
-            FaceSeek(state, ink, ink, showTimes = true, timeLeft = com.orismusic.client.settings.PlayerSettings.remaining)
+            FaceSeek(state, ink, ink, showTimes = true, timeLeft = true)
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
             // The words are one quiet line under the controls, not a button in the row below them.

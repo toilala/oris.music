@@ -126,21 +126,14 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         if (footTone != null) {
             val melt = lerp(page, footTone, 0.92f)
             Box(
-                Modifier.fillMaxWidth().height(460.dp)
-                    // The band starts above the art's foot, not at it: the art fades out over its
-                    // last few percent, and if the band begins only at the foot the art fades into
-                    // the page instead and the band then starts on a line. Beginning early means
-                    // the art fades into its own foot colour, and the page becomes itself below.
-                    .offset {
-                        androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt() - 150.dp.toPx().toInt())
-                    }
+                Modifier.fillMaxWidth().height(300.dp)
+                    .offset { androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt()) }
                     .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
                             0f to melt,
-                            0.33f to melt,
-                            0.52f to melt.copy(alpha = 0.72f),
-                            0.72f to melt.copy(alpha = 0.34f),
+                            0.30f to melt.copy(alpha = 0.72f),
+                            0.62f to melt.copy(alpha = 0.30f),
                             1f to Color.Transparent,
                         ),
                     ),
@@ -323,7 +316,6 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     )
                 }
                 BareMark(state.onOpenQueue, "Up next") { FootMark(FootMarkKind.QUEUE, ink, page, 24) }
-                BareMark(state.onOpenLyrics, "Lyrics") { FootMark(FootMarkKind.LYRICS, ink, page, 24) }
             }
             Spacer(Modifier.weight(1f))
         }
@@ -390,15 +382,16 @@ private fun Modifier.sleeveDissolve(): Modifier = this
  * the disc, and flipping this to false draws the same mark in the ink instead, so the key still
  * reads if the disc ever goes.
  */
-private const val PLAY_HAS_DISC = true
+private const val PLAY_HAS_DISC = false
 
 /** The play mark with nothing around it: a rounded triangle, or two rounded bars of pause. */
 @Composable
 private fun SleevePlay(playing: Boolean, ink: Color) {
-    // The loud row: bigger than anything else on the page, so the play key is found first.
-    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+    // The loud row: bigger than anything else on the page, so the play key is found first. With no
+    // disc behind it the mark itself carries the weight, so it is drawn large.
+    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(34.dp)) {
+            Canvas(Modifier.size(44.dp)) {
                 val bar = size.width * 0.34f
                 drawRoundRect(
                     ink,
@@ -414,7 +407,7 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
                 )
             }
         } else {
-            Canvas(Modifier.size(34.dp)) {
+            Canvas(Modifier.size(44.dp)) {
                 val r = size.width * 0.16f
                 val shape = Path().apply {
                     moveTo(r, 0f)
