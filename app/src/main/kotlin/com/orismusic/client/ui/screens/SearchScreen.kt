@@ -82,8 +82,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
@@ -368,7 +370,10 @@ fun SearchScreen(
 
     Scaffold(modifier = modifier) { innerPadding ->
         val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
-        val pageColor = MaterialTheme.colorScheme.background
+        // The page is what is playing: the same colour the player builds from the cover, so search
+        // is a page of the same surface rather than a second theme.
+        val searchArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+        val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(searchArt, null).page
         val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
         val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
         val barFade by remember {
@@ -724,8 +729,9 @@ fun SearchScreen(
                     }) { Icon(Icons.Filled.Clear, "Clear search") }
                 },
                 singleLine = true,
-                shape = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
-                    RoundedCornerShape(0.dp) else RoundedCornerShape(28.dp),
+                // The field is a line on the page, not a filled pill: a rounded container here was
+                // the heaviest object on the surface and it read as a box laid on the artwork's colour.
+                shape = RoundedCornerShape(0.dp),
                 colors = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
                     OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = androidx.compose.ui.graphics.Color(0xFFF7F4EE),
@@ -734,10 +740,10 @@ fun SearchScreen(
                         unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
                     )
                 else OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedBorderColor = MaterialTheme.colorScheme.outline,
-                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -753,7 +759,7 @@ fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SearchTab.entries.forEach { option ->
-                        PillTab(option.label, tab == option) { tab = option }
+                        SearchTabLabel(option.label, tab == option) { tab = option }
                     }
                 }
             }
@@ -764,22 +770,44 @@ fun SearchScreen(
     }
 }
 
+/**
+ * A search tab as a bare label with a rule under the active one: the same family as the faces,
+ * where a control is a mark on the page and nothing is a pill.
+ */
+@Composable
+private fun SearchTabLabel(text: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            letterSpacing = (-0.2).sp,
+            color = if (selected) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+        )
+        Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier.width(if (selected) 18.dp else 0.dp).height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent),
+        )
+    }
+}
+
 /** Big card for the closest match: larger artwork, the title and a play key. */
 @Composable
 private fun TopResultCard(song: SongItem, playing: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
         Text("Top result", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
+        // No panel behind the closest match: the artwork and the words are the card.
         Row(
             modifier
                 .fillMaxWidth()
-                .clip(OrisShapes.Panel)
-                .background(
-                    if (playing) MaterialTheme.colorScheme.surfaceContainerHighest
-                    else MaterialTheme.colorScheme.surfaceContainer,
-                )
                 .pressClickable(onClick, 0.98f)
-                .padding(14.dp),
+                .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(song.thumbnail, Modifier.size(96.dp), OrisShapes.Card, song.title, px = 500)
