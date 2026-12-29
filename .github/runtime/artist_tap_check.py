@@ -14,7 +14,7 @@ the artist rather than doing nothing.
 """
 import time
 
-from playback_check import adb, PKG, screen, tap, tree
+from playback_check import adb, PKG, screen, tap, tree, wait_label
 
 TONE = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 MAIN = PKG + '/com.orismusic.client.MainActivity'
@@ -53,9 +53,14 @@ def wait_for(predicate, seconds, tag):
 adb('shell', 'am', 'force-stop', PKG)
 # A local tone whose artist is a name and nothing else: no artist object, so no artist id extra.
 adb('shell', 'am', 'start', '-n', TONE, '--es', 'artist', ARTIST)
-time.sleep(6)
+# The tone activity says when the service is actually playing, so the player is opened onto a
+# song that exists rather than onto whatever the first cold start of the app happened to do.
+wait_label('Local audio playing', seconds=90)
+time.sleep(2)
 adb('shell', 'am', 'start', '-n', MAIN, '--ez', 'open_player', 'true')
-assert wait_for(player_open, 25, 'player'), (
+# The first cold start of the app on a fresh emulator compiles Compose and asks for the
+# notification permission; 25 seconds raced it and the run failed before the tap was reached.
+assert wait_for(player_open, 90, 'player'), (
     'PLAYER MISSING: the player did not open, so the artist line was never reached')
 time.sleep(1)
 screen('artist_tap_player')
