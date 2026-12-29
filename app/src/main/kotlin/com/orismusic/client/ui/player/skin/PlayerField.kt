@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -65,7 +66,9 @@ internal fun PlayerFieldSurface(field: PlayerField, modifier: Modifier = Modifie
         label = "field light alpha",
     )
     Box(
-        modifier.fillMaxSize().background(
+        // The picture is drawn at 1.14 so its blur reaches the edges; without a clip that extra
+        // band shows past the page as a lighter strip along one side.
+        modifier.fillMaxSize().clipToBounds().background(
             Brush.verticalGradient(
                 colorStops = arrayOf<Pair<Float, Color>>(
                     0f to lerp(page, Color.White, 0.16f),

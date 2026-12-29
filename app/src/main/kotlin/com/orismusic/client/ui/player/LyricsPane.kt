@@ -1594,47 +1594,14 @@ fun LyricsMode(connection: PlayerConnection, onClose: () -> Unit) {
                 }
             }
         }
-        // Pinned controls: the same seek bar and transport as the player, on their own scrim.
+        // Pinned controls: the transport alone, on the page's own scrim. He asked for the seek bar
+        // off this page plainly, so the words page does not carry one at all.
         Column(
             Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(scrim.copy(alpha = if (darkBackdrop) 0.35f else 0.18f), scrim.copy(alpha = if (darkBackdrop) 0.62f else 0.4f))))
                 .navigationBarsPadding()
                 .padding(horizontal = 22.dp),
         ) {
-            // The words page seeks through the same band the faces use, so the design, the weight
-            // and the thumb the user chose are the ones they get here too, instead of a bar with
-            // its own idea of all three.
-            com.orismusic.client.ui.player.skin.SeekBand(
-                position = { connection.player.currentPosition },
-                duration = duration.coerceAtLeast(0L),
-                onSeekTo = { connection.seekTo(it) },
-                modifier = Modifier.fillMaxWidth(),
-                draw = { fraction, thumb, dragging ->
-                    drawChosenSeek(
-                        com.orismusic.client.settings.PlayerSettings.faceSeekDesign,
-                        fraction, accent, accent, thumb, dragging,
-                    )
-                },
-                times = { at, total ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (total > 0) com.orismusic.client.utils.formatTime(at) else "--:--",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accent,
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            if (total <= 0) "--:--" else if (com.orismusic.client.settings.PlayerSettings.remaining) {
-                                "-" + com.orismusic.client.utils.formatTime((total - at).coerceAtLeast(0L))
-                            } else {
-                                com.orismusic.client.utils.formatTime(total)
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accent.copy(alpha = 0.7f),
-                        )
-                    }
-                },
-            )
             Box(Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.Center) {
                 NowPlayingTransport(
                     isPlaying = isPlaying, canPrevious = canSkipPrevious, canNext = canSkipNext, accent = accent,
