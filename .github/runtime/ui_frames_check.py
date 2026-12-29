@@ -23,13 +23,15 @@ def surface(label, shot, extra=None, seconds=2.5):
     back, then scroll to the top, wait for the dock's own item, and tap it with the app package
     attached: without the package the tap on Search landed in the system search app.
     """
+    # Scroll to the top first: the dock folds away while a list is scrolled, so asking for the dock
+    # before scrolling found nothing and the step gave up on a Home that was simply scrolled down.
     for _ in range(4):
+        adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
+        time.sleep(0.8)
         if dock_shows(label):
             break
         back()
         time.sleep(0.7)
-    adb('shell', 'input', 'swipe', '540', '700', '540', '1700', '300')
-    time.sleep(0.8)
     tap(label, pkg=PKG)
     time.sleep(seconds)
     screen(shot)
