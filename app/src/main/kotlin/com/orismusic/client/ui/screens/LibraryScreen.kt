@@ -496,7 +496,10 @@ fun LibraryScreen(
         )
     }
     val libGlass = remember { com.orismusic.client.ui.glass.GlassState() }
-    val pageColor = MaterialTheme.colorScheme.background
+    // The page is what is playing: the same colour the player builds from the cover, so the library
+    // is the same surface as Home and the player instead of the theme's near-black.
+    val libArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(libArt, null).page
     // Read once, above both the list and the pinned bar: the tab strip and the list both ask it.
     val lookNow = com.orismusic.client.settings.AppearanceSettings.brutalist
     val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -1162,18 +1165,25 @@ private fun historyRows(entries: List<SavedSong>): List<HistoryRow> {
 private fun ShortcutCard(item: LibItem, modifier: Modifier = Modifier, onOpen: (LibItem) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val icon = item.icon ?: return
+    // No tile, no fill, nothing rounded: the icon and the word sit on the page, which is the same
+    // language as the faces, where a control is a mark and never a box.
     Row(
         modifier
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-            .background(scheme.secondaryContainer)
             .clickable { onOpen(item) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSecondaryContainer)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSurface.copy(alpha = 0.85f))
         Spacer(Modifier.width(10.dp))
-        Text(item.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-            color = scheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            item.title,
+            color = scheme.onSurface,
+            fontSize = 15.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            letterSpacing = (-0.2).sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1668,21 +1678,25 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
         }
         return
     }
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .heightIn(min = 32.dp)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
+    // The same family as the faces and the brutalist switcher: a bare label, and the active one
+    // carries a rule under it. No pill, no fill, nothing rounded.
+    androidx.compose.foundation.layout.Column(
+        Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            letterSpacing = (-0.2).sp,
+            maxLines = 1,
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
+        Box(
+            Modifier.width(if (selected) 18.dp else 0.dp).height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent),
         )
     }
 }
