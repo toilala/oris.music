@@ -41,7 +41,11 @@ def frame_stats(png):
     open(tmp, 'wb').write(png)
     if not ensure_ffmpeg():
         return None
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', tmp, '-vf', 'scale=270:600',
+    # Only the middle of the screen counts. The status bar and the navigation bar are always lit, so
+    # a frame captured while the face is still fading in passes a whole-screen test on their light
+    # alone; that is how a washed-out frame was published as a finished one.
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', tmp,
+                        '-vf', 'crop=iw:ih*0.6:0:ih*0.2,scale=270:360',
                         '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True)
     if r.returncode != 0 or len(r.stdout) < 100:
         return None
