@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -415,7 +416,9 @@ fun HomeScreen(
                                         val mood = moods[index]
                                         EchoMoodTile(
                                             label = mood.title,
-                                            index = index,
+                                            stripe = mood.stripeColor,
+                                            browseId = mood.endpoint.browseId,
+                                            params = mood.endpoint.params,
                                             onClick = { selectedMood = mood },
                                         )
                                     }
@@ -650,40 +653,70 @@ private fun EchoMoodButton(label: String, active: Boolean, onClick: () -> Unit) 
     }
 }
 
-/** One mood as a large tinted tile: a place on the page, not a chip in a row. */
+/**
+ * The artwork each mood already has, fetched once per mood and kept for the session.
+ *
+ * A mood tile used to be a tinted rectangle with the word in it, which is a generated card, not a
+ * place: the service's own shelves carry a picture for every mood, so the tile shows that picture.
+ * One browse per mood, cached by id, and the mood's own stripe colour stands in until it arrives
+ * or if it never does.
+ */
+private val moodArt = mutableMapOf<String, String?>()
+
+/** One mood as a picture of itself, with its name at the foot: a place on the page, not a chip. */
 @androidx.compose.runtime.Composable
-private fun EchoMoodTile(label: String, index: Int, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    // Container colours, not the accents washed toward the surface: mixed 55% into the surface
-    // the tiles read as grey boxes, and the point of the row is that each mood has a colour.
-    val fills = listOf(
-        scheme.primaryContainer,
-        scheme.tertiaryContainer,
-        scheme.secondaryContainer,
-        androidx.compose.ui.graphics.lerp(scheme.primaryContainer, scheme.tertiaryContainer, 0.5f),
-    )
-    val inks = listOf(
-        scheme.onPrimaryContainer,
-        scheme.onTertiaryContainer,
-        scheme.onSecondaryContainer,
-        scheme.onPrimaryContainer,
-    )
-    val pick = index % fills.size
+private fun EchoMoodTile(
+    label: String,
+    stripe: Long,
+    browseId: String,
+    params: String?,
+    onClick: () -> Unit,
+) {
+    var art by remember(browseId) { androidx.compose.runtime.mutableStateOf(moodArt[browseId]) }
+    androidx.compose.runtime.LaunchedEffect(browseId) {
+        if (moodArt.containsKey(browseId)) return@LaunchedEffect
+        val page = YouTube.moodShelf(browseId, params).getOrNull()
+        val picture = page?.sections?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+        moodArt[browseId] = picture
+        art = picture
+    }
+    val fill = androidx.compose.ui.graphics.Color(stripe.toInt())
     Box(
-        Modifier.width(152.dp).height(96.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-            .background(fills[pick])
-            .pressClickable(onClick, 0.96f)
-            .padding(14.dp),
-        contentAlignment = Alignment.BottomStart,
+        Modifier.width(152.dp).height(104.dp)
+            .background(fill)
+            .pressClickable(onClick, 0.96f),
     ) {
+        val picture = art
+        if (!picture.isNullOrBlank()) {
+            AsyncImage(
+                model = picture,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // The name sits in the picture's own foot, on its own shade, so a bright cover and a dark
+        // one both carry the words without a panel behind them.
+        Box(
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(46.dp).background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color.Transparent,
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.62f),
+                    ),
+                ),
+            ),
+        )
         Text(
             label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = inks[pick],
+            color = androidx.compose.ui.graphics.Color.White,
+            fontSize = 15.sp,
+            lineHeight = 18.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            letterSpacing = (-0.2).sp,
             maxLines = 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
         )
     }
 }
