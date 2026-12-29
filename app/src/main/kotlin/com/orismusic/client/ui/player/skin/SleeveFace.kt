@@ -124,20 +124,21 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
         // at the width left a strip of the art showing under the wrong colour.
         val footTone = field.bottom
         if (footTone != null) {
-            val melt = lerp(page, footTone, 0.92f)
-            // The join, painted rather than faded: the art is drawn whole to its own foot and its
-            // last few percent are covered by the art's own foot colour, so the two sides of the
-            // join are the same colour by construction. Below the hero the page becomes itself.
+            // The join, drawn from the art's own last row: the band's first row is the colour the
+            // artwork itself ends on, sampled from the cover's bottom band, and it carries that
+            // colour to the page over its height. Nothing is painted over the art and no pixel of
+            // it is lost; the two sides of the join match because they are the same colour.
             Box(
-                Modifier.fillMaxWidth().height(320.dp)
+                Modifier.fillMaxWidth().height(220.dp)
                     .offset { androidx.compose.ui.unit.IntOffset(0, heroFootPx.roundToInt()) }
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0f to melt,
-                                0.28f to melt.copy(alpha = 0.80f),
-                                0.58f to melt.copy(alpha = 0.34f),
-                                1f to Color.Transparent,
+                                0f to footTone,
+                                0.10f to footTone,
+                                0.38f to lerp(page, footTone, 0.55f),
+                                0.70f to lerp(page, footTone, 0.16f),
+                                1f to page,
                             ),
                         ),
                     ),
@@ -154,25 +155,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     .onGloballyPositioned { heroFootPx = it.boundsInRoot().bottom },
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
-                    // The cover is whole. Only its own foot softens, over the last few percent, so
-                    // the picture does not end on a ruled line; everything above that is the
-                    // artwork, uncut, because the sleeve is the picture.
+                    // The cover is whole, uncut, to its own last row. The page meets it in the
+                    // colour it ends on, so nothing of the artwork is faded or covered.
                     SleeveArt(state, Modifier.fillMaxSize())
-                }
-                // The art's own foot, in the art's own colour, so the picture ends in itself rather
-                // than on a line against a lighter page.
-                field.bottom?.let { tone ->
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0f to Color.Transparent,
-                                    0.90f to Color.Transparent,
-                                    1f to lerp(page, tone, 0.92f),
-                                ),
-                            ),
-                        ),
-                    )
                 }
                 // The status bar's own shade, so the clock stays readable over a bright cover.
                 Box(
@@ -276,7 +261,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 Press(state.onPlayPause) {
                     Box(
-                        Modifier.size(92.dp).clip(CircleShape)
+                        Modifier.size(44.dp).clip(CircleShape)
                             .then(if (PLAY_HAS_DISC) Modifier.background(key) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
