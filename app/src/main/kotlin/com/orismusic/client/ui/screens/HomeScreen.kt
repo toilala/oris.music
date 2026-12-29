@@ -368,9 +368,11 @@ fun HomeScreen(
             }
         }
         val titleShown by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
+        // The page colour is already the cover's own, built the way the player builds it, so there
+        // is no tint over the top: a second tint fading back to the theme's background was painting
+        // the page black again from 420dp down.
         Box(Modifier.fillMaxSize()
                 .background(pageColor)
-                .artworkTintBackdrop(homeArt)
                 .padding(PaddingValues(start = outerPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = outerPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), bottom = outerPadding.calculateBottomPadding()))) {
             androidx.compose.material3.pulltorefresh.PullToRefreshBox(
                 isRefreshing = refreshing,
