@@ -139,9 +139,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             ),
         )
 
-        // 3. The lyric line, one line, in the gap under the artwork. The reference has nothing
-        //    here; he has asked for a lyric line twice, so it takes the empty band and moves
-        //    nothing else on the page.
+        // 3. The lyric line, one line, where the volume row used to be: he asked for the volume
+        //    gone and the words in its place, so the words sit under the transport now.
         val at = state.position() - state.lyricOffsetMs
         val lines = state.lyricLines
         val index = lines.indexOfLast { (it.timeMs ?: -1L) <= at }
@@ -155,7 +154,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().offset(y = h * 0.505f)
+                modifier = Modifier.fillMaxWidth().offset(y = h * 0.838f)
                     .padding(start = side, end = side),
             )
         }
@@ -211,8 +210,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             thumbResting = 0f,
             draw = { fraction, _, _ ->
                 val cy = size.height / 2f
-                val bar = 4.5.dp.toPx()
-                drawLine(ink.copy(alpha = 0.30f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
+                val bar = 6.dp.toPx()
+                drawLine(ink.copy(alpha = 0.34f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
                 val x = size.width * fraction
                 if (x > 0.5f) drawLine(ink, Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
             },
@@ -244,45 +243,26 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Press(state.onNext, enabled = state.canNext) { SleeveSkip(back = false, ink = ink) }
         }
 
-        // 7. The volume, a thin line under the transport. It is on this face always: the reference
-        //    has one and a face that hides a control behind a setting reads as one that lost it.
-        run {
-            SeekBand(
-                position = { ((state.player?.volume ?: 1f) * 1000f).toLong() },
-                duration = 1000L,
-                onSeekTo = { state.player?.volume = it / 1000f },
-                modifier = Modifier.fillMaxWidth().offset(y = h * 0.847f).padding(start = side, end = side),
-                bandHeight = 30.dp,
-                thumbResting = 0f,
-                draw = { fraction, _, _ ->
-                    val cy = size.height / 2f
-                    val bar = 3.dp.toPx()
-                    drawLine(ink.copy(alpha = 0.26f), Offset(0f, cy), Offset(size.width, cy), bar, StrokeCap.Round)
-                    val x = size.width * fraction
-                    if (x > 0.5f) drawLine(ink.copy(alpha = 0.62f), Offset(0f, cy), Offset(x, cy), bar, StrokeCap.Round)
-                },
-            )
-        }
-
-        // 8. The bottom row: three marks, no rings, spread the way the reference spreads them.
+        // 8. The bottom row: lyrics, up next and the three dots, smaller than the transport so the
+        //    page has one loud row rather than three.
         Row(
             Modifier.fillMaxWidth().offset(y = h * 0.893f).padding(start = side, end = side),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Press(state.onOpenLyrics) {
-                Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(25.dp))
-            }
-            Press(state.onStartRadio) {
-                Icon(OrisIcons.Radio, contentDescription = "Radio", tint = ink, modifier = Modifier.size(25.dp))
+                Icon(OrisIcons.Lyrics, contentDescription = "Lyrics", tint = ink, modifier = Modifier.size(22.dp))
             }
             Press(state.onOpenQueue) {
                 Image(
                     painter = painterResource(R.drawable.flagship_queue),
                     contentDescription = "Up next",
                     colorFilter = ColorFilter.tint(ink),
-                    modifier = Modifier.size(25.dp),
+                    modifier = Modifier.size(22.dp),
                 )
+            }
+            Press(state.onOpenTray) {
+                Icon(OrisIcons.MoreVert, contentDescription = "More", tint = ink, modifier = Modifier.size(22.dp))
             }
         }
 
@@ -333,36 +313,57 @@ private fun Modifier.sleeveDissolve(): Modifier = this
         )
     }
 
-/** The play mark with nothing around it: a bare triangle, or the two bars of pause. */
+/** The play mark with nothing around it: a rounded triangle, or two rounded bars of pause. */
 @Composable
 private fun SleevePlay(playing: Boolean, ink: Color) {
-    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(28.dp)) {
-                val bar = size.width * 0.42f
-                drawRect(ink, topLeft = Offset(size.width * 0.05f, 0f), size = Size(bar, size.height))
-                drawRect(ink, topLeft = Offset(size.width * 0.53f, 0f), size = Size(bar, size.height))
+            Canvas(Modifier.size(32.dp)) {
+                val bar = size.width * 0.34f
+                drawRoundRect(
+                    ink,
+                    topLeft = Offset(0f, 0f),
+                    size = Size(bar, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                )
+                drawRoundRect(
+                    ink,
+                    topLeft = Offset(size.width - bar, 0f),
+                    size = Size(bar, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                )
             }
         } else {
-            Image(
-                painter = painterResource(R.drawable.flagship_play),
-                contentDescription = "Play",
-                colorFilter = ColorFilter.tint(ink),
-                modifier = Modifier.size(21.dp),
-            )
+            Canvas(Modifier.size(30.dp)) {
+                val r = size.width * 0.16f
+                val shape = Path().apply {
+                    moveTo(r, 0f)
+                    lineTo(size.width - r * 0.7f, size.height * 0.5f - r * 0.5f)
+                    quadraticBezierTo(size.width, size.height * 0.5f, size.width - r * 0.7f, size.height * 0.5f + r * 0.5f)
+                    lineTo(r, size.height)
+                    quadraticBezierTo(0f, size.height * 0.5f, r, 0f)
+                    close()
+                }
+                drawPath(shape, ink)
+            }
         }
     }
 }
 
-/** Previous or next: a filled triangle with a bar beside it, lighter than the old face's. */
+/** Previous or next: a filled triangle with a bar beside it, every corner rounded. */
 @Composable
 private fun SleeveSkip(back: Boolean, ink: Color) {
-    Canvas(Modifier.size(42.dp)) {
-        val height = size.height * 0.80f
+    Canvas(Modifier.size(48.dp)) {
+        val height = size.height * 0.78f
         val top = (size.height - height) / 2f
-        val barW = size.width * 0.14f
-        val barLeft = if (back) size.width * 0.12f else size.width * 0.74f
-        drawRect(ink, topLeft = Offset(barLeft, top), size = Size(barW, height))
+        val barW = size.width * 0.15f
+        val barLeft = if (back) size.width * 0.12f else size.width * 0.73f
+        drawRoundRect(
+            ink,
+            topLeft = Offset(barLeft, top),
+            size = Size(barW, height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f),
+        )
         val path = Path()
         val triangleLeft = if (back) size.width * 0.31f else size.width * 0.06f
         val triangleRight = if (back) size.width * 0.94f else size.width * 0.69f
@@ -371,5 +372,15 @@ private fun SleeveSkip(back: Boolean, ink: Color) {
         path.lineTo(if (back) triangleLeft else triangleRight, top + height / 2f)
         path.close()
         drawPath(path, ink)
+        // A round-join stroke over the filled shape rounds its point and its back corners.
+        drawPath(
+            path,
+            ink,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = barW * 0.6f,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                cap = StrokeCap.Round,
+            ),
+        )
     }
 }
