@@ -107,8 +107,8 @@ internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
         val bar = w * 0.17f
         val gap = w * 0.05f
         val apex = w - bar - gap
-        val top = h * 0.10f
-        val bottom = h * 0.90f
+        val top = h * 0.16f
+        val bottom = h * 0.84f
         drawRoundRect(
             color = tint,
             topLeft = androidx.compose.ui.geometry.Offset(w - bar, top),
@@ -128,7 +128,7 @@ internal fun SkipMark(back: Boolean, tint: Color, size: Int) {
             wedge,
             tint,
             style = androidx.compose.ui.graphics.drawscope.Stroke(
-                width = bar * 0.62f,
+                width = bar * 1.05f,
                 join = androidx.compose.ui.graphics.StrokeJoin.Round,
                 cap = androidx.compose.ui.graphics.StrokeCap.Round,
             ),

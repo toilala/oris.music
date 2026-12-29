@@ -74,6 +74,10 @@ class PlayerFaceState(
     // it back on the frame the flight lands: two copies of the same art a few pixels apart is the
     // tell that the cover is not one object.
     val artworkAlpha: () -> Float = { 1f },
+    // The song's own video loop, drawn by the face inside its own cover box, so the picture moves
+    // where the picture already is instead of the player painting over the controls. Null when the
+    // setting is off or the song has no video that resolves.
+    val coverVideo: (@Composable (Modifier) -> Unit)? = null,
 )
 
 /**

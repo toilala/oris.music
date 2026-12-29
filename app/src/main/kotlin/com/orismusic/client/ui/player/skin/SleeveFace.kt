@@ -142,6 +142,15 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             modifier = Modifier.fillMaxSize().blur(60.dp),
                         )
                     }
+                    // The page darkens away from the cover, so the cover is the centre of the
+                    // screen rather than a picture on a flat band.
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.radialGradient(
+                                colorStops = arrayOf(0.40f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.58f)),
+                            ),
+                        ),
+                    )
                     Box(
                         Modifier.size(artSide)
                             .shadow(
@@ -155,6 +164,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                             .graphicsLayer { alpha = state.artworkAlpha() },
                     ) {
                         SleeveArt(state, Modifier.fillMaxSize())
+                        val video = state.coverVideo
+                        if (video != null) video(Modifier.fillMaxSize())
                     }
                 }
             }

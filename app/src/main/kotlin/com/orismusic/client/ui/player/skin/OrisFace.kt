@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -105,61 +106,86 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             }
         }
 
-        // 2. The cover, the whole square, at the width of the screen. A square album cover drawn
-        //    to a 9:19.5 screen cannot show itself: filling the height crops it to a third of its
-        //    width, which on real art reads as a zoom into a corner. So the square gets the width
-        //    it was made for and the page around it is the cover's own blurred self, which is what
-        //    makes the artwork own the screen without cutting the composition up.
-        Box(Modifier.fillMaxSize().statusBarsPadding().graphicsLayer { alpha = state.artworkAlpha() }) {
-            // The square, whole, at the width of the screen. Stretching the box down to the words
-            // to close the gap cut the top of the cover off the screen, and a cropped cover is the
-            // one thing he will not have: the square keeps its own shape and the words come up to
-            // it instead.
-            Cover(
-                state,
-                Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.TopCenter).footFade(page),
-                px = 1200,
-            )
-        }
-
-        // 2b. A scrim over the foot of the picture: it keeps the cover visible where it is the
-        //     subject and hands the bottom third to the words, so nothing is read against a face.
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    colorStops = arrayOf<Pair<Float, Color>>(
-                        0f to Color.Transparent,
-                        0.42f to Color.Transparent,
-                        0.52f to Color.Black.copy(alpha = 0.55f),
-                        0.62f to Color.Black.copy(alpha = 0.86f),
-                        1f to Color.Black.copy(alpha = 0.94f),
-                    ),
-                ),
-            ),
-        )
-
-        // 3. The words come up to the square, and the controls keep the foot of the page. The gap
-        //    he called a highway was the words staying at the bottom while the cover stopped short,
-        //    so the words clear the square by their own spacer and the controls take the weight.
+        // 2. Everything flows in one column: the way out in its own row, then the cover taking
+        //    whatever room is left, then the words and the controls directly under it. The page
+        //    used to hold the words at a fixed spacer the width of the cover and then let a
+        //    weighted gap absorb the rest, which is why the empty band kept reappearing between
+        //    the artist and the seek on every screen that was not the one it was tuned on.
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 60.dp),
+                .padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Top,
         ) {
-            Spacer(Modifier.height(w + 16.dp))
+            // The way out keeps its own row on the field. Nothing is drawn over the artwork.
+            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                Press(state.onCollapse) {
+                    Icon(
+                        OrisIcons.KeyboardArrowDown,
+                        contentDescription = "Close",
+                        tint = ink,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+
+            // The cover, whole: fitted inside the room that is left, never cropped and never
+            // stretched, with the same picture's own blur filling the box around it so the space
+            // either side of the art is the art rather than a bare band.
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().weight(1f).graphicsLayer { alpha = state.artworkAlpha() },
+            ) {
+                val artSide = minOf(maxWidth, maxHeight)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val picture = tone.picture
+                    if (picture != null) {
+                        Image(
+                            bitmap = picture,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f }
+                                .blur(48.dp),
+                        )
+                    }
+                    // The page darkens as it moves away from the cover, so the cover reads as
+                    // the centre of the screen instead of a picture pasted on a flat band.
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.radialGradient(
+                                colorStops = arrayOf(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f)),
+                            ),
+                        ),
+                    )
+                    // The cover is an object on the page, so it casts: without an edge it reads as
+                    // the same picture continued rather than a whole cover sitting on it.
+                    Box(
+                        Modifier.size(artSide).shadow(
+                            elevation = 26.dp,
+                            shape = RectangleShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = 0.46f),
+                            spotColor = Color.Black.copy(alpha = 0.56f),
+                        ),
+                    ) {
+                        Cover(state, Modifier.fillMaxSize(), px = 1200)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
             LyricLine(state, ink)
-            Spacer(Modifier.height(8.dp))
+            // Its own line with air under it: at 8dp it read as the title's subtitle.
+            Spacer(Modifier.height(14.dp))
             Text(
                 state.title,
                 color = ink,
-                fontSize = if (w < 360.dp) 26.sp else 32.sp,
-                lineHeight = if (w < 360.dp) 29.sp else 36.sp,
+                fontSize = 30.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.6).sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 state.artist.ifBlank { "Unknown artist" },
                 color = soft,
@@ -168,35 +194,30 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),
             )
-            Spacer(Modifier.weight(1f))
-            Spacer(Modifier.height(14.dp))
+
+            Spacer(Modifier.height(18.dp))
             FaceSeek(state, ink, ink, showTimes = true, timeLeft = com.orismusic.client.settings.PlayerSettings.remaining)
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             FaceFoot(state, ink)
-        }
-
-        // The way out, over the picture: a chevron on the top left, quiet until it is wanted.
-        Box(
-            Modifier.statusBarsPadding().padding(start = 12.dp, top = 6.dp).size(48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Press(state.onCollapse) {
-                Icon(OrisIcons.KeyboardArrowDown, contentDescription = "Close", tint = ink, modifier = Modifier.size(26.dp))
-            }
         }
     }
 }
-
 /** The artwork itself, or the chooser's generated preview when there is no url to load. */
 @Composable
 private fun Cover(state: PlayerFaceState, modifier: Modifier, px: Int) {
     val preview = state.previewArt
-    if (state.artUrl == null && preview != null) {
-        Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = modifier)
-    } else {
-        FaceCoverArt(state.artUrl, modifier, state.title, px, uncropped = true)
+    Box(modifier) {
+        if (state.artUrl == null && preview != null) {
+            Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            FaceCoverArt(state.artUrl, Modifier.fillMaxSize(), state.title, px, uncropped = true)
+        }
+        // The song's video loop, when the setting is on and one resolved, plays in the cover's own
+        // place: the still stays underneath as its poster until the first frame arrives.
+        val video = state.coverVideo
+        if (video != null) video(Modifier.fillMaxSize())
     }
 }
 
