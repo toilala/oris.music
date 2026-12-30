@@ -81,6 +81,18 @@ def to_bottom(times=9):
 
 # The end of the scroll is where the dock clearance shows, and the top of the page never can.
 shot('home_end', lambda: (to_bottom(), screen('pass_home_end')))
+
+
+def to_top(times=10):
+    # The dock hides while the page scrolls down, so the next surface has to bring it back:
+    # without this every shot after the scroll failed and the run published only Home.
+    for _ in range(times):
+        adb('shell', 'input', 'swipe', '540', '600', '540', '1800', '200')
+        time.sleep(0.3)
+    time.sleep(1.5)
+
+
+shot('back_to_top', lambda: to_top())
 shot('library', lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library')))
 shot('albums', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums')))
 shot('album', lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album')))
