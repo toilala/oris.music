@@ -671,9 +671,32 @@ fun LibraryScreen(
                 totalMin >= 60L -> "${totalMin / 60L} h ${totalMin % 60L} min"
                 else -> "$totalMin min"
             }
+            val playlistHero = !lookNow
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = openedState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
-                item {
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    top = if (playlistHero) 0.dp else listTop, bottom = listBottom)) {
+                if (playlistHero) item(key = "hero") {
+                    GroupHero(
+                        art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
+                        kind = "PLAYLIST",
+                        title = opened.name,
+                        subtitle = countAndLength(shown),
+                        pageColor = pageColor,
+                        onBack = { openPlaylist = null },
+                        onPlay = { play(playable, 0) },
+                        onShuffle = { play(playable, 0, shuffle = true) },
+                        enabled = connection != null && playable.isNotEmpty(),
+                        actions = {
+                            IconButton(onClick = { renameText = opened.name; renaming = true }) {
+                                Icon(Icons.Filled.Edit, contentDescription = "Rename playlist")
+                            }
+                            IconButton(onClick = { playlistStore.delete(opened.id); openPlaylist = null }) {
+                                Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
+                            }
+                        },
+                    )
+                }
+                if (!playlistHero) item {
                     Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { openPlaylist = null }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "All playlists")
@@ -742,7 +765,7 @@ fun LibraryScreen(
                     }
                         }
                     }
-                    item {
+                    if (!playlistHero) item {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -904,16 +927,24 @@ fun LibraryScreen(
         } else {
             val shown = (if (section == 0 && 0 in dlOnly) songs.filter { it.id in savedIds } else songs).matching(query)
             val playable = shown.matchedForPlayback()
+            // An album or an artist opens on its own cover, which starts at the top of the page
+            // instead of below the bar, so the list gives up its top inset on that page.
+            val groupHero = openGroup != null && (section == 4 || section == 5) && !lookNow
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = listTop, bottom = listBottom)) {
-                if (openGroup != null && (section == 4 || section == 5) && !lookNow) item {
-                    Row(Modifier.padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { openGroup = null; query = "" }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                        }
-                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    top = if (groupHero) 0.dp else listTop, bottom = listBottom)) {
+                if (groupHero) item(key = "hero") {
+                    GroupHero(
+                        art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
+                        kind = if (section == 5) "ALBUM" else "ARTIST",
+                        title = title,
+                        subtitle = countAndLength(shown),
+                        pageColor = pageColor,
+                        onBack = { openGroup = null; query = "" },
+                        onPlay = { play(playable, 0) },
+                        onShuffle = { play(playable, 0, shuffle = true) },
+                        enabled = connection != null && playable.isNotEmpty(),
+                    )
                 }
                 item {
                     LibraryTools(
@@ -932,7 +963,7 @@ fun LibraryScreen(
                         }
                     }
                 } else {
-                    item {
+                    if (!groupHero) item {
                         Text(
                             text = when {
                                 section == 3 -> "$title  \u00b7  ${countAndLength(shown)}  \u00b7  ${com.orismusic.client.playback.formatBytes(downloadsBytes)} on this phone"
@@ -946,7 +977,7 @@ fun LibraryScreen(
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
                         )
                     }
-                    item {
+                    if (!groupHero) item {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1067,17 +1098,31 @@ fun LibraryScreen(
         // An opened artist or album is its own page in the Look, so the tab strip goes with the
         // list it belongs to instead of sitting over the page as a second header.
         if (!(lookNow && openGroup != null)) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState())
-                    .padding(horizontal = if (lookNow) 10.dp else 16.dp, vertical = if (lookNow) 6.dp else 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (lookNow) 2.dp else 8.dp),
-            ) {
-                LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
-                LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
-                LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
-                LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
-                LibraryTab("History", history.size, section == 1) { pickTab(1) }
-                LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
+            // The strip scrolls, and a tab that runs off the edge is faded out instead of being
+            // cut mid-word: a half word at the edge reads as a bug, not as more to the right.
+            val tabScroll = rememberScrollState()
+            Box {
+                Row(
+                    modifier = Modifier.horizontalScroll(tabScroll)
+                        .padding(horizontal = if (lookNow) 10.dp else 16.dp, vertical = if (lookNow) 6.dp else 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (lookNow) 2.dp else 8.dp),
+                ) {
+                    LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
+                    LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
+                    LibraryTab("Albums", albumGroups.size, section == 5) { pickTab(5) }
+                    LibraryTab("Artists", artistGroups.size, section == 4) { pickTab(4) }
+                    LibraryTab("History", history.size, section == 1) { pickTab(1) }
+                    LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
+                }
+                if (tabScroll.canScrollForward) Box(
+                    Modifier.align(Alignment.CenterEnd).matchParentSize().background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            0f to pageColor.copy(alpha = 0f),
+                            0.78f to pageColor.copy(alpha = 0f),
+                            1f to pageColor,
+                        ),
+                    ),
+                )
             }
         }
             }
@@ -1409,6 +1454,81 @@ private fun CollectionView(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The page an album, artist or playlist opens: its cover at the top, bleeding down into the
+ *  page colour, the name over the fade and the two marks under it. An album page with no artwork
+ *  on it read as empty rather than designed, so the cover is the page. */
+@Composable
+private fun GroupHero(
+    art: String?,
+    kind: String,
+    title: String,
+    subtitle: String,
+    pageColor: androidx.compose.ui.graphics.Color,
+    onBack: () -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    enabled: Boolean,
+    actions: @Composable () -> Unit = {},
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(336.dp)) {
+            if (art != null) com.orismusic.client.ui.components.Artwork(
+                url = art,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                px = 1000,
+                modifier = Modifier.fillMaxSize(),
+            ) else Box(Modifier.fillMaxSize().background(pageColor))
+            // the cover melts into the page instead of sitting on it as a picture
+            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to androidx.compose.ui.graphics.Color.Transparent,
+                0.42f to androidx.compose.ui.graphics.Color.Transparent,
+                1f to pageColor,
+            )))
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp).size(40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f)),
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back",
+                    tint = androidx.compose.ui.graphics.Color.White)
+            }
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) {
+                Text(
+                    kind,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.6.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = com.orismusic.client.ui.theme.DisplayHeavy,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotBlank()) Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 2.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayShuffleRow(onPlay = onPlay, onShuffle = onShuffle, enabled = enabled)
+            Spacer(Modifier.weight(1f))
+            actions()
         }
     }
 }
