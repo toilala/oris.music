@@ -369,23 +369,22 @@ fun SearchScreen(
         PlayerLaunch.maybeOpen()
     }
 
-    Scaffold(modifier = modifier) { innerPadding ->
+    // Search wears the same page as Home, by the same rule: what is playing, then the last song
+    // played, then the first real cover in the library, held for the session so the page does not
+    // walk through colours while the lists arrive. It is never the theme's black, and it is the
+    // scaffold's own colour, so the page reaches the status bar instead of stopping under it.
+    val playingArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+    val lastPlayedArt = history.firstOrNull()?.thumbnail
+    val shelfArt = liked.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+    val chosenArt = playingArt ?: lastPlayedArt ?: shelfArt
+    val heldArt = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(chosenArt, playingArt) {
+        if (heldArt.value == null) heldArt.value = chosenArt
+        else if (playingArt != null && playingArt != heldArt.value) heldArt.value = playingArt
+    }
+    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(heldArt.value ?: chosenArt, null).page
+    Scaffold(modifier = modifier, containerColor = pageColor) { innerPadding ->
         val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
-        // The page is what is playing: the same colour the player builds from the cover, so search
-        // is a page of the same surface rather than a second theme.
-        // Search wears the same page as Home, by the same rule: what is playing, then the last song
-        // played, then the first real cover in the library, held for the session so the page does
-        // not walk through colours while the lists arrive. It is never the theme's black.
-        val playingArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
-        val lastPlayedArt = history.firstOrNull()?.thumbnail
-        val shelfArt = liked.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
-        val chosenArt = playingArt ?: lastPlayedArt ?: shelfArt
-        val heldArt = remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(chosenArt, playingArt) {
-            if (heldArt.value == null) heldArt.value = chosenArt
-            else if (playingArt != null && playingArt != heldArt.value) heldArt.value = playingArt
-        }
-        val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(heldArt.value ?: chosenArt, null).page
         val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
         val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
         val barFade by remember {
