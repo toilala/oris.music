@@ -60,6 +60,12 @@ def open_local_files():
     # and the shot stayed on the library. The icon above it is inside the clickable row.
     adb('shell', 'input', 'tap', '883', '570')
     time.sleep(4)
+    # The page's own gate, if it is still up after the grant.
+    try:
+        tap('Allow access', pkg=PKG)
+        time.sleep(2)
+    except Exception as err:
+        print('ALLOW_SKIPPED %s' % type(err).__name__, flush=True)
 
 
 def play_local():
@@ -69,6 +75,11 @@ def play_local():
 
 adb('wait-for-device')
 adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+# Local files asks for the audio permission before it will list anything, which is right of it.
+# Granted here so the fixture is not a person tapping Allow twice; the page still shows its own
+# "Allow access" button and is tapped too, because that is the app's own gate.
+for permission in ('android.permission.READ_EXTERNAL_STORAGE', 'android.permission.READ_MEDIA_AUDIO'):
+    adb('shell', 'pm', 'grant', PKG, permission)
 shot('push', push_tone)
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
