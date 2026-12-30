@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""A playing state without a stream, so motion can be photographed.
+
+Nothing can stream from this emulator: YouTube refuses an unsigned connection, so the pill, the
+player and the lyric line would never appear in a moving state in any frame. This pushes one short
+audio file onto the phone, lets the phone's own media index pick it up, and plays it through the
+app's own Local files path. No test hook, no stub source, nothing that is not in the release build:
+the same screen a person would use for their own files.
+"""
+import glob
+import math
+import struct
+import time
+import wave
+
+from nav_shots import *
+
+TONE = '/sdcard/Music/Oris motion test.wav'
+
+
+def shot(name, fn):
+    try:
+        fn()
+        print('SHOT ' + name, flush=True)
+    except Exception as err:
+        print('SHOT_FAILED %s %s %s' % (name, type(err).__name__, str(err)[:160]), flush=True)
+
+
+def make_tone(path='/tmp/oris_motion_test.wav', seconds=24, rate=22050):
+    """A quiet tone with a beat every half second: enough for the app to have a real duration and a
+    moving position, and short enough to push quickly."""
+    with wave.open(path, 'w') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        frames = bytearray()
+        for n in range(rate * seconds):
+            t = n / rate
+            beat = math.exp(-8.0 * (t % 0.5)) * 0.5
+            value = int(32767 * 0.12 * (math.sin(2 * math.pi * 220 * t) + beat))
+            frames += struct.pack('<h', max(-32768, min(32767, value)))
+        w.writeframes(bytes(frames))
+    return path
+
+
+def push_tone():
+    local = make_tone()
+    adb('push', local, TONE)
+    # The phone's media index is what Local files reads, so the file is scanned in rather than the
+    # app being told about it.
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+        '-d', 'file://' + TONE)
+    time.sleep(3)
+
+
+def open_local_files():
+    tap('Library', pkg=PKG)
+    time.sleep(3)
+    tap('Local files', pkg=PKG)
+    time.sleep(3)
+
+
+def play_local():
+    tap('Oris motion test', pkg=PKG)
+    time.sleep(4)
+
+
+adb('wait-for-device')
+adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+shot('push', push_tone)
+adb('shell', 'am', 'force-stop', PKG)
+adb('shell', 'am', 'start', '-n', MAIN)
+wait_label('Home', seconds=90)
+time.sleep(8)
+shot('local_files', open_local_files)
+shot('playing', play_local)
+shot('playing_page', lambda: screen('pass_playing'))
+shot('back_home', lambda: (adb('shell', 'input', 'keyevent', '4'), time.sleep(3),
+                           screen('pass_playing_home')))
+shot('player_open', lambda: (tap('Oris motion test', pkg=PKG), time.sleep(3),
+                             screen('pass_playing_player')))
+print('LOCAL PLAY DONE', flush=True)
