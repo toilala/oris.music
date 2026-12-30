@@ -114,8 +114,10 @@ internal object PageTone {
 @Composable
 internal fun rememberContentPage(artUrl: String?, preview: ImageBitmap? = null): Color {
     val tone = rememberCoverTone(artUrl, preview)
-    val page = animateColorAsState(contentPage(WashColour.page(tone.dominant)), tween(700), label = "content page").value
-    androidx.compose.runtime.SideEffect { PageTone.colour = page }
+    val target = contentPage(WashColour.page(tone.dominant))
+    val page = animateColorAsState(target, tween(700), label = "content page").value
+    // The settled colour, not the frame-by-frame one: the ink is decided once per page.
+    androidx.compose.runtime.SideEffect { PageTone.colour = target }
     return page
 }
 

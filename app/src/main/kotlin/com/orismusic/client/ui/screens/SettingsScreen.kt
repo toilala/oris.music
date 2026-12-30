@@ -88,6 +88,9 @@ fun SettingsScreen(
         }
         return
     }
+    // Settings is a page like any other, so it takes the app's one deep page colour instead of
+    // sitting on the theme's black.
+    val page = com.orismusic.client.ui.player.skin.rememberContentPage(null)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -103,7 +106,8 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.fillMaxSize().background(page).padding(padding)
+                .verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             var settingsQuery by remember { mutableStateOf("") }
@@ -362,13 +366,9 @@ private fun SettingsGroupCard(content: @Composable androidx.compose.foundation.l
         )
         return
     }
-    Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(vertical = 6.dp), content = content)
-    }
+    // No card behind a group: the rows sit on the page itself, ruled off from one another, so
+    // settings reads as a list rather than a stack of boxes.
+    Column(Modifier.fillMaxWidth(), content = content)
 }
 
 @Composable
@@ -409,24 +409,25 @@ private fun SettingsLink(title: String, detail: String, icon: androidx.compose.u
         }
         return
     }
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-            androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 14.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f))
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)),
+        )
     }
 }
 

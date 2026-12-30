@@ -180,8 +180,31 @@ fun OrisTheme(
     }
     val font = InterFontFamily
     val typography = remember(font) { appTypography(font) }
+    // The page decides the ink. A content page is painted from a cover, so on a phone in light
+    // mode the theme's dark ink landed on a dark page and the headings vanished. Whichever page
+    // is on screen publishes its colour, and every surface, heading, title, subtitle, icon and
+    // rule under here reads ink from that colour's measured brightness: a dark page gets light
+    // ink, a light page dark ink. Nothing on a page asks the theme what colour words are.
+    val pageTone = com.orismusic.client.ui.player.skin.PageTone.colour
+    val inkedScheme = if (pageTone == androidx.compose.ui.graphics.Color.Unspecified) colorScheme else {
+        val ink = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageTone)
+        colorScheme.copy(
+            background = pageTone,
+            surface = pageTone,
+            surfaceContainerLowest = pageTone,
+            surfaceContainerLow = pageTone,
+            surfaceContainer = pageTone,
+            surfaceContainerHigh = pageTone,
+            surfaceContainerHighest = pageTone,
+            onBackground = ink,
+            onSurface = ink,
+            onSurfaceVariant = ink.copy(alpha = 0.72f),
+            outline = ink.copy(alpha = 0.34f),
+            outlineVariant = ink.copy(alpha = 0.14f),
+        )
+    }
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = inkedScheme,
         typography = typography,
         // The brutalist Look squares every Material shape too, so dialogs, sheets, menus and
         // snackbars come up square without each one having to be rewritten.
