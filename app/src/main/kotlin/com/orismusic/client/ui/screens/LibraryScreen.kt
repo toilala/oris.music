@@ -1167,21 +1167,23 @@ private fun ShortcutCard(item: LibItem, modifier: Modifier = Modifier, onOpen: (
     val icon = item.icon ?: return
     // No tile, no fill, nothing rounded: the icon and the word sit on the page, which is the same
     // language as the faces, where a control is a mark and never a box.
-    Row(
+    Column(
         modifier
             .clickable { onOpen(item) }
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 2.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.onSurface.copy(alpha = 0.85f))
-        Spacer(Modifier.width(10.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = scheme.onSurface.copy(alpha = 0.9f))
+        Spacer(Modifier.height(6.dp))
         Text(
             item.title,
-            color = scheme.onSurface,
-            fontSize = 15.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            letterSpacing = (-0.2).sp,
-            maxLines = 1,
+            color = scheme.onSurface.copy(alpha = 0.92f),
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            letterSpacing = (-0.1).sp,
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -1224,13 +1226,16 @@ private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
         }
         return
     }
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        lead.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEachIndexed { i, e ->
-                    Box(Modifier.weight(1f).entrance(row * 2 + i)) { ShortcutCard(e, Modifier.fillMaxWidth(), onOpen) }
+    // One band of bare marks, six across, the word under the icon: the shortcuts are a way in, not
+    // a menu that pushes the music below the fold. Six fit a row on a phone; more wrap to another
+    // row of six, and nothing has a fill or a corner.
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        lead.chunked(6).forEachIndexed { row, group ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                group.forEachIndexed { i, e ->
+                    Box(Modifier.weight(1f).entrance(row * 6 + i)) { ShortcutCard(e, Modifier.fillMaxWidth(), onOpen) }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                repeat(6 - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
