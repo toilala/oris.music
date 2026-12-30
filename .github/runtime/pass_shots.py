@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Frames for the pass in hand: Home, the library, an album page, and search. Evidence only.
+"""Frames for the pass in hand, shot twice: once with the phone in light mode and once in dark.
 
-Deliberately small: one launch, five shots, each in its own guard, so a surface that misbehaves
-costs its own frame instead of the whole run. The longer script kept dying on surfaces nobody was
-working on and taking every frame with it.
+Every surface is shot in both modes because the ink on a page painted from a cover must not come
+from the theme. A page that reads on a dark phone and vanishes on a light one is the failure this
+pass exists to catch, and one mode cannot show it.
 """
 import glob
 import json
@@ -40,6 +40,16 @@ def seed():
         f'<string name="playlists">{esc(plist)}</string></map>')
 
 
+def mode(name):
+    """Pin the app's own theme mode. The phone's setting is not used: the app follows System by
+    default, so a light run has to say Light or both passes come out the same."""
+    put('appearance', "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
+        f'<string name="theme">{name}</string>'
+        '<boolean name="artwork_color" value="true" />'
+        '<boolean name="adaptive" value="true" />'
+        '</map>')
+
+
 def dump_tree(name):
     """The view hierarchy at this moment, saved beside the frames: when something is painted that
     no code explains, the tree names the node instead of leaving it to a guess."""
@@ -58,18 +68,13 @@ def shot(name, fn):
         print('SHOT_FAILED %s %s %s' % (name, type(err).__name__, str(err)[:160]), flush=True)
 
 
-adb('wait-for-device')
-adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
-prefs('Dark', 0)
-seed()
-adb('shell', 'am', 'force-stop', PKG)
-adb('shell', 'am', 'start', '-n', MAIN)
-wait_label('Home', seconds=90)
-# The shelves fill their covers from the network: a frame taken before they arrive says nothing
-# about the app, so the page is given time to paint its artwork before it is shot.
-time.sleep(9)
-
-shot('home', lambda: screen('pass_home'))
+def launch():
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', MAIN)
+    wait_label('Home', seconds=90)
+    # The shelves fill their covers from the network: a frame taken before they arrive says
+    # nothing about the app, so the page is given time to paint its artwork before it is shot.
+    time.sleep(9)
 
 
 def to_bottom(times=9):
@@ -79,35 +84,38 @@ def to_bottom(times=9):
     time.sleep(1.5)
 
 
-# The end of the scroll is where the dock clearance shows, and the top of the page never can.
-shot('home_end', lambda: (to_bottom(), screen('pass_home_end')))
-
-
 def to_top(times=10):
-    # The dock hides while the page scrolls down, so the next surface has to bring it back:
-    # without this every shot after the scroll failed and the run published only Home.
+    # The dock hides while the page scrolls down, so the next surface has to bring it back.
     for _ in range(times):
         adb('shell', 'input', 'swipe', '540', '600', '540', '1800', '200')
         time.sleep(0.3)
     time.sleep(1.5)
 
 
-shot('back_to_top', lambda: to_top())
-shot('library', lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library')))
-shot('albums', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums')))
-shot('album', lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album')))
-shot('album_tree', lambda: dump_tree('album_tree'))
-# The dock is on every surface and its tabs carry their own names, so the way into search is the
-# dock tab itself, scoped to the package. Relaunching first cost ninety seconds a shot waiting for
-# the app to come back as the resumed activity and never got there, so search was never shot at all.
-shot('search', lambda: (tap('Search', pkg=PKG), time.sleep(3), screen('pass_search')))
-shot('search_typing', lambda: (adb('shell', 'input', 'text', 'slow'), time.sleep(2),
-                               screen('pass_search_typing')))
-# Settings is the surface he has complained about most for text and clutter, and it has never
-# been shot. It opens from the library's header, so the library tab comes first, and the frame is
-# taken at the top and again at the bottom: the root is a wall of groups and both ends matter.
-shot('settings', lambda: (tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
-                          time.sleep(2.5), screen('pass_settings')))
-shot('settings_tree', lambda: dump_tree('settings_tree'))
-shot('settings_end', lambda: (to_bottom(6), screen('pass_settings_end')))
+adb('wait-for-device')
+adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
+seed()
+
+
+def pass_shots(tag):
+    launch()
+    shot('home_' + tag, lambda: screen('pass_home_' + tag))
+    # The end of the scroll is where the dock clearance shows, and the top of the page never can.
+    shot('home_end_' + tag, lambda: (to_bottom(), screen('pass_home_end_' + tag)))
+    shot('back_to_top_' + tag, lambda: to_top())
+    shot('library_' + tag, lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library_' + tag)))
+    shot('albums_' + tag, lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums_' + tag)))
+    shot('album_' + tag, lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album_' + tag)))
+    shot('album_tree_' + tag, lambda: dump_tree('album_tree_' + tag))
+    shot('search_' + tag, lambda: (tap('Search', pkg=PKG), time.sleep(3), screen('pass_search_' + tag)))
+    # Settings opens from the library's header: it is a page like any other and takes the same ink.
+    shot('settings_' + tag, lambda: (tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
+                                     time.sleep(2.5), screen('pass_settings_' + tag)))
+    shot('settings_end_' + tag, lambda: (to_bottom(6), screen('pass_settings_end_' + tag)))
+
+
+for mode_name in ('Light', 'Dark'):
+    mode(mode_name)
+    pass_shots(mode_name.lower())
+
 print('PASS SHOTS DONE', flush=True)
