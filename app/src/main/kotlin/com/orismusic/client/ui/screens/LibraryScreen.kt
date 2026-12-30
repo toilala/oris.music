@@ -672,9 +672,10 @@ fun LibraryScreen(
                 else -> "$totalMin min"
             }
             val playlistHero = !lookNow
-            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = openedState,
+            LazyColumn(modifier = Modifier.fillMaxSize().then(
+                    if (playlistHero) Modifier else Modifier.stableStatusBarsPadding()), state = openedState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = listTop, bottom = listBottom)) {
+                    top = if (playlistHero) 0.dp else listTop, bottom = listBottom)) {
                 if (playlistHero) item(key = "hero") {
                     GroupHero(
                         art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
@@ -929,9 +930,10 @@ fun LibraryScreen(
             // An album or an artist opens on its own cover. The cover starts under the tab strip
             // rather than behind it: art under the title bar and the tabs made both unreadable.
             val groupHero = openGroup != null && (section == 4 || section == 5) && !lookNow
-            LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
+            LazyColumn(modifier = Modifier.fillMaxSize().then(
+                    if (groupHero) Modifier else Modifier.stableStatusBarsPadding()), state = songsState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = listTop, bottom = listBottom)) {
+                    top = if (groupHero) 0.dp else listTop, bottom = listBottom)) {
                 if (groupHero) item(key = "hero") {
                     GroupHero(
                         art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
@@ -1048,6 +1050,9 @@ fun LibraryScreen(
             // band over the page, so it is not drawn at all.
             if (barFade > 0.01f && !com.orismusic.client.settings.AppearanceSettings.brutalist)
                 EchoGlassBackdrop(libGlass, { barFade }, pageColor, Modifier.matchParentSize())
+            // An album, artist or playlist page is its own page: it carries its own bar with the way
+            // back, and the library's title and tabs do not appear over its art at all.
+            val ownBar = !lookNow && (openGroup != null || openPlaylist != null)
             Column(
                 Modifier.fillMaxWidth().stableStatusBarsPadding()
                     // With the frost gone the pinned bar has to paint its own paper, or the window
@@ -1058,9 +1063,19 @@ fun LibraryScreen(
                         else androidx.compose.ui.graphics.Color.Transparent,
                     ),
             ) {
+                if (ownBar) {
+                    Row(
+                        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = { openGroup = null; openPlaylist = null; query = "" }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to the library")
+                        }
+                    }
+                }
                 // An opened artist or album is the page, so its name is the page title and the
                 // library's own title steps aside: one header, not two.
-                EchoTitleBar(
+                if (!ownBar) EchoTitleBar(
                     if (lookNow && openGroup != null) openGroup.orEmpty() else "Library",
                     titleShown,
                     restLabel = "Library",
@@ -1108,7 +1123,7 @@ fun LibraryScreen(
                 })
         // An opened artist or album is its own page in the Look, so the tab strip goes with the
         // list it belongs to instead of sitting over the page as a second header.
-        if (!(lookNow && openGroup != null)) {
+        if (!(lookNow && openGroup != null) && !(!lookNow && (openGroup != null || openPlaylist != null))) {
             // The strip scrolls, and a tab that runs off the edge is faded out instead of being
             // cut mid-word: a half word at the edge reads as a bug, not as more to the right.
             val tabScroll = rememberScrollState()
@@ -1486,17 +1501,19 @@ private fun GroupHero(
     actions: @Composable () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(336.dp)) {
+        Box(Modifier.fillMaxWidth().height(380.dp)) {
             if (art != null) com.orismusic.client.ui.components.Artwork(
                 url = art,
                 shape = androidx.compose.ui.graphics.RectangleShape,
                 px = 1000,
                 modifier = Modifier.fillMaxSize(),
             ) else Box(Modifier.fillMaxSize().background(pageColor))
-            // the cover melts into the page instead of sitting on it as a picture
+            // The cover melts into the page instead of sitting on it as a picture, and the top of
+            // it carries a shade so the bar's own mark stays legible over a pale sleeve.
             Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                0f to androidx.compose.ui.graphics.Color.Transparent,
-                0.42f to androidx.compose.ui.graphics.Color.Transparent,
+                0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f),
+                0.16f to androidx.compose.ui.graphics.Color.Transparent,
+                0.5f to androidx.compose.ui.graphics.Color.Transparent,
                 1f to pageColor,
             )))
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
