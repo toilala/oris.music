@@ -563,10 +563,9 @@ fun HomeScreen(
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
                         feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name })
                     }
-                    // community playlists close the page, under every other section
-                    if (feed is HomeFeedState.Ready && HomeSettings.youtube && community.isNotEmpty()) {
-                        item(key = "community-playlists") { CommunityPlaylistsSection(community, onOpen, Modifier.animateItem()) }
-                    }
+                    // Community playlists used to close the page, under every other section, where
+                    // nothing ever reached them. A shelf that only exists to be scrolled past makes
+                    // the page longer for nothing.
                 }
             }
             if (moodPicker && moods.isNotEmpty()) {

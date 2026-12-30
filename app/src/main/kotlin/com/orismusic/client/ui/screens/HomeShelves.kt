@@ -180,14 +180,17 @@ fun LazyListScope.listeningShelves(
         }
     }
     blocks[HomeSection.Most] = {
-        val top = taste.mostPlayed
+        // Only the songs Quick picks has not already shown, and no play count: a number under a
+        // row is a diagnostics view, not something to read on the page. Same rule as Jump back in,
+        // so a thin history drops the row instead of repeating the one above it.
+        val top = taste.mostPlayed.filterNot { it.first.id in alreadyShown }
         if (top.isNotEmpty() && top.first().second > 1) item(key = "most") {
             Column {
                 EchoTitle(title = "Most played", subtitle = "Counted on this phone")
-                top.forEach { (s, n) ->
+                top.forEach { (s, _) ->
                     EchoListItem(
                         title = s.title,
-                        subtitle = if (n > 1) "${s.artist} - $n plays" else s.artist,
+                        subtitle = s.artist,
                         thumbnail = s.thumbnail,
                         onClick = { playHistory(connection, "Most played", top.map { it.first }, s) },
                     )
