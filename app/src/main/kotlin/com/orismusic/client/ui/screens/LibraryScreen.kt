@@ -1053,6 +1053,16 @@ fun LibraryScreen(
             // An album, artist or playlist page is its own page: it carries its own bar with the way
             // back, and the library's title and tabs do not appear over its art at all.
             val ownBar = !lookNow && (openGroup != null || openPlaylist != null)
+            // The bar sits on the sleeve, so it carries its own shade: a pale cover would otherwise
+            // swallow the back arrow, which is the one control on the page.
+            if (ownBar) Box(
+                Modifier.matchParentSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.34f),
+                        1f to androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                ),
+            )
             Column(
                 Modifier.fillMaxWidth().stableStatusBarsPadding()
                     // With the frost gone the pinned bar has to paint its own paper, or the window
