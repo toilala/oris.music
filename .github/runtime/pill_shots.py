@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """The pill, the player and the lyric line: the surfaces that only exist once something plays.
 
-No frame had ever shown the pill, because the fixture never started a song. This is a small check
-of its own rather than part of the surface pass: playing a song changes what every later shot sees,
-and the surface pass needs to photograph the app at rest.
+No frame had ever shown the pill, because the fixture never started a song. This is its own check
+rather than part of the surface pass, because playing changes what every later shot sees.
+
+It also answers a question the frames could not: whether tapping a song row actually starts
+playback and opens the player on this build. It records what is on screen immediately after the tap
+instead of assuming, so a bug there is a finding rather than a workaround.
 """
 import glob
 import time
 
 from nav_shots import *
+
+
+def has(label):
+    return any(label in (n.get('text'), n.get('content-desc')) for n in tree().iter('node'))
 
 
 def shot(name, fn):
@@ -19,13 +26,13 @@ def shot(name, fn):
         print('SHOT_FAILED %s %s %s' % (name, type(err).__name__, str(err)[:160]), flush=True)
 
 
-def play():
+def tap_song():
     tap('All I Want for Christmas Is You', pkg=PKG)
     time.sleep(5)
-    # Tapping a song opens the player on this build; the back gesture puts the page back on Home
-    # with the pill along its foot, which is the frame that matters here.
-    adb('shell', 'input', 'keyevent', '4')
-    time.sleep(3)
+    screen('pass_after_tap')
+    dump_tree('after_tap')
+    print('AFTER TAP player_open=%s pause=%s lyrics=%s' % (has('Lyrics'), has('Pause'), has('Queue')),
+          flush=True)
 
 
 adb('wait-for-device')
@@ -35,8 +42,9 @@ adb('shell', 'am', 'start', '-n', MAIN)
 wait_label('Home', seconds=90)
 time.sleep(8)
 
-shot('play', play)
-shot('home_pill', lambda: screen('pass_home_pill'))
-shot('player', lambda: (tap('All I Want for Christmas Is You', pkg=PKG), time.sleep(4), screen('pass_player')))
+shot('tap_song', tap_song)
+shot('home_pill', lambda: (adb('shell', 'input', 'keyevent', '4') if has('Lyrics') else None,
+                           time.sleep(3), screen('pass_home_pill')))
+shot('player', lambda: (tap('All I Want for Christmas Is You', pkg=PKG), time.sleep(5), screen('pass_player')))
 shot('lyrics', lambda: (tap('Lyrics', pkg=PKG), time.sleep(4), screen('pass_lyrics')))
 print('PILL SHOTS DONE', flush=True)
