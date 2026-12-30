@@ -364,6 +364,8 @@ fun EchoBigCard(
     onLongClick: (() -> Unit)? = null,
     thumbModifier: Modifier = Modifier,
     onClick: () -> Unit,
+    // The card's words, when the page they sit on decides them: same rule as EchoGridItem.
+    ink: Color? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val side = 240.dp
@@ -380,10 +382,12 @@ fun EchoBigCard(
         Spacer(Modifier.height(10.dp))
         Text(
             title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            color = ink ?: Color.Unspecified,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
         )
         if (!subtitle.isNullOrEmpty()) Text(
-            subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+            subtitle, style = MaterialTheme.typography.bodyMedium,
+            color = ink?.copy(alpha = 0.72f) ?: MaterialTheme.colorScheme.secondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

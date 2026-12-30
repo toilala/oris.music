@@ -357,6 +357,8 @@ fun HomeScreen(
     // Home wears what is playing: the same lifted page colour the player builds from the cover, so
     // the page and the player are one surface rather than two themes.
     val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(homeArt)
+    // One ink for every card on the page, taken from the page the way the player takes it.
+    val homeInk = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageColor)
     Scaffold(
         modifier = modifier,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -468,7 +470,7 @@ fun HomeScreen(
                                     onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
                                 )
                             }
-                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name }, ink = homeInk)
                         }
                         return@LazyColumn
                     }
@@ -483,7 +485,7 @@ fun HomeScreen(
                                     onRetry = { feedGeneration++; entranceSeen.clear(); refreshTick = feedGeneration },
                                 )
                             }
-                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name })
+                            else -> feedItems(page, emptyList(), playerConnection, onOpen, scope, null, subscribedArtists.map { it.name }, ink = homeInk)
                         }
                         return@LazyColumn
                     }
@@ -568,10 +570,10 @@ fun HomeScreen(
                         alreadyShown = quickPicks?.songs?.map { it.id }?.toSet() ?: emptySet(),
                         // The shelves' card words take the page's ink, the same one the player
                         // takes from its page: on this warm page the theme's ink read as grey.
-                        ink = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageColor),
+                        ink = homeInk,
                     )
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
-                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name })
+                        feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name }, ink = homeInk)
                     }
                     // Community playlists used to close the page, under every other section, where
                     // nothing ever reached them. A shelf that only exists to be scrolled past makes
@@ -895,6 +897,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
     scope: kotlinx.coroutines.CoroutineScope,
     skipTitle: String? = null,
     subscribedArtists: List<String> = emptyList(),
+    // The page's ink: Home's page is the cover's own colour, and the theme's ink on it reads as
+    // grey next to the cards above. Every card this list emits takes it.
+    ink: androidx.compose.ui.graphics.Color? = null,
 ) {
     // Albums from the artists he follows, taken from the release feed already in hand: no extra
     // fetch, and no row at all when none of them are in it. Year is all the feed knows, so the row
@@ -913,6 +918,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
                         thumbnail = album.thumbnail,
                         thumbModifier = Modifier.sharedCover(album.toDetailTarget()?.let { coverKey(it) }),
                         onClick = { album.toDetailTarget()?.let(onOpen) },
+                        ink = ink,
                     )
                 }
             }
@@ -929,6 +935,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
                         thumbnail = album.thumbnail,
                         thumbModifier = Modifier.sharedCover(album.toDetailTarget()?.let { coverKey(it) }),
                         onClick = { album.toDetailTarget()?.let(onOpen) },
+                        ink = ink,
                     )
                 }
             }
@@ -959,21 +966,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.feedItems(
                     when (item) {
                         is SongItem -> if (lead) EchoBigCard(
                             title = item.title, subtitle = item.artists.joinToString { it.name },
-                            thumbnail = item.thumbnail, onClick = { play(item) },
+                            thumbnail = item.thumbnail, onClick = { play(item) }, ink = ink,
                         ) else EchoGridItem(
                             title = item.title, subtitle = item.artists.joinToString { it.name },
-                            thumbnail = item.thumbnail, onClick = { play(item) },
+                            thumbnail = item.thumbnail, onClick = { play(item) }, ink = ink,
                         )
                         else -> if (lead) EchoBigCard(
                             title = item.title, subtitle = null, thumbnail = item.thumbnail,
                             circle = item is com.music.innertube.models.ArtistItem,
                             thumbModifier = Modifier.sharedCover(item.toDetailTarget()?.let { coverKey(it) }),
-                            onClick = { item.toDetailTarget()?.let(onOpen) },
+                            onClick = { item.toDetailTarget()?.let(onOpen) }, ink = ink,
                         ) else EchoGridItem(
                             title = item.title, subtitle = null, thumbnail = item.thumbnail,
                             circle = item is com.music.innertube.models.ArtistItem,
                             thumbModifier = Modifier.sharedCover(item.toDetailTarget()?.let { coverKey(it) }),
-                            onClick = { item.toDetailTarget()?.let(onOpen) },
+                            onClick = { item.toDetailTarget()?.let(onOpen) }, ink = ink,
                         )
                     }
                 }
