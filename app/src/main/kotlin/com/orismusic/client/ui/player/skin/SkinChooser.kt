@@ -164,15 +164,10 @@ fun SkinChooser(
                         androidx.compose.runtime.CompositionLocalProvider(
                             com.orismusic.client.ui.player.LocalPlayerInkDark provides cardDark,
                         ) {
-                        if (skin == PlayerSkin.Oris) com.orismusic.client.ui.screens.PlayerLookPreview(
-                            title = nowTitle,
-                            artist = nowArtist,
-                            artUrl = nowArt,
-                            playingNow = nowPlaying,
-                            progressAt = nowProgress,
-                            fill = true,
-                        )
-                        else faceOrNull(skin)?.invoke(previewFaceState(page, connection), Modifier.fillMaxSize())
+                        // Every skin, Oris included, previews as the face itself on the song that
+                        // is playing. Oris used to be the exception, drawn by hand in the settings
+                        // page, which meant the card showed an arrangement the player never drew.
+                        faceOrNull(skin)?.invoke(previewFaceState(page, connection), Modifier.fillMaxSize())
                         // The card is the control: a tap on the card in front uses that face, a
                         // tap on a card to the side brings it forward first. Nothing else to press.
                         Box(
@@ -272,7 +267,7 @@ private fun ChooserButton(
 
 /** The chooser's own face state: a fixed song, a painted cover, nobody touching anything. */
 @Composable
-private fun previewFaceState(
+internal fun previewFaceState(
     page: Int,
     connection: com.orismusic.client.playback.PlayerConnection? = null,
 ): PlayerFaceState {

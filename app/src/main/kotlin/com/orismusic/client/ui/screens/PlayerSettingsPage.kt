@@ -25,7 +25,10 @@ import com.orismusic.client.ui.components.pressClickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayerSettingsPage(onBack: () -> Unit) {
+fun PlayerSettingsPage(
+    onBack: () -> Unit,
+    connection: com.orismusic.client.playback.PlayerConnection? = null,
+) {
     BackHandler(onBack = onBack)
     var showChooser by remember { mutableStateOf(false) }
     var editingSkin by remember { mutableStateOf<PlayerSkin?>(null) }
@@ -33,7 +36,10 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
     Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Player", onBack) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerLookPreview()
+            // The card is the player itself, on the song that is playing, so every row below it
+            // changes what is in the card as the row changes. It used to be a hand-drawn copy of
+            // the Oris face, which showed an arrangement the player never actually drew.
+            PlayerFacePreviewCard(connection)
             Text("Preview · tap play or try the seek bar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsGroup("Look") {
                 // Same row shape as the Playback page: a coloured mark, a title, one line saying
@@ -86,6 +92,20 @@ fun PlayerSettingsPage(onBack: () -> Unit) {
         )
     }
     editingSkin?.let { com.orismusic.client.ui.player.skin.SkinOptionsSheet(it, { editingSkin = null }) }
+    }
+}
+
+@Composable
+internal fun PlayerFacePreviewCard(
+    connection: com.orismusic.client.playback.PlayerConnection?,
+    modifier: Modifier = Modifier,
+    fill: Boolean = false,
+) {
+    val frame = if (fill) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(9f / 16f)
+    val face = com.orismusic.client.ui.player.skin.faceOrNull(PlayerSettings.skin)
+    val state = com.orismusic.client.ui.player.skin.previewFaceState(0, connection)
+    Box(frame.clip(com.orismusic.client.ui.theme.OrisShapes.Panel).background(Color.Black)) {
+        face?.invoke(state, Modifier.fillMaxSize())
     }
 }
 
