@@ -75,11 +75,6 @@ def play_local():
 
 adb('wait-for-device')
 adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
-# Local files asks for the audio permission before it will list anything, which is right of it.
-# Granted here so the fixture is not a person tapping Allow twice; the page still shows its own
-# "Allow access" button and is tapped too, because that is the app's own gate.
-for permission in ('android.permission.READ_EXTERNAL_STORAGE', 'android.permission.READ_MEDIA_AUDIO'):
-    adb('shell', 'pm', 'grant', PKG, permission)
 shot('push', push_tone)
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
