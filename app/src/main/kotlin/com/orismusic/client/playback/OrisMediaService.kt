@@ -1691,15 +1691,19 @@ class OrisMediaService : MediaLibraryService(), Player.Listener, PlaybackStatsLi
         if (seed.isBlank() || seed.startsWith("addon_")) { automixItems.value = emptyList(); return }
         if (seed == automixPreviewSeed && automixItems.value.isNotEmpty()) return
         if (System.currentTimeMillis() < autoplayPreviewRetryAt) return
+        // The player is main-thread only, and this coroutine runs on IO: reading the queue inside it
+        // threw IllegalStateException and killed the preview with a stack in the log instead of a
+        // suggestion in the queue page. The queue is read here, on the caller's thread, and the IO
+        // block touches nothing but the network and the flow.
+        val known = (0 until player.mediaItemCount).mapNotNull {
+            runCatching { player.getMediaItemAt(it).mediaId }.getOrNull()
+        }.toSet()
         automixPreviewSeed = seed
         automixPreviewJob?.cancel()
         automixPreviewJob = scope.launch(Dispatchers.IO) {
             try {
                 val endpoint = com.music.innertube.models.WatchEndpoint(videoId = seed, playlistId = "RDAMVM$seed")
                 val page = com.music.innertube.YouTube.next(endpoint).getOrThrow()
-                val known = (0 until player.mediaItemCount).mapNotNull {
-                    runCatching { player.getMediaItemAt(it).mediaId }.getOrNull()
-                }.toSet()
                 val picks = page.items.filter { it.id != seed && it.id !in known }
                     .map { it.toMediaItem() }
                 if (picks.isNotEmpty() && automixPreviewSeed == seed) automixItems.value = picks
