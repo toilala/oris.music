@@ -166,6 +166,7 @@ fun SearchScreen(
     val playlistStore = remember { PlaylistStore.get(appContext) }
     remember { OfflineAudio.load(appContext) }
     val liked by libraryStore.liked.collectAsState()
+    val history by libraryStore.history.collectAsState()
     val userPlaylists by playlistStore.playlists.collectAsState()
     val savedOffline by OfflineAudio.downloaded.collectAsState()
     val offlineStatus by OfflineAudio.status.collectAsState()
@@ -372,8 +373,19 @@ fun SearchScreen(
         val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
         // The page is what is playing: the same colour the player builds from the cover, so search
         // is a page of the same surface rather than a second theme.
-        val searchArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
-        val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(searchArt, null).page
+        // Search wears the same page as Home, by the same rule: what is playing, then the last song
+        // played, then the first real cover in the library, held for the session so the page does
+        // not walk through colours while the lists arrive. It is never the theme's black.
+        val playingArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+        val lastPlayedArt = history.firstOrNull()?.thumbnail
+        val shelfArt = liked.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+        val chosenArt = playingArt ?: lastPlayedArt ?: shelfArt
+        val heldArt = remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(chosenArt, playingArt) {
+            if (heldArt.value == null) heldArt.value = chosenArt
+            else if (playingArt != null && playingArt != heldArt.value) heldArt.value = playingArt
+        }
+        val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(heldArt.value ?: chosenArt, null).page
         val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
         val onlineState = androidx.compose.foundation.lazy.rememberLazyListState()
         val barFade by remember {
@@ -388,7 +400,7 @@ fun SearchScreen(
             }
         }
         val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
-        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(Modifier.fillMaxSize().padding(innerPadding).background(pageColor)) {
         // In the Look the lists end above the two bands instead of running under them, so no row
         // is ever sliced by the mini player.
         val searchLook = com.orismusic.client.settings.AppearanceSettings.brutalist
@@ -509,7 +521,18 @@ fun SearchScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (!searchLook) {
-                                        Artwork(liked.firstOrNull { it.artist == artist }?.thumbnail, Modifier.size(36.dp), CircleShape, artist, px = 200)
+                                        val artistArt = liked.firstOrNull { it.artist == artist }?.thumbnail
+                                        if (!artistArt.isNullOrBlank()) Artwork(artistArt, Modifier.size(36.dp), CircleShape, artist, px = 200)
+                                        else Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                                            // No picture is a bare initial on the page, never a tile
+                                            // with a note in it: a placeholder tile reads as unfinished.
+                                            Text(
+                                                artist.take(1).uppercase(),
+                                                fontSize = 17.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                            )
+                                        }
                                         Spacer(Modifier.width(14.dp))
                                     }
                                     Text(
@@ -579,22 +602,22 @@ fun SearchScreen(
                                 }
                             }
                         } else {
+                        // The same tile Home already wears: the mood's own cover with its name at
+                        // the foot, and its stripe colour standing in until that cover arrives.
                         moods.take(8).chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 pair.forEach { mood ->
-                                    Row(
-                                        Modifier.weight(1f).padding(vertical = 5.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                            .clickable { submit(mood.title) }
-                                            .padding(vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Box(Modifier.width(5.dp).height(22.dp).clip(RoundedCornerShape(3.dp))
-                                            .background(Color(mood.stripeColor or 0xFF000000L)))
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(mood.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                                    EchoMoodTile(
+                                        label = mood.title,
+                                        stripe = mood.stripeColor,
+                                        browseId = mood.endpoint.browseId,
+                                        params = mood.endpoint.params,
+                                        onClick = { submit(mood.title) },
+                                        modifier = Modifier.weight(1f).height(96.dp),
+                                    )
                                 }
                                 if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
@@ -739,11 +762,13 @@ fun SearchScreen(
                         focusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
                         unfocusedBorderColor = androidx.compose.ui.graphics.Color(0xFF101010),
                     )
+                // No border and no fill: the placeholder, the caret and one rule under it. A shape
+                // closed around the text is a box, and this Look has no boxes on the page.
                 else OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f),
-                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -751,6 +776,10 @@ fun SearchScreen(
                         submit(query)
                     },
                 ),
+            )
+            if (!com.orismusic.client.settings.AppearanceSettings.brutalist) Box(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)),
             )
 
             androidx.compose.animation.AnimatedVisibility(visible = submittedQuery.isNotBlank() && barFade < 0.5f) {

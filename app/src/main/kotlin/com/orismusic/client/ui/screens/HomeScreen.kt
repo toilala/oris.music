@@ -671,12 +671,13 @@ private val moodArt = mutableMapOf<String, String?>()
 
 /** One mood as a picture of itself, with its name at the foot: a place on the page, not a chip. */
 @androidx.compose.runtime.Composable
-private fun EchoMoodTile(
+internal fun EchoMoodTile(
     label: String,
     stripe: Long,
     browseId: String,
     params: String?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier.width(152.dp).height(104.dp),
 ) {
     var art by remember(browseId) { androidx.compose.runtime.mutableStateOf(moodArt[browseId]) }
     androidx.compose.runtime.LaunchedEffect(browseId) {
@@ -692,7 +693,7 @@ private fun EchoMoodTile(
     }
     val fill = androidx.compose.ui.graphics.Color(stripe.toInt())
     Box(
-        Modifier.width(152.dp).height(104.dp)
+        modifier
             .background(fill)
             .pressClickable(onClick, 0.96f),
     ) {
