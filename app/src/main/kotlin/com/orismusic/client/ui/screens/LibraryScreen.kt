@@ -282,6 +282,18 @@ fun LibraryScreen(
         section = i; openPlaylist = null; openGroup = null; query = ""; searching = false
         viewPrefs.edit().putInt("tab", i).apply()
     }
+    // A shortcut tapped on Home arrives as a key in HomeShortcuts. Read it once, on the way in,
+    // and open the same section the library's own band opens for that key.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val want = com.orismusic.client.ui.screens.HomeShortcuts.pending ?: return@LaunchedEffect
+        com.orismusic.client.ui.screens.HomeShortcuts.pending = null
+        when (want) {
+            "@liked" -> pickTab(0)
+            "@downloads" -> pickTab(3)
+            "@local" -> localOpen = true
+            "@replay" -> onReplay()
+        }
+    }
     val entries = if (section == 2 && query.isBlank() && 2 !in dlOnly) listOfNotNull(
         LibItem("@liked", "Liked", plural(liked.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Favorite),
         LibItem("@downloads", "Downloaded", plural(saved.size), null, icon = com.orismusic.client.ui.theme.OrisIcons.Download),
