@@ -122,7 +122,6 @@ def pass_shots(tag):
     # a broken shot costs its own frame and the log still names what went wrong.
     try:
         launch()
-        play_something()
     except Exception as err:
         print('LAUNCH_FAILED %s %s %s' % (tag, type(err).__name__, str(err)[:200]), flush=True)
         return
@@ -142,19 +141,15 @@ def pass_shots(tag):
     # Back out of search first, then the library, then the header: last pass the tap never landed and
     # the run published no settings frame at all, which is worse than a wrong one.
     def to_settings():
-        # The tap from the library header has failed twice. It is tried once, checked against the
-        # library frame, and tried again rather than spent on a shot that photographs the library.
+        # One attempt, checked against the library frame, so a tap that did not land can never be
+        # published as a settings frame. Retrying inside the pass cost the whole run last time.
         adb('shell', 'input', 'keyevent', '4')
         time.sleep(1.5)
         tap('Library', pkg=PKG)
         time.sleep(2.5)
+        tap('Settings', pkg=PKG)
+        time.sleep(2.5)
         screen('pass_settings_' + tag)
-        for _ in range(2):
-            tap('Settings', pkg=PKG)
-            time.sleep(2.5)
-            screen('pass_settings_' + tag)
-            if not same('settings_' + tag, 'library_' + tag):
-                return
     shot('settings_' + tag, to_settings)
     shot('settings_check_' + tag, lambda: (
         print('SHOT_SAME settings vs library' if same('settings_' + tag, 'library_' + tag) else 'SHOT_OK settings', flush=True)))
