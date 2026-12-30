@@ -178,7 +178,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = state.artworkAlpha() }) {
                         // The cover is whole, uncut, to its own last row. The page meets it in the
                         // colour it ends on, so nothing of the artwork is faded or covered.
-                        SleeveArt(state, Modifier.fillMaxSize()) { w, h -> drawnSize = w to h }
+                        SleeveArt(state, Modifier.fillMaxSize(), page) { w, h -> drawnSize = w to h }
                     }
                 }
                 // The status bar's own shade, so the clock stays readable over a bright cover.
@@ -372,12 +372,30 @@ private fun BareMark(
 }
 /** The artwork itself, or the chooser's generated cover when there is no song to fetch one for. */
 @Composable
-private fun SleeveArt(state: PlayerFaceState, modifier: Modifier, onSize: (Int, Int) -> Unit = { _, _ -> }) {
+private fun SleeveArt(
+    state: PlayerFaceState,
+    modifier: Modifier,
+    page: androidx.compose.ui.graphics.Color,
+    onSize: (Int, Int) -> Unit = { _, _ -> },
+) {
     val preview = state.previewArt
     // Whole, never cropped: the sleeve is the cover, so the cover keeps its own shape and the
     // picture's own blur fills whatever the box has around it.
     if (state.artUrl == null && preview != null) {
         Image(bitmap = preview, contentDescription = state.title, contentScale = ContentScale.Fit, modifier = modifier)
+    } else if (state.artUrl.isNullOrBlank()) {
+        // No cover to draw. The stand-in used to be a pale block from the theme, which met the
+        // page on a hard line forty per cent down the screen, because the page's colour comes
+        // from the cover's own foot and there was no foot to read. With no picture the block is
+        // the page colour, so there is no edge, and one small note says what the square is.
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Icon(
+                OrisIcons.MusicNote,
+                contentDescription = null,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                modifier = Modifier.fillMaxSize(0.16f),
+            )
+        }
     } else {
         FaceCoverArt(state.artUrl, modifier, state.title, 1200, uncropped = true, onSize = onSize)
     }
