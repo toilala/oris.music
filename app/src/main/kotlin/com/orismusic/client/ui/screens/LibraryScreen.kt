@@ -498,7 +498,15 @@ fun LibraryScreen(
     // The page is what is playing: the same colour the player builds from the cover, so the library
     // is the same surface as Home and the player instead of the theme's near-black.
     val libArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
-    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(libArt, null).page
+    // An album, artist or playlist page wears that page's own sleeve, not the library's held one:
+    // a green album on a purple page was reading its colour from somewhere else entirely.
+    val groupArt = when {
+        openGroup != null && (section == 4 || section == 5) ->
+            songs.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+        openPlaylist != null -> opened?.songs?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
+        else -> null
+    }
+    val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(groupArt ?: libArt)
     // Read once, above both the list and the pinned bar: the tab strip and the list both ask it.
     val lookNow = com.orismusic.client.settings.AppearanceSettings.brutalist
     val playlistsState = androidx.compose.foundation.lazy.rememberLazyListState()

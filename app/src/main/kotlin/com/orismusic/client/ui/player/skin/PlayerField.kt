@@ -78,6 +78,32 @@ internal fun liftedPage(colour: Color, floor: Float = 0.44f): Color {
     return Color.hsl(hue * 360f, saturation.coerceIn(0.32f, 1f), maxOf(lightness, floor))
 }
 
+/** The page a content screen wears. It keeps the cover's hue and takes the colour down to a deep,
+ *  quiet tone: saturation at most 0.40 and lightness at most 0.16, which holds white type above
+ *  7 to 1 on the page. A page flooded with the cover's raw accent is a painted surface, not an
+ *  art-derived one. The player faces keep their own field; this is for Home, the library, search,
+ *  the album pages and the detail pages. */
+internal fun contentPage(colour: Color): Color {
+    val max = maxOf(colour.red, colour.green, colour.blue)
+    val min = minOf(colour.red, colour.green, colour.blue)
+    val lightness = (max + min) / 2f
+    val delta = max - min
+    if (delta < 0.001f) return Color.hsl(0f, 0f, minOf(lightness, 0.14f))
+    val saturation = if (lightness > 0.5f) delta / (2f - max - min) else delta / (max + min)
+    val hue = when (max) {
+        colour.red -> ((colour.green - colour.blue) / delta + if (colour.green < colour.blue) 6f else 0f) / 6f
+        colour.green -> ((colour.blue - colour.red) / delta + 2f) / 6f
+        else -> ((colour.red - colour.green) / delta + 4f) / 6f
+    }
+    return Color.hsl(hue * 360f, saturation.coerceIn(0f, 0.40f), minOf(lightness, 0.16f))
+}
+
+@Composable
+internal fun rememberContentPage(artUrl: String?, preview: ImageBitmap? = null): Color {
+    val tone = rememberCoverTone(artUrl, preview)
+    return animateColorAsState(contentPage(WashColour.page(tone.dominant)), tween(700), label = "content page").value
+}
+
 @Composable
 internal fun rememberPlayerField(artUrl: String?, preview: ImageBitmap?): PlayerField {
     val tone = rememberCoverTone(artUrl, preview)
