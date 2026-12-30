@@ -1082,24 +1082,8 @@ fun LibraryScreen(
         }
             }
         }
-        // the queue sits on its own floating button above the bottom bar
-        if (openPlaylist == null && openGroup == null && !com.orismusic.client.settings.AppearanceSettings.brutalist) {
-            val fabListBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
-            // The queue is a bare mark on the page, not a filled circle floating over it: same 52dp
-            // touch target, no fill and no corner, so it belongs to the page like every other mark.
-            Box(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = fabListBottom + 12.dp).size(52.dp)
-                    .clickable(onClick = onQueue),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    com.orismusic.client.ui.theme.OrisIcons.QueueMusic,
-                    contentDescription = "Queue",
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
+        // No floating way into the queue here: the queue lives in the player, one place, and a
+        // second route to it from the library was a door the design had already closed.
         // Local files opens as a page over the library, like a drill-in.
         if (localOpen) {
             Box(Modifier.fillMaxSize().background(pageColor)) {

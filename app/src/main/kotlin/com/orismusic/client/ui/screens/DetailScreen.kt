@@ -223,12 +223,11 @@ internal fun DetailPage(
             onBack()
         }
     }
-    val tint by androidx.compose.animation.animateColorAsState(
-        targetValue = com.orismusic.client.ui.components.rememberArtworkColor(target.thumbnail)
-            ?: MaterialTheme.colorScheme.surfaceContainerHigh,
-        animationSpec = OrisMotion.slow(),
-        label = "detail tint",
-    )
+    // The page is one flat colour taken from the cover, the same at the top as at the bottom. The
+    // tint gradient that used to sit here washed the cover's colour over the top third and walked
+    // the page to the theme's black by mid-list, which read as a shadow rather than a page.
+    val pageColor = if (isArtist) MaterialTheme.colorScheme.background
+        else com.orismusic.client.ui.player.skin.rememberPlayerField(coverUrl, null).page
     if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
         // The second language gives a release its own page: the title is the page, the tracks are a
         // numbered column of rules, and there is no cover banner or gradient to carry it.
@@ -243,13 +242,7 @@ internal fun DetailPage(
         )
         return
     }
-    Column(
-        modifier = modifier
-            .background(if (isArtist) androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background))
-            else androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(tint.copy(alpha = 0.65f), MaterialTheme.colorScheme.background), endY = 1400f)),
-    ) {
+    Column(modifier = modifier.background(pageColor)) {
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = com.orismusic.client.ui.bottomInsetPadding()) {
             if (isArtist) item(key = "hero") {
                 ArtistHero(
@@ -296,7 +289,7 @@ internal fun DetailPage(
                         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                             0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f),
                             0.35f to androidx.compose.ui.graphics.Color.Transparent,
-                            1f to MaterialTheme.colorScheme.background,
+                            1f to pageColor,
                         )))
                         IconButton(
                             onClick = onBack,
