@@ -56,10 +56,10 @@ def push_tone():
 def open_local_files():
     tap('Library', pkg=PKG)
     time.sleep(3)
-    # The library's shortcut is labelled "Local", not "Local files": the first run tapped a label
-    # that does not exist and photographed the library instead.
-    tap('Local', pkg=PKG)
-    time.sleep(3)
+    # The shortcut's label is a plain Text with clickable=false, so tapping the word did nothing
+    # and the shot stayed on the library. The icon above it is inside the clickable row.
+    adb('shell', 'input', 'tap', '883', '570')
+    time.sleep(4)
 
 
 def play_local():
