@@ -108,7 +108,13 @@ seed()
 
 
 def pass_shots(tag):
-    launch()
+    # A pass that dies takes the whole run with it and tells nobody why. Every stage is guarded, so
+    # a broken shot costs its own frame and the log still names what went wrong.
+    try:
+        launch()
+    except Exception as err:
+        print('LAUNCH_FAILED %s %s %s' % (tag, type(err).__name__, str(err)[:200]), flush=True)
+        return
     shot('home_' + tag, lambda: screen('pass_home_' + tag))
     # The end of the scroll is where the dock clearance shows, and the top of the page never can.
     shot('home_end_' + tag, lambda: (to_bottom(), screen('pass_home_end_' + tag)))
@@ -133,7 +139,10 @@ def pass_shots(tag):
 
 
 for mode_name in ('Light', 'Dark'):
-    mode(mode_name)
-    pass_shots(mode_name.lower())
+    try:
+        mode(mode_name)
+        pass_shots(mode_name.lower())
+    except Exception as err:
+        print('PASS_FAILED %s %s %s' % (mode_name, type(err).__name__, str(err)[:200]), flush=True)
 
 print('PASS SHOTS DONE', flush=True)
