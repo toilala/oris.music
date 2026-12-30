@@ -35,35 +35,6 @@ def seed():
         f'<string name="playlists">{esc(plist)}</string></map>')
 
 
-def app_up(seconds=90):
-    """The app on screen, whatever its dock calls itself: the resumed activity is ours."""
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        try:
-            out = adb('shell', 'dumpsys', 'activity', 'activities')
-            if isinstance(out, bytes):
-                out = out.decode('utf-8', 'replace')
-            tail = out.split('topResumedActivity')[-1][:200] if 'topResumedActivity' in out else ''
-            if PKG in tail:
-                time.sleep(2)
-                return True
-        except Exception:
-            pass
-        time.sleep(1)
-    return False
-
-
-def to_root():
-    """Every surface is reached the same way: the app's root, the dock settled, then the dock
-    item scoped to the app package. Two blind backs from the album walked out of the app and left
-    the search frame showing the page behind it, so search starts from a fresh root instead."""
-    adb('shell', 'am', 'force-stop', PKG)
-    adb('shell', 'am', 'start', '-n', MAIN)
-    if not app_up(seconds=90):
-        raise AssertionError('the app never came back to the front')
-    time.sleep(2)
-
-
 def shot(name, fn):
     try:
         fn()
@@ -85,8 +56,10 @@ shot('home', lambda: screen('pass_home'))
 shot('library', lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library')))
 shot('albums', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums')))
 shot('album', lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album')))
-shot('search', lambda: (to_root(), tap('Search', pkg=PKG), time.sleep(3), screen('pass_search')))
-shot('search_typing', lambda: (to_root(), tap('Search', pkg=PKG), time.sleep(3),
-                               adb('shell', 'input', 'text', 'slow'), time.sleep(2),
+# The dock is on every surface and its tabs carry their own names, so the way into search is the
+# dock tab itself, scoped to the package. Relaunching first cost ninety seconds a shot waiting for
+# the app to come back as the resumed activity and never got there, so search was never shot at all.
+shot('search', lambda: (tap('Search', pkg=PKG), time.sleep(3), screen('pass_search')))
+shot('search_typing', lambda: (adb('shell', 'input', 'text', 'slow'), time.sleep(2),
                                screen('pass_search_typing')))
 print('PASS SHOTS DONE', flush=True)
