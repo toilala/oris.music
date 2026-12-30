@@ -416,8 +416,12 @@ fun HomeScreen(
                         item(key = "mood-tiles") {
                             Column(Modifier.animateItem()) {
                                 EchoTitle(title = "Moods & genres")
+                                // The row scrolls, so its edge fades instead of slicing a tile in half,
+                                // and the trailing space lets the last tile come fully into view.
+                                Box {
                                 androidx.compose.foundation.lazy.LazyRow(
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                        start = 12.dp, end = 48.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     items(moods.take(8).size) { index ->
@@ -430,6 +434,15 @@ fun HomeScreen(
                                             onClick = { selectedMood = mood },
                                         )
                                     }
+                                }
+                                Box(
+                                    Modifier.align(Alignment.CenterEnd).width(44.dp).height(104.dp).background(
+                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                            0f to pageColor.copy(alpha = 0f),
+                                            1f to pageColor,
+                                        ),
+                                    ),
+                                )
                                 }
                             }
                         }
@@ -714,11 +727,12 @@ internal fun EchoMoodTile(
         // The name sits in the picture's own foot, on its own shade, so a bright cover and a dark
         // one both carry the words without a panel behind them.
         Box(
-            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(46.dp).background(
+            // A deeper shade at the foot: a pale cover swallowed the name at 0.62.
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(58.dp).background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(
                         androidx.compose.ui.graphics.Color.Transparent,
-                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.62f),
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.86f),
                     ),
                 ),
             ),

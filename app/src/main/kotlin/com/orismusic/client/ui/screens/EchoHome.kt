@@ -276,13 +276,13 @@ fun EchoShortcutTile(title: String, thumbnail: String?, modifier: Modifier = Mod
 }
 
 @Composable
-fun EchoShortcuts(items: List<Triple<String, String?, () -> Unit>>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { (title, thumb, onClick) -> EchoShortcutTile(title, thumb, Modifier.weight(1f), onClick) }
-                repeat(2 - pair.size) { Spacer(Modifier.weight(1f)) }
-            }
+fun EchoShortcuts(entries: List<Triple<String, String?, () -> Unit>>, modifier: Modifier = Modifier) {
+    // A shelf like every other shelf: one row of covers with a title under each. The two-column grid
+    // it used to be was the only grid on Home and read like a search result inside a page of shelves.
+    androidx.compose.foundation.lazy.LazyRow(modifier.fillMaxWidth()) {
+        items(entries.size) { index ->
+            val (title, thumb, onClick) = entries[index]
+            EchoGridItem(title = title, subtitle = null, thumbnail = thumb, onClick = onClick)
         }
     }
 }
