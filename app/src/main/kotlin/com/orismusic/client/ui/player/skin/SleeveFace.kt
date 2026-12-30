@@ -366,7 +366,10 @@ private fun BareMark(
 ) {
     Press(onClick, enabled = enabled) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }) { content() }
+            // A mark that is there but out of reach. At 0.4 on a coloured page the pale copy of
+            // the same mark read as one that failed to finish drawing; the step is wide enough
+            // now that it reads as a state rather than as a glitch.
+            Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.30f }) { content() }
         }
     }
 }
