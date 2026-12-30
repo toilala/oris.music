@@ -142,6 +142,10 @@ internal fun FaceSeek(
     // beside it. A second number turns the seek row into a dashboard.
     elapsed: Boolean = true,
     timeAlpha: Float = 0.85f,
+    // The thumb's own ink, when the line's ink would swallow it: on the Oris face the played part
+    // of the track is white, so a white handle on it was a disc the same colour as the line it sat
+    // on. The face passes its page colour and the handle reads as a notch in the line instead.
+    thumbInk: Color = ink,
     // A face's own chip or badge, drawn between the two times.
     centerSlot: (@Composable () -> Unit)? = null,
 ) {
@@ -152,7 +156,7 @@ internal fun FaceSeek(
         duration = duration,
         onSeekTo = state.onSeekTo,
         modifier = modifier,
-        draw = { fraction, thumb, dragging -> drawChosenSeek(design, fraction, ink, accent, thumb, dragging) },
+        draw = { fraction, thumb, dragging -> drawChosenSeek(design, fraction, ink, accent, thumb, dragging, thumbInk = thumbInk) },
         times = { at, total ->
             if (showTimes) {
                 val elapsedAt = at.coerceIn(0L, total)
@@ -195,9 +199,10 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawChosenSeek(
     thumb: Float,
     dragging: Boolean,
     squareThumb: Boolean = false,
+    thumbInk: Color = ink,
 ) {
     when (design) {
-        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb, squareThumb, dragging)
+        FaceSeekDesign.Line -> drawFaceLine(fraction, ink, accent, thumb, squareThumb, dragging, thumbInk)
         FaceSeekDesign.Capsule -> drawFaceCapsule(fraction, ink, accent)
         FaceSeekDesign.Wave -> drawFaceWave(fraction, ink, accent)
         FaceSeekDesign.Stretch -> drawFaceStretch(fraction, ink, accent, dragging)
@@ -246,6 +251,7 @@ internal fun DrawScope.drawFaceLine(
     thumb: Float,
     square: Boolean = false,
     dragging: Boolean = false,
+    thumbInk: Color = ink,
 ) {
     val middle = size.height / 2f
     val base = PlayerSettings.seekWeight.weightDp * density
@@ -265,7 +271,7 @@ internal fun DrawScope.drawFaceLine(
         size = Size(size.width * fraction, thickness),
         cornerRadius = CornerRadius(radius),
     )
-    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, ink, square, if (dragging) 1f else 0f)
+    if (thumb > 0.5f) drawFaceThumb(size.width * fraction, middle, thumbInk, square, if (dragging) 1f else 0f)
 }
 
 /** The thumb a line-type seek carries, at the playhead. `lift` grows it while a finger is on it. */

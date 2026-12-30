@@ -156,7 +156,9 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             )
 
             Spacer(Modifier.height(18.dp))
-            FaceSeek(state, ink, ink, showTimes = true, timeLeft = true, elapsed = false)
+            // The handle takes the page's own colour: the played part of the line is white here,
+            // and a white disc on a white line is not a handle, it is a gap in the paint.
+            FaceSeek(state, ink, ink, showTimes = true, timeLeft = true, elapsed = false, thumbInk = page)
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
             // The words are one quiet line under the controls, not a button in the row below them.
