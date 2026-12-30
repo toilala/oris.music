@@ -126,6 +126,9 @@ def pass_shots(tag):
         print('LAUNCH_FAILED %s %s %s' % (tag, type(err).__name__, str(err)[:200]), flush=True)
         return
     shot('home_' + tag, lambda: screen('pass_home_' + tag))
+    # The Home tree, for the labels a frame cannot name. A clipped word on a card is unreadable in
+    # a picture and exact in the dump.
+    shot('home_tree_' + tag, lambda: dump_tree('home_tree_' + tag))
     # The end of the scroll is where the dock clearance shows, and the top of the page never can.
     shot('home_end_' + tag, lambda: (to_bottom(), screen('pass_home_end_' + tag)))
     shot('back_to_top_' + tag, lambda: to_top())
