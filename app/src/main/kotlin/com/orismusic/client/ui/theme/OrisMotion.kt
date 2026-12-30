@@ -17,7 +17,7 @@ object OrisMotion {
     private fun ms(base: Int) = (base * scale).toInt()
     private fun stiff(base: Float) = base / (scale * scale)
 
-    const val Micro = 140
+    const val Micro = 190
     const val Quick = 250
     const val Standard = 350
     const val Slow = 650
