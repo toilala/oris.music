@@ -172,20 +172,24 @@ internal fun FacePlayKey(
         contentAlignment = Alignment.Center,
     ) {
         if (playing) {
-            // Two rounded bars.
-            Canvas(Modifier.size((diameter * 0.46f).dp)) {
-                val bar = size.width * 0.30f
+            // Two bars, not two leaves. The old corner radius was half the bar width, so every
+            // end was a full semicircle and the pair read as a bracket; the box was also wide
+            // enough to stand half again as tall as the skip wedges either side of it. The box
+            // now sits in the same family as the skips, and the bars keep straight sides.
+            Canvas(Modifier.size((diameter * 0.34f).dp)) {
+                val bar = size.width * 0.34f
+                val radius = androidx.compose.ui.geometry.CornerRadius(bar * 0.22f)
                 drawRoundRect(
                     ink,
                     topLeft = androidx.compose.ui.geometry.Offset(0f, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                    cornerRadius = radius,
                 )
                 drawRoundRect(
                     ink,
                     topLeft = androidx.compose.ui.geometry.Offset(size.width - bar, 0f),
                     size = androidx.compose.ui.geometry.Size(bar, size.height),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bar / 2f),
+                    cornerRadius = radius,
                 )
             }
         } else {
