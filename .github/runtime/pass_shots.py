@@ -107,11 +107,22 @@ adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 seed()
 
 
+def play_something():
+    """Start a song before the shots. Without playback there is no pill, no player and no lyric
+    line in any frame, which is why none of them had ever appeared in evidence."""
+    tap('All I Want for Christmas Is You', pkg=PKG)
+    time.sleep(4)
+    # Tapping a song can open the player; come back so the page is Home with the pill on it.
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(3)
+
+
 def pass_shots(tag):
     # A pass that dies takes the whole run with it and tells nobody why. Every stage is guarded, so
     # a broken shot costs its own frame and the log still names what went wrong.
     try:
         launch()
+        play_something()
     except Exception as err:
         print('LAUNCH_FAILED %s %s %s' % (tag, type(err).__name__, str(err)[:200]), flush=True)
         return
@@ -130,9 +141,21 @@ def pass_shots(tag):
     # Settings opens from the library's header: it is a page like any other and takes the same ink.
     # Back out of search first, then the library, then the header: last pass the tap never landed and
     # the run published no settings frame at all, which is worse than a wrong one.
-    shot('settings_' + tag, lambda: (adb('shell', 'input', 'keyevent', '4'), time.sleep(1.5),
-                                     tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
-                                     time.sleep(2.5), screen('pass_settings_' + tag)))
+    def to_settings():
+        # The tap from the library header has failed twice. It is tried once, checked against the
+        # library frame, and tried again rather than spent on a shot that photographs the library.
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(1.5)
+        tap('Library', pkg=PKG)
+        time.sleep(2.5)
+        screen('pass_settings_' + tag)
+        for _ in range(2):
+            tap('Settings', pkg=PKG)
+            time.sleep(2.5)
+            screen('pass_settings_' + tag)
+            if not same('settings_' + tag, 'library_' + tag):
+                return
+    shot('settings_' + tag, to_settings)
     shot('settings_check_' + tag, lambda: (
         print('SHOT_SAME settings vs library' if same('settings_' + tag, 'library_' + tag) else 'SHOT_OK settings', flush=True)))
     shot('settings_end_' + tag, lambda: (to_bottom(6), screen('pass_settings_end_' + tag)))
@@ -141,6 +164,10 @@ def pass_shots(tag):
 for mode_name in ('Light', 'Dark'):
     try:
         mode(mode_name)
+        # The pref is written before the app starts, and the dark pass produced no frames at all:
+        # stop the app and give it a moment so the second pass starts where the first one did.
+        adb('shell', 'am', 'force-stop', PKG)
+        time.sleep(3)
         pass_shots(mode_name.lower())
     except Exception as err:
         print('PASS_FAILED %s %s %s' % (mode_name, type(err).__name__, str(err)[:200]), flush=True)
