@@ -63,7 +63,7 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                         lyricLines = listOf(
                             // The label, not a lyric: this surface exists to show where the line
                             // sits, and it must not invent words to do it.
-                            com.orismusic.client.lyrics.LyricLine(58_000L, "Lyric line"),
+                            com.orismusic.client.lyrics.LyricLine(58_000L, "Lyric line long enough to need a second line on a narrow page"),
                         ),
                     )
                 }

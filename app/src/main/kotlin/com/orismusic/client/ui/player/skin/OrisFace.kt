@@ -250,6 +250,6 @@ private fun Modifier.footFade(page: Color): Modifier = this
 private fun LyricLine(state: PlayerFaceState, ink: Color) {
     // Under the name, centred, and a step bigger than it was: he asked for the words to sit with
     // the song rather than under the controls.
-    FaceLyricLine(state, ink, 17, center = true)
+    FaceLyricLine(state, ink, 19, center = true)
 }
 

@@ -417,7 +417,9 @@ internal fun FaceLyricLine(
             color = ink.copy(alpha = 0.86f),
             fontSize = fontSize.sp,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
+            // Two lines before it truncates: a real lyric is longer than a test string, and at
+            // this size a long line has to be allowed to break rather than be cut mid-phrase.
+            maxLines = if (center) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = if (center) TextAlign.Center else TextAlign.Start,
             modifier = Modifier.fillMaxWidth(),
