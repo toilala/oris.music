@@ -682,7 +682,6 @@ fun LibraryScreen(
                         title = opened.name,
                         subtitle = countAndLength(shown),
                         pageColor = pageColor,
-                        onBack = { openPlaylist = null },
                         onPlay = { play(playable, 0) },
                         onShuffle = { play(playable, 0, shuffle = true) },
                         enabled = connection != null && playable.isNotEmpty(),
@@ -940,7 +939,6 @@ fun LibraryScreen(
                         title = title,
                         subtitle = countAndLength(shown),
                         pageColor = pageColor,
-                        onBack = { openGroup = null; query = "" },
                         onPlay = { play(playable, 0) },
                         onShuffle = { play(playable, 0, shuffle = true) },
                         enabled = connection != null && playable.isNotEmpty(),
@@ -1066,20 +1064,33 @@ fun LibraryScreen(
                     if (lookNow && openGroup != null) openGroup.orEmpty() else "Library",
                     titleShown,
                     restLabel = "Library",
-                    leading = if (lookNow && openGroup != null) {
-                        {
-                            Text(
-                                "BACK",
-                                color = androidx.compose.ui.graphics.Color(0xFF101010),
-                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                letterSpacing = 2.sp,
-                                modifier = Modifier
-                                    .clickable { openGroup = null; query = "" }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            )
+                    leading = when {
+                        lookNow && openGroup != null -> {
+                            {
+                                Text(
+                                    "BACK",
+                                    color = androidx.compose.ui.graphics.Color(0xFF101010),
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 2.sp,
+                                    modifier = Modifier
+                                        .clickable { openGroup = null; query = "" }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                )
+                            }
                         }
-                    } else null,
+                        // An opened album, artist or playlist is one step into the library, so the
+                        // way back is the bar's own mark. A control floating over the bar was an
+                        // overlap, not a button.
+                        openGroup != null || openPlaylist != null -> {
+                            {
+                                IconButton(onClick = { openGroup = null; openPlaylist = null; query = "" }) {
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to the library")
+                                }
+                            }
+                        }
+                        else -> null
+                    },
                     trailing = {
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(com.orismusic.client.ui.theme.OrisIcons.Search, contentDescription = "Search this tab")
@@ -1114,7 +1125,9 @@ fun LibraryScreen(
                     LibraryTab("History", history.size, section == 1) { pickTab(1) }
                     LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
                 }
-                if (tabScroll.canScrollForward) Box(
+                // Always drawn: gating it on the scroll state read false while the strip composed,
+                // so the fade never appeared and the last tab stayed cut.
+                Box(
                     Modifier.align(Alignment.CenterEnd).matchParentSize().background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                             0f to pageColor.copy(alpha = 0f),
@@ -1468,7 +1481,6 @@ private fun GroupHero(
     title: String,
     subtitle: String,
     pageColor: androidx.compose.ui.graphics.Color,
-    onBack: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     enabled: Boolean,
@@ -1488,15 +1500,6 @@ private fun GroupHero(
                 0.42f to androidx.compose.ui.graphics.Color.Transparent,
                 1f to pageColor,
             )))
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp).size(40.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.35f)),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back",
-                    tint = androidx.compose.ui.graphics.Color.White)
-            }
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) {
                 Text(

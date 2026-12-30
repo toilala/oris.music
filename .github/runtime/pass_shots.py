@@ -11,13 +11,18 @@ import time
 
 from nav_shots import *
 
+# Every fixture song carries a real sleeve, one cover per album: a frame of a page whose subject is
+# an album has to show an album, and a seed with no artwork made every page look empty.
+COVER_1 = 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'
+COVER_2 = 'https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg'
+COVER_3 = 'https://i.ytimg.com/vi/fJ9rUzIMcZQ/hqdefault.jpg'
 SEED = [
-    ('a1', 'All I Want for Christmas Is You', 'Mariah Carey', None),
-    ('a2', 'Last Christmas', 'Wham!', None),
-    ('a3', 'Snowman', 'Sia', None),
-    ('a4', 'Christmas (Baby Please Come Home)', 'Mariah Carey', None),
-    ('a5', 'Rockin Around The Christmas Tree', 'Brenda Lee', None),
-    ('a6', 'Jingle Bell Rock', 'Bobby Helms', None),
+    ('a1', 'All I Want for Christmas Is You', 'Mariah Carey', COVER_1),
+    ('a2', 'Last Christmas', 'Wham!', COVER_1),
+    ('a3', 'Snowman', 'Sia', COVER_2),
+    ('a4', 'Christmas (Baby Please Come Home)', 'Mariah Carey', COVER_2),
+    ('a5', 'Rockin Around The Christmas Tree', 'Brenda Lee', COVER_3),
+    ('a6', 'Jingle Bell Rock', 'Bobby Helms', COVER_3),
 ]
 
 
