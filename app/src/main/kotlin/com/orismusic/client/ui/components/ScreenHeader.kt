@@ -58,10 +58,11 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, leading: @Composa
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        androidx.compose.foundation.layout.Box(
-            Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.tertiary),
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.width(9.dp))
+        // The app's own mark, the same drawing the Home and Library bars carry. A bare 6dp dot
+        // here read as a bullet point, and the pages that use this bar (Local files, settings,
+        // a detail page) looked like they belonged to a different app from the two that do not.
+        com.orismusic.client.ui.screens.OrisLogo(Modifier.size(22.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, fontFamily = com.orismusic.client.ui.theme.DisplaySerif,
             color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         actions()
