@@ -230,9 +230,24 @@ fun OrisTheme(
             extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(40.dp),
         ),
     ) {
-        ProvideTextStyle(
-            value = typography.bodyLarge,
-            content = content
-        )
+        // Every press answers. Material's own controls take their feedback from the local
+        // indication, so one provision here gives every button, icon button, row and chip an ink
+        // pulse in the page's own ink instead of the system's grey. Controls that carry their own
+        // spring set their indication to null, so nothing pulses twice.
+        val pressInk = if (pageTone == androidx.compose.ui.graphics.Color.Unspecified) {
+            androidx.compose.foundation.LocalIndication.current
+        } else {
+            androidx.compose.material3.ripple(
+                color = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageTone).copy(alpha = 0.20f),
+            )
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides pressInk,
+        ) {
+            ProvideTextStyle(
+                value = typography.bodyLarge,
+                content = content
+            )
+        }
     }
 }
