@@ -56,7 +56,9 @@ def push_tone():
 def open_local_files():
     tap('Library', pkg=PKG)
     time.sleep(3)
-    tap('Local files', pkg=PKG)
+    # The library's shortcut is labelled "Local", not "Local files": the first run tapped a label
+    # that does not exist and photographed the library instead.
+    tap('Local', pkg=PKG)
     time.sleep(3)
 
 
