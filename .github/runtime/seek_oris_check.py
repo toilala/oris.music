@@ -1,42 +1,36 @@
 #!/usr/bin/env python3
-"""A frame of the Oris face's seek row, playing, on the page the cover makes.
+"""A frame of the Oris face's seek row, drawn by the app's own face preview.
 
 The handle on that face is drawn in the page's own colour so it reads as a notch in the white
-line instead of a white disc on it; this photographs the row to prove it. The song is the local
-tone fixture rather than a feed card, because a feed that has not filled in yet gave the last
-attempt no pill to open and no frame at all.
+line instead of a white disc on it. The preview activity renders the same face through the same
+code as the player, so this photographs the row without needing a song or a signed-in session.
 """
+import glob
 import time
 
-from nav_shots import launch_playing, put
-from playback_check import adb, PKG, screen, tree, wait_label
+from playback_check import adb, emit_image, PKG, OUT
 
+ACT = PKG + '/com.orismusic.client.debug.PlayerSkinCheckActivity'
 
-def pill():
-    import re
-    best, best_area = None, 0
-    for node in tree().iter('node'):
-        if node.get('clickable') != 'true':
-            continue
-        descs = [d.get('content-desc') for d in node.iter('node')]
-        if not any(d in ('Play', 'Pause', 'Replay') for d in descs):
-            continue
-        x1, y1, x2, y2 = (int(v) for v in re.findall(r'-?\d+', node.get('bounds')))
-        area = (x2 - x1) * (y2 - y1)
-        if area > best_area:
-            best_area, best = area, ((x1 + x2) // 2, (y1 + y2) // 2)
-    return best
+adb('wait-for-device')
+adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 
+for name, weight, thumb in (('medium', 'Medium', 'Always'), ('thin', 'Thin', 'Always')):
+    adb('shell', 'am', 'force-stop', PKG)
+    out = adb('shell', 'am', 'start', '-n', ACT, '--es', 'skin', 'oris',
+              '--es', 'seekWeight', weight, '--es', 'seekThumb', thumb).decode(errors='replace')
+    print('ORIS_SEEK_START', name, weight, thumb, '|', ' '.join(out.split())[:120], flush=True)
+    if 'Error' in out or 'does not exist' in out:
+        raise AssertionError('am start failed for ' + name)
+    data = b''
+    for attempt in range(4):
+        time.sleep(5)
+        data = adb('exec-out', 'screencap', '-p')
+        if len(data) > 60000:
+            break
+        print('ORIS_SEEK_RETRY', name, attempt, len(data), flush=True)
+    open(f'{OUT}/seek_oris_{name}.png', 'wb').write(data)
+    emit_image('seek_oris_' + name, data)
 
-head = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-put('player_look', head + '<string name="background_style">Gradient</string><string name="skin">Oris</string></map>')
-launch_playing()
-time.sleep(4)
-
-spot = pill()
-assert spot is not None, 'no mini player pill to open the player from'
-adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
-time.sleep(3)
-wait_label('Sleep timer', seconds=25)
-screen('seek_oris_player')
-print('SEEK_FRAME_OK the Oris face with its seek row', flush=True)
+adb('shell', 'am', 'force-stop', PKG)
+print('ORIS_SEEK_OK', flush=True)
