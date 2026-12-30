@@ -71,7 +71,7 @@ fun SettingsScreen(
                 SettingsFolder.Theme -> AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
                 SettingsFolder.TextIcons -> TextIconsSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Player -> PlayerSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
-                SettingsFolder.Lyrics -> LyricsProviderSettings(onBack = { openPage = SettingsFolder.None })
+                SettingsFolder.Lyrics -> LyricsProviderSettings(onBack = { openPage = SettingsFolder.None }, connection = connection)
                 SettingsFolder.Home -> HomeSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Tabs -> NavigationSettings(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Playback -> PlaybackSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)

@@ -23,9 +23,79 @@ import androidx.compose.ui.unit.dp
 import com.orismusic.client.lyrics.*
 import com.orismusic.client.settings.*
 
+/**
+ * The lyric line the player would be drawing right now, drawn by the player's own row: the sung
+ * line, its word-by-word sweep, the size and alignment rows on this page. Nothing here is a
+ * picture of the feature; it is the feature, on the song that is playing.
+ */
+@Composable
+private fun LyricsPreviewCard(connection: com.orismusic.client.playback.PlayerConnection?) {
+    val context = LocalContext.current
+    val meta = connection?.currentMetadata?.collectAsState()?.value
+    val id = connection?.player?.currentMediaItem?.mediaId.orEmpty()
+    val title = meta?.title?.toString().orEmpty()
+    val artist = meta?.artist?.toString().orEmpty()
+    val album = meta?.albumTitle?.toString().orEmpty()
+    val seconds = ((meta?.durationMs ?: 0L) / 1000L).toInt()
+    val options = remember(context) { LyricsPreferences(context).read() }
+    var doc by remember(id) {
+        mutableStateOf(
+            if (id.isBlank()) null else LyricsRepository.cached(id, title, artist, album, seconds, "automatic", options)
+        )
+    }
+    LaunchedEffect(id) {
+        if (id.isNotBlank() && doc == null) {
+            doc = LyricsRepository.load(id, title, artist, album, seconds, "automatic", options)
+        }
+    }
+    val position: () -> Long = { runCatching { connection?.player?.currentPosition ?: 0L }.getOrDefault(0L) }
+    // The row picks its line from the clock, so the card has to follow the clock too.
+    var tick by remember(id) { mutableLongStateOf(position()) }
+    LaunchedEffect(id) {
+        while (true) {
+            tick = position()
+            kotlinx.coroutines.delay(120L)
+        }
+    }
+    val line = doc?.lines?.lastOrNull { it.timeMs != null && it.timeMs <= tick }
+    Surface(shape = com.orismusic.client.ui.theme.OrisShapes.Panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                id.isBlank() -> Text(
+                    "No song playing",
+                    Modifier.fillMaxWidth(),
+                    style = com.orismusic.client.ui.player.lyricReadingStyle(),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = .45f),
+                )
+                line == null -> Text(
+                    "No lyrics for this song yet",
+                    Modifier.fillMaxWidth(),
+                    style = com.orismusic.client.ui.player.lyricReadingStyle(),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = .45f),
+                )
+                else -> com.orismusic.client.ui.player.LyricRow(
+                    line = line,
+                    accent = MaterialTheme.colorScheme.primary,
+                    timed = doc?.timed == true,
+                    lineState = com.orismusic.client.ui.player.LineActive,
+                    blurStage = 0,
+                    positionProvider = position,
+                    embedded = true,
+                    alignment = if (PlayerSettings.lyricsCentered) com.orismusic.client.ui.player.LineAlignCenter
+                    else com.orismusic.client.ui.player.LineAlignStart,
+                    onSeek = {},
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LyricsProviderSettings(onBack: () -> Unit) {
+fun LyricsProviderSettings(
+    onBack: () -> Unit,
+    connection: com.orismusic.client.playback.PlayerConnection? = null,
+) {
     val context = LocalContext.current
     val preferences = remember(context) { LyricsPreferences(context) }
     var options by remember { mutableStateOf(preferences.read()) }
@@ -36,16 +106,11 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
     Scaffold(topBar = { com.orismusic.client.ui.components.SettingsPageHeader("Lyrics & sing", onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(shape = com.orismusic.client.ui.theme.OrisShapes.Panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val align = if(PlayerSettings.lyricsCentered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
-                    // No invented lyrics. Two made-up lines used to sit here, which reads as filler
-                    // to anyone who knows the song they are looking at. Until a song is playing
-                    // there is nothing true to draw, so the card says exactly that.
-                    Text("No song playing", Modifier.fillMaxWidth(), style = com.orismusic.client.ui.player.lyricReadingStyle(),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = .45f), textAlign = align)
-                }
-            }
+            // The real lyric surface, on the song that is playing, sweeping word by word off the
+            // same document the player pane reads. Two made-up lines used to sit here instead,
+            // which is filler to anyone who knows the song, and a still would not show the one
+            // thing this page is for: how the words move.
+            LyricsPreviewCard(connection)
             Text("Lyrics preview", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsGroup("Reading") {
                 ChoiceRow("Text size", LyricSize.entries, PlayerSettings.lyricSize, { it.label }) { PlayerSettings.lyricSize = it; PlayerSettings.save() }
