@@ -143,15 +143,19 @@ fun LazyListScope.listeningShelves(
     val blocks = HashMap<HomeSection, LazyListScope.() -> Unit>()
     val uniqueShelves = shelves.distinctBy { it.artist.id }
     blocks[HomeSection.Jump] = {
-        if (history.isNotEmpty()) item(key = "jump") {
-            // Its own heading: without one the row sat directly under Quick picks and read as the
-            // same shelf drawing its songs twice.
-            EchoTitle(title = "Jump back in")
+        if (history.isNotEmpty()) {
             val pool = if (HomeSettings.quickPicks == com.orismusic.client.settings.QuickPicksSource.Most && taste.mostPlayed.isNotEmpty())
                 taste.mostPlayed.map { it.first } else history
             val tiles = pool.filterNot { it.id in alreadyShown }.take(8)
-            // Nothing left that Quick picks has not already shown: no shelf, rather than a copy.
-            if (tiles.isNotEmpty()) EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
+            // Nothing left that Quick picks has not already shown: no shelf at all, heading
+            // included. The heading used to be drawn outside this guard, so Home kept an empty
+            // "Jump back in" with nothing under it.
+            if (tiles.isNotEmpty()) item(key = "jump") {
+                // Its own heading: without one the row sat directly under Quick picks and read as
+                // the same shelf drawing its songs twice.
+                EchoTitle(title = "Jump back in")
+                EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
+            }
         }
     }
     blocks[HomeSection.Recent] = {
