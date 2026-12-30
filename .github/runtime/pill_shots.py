@@ -27,7 +27,9 @@ def shot(name, fn):
 
 
 def tap_song():
-    tap('All I Want for Christmas Is You', pkg=PKG)
+    # The seeded fixture songs are not what Home shows: the feed is real content, so the row that
+    # is actually on the page is the one to tap. This is the row the failure frame showed.
+    tap('Billie Jean', pkg=PKG)
     time.sleep(5)
     screen('pass_after_tap')
     dump_tree('after_tap')
@@ -45,6 +47,6 @@ time.sleep(8)
 shot('tap_song', tap_song)
 shot('home_pill', lambda: (adb('shell', 'input', 'keyevent', '4') if has('Lyrics') else None,
                            time.sleep(3), screen('pass_home_pill')))
-shot('player', lambda: (tap('All I Want for Christmas Is You', pkg=PKG), time.sleep(5), screen('pass_player')))
+shot('player', lambda: (tap('Billie Jean', pkg=PKG), time.sleep(5), screen('pass_player')))
 shot('lyrics', lambda: (tap('Lyrics', pkg=PKG), time.sleep(4), screen('pass_lyrics')))
 print('PILL SHOTS DONE', flush=True)
