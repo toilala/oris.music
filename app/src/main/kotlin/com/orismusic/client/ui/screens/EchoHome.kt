@@ -138,10 +138,22 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
             )
         }
         if (com.orismusic.client.settings.ProfileSettings.homeDisc) {
-            ProfileBadge(
-                com.orismusic.client.settings.ProfileSettings.display, 36.dp,
-                Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
-            )
+            if (com.orismusic.client.settings.ProfileSettings.hasPhoto) {
+                ProfileBadge(
+                    com.orismusic.client.settings.ProfileSettings.display, 36.dp,
+                    Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
+                )
+            } else {
+                // No disc behind it: the initial is the mark, on the page, with no fill.
+                Text(
+                    com.orismusic.client.settings.ProfileSettings.display.trim().take(1).uppercase()
+                        .ifBlank { "O" },
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.clickable(onClick = onProfile).padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
     }
@@ -239,11 +251,12 @@ fun <E> EchoChips(
 
 @Composable
 fun EchoSurpriseButton(onClick: () -> Unit) {
+    // A bare mark on the page, not a filled disc: the app is marks, and a filled circle here was the
+    // last button that still looked like a button.
     Box(
-        Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)
-            .combinedClickable(onClick = onClick),
+        Modifier.size(36.dp).combinedClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, contentDescription = "Surprise me", Modifier.size(18.dp)) }
+    ) { Icon(com.orismusic.client.ui.theme.OrisIcons.Shuffle, contentDescription = "Surprise me", Modifier.size(21.dp)) }
 }
 
 @Composable
