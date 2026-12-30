@@ -40,6 +40,16 @@ def seed():
         f'<string name="playlists">{esc(plist)}</string></map>')
 
 
+def dump_tree(name):
+    """The view hierarchy at this moment, saved beside the frames: when something is painted that
+    no code explains, the tree names the node instead of leaving it to a guess."""
+    adb('shell', 'uiautomator', 'dump', '/sdcard/%s.xml' % name)
+    raw = adb('shell', 'cat', '/sdcard/%s.xml' % name)
+    text = raw.decode('utf-8', 'replace') if isinstance(raw, bytes) else raw
+    open(OUT + '/' + name + '.xml', 'w').write(text)
+    print('TREE %s %d' % (name, len(text)), flush=True)
+
+
 def shot(name, fn):
     try:
         fn()
@@ -61,6 +71,7 @@ shot('home', lambda: screen('pass_home'))
 shot('library', lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library')))
 shot('albums', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums')))
 shot('album', lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album')))
+shot('album_tree', lambda: dump_tree('album_tree'))
 # The dock is on every surface and its tabs carry their own names, so the way into search is the
 # dock tab itself, scoped to the package. Relaunching first cost ninety seconds a shot waiting for
 # the app to come back as the resumed activity and never got there, so search was never shot at all.

@@ -497,7 +497,12 @@ fun LibraryScreen(
     val libGlass = remember { com.orismusic.client.ui.glass.GlassState() }
     // The page is what is playing: the same colour the player builds from the cover, so the library
     // is the same surface as Home and the player instead of the theme's near-black.
-    val libArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+    // The library wears the same page as Home, by the same rule: what is playing, then the last song
+    // played, then the first real cover in the library. Asking only the player left the page a
+    // near-grey whenever nothing was playing, which is not a colour from any cover.
+    val playingLibArt = connection?.currentMetadata?.collectAsState()?.value?.artworkUri?.toString()
+    val libArt = playingLibArt ?: history.firstOrNull()?.thumbnail
+        ?: liked.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
     // An album, artist or playlist page wears that page's own sleeve, not the library's held one:
     // a green album on a purple page was reading its colour from somewhere else entirely.
     val groupArt = when {
