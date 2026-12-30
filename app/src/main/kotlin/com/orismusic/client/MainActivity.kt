@@ -486,6 +486,9 @@ class MainActivity : ComponentActivity() {
                                                         onExpand = { navigation = navigation.openPlayer() },
                                                         onCoverBounds = { if (morph.value < 0.01f) miniCover = it },
                                                         wide = true,
+                                                        // This second call site draws the pill too, and it lives outside
+                                                        // the branch that owns navHidden, so the flag is worked out here.
+                                                        docked = !(navCollapsed && com.orismusic.client.settings.NavSettings.hideOnScroll),
                                                         onSignIn = {
                                                             com.orismusic.client.ui.screens.ProfileLaunch.pending = true
                                                             settingsOpen = true
