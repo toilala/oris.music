@@ -55,6 +55,18 @@ def push_tone():
     time.sleep(3)
 
 
+def grant_audio():
+    """The emulator boots with no grant, so the app's own Allow access button raises the system
+    dialog and the fixture then sat on that dialog and tapped nothing. pm grant is the fallback
+    the parent allowed: it takes the dialog out of the picture so the page lists its files."""
+    for perm in ('android.permission.READ_MEDIA_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE'):
+        try:
+            adb('shell', 'pm', 'grant', PKG, perm)
+            print('GRANTED %s' % perm, flush=True)
+        except Exception as err:
+            print('GRANT_SKIPPED %s %s' % (perm, type(err).__name__), flush=True)
+
+
 def open_local_files():
     tap('Library', pkg=PKG)
     time.sleep(3)
@@ -62,12 +74,20 @@ def open_local_files():
     # and the shot stayed on the library. The icon above it is inside the clickable row.
     adb('shell', 'input', 'tap', '883', '570')
     time.sleep(4)
-    # The page's own gate, if it is still up after the grant.
+    # The page's own gate, if it is still up after the grant, and the system dialog it raises.
     try:
         tap('Allow access', pkg=PKG)
         time.sleep(2)
     except Exception as err:
         print('ALLOW_SKIPPED %s' % type(err).__name__, flush=True)
+    for label in ('ALLOW', 'Allow', 'While using the app'):
+        try:
+            tap(label)
+            print('DIALOG %s' % label, flush=True)
+            time.sleep(2)
+            break
+        except Exception:
+            continue
 
 
 def tap_contains(part, seconds=15):
@@ -99,6 +119,7 @@ def play_local():
 adb('wait-for-device')
 adb('install', '-r', glob.glob('app/build/outputs/apk/foss/debug/*.apk')[0])
 shot('push', push_tone)
+shot('grant', grant_audio)
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
 wait_label('Home', seconds=90)
