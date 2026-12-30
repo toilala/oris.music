@@ -168,6 +168,7 @@ fun HomeScreen(
     playerConnection: PlayerConnection? = null,
     onSearch: () -> Unit = {},
     onSettings: () -> Unit = {},
+    onLibrary: () -> Unit = {},
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     com.orismusic.client.ui.launch.ReportLaunchHomeComposed()
@@ -400,7 +401,7 @@ fun HomeScreen(
                     // words as the library's shortcut band, so the two read as one control in two
                     // places rather than two designs.
                     if (selectedMood == null && selectedChip == null) item(key = "home-shortcuts") {
-                        HomeShortcutRow { key -> HomeShortcuts.pending = key }
+                        HomeShortcutRow { key -> HomeShortcuts.pending = key; onLibrary() }
                     }
                     // The moods are the tiles below, so there is no second row of them up here: one
                     // row, one way in. What stays is the way back out of a picked shelf, because a
