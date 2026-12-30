@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -1147,14 +1148,15 @@ fun LibraryScreen(
         // An opened artist or album is its own page in the Look, so the tab strip goes with the
         // list it belongs to instead of sitting over the page as a second header.
         if (!(lookNow && openGroup != null) && !(!lookNow && (openGroup != null || openPlaylist != null))) {
-            // The strip scrolls, and a tab that runs off the edge is faded out instead of being
-            // cut mid-word: a half word at the edge reads as a bug, not as more to the right.
-            val tabScroll = rememberScrollState()
-            Box {
+            // The six labels fit the width, so the strip does not scroll and nothing is ever cut
+            // at the edge. Clipped to its own bounds as a guard: a wider phone or a longer label
+            // can then never paint past the strip.
+            Box(Modifier.fillMaxWidth().clipToBounds()) {
                 Row(
-                    modifier = Modifier.horizontalScroll(tabScroll)
+                    modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = if (lookNow) 10.dp else 16.dp, vertical = if (lookNow) 6.dp else 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (lookNow) 2.dp else 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
                     LibraryTab("Songs", allLiked.size, section == 0) { pickTab(0) }
@@ -1163,16 +1165,6 @@ fun LibraryScreen(
                     LibraryTab("History", history.size, section == 1) { pickTab(1) }
                     LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
                 }
-                // Always drawn, at a size of its own: a fade sized by matchParentSize never showed
-                // up, and the last tab stayed cut mid-word at the edge.
-                Box(
-                    Modifier.align(Alignment.CenterEnd).width(44.dp).height(40.dp).background(
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            0f to pageColor.copy(alpha = 0f),
-                            1f to pageColor,
-                        ),
-                    ),
-                )
             }
         }
             }
@@ -1807,13 +1799,10 @@ private fun SavedSongRow(
 /** One tab in the library's switcher: a compact pill that fills when picked. */
 @Composable
 private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: () -> Unit) =
-    // The Look's tabs are words on rules; the counts live in the dock, and dropping them is what
-    // lets the six of them fit on one line instead of ending on a clipped letter.
-    PillTab(
-        if (com.orismusic.client.settings.AppearanceSettings.brutalist) title else "$title $count",
-        selected,
-        onClick,
-    )
+    // Six tabs and their counts never fit one line, and a strip that scrolls ends on half a word
+    // at the edge however the fade is drawn. The labels carry the tabs; the counts live on the
+    // rows themselves, where they belong to the thing being counted.
+    PillTab(title, selected, onClick)
 
 /** The compact rounded pill used for tab and mode switchers. */
 @Composable
