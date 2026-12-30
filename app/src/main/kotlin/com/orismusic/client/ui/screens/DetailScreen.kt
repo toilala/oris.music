@@ -227,7 +227,7 @@ internal fun DetailPage(
     // tint gradient that used to sit here washed the cover's colour over the top third and walked
     // the page to the theme's black by mid-list, which read as a shadow rather than a page.
     val pageColor = if (isArtist) MaterialTheme.colorScheme.background
-        else com.orismusic.client.ui.player.skin.rememberPlayerField(coverUrl, null).page
+        else com.orismusic.client.ui.player.skin.rememberContentPage(coverUrl)
     if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
         // The second language gives a release its own page: the title is the page, the tracks are a
         // numbered column of rules, and there is no cover banner or gradient to carry it.
