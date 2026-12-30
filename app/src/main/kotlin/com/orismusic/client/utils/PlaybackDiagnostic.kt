@@ -52,11 +52,19 @@ object PlaybackDiagnostic {
         }
     }
 
+    /** True while the active failure is the service asking this connection to sign in. */
+    private val _guestRefusal = MutableStateFlow(false)
+    val guestRefusal = _guestRefusal.asStateFlow()
+
     fun reportFailure(text: String, mediaId: String? = null) {
         report(text)
         Timber.tag(LOG_TAG).w("failure active: %s", sanitize(text))
         _activeFailure.value = sanitize(text)
         _activeFailureFor.value = mediaId
+        // The service refusing an unsigned connection is not a fault to apologise for, it is a
+        // next step: the words on screen become "Sign in to play" and the tap opens the sign-in.
+        val t = text.lowercase()
+        _guestRefusal.value = "not a bot" in t || "login_required" in t || "guest" in t && "refus" in t
     }
 
     /** Cleared only when the player itself reports real playback, never on a tap or prepare. */
@@ -68,6 +76,7 @@ object PlaybackDiagnostic {
             attempt?.let { " (resolve r$it)" } ?: "",
         )
         _activeFailure.value = null
+        _guestRefusal.value = false
         _activeFailureFor.value = null
     }
 

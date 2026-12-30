@@ -441,6 +441,10 @@ class MainActivity : ComponentActivity() {
                                                     onCoverBounds = { if (morph.value < 0.01f) miniCover = it },
                                                     wide = true,
                                                     docked = !navHidden,
+                                                    onSignIn = {
+                                                        com.orismusic.client.ui.screens.ProfileLaunch.pending = true
+                                                        settingsOpen = true
+                                                    },
                                                 )
                                             }
                                             androidx.compose.animation.AnimatedVisibility(
@@ -482,6 +486,10 @@ class MainActivity : ComponentActivity() {
                                                         onExpand = { navigation = navigation.openPlayer() },
                                                         onCoverBounds = { if (morph.value < 0.01f) miniCover = it },
                                                         wide = true,
+                                                        onSignIn = {
+                                                            com.orismusic.client.ui.screens.ProfileLaunch.pending = true
+                                                            settingsOpen = true
+                                                        },
                                                     )
                                                 }
                                             }

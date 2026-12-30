@@ -94,6 +94,7 @@ fun MiniPlayer(
     embedded: Boolean = false,
     wide: Boolean = false,
     docked: Boolean = false,
+    onSignIn: () -> Unit = {},
 ) {
     val metadata = connection.currentMetadata.collectAsState().value
     if (metadata == null) {
@@ -324,14 +325,18 @@ fun MiniPlayer(
                     overflow = TextOverflow.Ellipsis,
                 )
                 androidx.compose.animation.AnimatedVisibility(visible = error != null && diagForCurrent) {
+                    val needsSignIn by com.orismusic.client.utils.PlaybackDiagnostic.guestRefusal.collectAsState()
                     Text(
-                        // A genuinely short label: the pill clips even a first sentence.
-                        diagFailure?.let { com.orismusic.client.utils.diagnosticShort(it) }
-                            ?: "Playback error",
+                        // A genuinely short label: the pill clips even a first sentence. When the
+                        // refusal was the service asking for a sign-in, the label says so and the
+                        // tap opens the sign-in, because "Couldn't play" leaves nowhere to go.
+                        if (needsSignIn) "Sign in to play"
+                        else diagFailure?.let { com.orismusic.client.utils.diagnosticShort(it) } ?: "Playback error",
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = if (needsSignIn) Modifier.clickable { onSignIn() } else Modifier,
                     )
                 }
             }
