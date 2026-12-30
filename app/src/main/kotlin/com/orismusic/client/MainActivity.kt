@@ -946,6 +946,29 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** The real dock, for the Appearance page's preview: the same tabs, the same marks, the same ink.
+ *  A preview of the theme has to be something the theme actually draws. */
+@Composable
+internal fun OrisDockSample(modifier: Modifier = Modifier) {
+    val tabs = MainTab.entries.filter { it != MainTab.Queue && it != MainTab.Replay }
+    com.orismusic.client.ui.components.OrisDock(
+        count = tabs.size,
+        selected = 0,
+        label = { tabs[it].label },
+        icon = {
+            when (tabs[it]) {
+                MainTab.Home -> com.orismusic.client.ui.theme.OrisIcons.Home
+                MainTab.Search -> com.orismusic.client.ui.theme.OrisIcons.Search
+                MainTab.Library -> Icons.Rounded.LibraryMusic
+                MainTab.Replay -> com.orismusic.client.ui.theme.OrisIcons.Replay
+                MainTab.Queue -> com.orismusic.client.ui.theme.OrisIcons.QueueMusic
+            }
+        },
+        onSelect = {},
+        modifier = modifier,
+    )
+}
+
 /**
  * The floating bar. At rest it is one pill with labels. When the page scrolls
  * down it splits: the current tab pops out as a circle and the other tabs

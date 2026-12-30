@@ -250,17 +250,15 @@ private fun GroupLabel(text: String) {
 
 @Composable
 private fun SurfacePreview() {
+    // The page as this theme draws it: the app's own header with its mark, and the app's own dock.
+    // What used to sit here was a card with a note glyph and two made-up lines, which showed the
+    // accent colour and none of the surfaces the rows below actually change.
     androidx.compose.material3.Surface(shape = com.orismusic.client.ui.theme.OrisShapes.Panel,
-        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                Text("♪", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall)
-            }
-            Column {
-                Text("Made for your music", style = MaterialTheme.typography.titleSmall)
-                Text("Live colour preview", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-            }
+        color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            com.orismusic.client.ui.components.ScreenHeader("Oris")
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp))
+            com.orismusic.client.OrisDockSample(Modifier.fillMaxWidth())
         }
     }
 }
