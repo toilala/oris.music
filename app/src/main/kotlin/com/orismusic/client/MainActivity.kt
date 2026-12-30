@@ -550,6 +550,9 @@ class MainActivity : ComponentActivity() {
                                     onOpen = { t -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(t, connection) { detail = it; detailBack = null } } },
                                     onSettings = { settingsOpen = true },
                                     onSearch = { navigation = navigation.select(MainTab.Search.ordinal) },
+                                    // Home's shortcut band hands the key to the library and asks for
+                                    // the tab; the library opens the section the key names.
+                                    onLibrary = { navigation = navigation.select(MainTab.Library.ordinal) },
                                     modifier = Modifier.fillMaxSize(),
                                     bottomInset = innerPadding.calculateBottomPadding(),
                                     playerConnection = connection,
