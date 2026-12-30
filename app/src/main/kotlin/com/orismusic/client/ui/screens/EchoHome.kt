@@ -315,9 +315,12 @@ fun EchoGridItem(
             onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
         ).padding(12.dp).width(cover),
     ) {
+        // The art fills the card. A 16:9 still with black bars baked in used to sit letterboxed
+        // inside a taller card, which read as a card with two black bands in it rather than a cover.
         Artwork(
             thumbnail, thumbModifier.size(cover),
             if (circle) CircleShape else RoundedCornerShape(EchoDims.Thumb), title, px = 400,
+            deletterbox = true,
         )
         Spacer(Modifier.height(6.dp))
         Text(

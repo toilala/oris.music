@@ -136,6 +136,9 @@ fun LazyListScope.listeningShelves(
     connection: PlayerConnection?,
     onOpen: (DetailTarget) -> Unit,
     scope: CoroutineScope,
+    // What Quick picks is already showing above this. Two shelves with the same three songs in
+    // the same order make Home look broken and make the second one pointless.
+    alreadyShown: Set<String> = emptySet(),
 ) {
     val blocks = HashMap<HomeSection, LazyListScope.() -> Unit>()
     val uniqueShelves = shelves.distinctBy { it.artist.id }
@@ -144,9 +147,11 @@ fun LazyListScope.listeningShelves(
             // Its own heading: without one the row sat directly under Quick picks and read as the
             // same shelf drawing its songs twice.
             EchoTitle(title = "Jump back in")
-            val tiles = if (HomeSettings.quickPicks == com.orismusic.client.settings.QuickPicksSource.Most && taste.mostPlayed.isNotEmpty())
-                taste.mostPlayed.take(8).map { it.first } else history.take(8)
-            EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
+            val pool = if (HomeSettings.quickPicks == com.orismusic.client.settings.QuickPicksSource.Most && taste.mostPlayed.isNotEmpty())
+                taste.mostPlayed.map { it.first } else history
+            val tiles = pool.filterNot { it.id in alreadyShown }.take(8)
+            // Nothing left that Quick picks has not already shown: no shelf, rather than a copy.
+            if (tiles.isNotEmpty()) EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
         }
     }
     blocks[HomeSection.Recent] = {

@@ -557,7 +557,11 @@ fun HomeScreen(
                             }
                         }
                     }
-                    listeningShelves(history, taste, shelves, playerConnection, onOpen, scope)
+                    // Whatever Quick picks is showing above must not come back below it.
+                    listeningShelves(
+                        history, taste, shelves, playerConnection, onOpen, scope,
+                        alreadyShown = quickPicks?.songs?.map { it.id }?.toSet() ?: emptySet(),
+                    )
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
                         feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name })
                     }
