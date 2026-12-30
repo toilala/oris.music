@@ -400,7 +400,7 @@ fun SearchScreen(
             }
         }
         val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
-        Box(Modifier.fillMaxSize().padding(innerPadding).background(pageColor)) {
+        Box(Modifier.fillMaxSize().background(pageColor).padding(innerPadding)) {
         // In the Look the lists end above the two bands instead of running under them, so no row
         // is ever sliced by the mini player.
         val searchLook = com.orismusic.client.settings.AppearanceSettings.brutalist

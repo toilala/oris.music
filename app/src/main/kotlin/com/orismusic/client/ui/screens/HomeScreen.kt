@@ -679,16 +679,19 @@ internal fun EchoMoodTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.width(152.dp).height(104.dp),
 ) {
-    var art by remember(browseId) { androidx.compose.runtime.mutableStateOf(moodArt[browseId]) }
-    androidx.compose.runtime.LaunchedEffect(browseId) {
-        if (moodArt.containsKey(browseId)) return@LaunchedEffect
+    // Keyed by the shelf and not by the id alone: every mood shares one browse id and differs by
+    // its params, so an id-only cache gave every tile the same picture.
+    val key = browseId + '|' + params.orEmpty()
+    var art by remember(key) { androidx.compose.runtime.mutableStateOf(moodArt[key]) }
+    androidx.compose.runtime.LaunchedEffect(key) {
+        if (moodArt.containsKey(key)) return@LaunchedEffect
         val page = YouTube.moodShelf(browseId, params).getOrNull()
         // The shelf's sections carry no picture of their own, so the tile takes the first cover
         // that is actually in the shelf: a real sleeve from the mood, not a made-up card.
         val picture = page?.sections?.firstNotNullOfOrNull { section ->
             section.items.firstNotNullOfOrNull { item -> item.thumbnail?.takeIf { it.isNotBlank() } }
         } ?: page?.sections?.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail
-        moodArt[browseId] = picture
+        moodArt[key] = picture
         art = picture
     }
     val fill = androidx.compose.ui.graphics.Color(stripe.toInt())
