@@ -103,4 +103,11 @@ shot('album_tree', lambda: dump_tree('album_tree'))
 shot('search', lambda: (tap('Search', pkg=PKG), time.sleep(3), screen('pass_search')))
 shot('search_typing', lambda: (adb('shell', 'input', 'text', 'slow'), time.sleep(2),
                                screen('pass_search_typing')))
+# Settings is the surface he has complained about most for text and clutter, and it has never
+# been shot. It opens from the library's header, so the library tab comes first, and the frame is
+# taken at the top and again at the bottom: the root is a wall of groups and both ends matter.
+shot('settings', lambda: (tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
+                          time.sleep(2.5), screen('pass_settings')))
+shot('settings_tree', lambda: dump_tree('settings_tree'))
+shot('settings_end', lambda: (to_bottom(6), screen('pass_settings_end')))
 print('PASS SHOTS DONE', flush=True)
