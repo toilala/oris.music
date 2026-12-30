@@ -65,9 +65,22 @@ seed()
 adb('shell', 'am', 'force-stop', PKG)
 adb('shell', 'am', 'start', '-n', MAIN)
 wait_label('Home', seconds=90)
-time.sleep(3)
+# The shelves fill their covers from the network: a frame taken before they arrive says nothing
+# about the app, so the page is given time to paint its artwork before it is shot.
+time.sleep(9)
 
 shot('home', lambda: screen('pass_home'))
+
+
+def to_bottom(times=9):
+    for _ in range(times):
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '500', '200')
+        time.sleep(0.35)
+    time.sleep(1.5)
+
+
+# The end of the scroll is where the dock clearance shows, and the top of the page never can.
+shot('home_end', lambda: (to_bottom(), screen('pass_home_end')))
 shot('library', lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library')))
 shot('albums', lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums')))
 shot('album', lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album')))
