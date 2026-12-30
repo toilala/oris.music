@@ -83,28 +83,6 @@ object ProfileLaunch {
     var pending by mutableStateOf(false)
 }
 
-/** A short title earned from what the phone has recorded, not picked from a menu. */
-fun listenerTitle(stats: ListeningStats, artistCount: Int): String {
-    val total = stats.totalStarts
-    if (total < 5) return "New in orbit"
-    val topArtist = stats.topArtists.firstOrNull()?.starts ?: 0
-    val topSong = stats.topSongs.firstOrNull()?.starts ?: 0
-    return when {
-        topSong * 4 >= total && topSong >= 5 -> "On repeat"
-        topArtist * 5 >= total * 2 -> "The loyalist"
-        artistCount >= 15 -> "The wanderer"
-        total >= 200 -> "Deep in the groove"
-        else -> "The regular"
-    }
-}
-
-private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    in 17..21 -> "Good evening"
-    else -> "Still up"
-}
-
 /**
  * A small record that is drawn from the name: the same name always gets the same colours,
  * grooves and label, and it turns slowly while the profile is open.
@@ -289,19 +267,14 @@ fun ProfilePage(onBack: () -> Unit, accountSection: @Composable () -> Unit = {})
                 }
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { renaming = true }) {
-                    Text(greeting(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         ProfileSettings.display, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                        Text(
-                            listenerTitle(stats, artistCount),
-                            Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    }
+                    // No earned title and no greeting. The app was naming him ("Deep in the
+                    // groove", "The loyalist") and wishing him a good evening, which is the app
+                    // talking about him rather than showing him what it knows. The counts below
+                    // are the interesting part; this space is the name and nothing else.
                     if (name.isBlank()) Text(
                         "Tap to add your name", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),

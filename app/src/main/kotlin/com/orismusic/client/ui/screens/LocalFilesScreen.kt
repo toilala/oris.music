@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -204,7 +205,22 @@ fun LocalFilesScreen(
                     "Oris needs access to audio files on this device to list and play them here.",
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                TextButton(onClick = { ask.launch(permission) }, modifier = Modifier.padding(top = 8.dp)) { Text("Allow access") }
+                // A filled control, not a line of grey text. The page's only way forward looked
+                // like a caption, so it read as an instruction with nothing behind it.
+                Row(
+                    Modifier.padding(top = 14.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurface)
+                        .clickable { ask.launch(permission) }
+                        .padding(horizontal = 20.dp, vertical = 11.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Allow access",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.background,
+                    )
+                }
             }
             files.isEmpty() -> EmptyState(LibraryIcons.Phone, "No local files", "Audio files saved on this device show up here.")
             else -> {

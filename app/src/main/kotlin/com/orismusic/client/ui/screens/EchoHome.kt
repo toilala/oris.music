@@ -143,11 +143,20 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
                     com.orismusic.client.settings.ProfileSettings.display, 36.dp,
                     Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onProfile),
                 )
+            } else if (com.orismusic.client.settings.ProfileSettings.name.isBlank()) {
+                // Nobody has set a name yet, so there is no initial to draw. This used to print the
+                // first letter of "Listener", which is where the lone "L" in the corner came from.
+                // Until there is a name, the corner carries the app's own mark.
+                Box(
+                    Modifier.clickable(onClick = onProfile).padding(horizontal = 8.dp, vertical = 6.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    com.orismusic.client.ui.screens.OrisLogo(Modifier.size(24.dp))
+                }
             } else {
                 // No disc behind it: the initial is the mark, on the page, with no fill.
                 Text(
-                    com.orismusic.client.settings.ProfileSettings.display.trim().take(1).uppercase()
-                        .ifBlank { "O" },
+                    com.orismusic.client.settings.ProfileSettings.display.trim().take(1).uppercase(),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
