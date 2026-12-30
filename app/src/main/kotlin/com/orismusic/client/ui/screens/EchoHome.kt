@@ -315,6 +315,10 @@ fun EchoGridItem(
     onLongClick: (() -> Unit)? = null,
     thumbModifier: Modifier = Modifier,
     onClick: () -> Unit,
+    // The card's words, when the page they sit on decides them. On Home the page is the cover's
+    // own colour, and the theme's ink there read as grey next to the same card above it: one
+    // element wearing two inks on one page. Null keeps the theme, for every page that is a page.
+    ink: Color? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val cover = com.orismusic.client.settings.HomeSettings.coverSize.dp(EchoDims.Grid.value.toInt())
@@ -334,10 +338,12 @@ fun EchoGridItem(
         Spacer(Modifier.height(6.dp))
         Text(
             title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+            color = ink ?: Color.Unspecified,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
         )
         if (!subtitle.isNullOrEmpty()) Text(
-            subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+            subtitle, style = MaterialTheme.typography.bodyMedium,
+            color = ink?.copy(alpha = 0.72f) ?: MaterialTheme.colorScheme.secondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

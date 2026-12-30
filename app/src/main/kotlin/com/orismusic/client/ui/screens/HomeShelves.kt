@@ -139,6 +139,8 @@ fun LazyListScope.listeningShelves(
     // What Quick picks is already showing above this. Two shelves with the same three songs in
     // the same order make Home look broken and make the second one pointless.
     alreadyShown: Set<String> = emptySet(),
+    // The page's ink, when the page is the cover's colour rather than the theme's surface.
+    ink: androidx.compose.ui.graphics.Color? = null,
 ) {
     val blocks = HashMap<HomeSection, LazyListScope.() -> Unit>()
     val uniqueShelves = shelves.distinctBy { it.artist.id }
@@ -168,6 +170,7 @@ fun LazyListScope.listeningShelves(
                     itemsIndexed(older, key = { _, s -> "rp-${s.id}" }) { i, s ->
                         EchoGridItem(
                             s.title, s.artist, s.thumbnail,
+                            ink = ink,
                             modifier = if (!scatter) Modifier else Modifier.graphicsLayer {
                                 rotationZ = if (i % 2 == 0) -3.5f else 3f
                                 translationY = if (i % 2 == 1) 6f.dp.toPx() else 0f
@@ -207,7 +210,7 @@ fun LazyListScope.listeningShelves(
                     EchoTitle(title = shelf.artist.title)
                     LazyRow {
                         items(shelf.songs.distinctBy { it.id }.take(12), key = { "bc-${shelf.artist.id}-${it.id}" }) { s ->
-                            EchoGridItem(s.title, s.artists.joinToString { it.name }, s.thumbnail, onClick = {
+                            EchoGridItem(s.title, s.artists.joinToString { it.name }, s.thumbnail, ink = ink, onClick = {
                                 val c = connection
                                 if (c != null) scope.launch { c.playQueue(MusicRadioQueue(shelf.artist.title, shelf.songs, s.id)) }
                                 com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()

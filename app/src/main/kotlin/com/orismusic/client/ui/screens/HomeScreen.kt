@@ -566,6 +566,9 @@ fun HomeScreen(
                     listeningShelves(
                         history, taste, shelves, playerConnection, onOpen, scope,
                         alreadyShown = quickPicks?.songs?.map { it.id }?.toSet() ?: emptySet(),
+                        // The shelves' card words take the page's ink, the same one the player
+                        // takes from its page: on this warm page the theme's ink read as grey.
+                        ink = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageColor),
                     )
                     (feed as? HomeFeedState.Ready)?.takeIf { HomeSettings.youtube }?.let { state ->
                         feedItems(state.page, newAlbums, playerConnection, onOpen, scope, quickPicks?.consumedShelf, subscribedArtists.map { it.name })
