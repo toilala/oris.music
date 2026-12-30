@@ -39,10 +39,11 @@ fun LyricsProviderSettings(onBack: () -> Unit) {
             Surface(shape = com.orismusic.client.ui.theme.OrisShapes.Panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val align = if(PlayerSettings.lyricsCentered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
-                    Text("Let the night unfold", Modifier.fillMaxWidth(), style = com.orismusic.client.ui.player.lyricReadingStyle(),
-                        color = MaterialTheme.colorScheme.onSurface, textAlign = align)
-                    Text("One song at a time", Modifier.fillMaxWidth(), style = com.orismusic.client.ui.player.lyricReadingStyle(),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = .25f), textAlign = align)
+                    // No invented lyrics. Two made-up lines used to sit here, which reads as filler
+                    // to anyone who knows the song they are looking at. Until a song is playing
+                    // there is nothing true to draw, so the card says exactly that.
+                    Text("No song playing", Modifier.fillMaxWidth(), style = com.orismusic.client.ui.player.lyricReadingStyle(),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = .45f), textAlign = align)
                 }
             }
             Text("Lyrics preview", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

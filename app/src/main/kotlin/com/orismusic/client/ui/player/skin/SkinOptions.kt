@@ -143,13 +143,13 @@ fun SkinOptionsSheet(skin: PlayerSkin, onDismiss: () -> Unit) {
 private fun sheetFaceState(): PlayerFaceState {
     val covers = PreviewCovers.all()
     return PlayerFaceState(
-        title = "Slow Orbit",
-        artist = "Fields of June",
+        title = "No song playing",
+        artist = "",
         artUrl = null,
         duration = 214_000L,
         playing = true,
         liked = true,
-        nextTitle = "Window Seat",
+        nextTitle = null,
         nextArtUrl = null,
         position = { 68_000L },
         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},

@@ -92,8 +92,10 @@ fun SkinChooser(
     // A screen about looks is judged on real artwork, so the card previews the song he is
     // playing. With nothing playing the sample stays, because an empty card judges nothing.
     val nowMeta = connection?.currentMetadata?.collectAsState()?.value
-    val nowTitle = nowMeta?.title?.toString().orEmpty().ifBlank { "Your next favourite" }
-    val nowArtist = nowMeta?.artist?.toString().orEmpty().ifBlank { "Artwork preview" }
+    // A song that is not playing has no title to show. The card says so instead of printing a
+    // made-up one, which is what "Your next favourite" was.
+    val nowTitle = nowMeta?.title?.toString().orEmpty()
+    val nowArtist = nowMeta?.artist?.toString().orEmpty()
     val nowArt = nowMeta?.artworkUri?.toString()
     val nowPlaying = connection?.isPlaying?.collectAsState()?.value ?: false
     val nowProgress = runCatching {
@@ -272,8 +274,8 @@ internal fun previewFaceState(
     connection: com.orismusic.client.playback.PlayerConnection? = null,
 ): PlayerFaceState {
     val meta = connection?.currentMetadata?.collectAsState()?.value
-    val title = meta?.title?.toString().orEmpty().ifBlank { "Slow Orbit" }
-    val artist = meta?.artist?.toString().orEmpty().ifBlank { "Fields of June" }
+    val title = meta?.title?.toString().orEmpty().ifBlank { "No song playing" }
+    val artist = meta?.artist?.toString().orEmpty()
     val art = meta?.artworkUri?.toString()
     return remember(page, title, artist, art) {
     PlayerFaceState(
@@ -283,7 +285,7 @@ internal fun previewFaceState(
         duration = meta?.durationMs?.takeIf { it > 0L } ?: 214_000L,
         playing = connection?.isPlaying?.value ?: true,
         liked = page % 2 == 0,
-        nextTitle = "Window Seat",
+        nextTitle = null,
         nextArtUrl = null,
         position = { runCatching { connection?.player?.currentPosition ?: 68_000L }.getOrDefault(68_000L) },
         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {}, onToggleLike = {},
