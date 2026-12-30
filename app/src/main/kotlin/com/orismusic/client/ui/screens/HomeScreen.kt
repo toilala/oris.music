@@ -389,7 +389,9 @@ fun HomeScreen(
                     contentPadding = PaddingValues(
                         // The dock is not part of the scaffold's inset, so its height is added here:
                         // without it the last shelf sat under the dock and was cut in half.
-                        bottom = 24.dp + 80.dp + maxOf(bottomInset, com.orismusic.client.ui.LocalBottomInset.current),
+                        // The dock plus a comfortable margin, so the last row can scroll clear of
+                        // the bar instead of resting under its icons.
+                        bottom = 24.dp + 104.dp + maxOf(bottomInset, com.orismusic.client.ui.LocalBottomInset.current),
                     ),
                     verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
@@ -429,21 +431,17 @@ fun HomeScreen(
                                 // third tile ends on the 12dp trailing inset, the same as the
                                 // leading one, and the fourth tile starts on the screen edge, so
                                 // no sliver of it shows and nothing is left half cut.
-                                val moodTileWidth = (((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 48) / 3f)).dp
+                                // A row of small chips, the mood's own word and nothing else. The
+                                // large tiles carried the service's artwork with its own type baked
+                                // in, which is the thing he rejected twice: it is someone else's
+                                // design sitting on his page.
                                 androidx.compose.foundation.lazy.LazyRow(
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    items(moods.take(8).size) { index ->
+                                    items(moods.take(14).size) { index ->
                                         val mood = moods[index]
-                                        EchoMoodTile(
-                                            label = mood.title,
-                                            stripe = mood.stripeColor,
-                                            browseId = mood.endpoint.browseId,
-                                            params = mood.endpoint.params,
-                                            onClick = { selectedMood = mood },
-                                            modifier = Modifier.width(moodTileWidth).height(104.dp),
-                                        )
+                                        EchoMoodChip(label = mood.title) { selectedMood = mood }
                                     }
                                 }
                             }
@@ -647,6 +645,27 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
         drawPath(arm, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(2.6f * k,
             cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawCircle(ink, radius = 3.5f * k, center = p(69f, 39f))
+    }
+}
+
+/** One mood, as a chip: an outline, the word, the page's ink. No artwork, no borrowed type. */
+@Composable
+private fun EchoMoodChip(label: String, onClick: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .border(1.dp, ink.copy(alpha = 0.22f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = ink,
+            maxLines = 1,
+        )
     }
 }
 
