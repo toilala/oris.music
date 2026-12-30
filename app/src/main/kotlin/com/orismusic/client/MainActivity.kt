@@ -1012,9 +1012,25 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
     val slide by androidx.compose.animation.core.animateFloatAsState(
         if (hidden) 1f else 0f, spring(1f, 260f), label = "dock hide",
     )
+    val pageColour = MaterialTheme.colorScheme.background
     androidx.compose.foundation.layout.Box(
         Modifier.fillMaxWidth().stableNavigationBarsPadding()
             .padding(top = if (wide) 10.dp else 4.dp, bottom = com.orismusic.client.settings.NavSettings.lift.bottom.dp)
+            // The page fades into the bar. Without this, a row scrolling past ran straight under
+            // the icons and read as text behind a bar rather than as a page ending.
+            .drawBehind {
+                val fade = 44.dp.toPx()
+                drawRect(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to androidx.compose.ui.graphics.Color.Transparent,
+                        1f to pageColour,
+                        startY = -fade,
+                        endY = 0f,
+                    ),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, -fade),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height + fade),
+                )
+            }
             .graphicsLayer { translationY = slide * (size.height + 80.dp.toPx()) },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
