@@ -1226,16 +1226,30 @@ private fun ShortcutGrid(lead: List<LibItem>, onOpen: (LibItem) -> Unit) {
         }
         return
     }
-    // One band of bare marks, six across, the word under the icon: the shortcuts are a way in, not
-    // a menu that pushes the music below the fold. Six fit a row on a phone; more wrap to another
-    // row of six, and nothing has a fill or a corner.
+    // One band of bare marks, the word under the icon: the shortcuts are a way in, not a menu that
+    // pushes the music below the fold. Six fit a row only while the longest word still fits its
+    // column; when it does not, three across, so no word is ever broken in half.
+    val labelStyle = androidx.compose.ui.text.TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 14.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.1).sp,
+    )
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val sixAcross = (screenWidth - 44) / 6f
+    val widestWord = lead.maxOfOrNull { entry ->
+        entry.title.split(' ').maxOfOrNull { word -> measurer.measure(text = word, style = labelStyle).size.width } ?: 0
+    } ?: 0
+    val columns = if (widestWord / density.density <= sixAcross) 6 else 3
     Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        lead.chunked(6).forEachIndexed { row, group ->
+        lead.chunked(columns).forEachIndexed { row, group ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 group.forEachIndexed { i, e ->
-                    Box(Modifier.weight(1f).entrance(row * 6 + i)) { ShortcutCard(e, Modifier.fillMaxWidth(), onOpen) }
+                    Box(Modifier.weight(1f).entrance(row * columns + i)) { ShortcutCard(e, Modifier.fillMaxWidth(), onOpen) }
                 }
-                repeat(6 - group.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
