@@ -553,9 +553,10 @@ class MainActivity : ComponentActivity() {
                                 MainTab.Search -> SearchScreen(
                                     connection = connection,
                                     onOpen = { t -> openScope.launch { com.orismusic.client.ui.screens.openOrPlay(t, connection) { detail = it; detailBack = null } } },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .stableStatusBarsPadding(),
+                                    // No status bar padding here: it pushed the whole page down and left
+                                    // the window's black showing above it. The page paints its own
+                                    // colour to the top edge, the way Home and the library do.
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                                 MainTab.Library -> com.orismusic.client.ui.screens.LibraryScreen(
                                     connection = connection,
