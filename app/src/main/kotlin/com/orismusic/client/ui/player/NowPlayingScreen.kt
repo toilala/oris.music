@@ -209,6 +209,13 @@ fun NowPlayingScreen(
     val title = tagOverride?.title ?: metadata?.title?.toString().orEmpty()
     val artist = tagOverride?.artist ?: metadata?.artist?.toString().orEmpty()
     val artistId = metadata?.extras?.getString("artist_id")
+    // The player is a page painted from the cover, so its ink is decided by that page's
+    // brightness like every other page. Without this the theme's ink followed the phone, and on a
+    // dark saturated cover in light mode the title was the page: 0,53,0 on 1,60,2, 1.09 to 1.
+    val playerPage = com.orismusic.client.ui.player.skin.rememberContentPage(art, null)
+    androidx.compose.runtime.SideEffect {
+        com.orismusic.client.ui.player.skin.PageTone.colour = playerPage
+    }
 
     val transition = com.orismusic.client.ui.player.rememberPlayerPageTransition()
     val deckState = remember { com.orismusic.client.ui.player.PlayerDeckState() }
