@@ -199,6 +199,14 @@ fun OrisTheme(
             onBackground = ink,
             onSurface = ink,
             onSurfaceVariant = ink.copy(alpha = 0.72f),
+            // State marks too: a filled heart, a ticked row, a selected chip. They were drawn in
+            // the theme's primary, which on a phone in light mode is dark, so a liked song's heart
+            // was a dark shape on a dark page. On a page painted from a cover the reading colour
+            // is the page's ink, filled or not.
+            primary = ink,
+            onPrimary = pageTone,
+            secondary = ink.copy(alpha = 0.85f),
+            onSecondary = pageTone,
             outline = ink.copy(alpha = 0.34f),
             outlineVariant = ink.copy(alpha = 0.14f),
         )
