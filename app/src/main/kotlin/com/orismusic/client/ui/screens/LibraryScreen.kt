@@ -84,7 +84,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import com.orismusic.client.ui.components.SongRow
-import com.orismusic.client.ui.components.artworkTintBackdrop
 import com.orismusic.client.ui.components.Artwork
 import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.entrance
@@ -523,8 +522,9 @@ fun LibraryScreen(
     }
     val titleShown by remember { androidx.compose.runtime.derivedStateOf { barFade > 0.5f } }
     Box(modifier = modifier) {
-        // the tint of the last played song paints the page, only the list records into the glass
-        Box(Modifier.fillMaxSize().background(pageColor).artworkTintBackdrop(history.firstOrNull()?.thumbnail))
+        // the page is one flat colour from the held cover, the same at the top as at the bottom: the
+        // old artwork wash painted the cover's tint over it and walked the page to black by mid-list
+        Box(Modifier.fillMaxSize().background(pageColor))
         // In the Look the list's own viewport ends above the two bands, so no row is ever sliced
         // by the mini player; the default look still scrolls under the frost.
         // The strip of paper between the end of the list and the band is what stops a cut row
@@ -1085,21 +1085,18 @@ fun LibraryScreen(
         // the queue sits on its own floating button above the bottom bar
         if (openPlaylist == null && openGroup == null && !com.orismusic.client.settings.AppearanceSettings.brutalist) {
             val fabListBottom = com.orismusic.client.ui.bottomInsetPadding().calculateBottomPadding()
-            // The queue button is the one thing that floats over the page; in the Look it is a
-            // square of paper with an ink rule, so it belongs to the page instead of hovering on it.
-            val fabLook = com.orismusic.client.settings.AppearanceSettings.brutalist
+            // The queue is a bare mark on the page, not a filled circle floating over it: same 52dp
+            // touch target, no fill and no corner, so it belongs to the page like every other mark.
             Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = fabListBottom + 12.dp).size(52.dp)
-                    .clip(if (fabLook) androidx.compose.ui.graphics.RectangleShape else androidx.compose.foundation.shape.CircleShape)
-                    .background(if (fabLook) androidx.compose.ui.graphics.Color(0xFFF7F4EE) else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .then(if (fabLook) Modifier.border(1.dp, androidx.compose.ui.graphics.Color(0xFF101010)) else Modifier)
                     .clickable(onClick = onQueue),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     com.orismusic.client.ui.theme.OrisIcons.QueueMusic,
                     contentDescription = "Queue",
-                    tint = if (fabLook) androidx.compose.ui.graphics.Color(0xFF101010) else MaterialTheme.colorScheme.onSurface,
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }
