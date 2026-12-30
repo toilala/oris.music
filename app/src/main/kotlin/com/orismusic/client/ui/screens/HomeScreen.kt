@@ -396,6 +396,12 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
                     item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
+                    // The four places he goes, in the slot above the moods. Same marks and same
+                    // words as the library's shortcut band, so the two read as one control in two
+                    // places rather than two designs.
+                    if (selectedMood == null && selectedChip == null) item(key = "home-shortcuts") {
+                        HomeShortcutRow { key -> HomeShortcuts.pending = key }
+                    }
                     // The moods are the tiles below, so there is no second row of them up here: one
                     // row, one way in. What stays is the way back out of a picked shelf, because a
                     // shelf replaces the feed and the back gesture was the only way home, and the
@@ -644,6 +650,47 @@ fun OrisLogo(modifier: Modifier = Modifier, tint: androidx.compose.ui.graphics.C
         drawPath(arm, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(2.6f * k,
             cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         drawCircle(ink, radius = 3.5f * k, center = p(69f, 39f))
+    }
+}
+
+/** Set by Home's shortcut row, read once by the library when it opens: the key is one of the
+ *  library's own shortcut ids ("@liked", "@downloads", "@local", "@replay"). */
+object HomeShortcuts {
+    var pending: String? = null
+}
+
+/** The four shortcuts, as one band of bare marks with a word under each. */
+@Composable
+private fun HomeShortcutRow(onPick: (String) -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val entries = listOf(
+        Triple("@liked", "Liked", com.orismusic.client.ui.theme.OrisIcons.Favorite),
+        Triple("@downloads", "Downloaded", com.orismusic.client.ui.theme.OrisIcons.Download),
+        Triple("@local", "Local", com.orismusic.client.ui.theme.LibraryIcons.Phone),
+        Triple("@replay", "Replay", com.orismusic.client.ui.theme.OrisIcons.Replay),
+    )
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        entries.forEach { (key, label, glyph) ->
+            androidx.compose.foundation.layout.Column(
+                Modifier.weight(1f).clickable { onPick(key) }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(glyph, contentDescription = null, tint = ink.copy(alpha = 0.9f), modifier = Modifier.size(22.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    label,
+                    color = ink.copy(alpha = 0.92f),
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    letterSpacing = (-0.1).sp,
+                    maxLines = 2,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
