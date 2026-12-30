@@ -355,7 +355,7 @@ fun HomeScreen(
     val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
     // Home wears what is playing: the same lifted page colour the player builds from the cover, so
     // the page and the player are one surface rather than two themes.
-    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(homeArt, null).page
+    val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(homeArt)
     Scaffold(
         modifier = modifier,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,

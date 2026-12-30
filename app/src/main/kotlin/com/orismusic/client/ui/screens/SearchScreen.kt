@@ -382,7 +382,7 @@ fun SearchScreen(
         if (heldArt.value == null) heldArt.value = chosenArt
         else if (playingArt != null && playingArt != heldArt.value) heldArt.value = playingArt
     }
-    val pageColor = com.orismusic.client.ui.player.skin.rememberPlayerField(heldArt.value ?: chosenArt, null).page
+    val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(heldArt.value ?: chosenArt)
     Scaffold(modifier = modifier, containerColor = pageColor) { innerPadding ->
         val searchGlass = remember { com.orismusic.client.ui.glass.GlassState() }
         val suggestState = androidx.compose.foundation.lazy.rememberLazyListState()
