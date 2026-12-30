@@ -440,6 +440,7 @@ class MainActivity : ComponentActivity() {
                                                     onExpand = { navigation = navigation.openPlayer() },
                                                     onCoverBounds = { if (morph.value < 0.01f) miniCover = it },
                                                     wide = true,
+                                                    docked = !navHidden,
                                                 )
                                             }
                                             androidx.compose.animation.AnimatedVisibility(

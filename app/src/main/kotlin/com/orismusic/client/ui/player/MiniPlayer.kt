@@ -23,6 +23,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -90,6 +93,7 @@ fun MiniPlayer(
     onCoverBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
     embedded: Boolean = false,
     wide: Boolean = false,
+    docked: Boolean = false,
 ) {
     val metadata = connection.currentMetadata.collectAsState().value
     if (metadata == null) {
@@ -166,7 +170,16 @@ fun MiniPlayer(
     val accent = onPill
 
     val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
-    val pillShape = RoundedCornerShape(com.orismusic.client.settings.NavSettings.miniShape.radius)
+    // Alone at the foot of the page the pill is a capsule. Sitting against the dock its ends have
+    // to be square, or a round end meets a straight bar and looks like a mistake. The radius is
+    // animated between the two so it settles instead of snapping, on the app's own spring.
+    val cornerTarget = if (docked) 8.dp else 28.dp
+    val corner by androidx.compose.animation.core.animateDpAsState(
+        cornerTarget,
+        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 320f),
+        label = "pill corner",
+    )
+    val pillShape = RoundedCornerShape(corner)
     Box(
         modifier = modifier
             .then(if (embedded || wide) Modifier.fillMaxWidth() else Modifier.widthIn(max = 340.dp))
@@ -224,9 +237,8 @@ fun MiniPlayer(
                 val track = 2.dp.toPx()
                 // The line lives inside the pill, not across its feet: it starts and ends where the
                 // corner curve has finished, so it can never poke out of the shape it belongs to.
-                val corner = com.orismusic.client.settings.NavSettings.miniShape.radius / 100f *
-                    minOf(size.width, size.height)
-                val left = corner * 0.9f
+                val curve = corner.toPx()
+                val left = curve * 0.9f
                 val right = size.width - left
                 val y = size.height - track / 2f
                 drawLine(
@@ -267,23 +279,22 @@ fun MiniPlayer(
             .pressTiltClickable(onExpand, pressedScale = 0.97f, maxTiltDegrees = 6f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.height(56.dp).padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The sleeve, square and clean. The ring that used to sit around it made the artwork
-            // look like a button; the progress lives on the foot of the pill now.
-            val coverShape = RoundedCornerShape(8.dp)
+            // The cover is the pill's leading end, not a thumbnail sitting in it: full height, no
+            // gap, its own corners taken from the pill's, so the artwork and the bar are one object.
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(40.dp).graphicsLayer {
+                modifier = Modifier.fillMaxHeight().width(56.dp).graphicsLayer {
                     val d = offX.value
                     translationX = d * 0.3f
                     rotationZ = d * 0.12f
                     val k = 1f - (abs(d) / 900f).coerceAtMost(0.25f)
                     scaleX = k; scaleY = k
-                }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) }.clip(coverShape),
+                }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) },
             ) {
-                Artwork(artwork, Modifier.size(40.dp), coverShape, metadata.title?.toString(), px = 200, share = true)
+                Artwork(artwork, Modifier.fillMaxSize(), RectangleShape, metadata.title?.toString(), px = 300, share = true)
             }
             Spacer(Modifier.width(14.dp))
             Column(
@@ -324,35 +335,24 @@ fun MiniPlayer(
                     )
                 }
             }
-            Spacer(Modifier.width(4.dp))
-            val canSkipPrevious by connection.canSkipPrevious.collectAsState()
-            val canSkipNext by connection.canSkipNext.collectAsState()
-            // The one play key: the filled disc with the mark cut out of it, the same object the
-            // faces carry, so the app has one play button and not three.
+            // One bare play at the trailing end: no disc, no fill, no second transport mark. The
+            // pill is a bar with a cover, a song and one way to start it.
             val ended = playbackState == Player.STATE_ENDED
-            com.orismusic.client.ui.player.skin.FacePlayKey(
-                playing = isPlaying || ended,
-                ink = accent,
-                page = pillColor,
-                onClick = {
+            Box(
+                Modifier.size(44.dp).pressClickable({
                     if (ended) {
                         connection.player.seekTo(0, 0)
                         connection.player.playWhenReady = true
                     } else { pillTick(); connection.togglePlayPause() }
-                },
-                diameter = 40,
-            )
-            Spacer(Modifier.width(10.dp))
-            // Next wears the face's skip mark, bar and all, instead of a bare double wedge.
-            Box(
-                Modifier.size(32.dp).clip(CircleShape)
-                    .pressClickable({ if (canSkipNext) { pillTick(); connection.seekToNext() } }, 0.92f),
+                }, 0.90f),
                 contentAlignment = Alignment.Center,
             ) {
-                com.orismusic.client.ui.player.skin.SkipMark(
-                    back = false,
-                    tint = if (canSkipNext) onPill else onPill.copy(alpha = 0.35f),
-                    size = 22,
+                Icon(
+                    if (isPlaying || ended) androidx.compose.material.icons.Icons.Rounded.Pause
+                    else androidx.compose.material.icons.Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying || ended) "Pause" else "Play",
+                    tint = onPill,
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }
