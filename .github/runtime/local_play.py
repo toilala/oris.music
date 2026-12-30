@@ -13,7 +13,9 @@ import struct
 import time
 import wave
 
+import re
 from nav_shots import *
+from playback_check import tree
 
 TONE = '/sdcard/Music/Oris motion test.wav'
 
@@ -68,9 +70,30 @@ def open_local_files():
         print('ALLOW_SKIPPED %s' % type(err).__name__, flush=True)
 
 
+def tap_contains(part, seconds=15):
+    """Tap the first node whose text or description contains part. The file row's label carries the
+    extension, so an exact match on the bare title found nothing and the fixture never played."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for node in tree().iter('node'):
+            text = (node.get('text') or '') + ' ' + (node.get('content-desc') or '')
+            if part.lower() in text.lower() and node.get('bounds'):
+                b = list(map(int, re.findall(r'\d+', node.get('bounds'))))
+                adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2))
+                time.sleep(1)
+                return text.strip()
+        time.sleep(1)
+    raise AssertionError('no node containing %r' % part)
+
+
 def play_local():
-    tap('Oris motion test', pkg=PKG)
-    time.sleep(4)
+    # Local files opens on its folder list; the tone lives one level in.
+    folder = tap_contains('Music', seconds=12)
+    print('FOLDER %s' % folder, flush=True)
+    time.sleep(3)
+    row = tap_contains('motion', seconds=12)
+    print('ROW %s' % row, flush=True)
+    time.sleep(5)
 
 
 adb('wait-for-device')
@@ -85,6 +108,6 @@ shot('playing', play_local)
 shot('playing_page', lambda: screen('pass_playing'))
 shot('back_home', lambda: (adb('shell', 'input', 'keyevent', '4'), time.sleep(3),
                            screen('pass_playing_home')))
-shot('player_open', lambda: (tap('Oris motion test', pkg=PKG), time.sleep(3),
+shot('player_open', lambda: (tap_contains('motion', seconds=12), time.sleep(4),
                              screen('pass_playing_player')))
 print('LOCAL PLAY DONE', flush=True)
