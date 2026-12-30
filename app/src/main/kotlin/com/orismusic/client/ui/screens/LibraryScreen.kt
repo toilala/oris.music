@@ -674,7 +674,7 @@ fun LibraryScreen(
             val playlistHero = !lookNow
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = openedState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = if (playlistHero) 0.dp else listTop, bottom = listBottom)) {
+                    top = listTop, bottom = listBottom)) {
                 if (playlistHero) item(key = "hero") {
                     GroupHero(
                         art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
@@ -926,12 +926,12 @@ fun LibraryScreen(
         } else {
             val shown = (if (section == 0 && 0 in dlOnly) songs.filter { it.id in savedIds } else songs).matching(query)
             val playable = shown.matchedForPlayback()
-            // An album or an artist opens on its own cover, which starts at the top of the page
-            // instead of below the bar, so the list gives up its top inset on that page.
+            // An album or an artist opens on its own cover. The cover starts under the tab strip
+            // rather than behind it: art under the title bar and the tabs made both unreadable.
             val groupHero = openGroup != null && (section == 4 || section == 5) && !lookNow
             LazyColumn(modifier = Modifier.fillMaxSize().stableStatusBarsPadding(), state = songsState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    top = if (groupHero) 0.dp else listTop, bottom = listBottom)) {
+                    top = listTop, bottom = listBottom)) {
                 if (groupHero) item(key = "hero") {
                     GroupHero(
                         art = shown.firstOrNull { !it.thumbnail.isNullOrBlank() }?.thumbnail,
@@ -1125,13 +1125,12 @@ fun LibraryScreen(
                     LibraryTab("History", history.size, section == 1) { pickTab(1) }
                     LibraryTab("Downloads", saved.size, section == 3) { pickTab(3) }
                 }
-                // Always drawn: gating it on the scroll state read false while the strip composed,
-                // so the fade never appeared and the last tab stayed cut.
+                // Always drawn, at a size of its own: a fade sized by matchParentSize never showed
+                // up, and the last tab stayed cut mid-word at the edge.
                 Box(
-                    Modifier.align(Alignment.CenterEnd).matchParentSize().background(
+                    Modifier.align(Alignment.CenterEnd).width(44.dp).height(40.dp).background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                             0f to pageColor.copy(alpha = 0f),
-                            0.78f to pageColor.copy(alpha = 0f),
                             1f to pageColor,
                         ),
                     ),
