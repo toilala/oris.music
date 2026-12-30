@@ -156,9 +156,8 @@ private fun sheetFaceState(): PlayerFaceState {
         onCollapse = {}, onOpenQueue = {}, onOpenLyrics = {}, onOpenTray = {}, onOpenChooser = {},
         previewArt = covers[0],
         previewArtNext = covers[1],
-        lyricLines = listOf(
-            com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
-            com.orismusic.client.lyrics.LyricLine(66_000L, "round the corners of the sun"),
-        ),
+        // Nothing is playing, so there is no line to draw. This surface ships: a made-up lyric
+        // here would be invented copy in the app itself, which is exactly what was swept out.
+        lyricLines = emptyList(),
     )
 }

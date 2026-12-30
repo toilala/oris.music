@@ -155,15 +155,16 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 modifier = Modifier.artistTap(state),
             )
 
+            // The words under the song's name, centred and at a size that reads at arm's length:
+            // under the transport they were small, left aligned, and read as a caption on a button.
+            Spacer(Modifier.height(10.dp))
+            LyricLine(state, ink)
             Spacer(Modifier.height(18.dp))
             // The handle takes the page's own colour: the played part of the line is white here,
             // and a white disc on a white line is not a handle, it is a gap in the paint.
             FaceSeek(state, ink, ink, showTimes = true, timeLeft = true, elapsed = false, thumbInk = page)
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
-            // The words are one quiet line under the controls, not a button in the row below them.
-            Spacer(Modifier.height(10.dp))
-            LyricLine(state, ink)
             Spacer(Modifier.height(12.dp))
             FaceFoot(
                 state, ink, Color(0xFF101010),
@@ -247,6 +248,8 @@ private fun Modifier.footFade(page: Color): Modifier = this
 /** One line of the song, the way the v3.0.1 player carried it: present, never a wall of text. */
 @Composable
 private fun LyricLine(state: PlayerFaceState, ink: Color) {
-    FaceLyricLine(state, ink, 14)
+    // Under the name, centred, and a step bigger than it was: he asked for the words to sit with
+    // the song rather than under the controls.
+    FaceLyricLine(state, ink, 17, center = true)
 }
 

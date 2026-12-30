@@ -44,13 +44,15 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                 }
                 val faceState = remember {
                     PlayerFaceState(
-                        title = "Slow Orbit",
-                        artist = "Fields of June",
+                        // A debug surface, not a song: the frame has to show a face with words in
+                        // its slots, and a made-up title would be copy the app never ships.
+                        title = "Preview",
+                        artist = "",
                         artUrl = null,
                         duration = 214_000L,
                         playing = true,
                         liked = true,
-                        nextTitle = "Window Seat",
+                        nextTitle = null,
                         nextArtUrl = null,
                         position = { 68_000L },
                         onPlayPause = {}, onNext = {}, onPrevious = {}, onSeekTo = {},
@@ -59,9 +61,9 @@ class PlayerSkinCheckActivity : ComponentActivity() {
                         previewArt = pushedCover ?: covers[artIndex],
                         previewArtNext = covers[(artIndex + 1) % covers.size],
                         lyricLines = listOf(
-                            com.orismusic.client.lyrics.LyricLine(58_000L, "Slow orbit, carry it along"),
-                            com.orismusic.client.lyrics.LyricLine(66_000L, "round the corners of the sun"),
-                            com.orismusic.client.lyrics.LyricLine(78_000L, "and the windows all stay dark"),
+                            // The label, not a lyric: this surface exists to show where the line
+                            // sits, and it must not invent words to do it.
+                            com.orismusic.client.lyrics.LyricLine(58_000L, "Lyric line"),
                         ),
                     )
                 }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -387,7 +388,13 @@ private val SettleSpring = androidx.compose.animation.core.spring<androidx.compo
  * on this screen, so it is the one place where a cut reads as a stutter.
  */
 @Composable
-internal fun FaceLyricLine(state: PlayerFaceState, ink: Color, fontSize: Int = 14) {
+internal fun FaceLyricLine(
+    state: PlayerFaceState,
+    ink: Color,
+    fontSize: Int = 14,
+    // Centred when the face puts the words under the song's name rather than under its controls.
+    center: Boolean = false,
+) {
     if (state.lyricLines.isEmpty()) return
     val at = state.position() - state.lyricOffsetMs
     val line = state.lyricLines.lastOrNull { (it.timeMs ?: -1L) <= at }?.text?.trim().orEmpty()
@@ -412,6 +419,7 @@ internal fun FaceLyricLine(state: PlayerFaceState, ink: Color, fontSize: Int = 1
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            textAlign = if (center) TextAlign.Center else TextAlign.Start,
             modifier = Modifier.fillMaxWidth(),
         )
     }
