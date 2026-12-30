@@ -60,6 +60,16 @@ def dump_tree(name):
     print('TREE %s %d' % (name, len(text)), flush=True)
 
 
+def same(name, other):
+    """True when two frames came out byte for byte the same, which means the tap that was meant to
+    move the app did not move it and the frame proves nothing."""
+    a, b = OUT + '/pass_' + name + '.png', OUT + '/pass_' + other + '.png'
+    try:
+        return open(a, 'rb').read() == open(b, 'rb').read()
+    except OSError:
+        return False
+
+
 def shot(name, fn):
     try:
         fn()
@@ -103,14 +113,22 @@ def pass_shots(tag):
     # The end of the scroll is where the dock clearance shows, and the top of the page never can.
     shot('home_end_' + tag, lambda: (to_bottom(), screen('pass_home_end_' + tag)))
     shot('back_to_top_' + tag, lambda: to_top())
-    shot('library_' + tag, lambda: (tap('Library', pkg=PKG), time.sleep(3), screen('pass_library_' + tag)))
-    shot('albums_' + tag, lambda: (tap('Albums 3', pkg=PKG), time.sleep(1.8), screen('pass_albums_' + tag)))
+    # The library remembers which sub-tab was last open across launches, so the two passes opened on
+    # different screens and the pair proved nothing. The sub-tab is named here, in both passes.
+    shot('library_' + tag, lambda: (tap('Library', pkg=PKG), time.sleep(2.5), tap('Playlists', pkg=PKG),
+                                    time.sleep(2.5), screen('pass_library_' + tag)))
+    shot('albums_' + tag, lambda: (tap('Albums', pkg=PKG), time.sleep(1.8), screen('pass_albums_' + tag)))
     shot('album_' + tag, lambda: (tap('Frame album 1', pkg=PKG), time.sleep(3), screen('pass_album_' + tag)))
     shot('album_tree_' + tag, lambda: dump_tree('album_tree_' + tag))
     shot('search_' + tag, lambda: (tap('Search', pkg=PKG), time.sleep(3), screen('pass_search_' + tag)))
     # Settings opens from the library's header: it is a page like any other and takes the same ink.
-    shot('settings_' + tag, lambda: (tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
+    # Back out of search first, then the library, then the header: last pass the tap never landed and
+    # the run published no settings frame at all, which is worse than a wrong one.
+    shot('settings_' + tag, lambda: (adb('shell', 'input', 'keyevent', '4'), time.sleep(1.5),
+                                     tap('Library', pkg=PKG), time.sleep(2.5), tap('Settings', pkg=PKG),
                                      time.sleep(2.5), screen('pass_settings_' + tag)))
+    shot('settings_check_' + tag, lambda: (
+        print('SHOT_SAME settings vs library' if same('settings_' + tag, 'library_' + tag) else 'SHOT_OK settings', flush=True)))
     shot('settings_end_' + tag, lambda: (to_bottom(6), screen('pass_settings_end_' + tag)))
 
 
