@@ -6,7 +6,13 @@ package com.orismusic.client.ui.player
 
 import com.orismusic.client.ui.components.glassBody
 import com.orismusic.client.ui.theme.OrisMotion
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -347,13 +353,28 @@ fun MiniPlayer(
                 }, 0.90f),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    if (isPlaying || ended) androidx.compose.material.icons.Icons.Rounded.Pause
-                    else androidx.compose.material.icons.Icons.Rounded.PlayArrow,
-                    contentDescription = if (isPlaying || ended) "Pause" else "Play",
-                    tint = onPill,
-                    modifier = Modifier.size(26.dp),
-                )
+                // The mark squashes into the next one instead of swapping on the frame: the
+                // outgoing glyph shrinks under a spring, the incoming one springs up to size, and
+                // a short crossfade keeps the swap from flickering.
+                val mark = if (isPlaying || ended) androidx.compose.material.icons.Icons.Rounded.Pause
+                else androidx.compose.material.icons.Icons.Rounded.PlayArrow
+                AnimatedContent(
+                    targetState = mark,
+                    transitionSpec = {
+                        (fadeIn(OrisMotion.micro()) +
+                            scaleIn(OrisMotion.pressRelease(), initialScale = 0.62f)).togetherWith(
+                            fadeOut(OrisMotion.micro()) +
+                                scaleOut(OrisMotion.pressSquish(), targetScale = 0.62f))
+                    },
+                    label = "pill mark",
+                ) { glyph ->
+                    Icon(
+                        glyph,
+                        contentDescription = if (glyph == androidx.compose.material.icons.Icons.Rounded.Pause) "Pause" else "Play",
+                        tint = onPill,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
         }
     }
