@@ -425,10 +425,14 @@ fun HomeScreen(
                                 // and the trailing space lets the last tile come fully into view.
                                 // Three whole tiles fill the width: the row never ends on a half tile,
                                 // which is what a fade kept failing to hide.
-                                val moodTileWidth = (((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 52) / 3f)).dp
+                                // Three tiles and their two 12dp gutters fill the row exactly: the
+                                // third tile ends on the 12dp trailing inset, the same as the
+                                // leading one, and the fourth tile starts on the screen edge, so
+                                // no sliver of it shows and nothing is left half cut.
+                                val moodTileWidth = (((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 48) / 3f)).dp
                                 androidx.compose.foundation.lazy.LazyRow(
                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     items(moods.take(8).size) { index ->
                                         val mood = moods[index]
