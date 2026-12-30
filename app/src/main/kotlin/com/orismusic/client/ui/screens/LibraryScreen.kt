@@ -1628,7 +1628,7 @@ private fun LibraryTools(
             if (sortLabel != null) {
                 var open by remember { mutableStateOf(false) }
                 Box {
-                    PillTab("Sort: $sortLabel", false) { open = true }
+                    ControlChip("Sort: $sortLabel", false, chevron = true) { open = true }
                     androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                         options.forEach { (key, label) ->
                             androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onPick(key) })
@@ -1636,7 +1636,7 @@ private fun LibraryTools(
                     }
                 }
             }
-            if (downloaded != null) PillTab("Downloaded", downloaded, onDownloaded)
+            if (downloaded != null) ControlChip("Downloaded", downloaded, chevron = false, onClick = onDownloaded)
             }
         }
         if (searching) {
@@ -1803,6 +1803,43 @@ private fun LibraryTab(title: String, count: Int, selected: Boolean, onClick: ()
     // at the edge however the fade is drawn. The labels carry the tabs; the counts live on the
     // rows themselves, where they belong to the thing being counted.
     PillTab(title, selected, onClick)
+
+/** A control, not a tab. The sort row used the tab switcher's language, a bare label with a rule
+ *  under the active one, so "Sort: Your order" read as a heading with nothing to press. This is
+ *  the same shape as the app's other chips: an outline you can see, and a chevron when it opens
+ *  something. The brutalist Look keeps its bare rule style. */
+@Composable
+internal fun ControlChip(text: String, selected: Boolean, chevron: Boolean, onClick: () -> Unit) {
+    if (com.orismusic.client.settings.AppearanceSettings.brutalist) {
+        PillTab(text, selected, onClick)
+        return
+    }
+    val ink = MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.Row(
+        Modifier.clip(RoundedCornerShape(50))
+            .border(1.dp, ink.copy(alpha = if (selected) 0.55f else 0.22f), RoundedCornerShape(50))
+            .background(if (selected) ink.copy(alpha = 0.07f) else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) ink else ink.copy(alpha = 0.82f),
+            maxLines = 1,
+        )
+        if (chevron) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                com.orismusic.client.ui.theme.OrisIcons.KeyboardArrowDown,
+                contentDescription = null,
+                tint = ink.copy(alpha = 0.6f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
 
 /** The compact rounded pill used for tab and mode switchers. */
 @Composable
