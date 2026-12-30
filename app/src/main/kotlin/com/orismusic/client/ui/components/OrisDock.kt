@@ -72,7 +72,10 @@ fun OrisDock(
     embedded: Boolean = false,
     wide: Boolean = false,
 ) {
-    val effect = NavSettings.effect
+    // The dock is part of the page now: no card, no capsule, no border. The active tab is full
+    // ink with a small dot under it and the others sit back at 45 percent, so the whole bar
+    // disappears into the page instead of sitting on it as a second object.
+    val effect = NavEffect.Dot
     // Icons only: the label toggle is gone, so the dock keeps one fixed height.
     // 48 plus the body's own 4dp padding on each side is 56: the same height as the pill
     // above it, so the two read as one instrument instead of two capsules.
@@ -133,21 +136,7 @@ fun OrisDock(
     Box(
         Modifier
             .fillMaxWidth()
-            .then(
-                if (embedded) Modifier
-                else Modifier
-                    .shadow(if (wide) 10.dp else 0.dp, shape, clip = false)
-                    .then(if (NavSettings.style == NavStyle.Glass) Modifier.glassBody(shape, body.copy(alpha = 0.5f), body) else Modifier.clip(shape).background(body))
-                    .border(
-                        BorderStroke(
-                            1.dp,
-                            if (dark) Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)))
-                            else Brush.verticalGradient(listOf(scheme.surfaceContainerLowest.copy(alpha = 0.9f), scheme.outlineVariant.copy(alpha = 0.5f))),
-                        ),
-                        shape,
-                    ),
-            )
-            .padding(4.dp),
+            .padding(vertical = 4.dp),
     ) {
         if (effect != NavEffect.Dot) {
             val lensBaseW = (effTabW - lensInset * 2).coerceAtLeast(20.dp)
@@ -182,8 +171,12 @@ fun OrisDock(
                 val pressSrc = remember { MutableInteractionSource() }
                 val pressed by pressSrc.collectIsPressedAsState()
                 val pressScale by animateFloatAsState(if (pressed) 0.82f else 1f, OrisMotion.press(), label = "tab press")
-                val activeTint = if (effect == NavEffect.Dot) accent else onAccent
-                val tint by animateColorAsState(if (active) activeTint else if (wide) scheme.onSurface.copy(alpha = 0.8f) else scheme.onSurfaceVariant, label = "tint")
+                // Full ink for the tab you are on, 45 percent for the rest: the bar reads as one
+                // row of marks on the page, with nothing drawn around the active one.
+                val tint by animateColorAsState(
+                    if (active) scheme.onSurface else scheme.onSurface.copy(alpha = 0.45f),
+                    label = "tint",
+                )
                 Column(
                     Modifier.width(effTabW).height(tabH)
                         // The tab itself carries the accessible name: a clickable control must
