@@ -98,10 +98,25 @@ internal fun contentPage(colour: Color): Color {
     return Color.hsl(hue * 360f, saturation.coerceIn(0f, 0.40f), minOf(lightness, 0.16f))
 }
 
+/**
+ * The page colour of whichever content screen is on screen. Every content page already calls
+ * rememberContentPage, so the colour is published from there instead of being threaded through
+ * as a parameter. The dock's scrim reads it, so the fade under the bar ends on the page's own
+ * colour rather than the theme's black.
+ */
+internal object PageTone {
+    private val state = androidx.compose.runtime.mutableStateOf(Color.Unspecified)
+    var colour: Color
+        get() = state.value
+        set(value) { state.value = value }
+}
+
 @Composable
 internal fun rememberContentPage(artUrl: String?, preview: ImageBitmap? = null): Color {
     val tone = rememberCoverTone(artUrl, preview)
-    return animateColorAsState(contentPage(WashColour.page(tone.dominant)), tween(700), label = "content page").value
+    val page = animateColorAsState(contentPage(WashColour.page(tone.dominant)), tween(700), label = "content page").value
+    androidx.compose.runtime.SideEffect { PageTone.colour = page }
+    return page
 }
 
 @Composable

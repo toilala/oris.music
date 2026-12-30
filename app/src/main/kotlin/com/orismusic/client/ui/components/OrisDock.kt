@@ -160,7 +160,7 @@ fun OrisDock(
             Box(
                 Modifier
                     .graphicsLayer { translationX = left.value.toPx() + (effTabW - 6.dp).toPx() / 2f }
-                    .offset(y = tabH - 7.dp).size(6.dp).clip(CircleShape).background(accent),
+                    .offset(y = tabH - 7.dp).size(6.dp).clip(CircleShape).background(scheme.onSurface),
             )
         }
         Row {

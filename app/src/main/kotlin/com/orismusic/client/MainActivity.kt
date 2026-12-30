@@ -59,6 +59,7 @@ import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import com.orismusic.client.ui.components.DockScrim
 import com.orismusic.client.ui.components.backdropSource
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -574,6 +575,7 @@ class MainActivity : ComponentActivity() {
                             }
                             }
                             }
+                            DockScrim(innerPadding.calculateBottomPadding() + 32.dp)
                             }
                         }
                         }
