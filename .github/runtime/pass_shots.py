@@ -157,6 +157,23 @@ def pass_shots(tag):
     shot('settings_check_' + tag, lambda: (
         print('SHOT_SAME settings vs library' if same('settings_' + tag, 'library_' + tag) else 'SHOT_OK settings', flush=True)))
     shot('settings_end_' + tag, lambda: (to_bottom(6), screen('pass_settings_end_' + tag)))
+    # The foot of a mood page. A shelf page shares Home's list, so it carries the same clearance,
+    # but the claim is only worth making with the end of the page in a frame: the chip is tapped,
+    # the shelves are given time to arrive, and the list is scrolled to its last row.
+    def mood_foot():
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(1.5)
+        tap('Home', pkg=PKG)
+        time.sleep(2.5)
+        tap('Chill', pkg=PKG)
+        time.sleep(9)
+        for _ in range(7):
+            adb('shell', 'input', 'swipe', '540', '1700', '540', '500', '200')
+            time.sleep(0.4)
+        time.sleep(1.8)
+        screen('pass_mood_end_' + tag)
+        dump_tree('mood_end_tree_' + tag)
+    shot('mood_end_' + tag, mood_foot)
 
 
 for mode_name in ('Light', 'Dark'):
