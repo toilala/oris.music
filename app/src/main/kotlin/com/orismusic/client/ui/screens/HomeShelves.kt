@@ -202,7 +202,9 @@ fun LazyListScope.listeningShelves(
         uniqueShelves.take(HomeSettings.becauseCount).filter { it.songs.isNotEmpty() }.forEach { shelf ->
             item(key = "because-${shelf.artist.id}") {
                 Column {
-                    EchoTitle(title = shelf.artist.title, subtitle = "Because you listen to")
+                    // The plain shelf title: "Because you listen to" with nothing after it is a sentence that
+                    // stops, and the artist's name above it already says whose shelf this is.
+                    EchoTitle(title = shelf.artist.title)
                     LazyRow {
                         items(shelf.songs.distinctBy { it.id }.take(12), key = { "bc-${shelf.artist.id}-${it.id}" }) { s ->
                             EchoGridItem(s.title, s.artists.joinToString { it.name }, s.thumbnail, onClick = {

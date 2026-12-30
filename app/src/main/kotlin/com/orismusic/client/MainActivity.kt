@@ -590,7 +590,7 @@ class MainActivity : ComponentActivity() {
                             }
                             }
                             }
-                            DockScrim(innerPadding.calculateBottomPadding() + 32.dp)
+                            DockScrim(innerPadding.calculateBottomPadding() + 32.dp, solid = innerPadding.calculateBottomPadding())
                             }
                         }
                         }

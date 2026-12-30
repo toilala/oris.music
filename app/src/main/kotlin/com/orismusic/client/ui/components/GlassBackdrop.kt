@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
@@ -78,9 +79,14 @@ fun Modifier.glassBody(shape: Shape, tint: Color, solid: Color, blur: Dp = 20.dp
         }
 }
 
-/** Softens the page right behind the dock so rows fade out instead of cutting at its edge. Touches pass through. */
+/** Softens the page right behind the dock so rows fade out instead of cutting at its edge, and
+ *  keeps the bar's own band solid so no row shows through under the icons. Touches pass through.
+ *  [solid] is the part that must be opaque: the bar and the space beneath it, to the bottom edge. */
 @androidx.compose.runtime.Composable
-fun androidx.compose.foundation.layout.BoxScope.DockScrim(height: androidx.compose.ui.unit.Dp) {
+fun androidx.compose.foundation.layout.BoxScope.DockScrim(
+    height: androidx.compose.ui.unit.Dp,
+    solid: androidx.compose.ui.unit.Dp = 0.dp,
+) {
     // Ends on the page's own colour, so content fades out as it reaches the bar and the band
     // under the icons is exactly the page, not a black strip laid over it.
     val page = com.orismusic.client.ui.player.skin.PageTone.colour
@@ -90,6 +96,27 @@ fun androidx.compose.foundation.layout.BoxScope.DockScrim(height: androidx.compo
             .align(androidx.compose.ui.Alignment.BottomCenter)
             .fillMaxWidth()
             .height(height)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, bg))),
+            // Two bands drawn once: the fade above the bar, then a flat block the colour of the
+            // page from the bar's top edge to the bottom of the screen. One long ramp still let
+            // the last rows of a shelf show through under the icons.
+            .drawBehind {
+                val fade = (size.height - solid.toPx()).coerceIn(0f, size.height)
+                if (fade > 0f) {
+                    drawRect(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(androidx.compose.ui.graphics.Color.Transparent, bg), 0f, fade,
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, 0f),
+                        size = androidx.compose.ui.geometry.Size(size.width, fade),
+                    )
+                }
+                if (fade < size.height) {
+                    drawRect(
+                        color = bg,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, fade),
+                        size = androidx.compose.ui.geometry.Size(size.width, size.height - fade),
+                    )
+                }
+            },
     )
 }
