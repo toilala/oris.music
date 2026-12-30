@@ -286,7 +286,11 @@ internal fun DrawScope.drawFaceThumb(
         FaceSeekThumb.Dot -> if (square) {
             drawRect(color, Offset(cx - 5.5.dp.toPx() * grow, middle - 5.5.dp.toPx() * grow), Size(11.dp.toPx() * grow, 11.dp.toPx() * grow))
         } else {
-            drawCircle(color, 5.5.dp.toPx() * grow, Offset(cx, middle))
+            // The handle, not a light: at full white on a mid-tone page the disc was the brightest
+            // thing on the row and pulled the eye off the transport. Held just under full so it
+            // still reads as the thing you grab. A ring was the other option and reads as an
+            // outlined control instead of a handle.
+            drawCircle(color.copy(alpha = 0.88f), 5.5.dp.toPx() * grow, Offset(cx, middle))
         }
         FaceSeekThumb.Bar -> drawRoundRect(
             color,
