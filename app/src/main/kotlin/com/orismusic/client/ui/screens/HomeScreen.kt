@@ -612,7 +612,16 @@ fun HomeScreen(
                         )
                     })
                 }
-                EchoTopBar(onSettings = onSettings, onLogoLongPress = { showDiagnostic = true }, titleShown = titleShown, onProfile = { ProfileLaunch.pending = true; onSettings() }, modifier = Modifier.launchRise(0))
+                EchoTopBar(
+                    onSettings = onSettings,
+                    onLogoLongPress = { showDiagnostic = true },
+                    titleShown = titleShown,
+                    onProfile = { ProfileLaunch.pending = true; onSettings() },
+                    // The page names itself: a mood or a chip replaces the feed, so the bar carries
+                    // that name instead of calling every one of them Home.
+                    title = selectedMood?.title ?: selectedChip?.title ?: "Home",
+                    modifier = Modifier.launchRise(0),
+                )
             }
         }
     }

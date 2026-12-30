@@ -81,7 +81,16 @@ object EchoDims {
 }
 
 @Composable
-fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Modifier = Modifier, titleShown: Boolean = false, onProfile: () -> Unit = {}) {
+fun EchoTopBar(
+    onSettings: () -> Unit,
+    onLogoLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+    titleShown: Boolean = false,
+    onProfile: () -> Unit = {},
+    // The bar's word once the page scrolls under it. It used to say "Home" on every page this bar
+    // appears on, so a mood's shelves scrolled under a bar that named a different page.
+    title: String = "Home",
+) {
     val haptic = LocalHapticFeedback.current
     // the logo gives way to a plain "Home" once the feed scrolls under the bar; each side blurs out as the other comes in
     val swap by androidx.compose.animation.core.animateFloatAsState(
@@ -127,7 +136,7 @@ fun EchoTopBar(onSettings: () -> Unit, onLogoLongPress: () -> Unit, modifier: Mo
                 Text("Oris", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text(
-                "Home", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.graphicsLayer {
                     alpha = ((swap - 0.45f) / 0.55f).coerceIn(0f, 1f)
                     if (canBlur && swap < 0.98f) {
