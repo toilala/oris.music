@@ -398,15 +398,16 @@ fun HomeScreen(
                     // row, one way in. What stays is the way back out of a picked shelf, because a
                     // shelf replaces the feed and the back gesture was the only way home, and the
                     // surprise button, which is not a mood at all.
-                    item(key = "chips") {
+                    // Only a picked shelf needs this row, because it is the way back out. With nothing
+                    // picked it was an empty band under the header with one mark floating in it, which
+                    // read as a page that failed to load.
+                    if (selectedMood != null) item(key = "chips") {
                         Row(
                             Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (selectedMood != null) {
-                                EchoMoodButton("All", active = false) { selectedMood = null }
-                            }
+                            EchoMoodButton("All", active = false) { selectedMood = null }
                             EchoSurpriseButton(surprise)
                         }
                     }
@@ -415,13 +416,18 @@ fun HomeScreen(
                         // rather than as chips tucked beside the search bar.
                         item(key = "mood-tiles") {
                             Column(Modifier.animateItem()) {
-                                EchoTitle(title = "Moods & genres")
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f)) { EchoTitle(title = "Moods & genres") }
+                                    EchoSurpriseButton(surprise)
+                                    Spacer(Modifier.width(12.dp))
+                                }
                                 // The row scrolls, so its edge fades instead of slicing a tile in half,
                                 // and the trailing space lets the last tile come fully into view.
-                                Box {
+                                // Three whole tiles fill the width: the row never ends on a half tile,
+                                // which is what a fade kept failing to hide.
+                                val moodTileWidth = (((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 44) / 3f)).dp
                                 androidx.compose.foundation.lazy.LazyRow(
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                        start = 12.dp, end = 48.dp),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     items(moods.take(8).size) { index ->
@@ -432,17 +438,9 @@ fun HomeScreen(
                                             browseId = mood.endpoint.browseId,
                                             params = mood.endpoint.params,
                                             onClick = { selectedMood = mood },
+                                            modifier = Modifier.width(moodTileWidth).height(104.dp),
                                         )
                                     }
-                                }
-                                Box(
-                                    Modifier.align(Alignment.CenterEnd).width(44.dp).height(104.dp).background(
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                            0f to pageColor.copy(alpha = 0f),
-                                            1f to pageColor,
-                                        ),
-                                    ),
-                                )
                                 }
                             }
                         }

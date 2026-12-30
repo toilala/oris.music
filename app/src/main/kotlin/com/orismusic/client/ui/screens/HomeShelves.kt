@@ -141,6 +141,9 @@ fun LazyListScope.listeningShelves(
     val uniqueShelves = shelves.distinctBy { it.artist.id }
     blocks[HomeSection.Jump] = {
         if (history.isNotEmpty()) item(key = "jump") {
+            // Its own heading: without one the row sat directly under Quick picks and read as the
+            // same shelf drawing its songs twice.
+            EchoTitle(title = "Jump back in")
             val tiles = if (HomeSettings.quickPicks == com.orismusic.client.settings.QuickPicksSource.Most && taste.mostPlayed.isNotEmpty())
                 taste.mostPlayed.take(8).map { it.first } else history.take(8)
             EchoShortcuts(tiles.map { s -> Triple(s.title, s.thumbnail, { playHistory(connection, "Jump back in", tiles, s) }) })
