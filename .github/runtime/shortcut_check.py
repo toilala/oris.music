@@ -53,6 +53,14 @@ try:
     tap('Chill', pkg=PKG)
     time.sleep(3)
     screen('pass_sc_mood')
+    # The foot of a mood page: its last row has to clear the dock the way Home's does, so the
+    # page is scrolled to its end and shot there rather than judged from a mid-scroll frame.
+    for _ in range(6):
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '500', '200')
+        time.sleep(0.4)
+    time.sleep(1.5)
+    screen('pass_sc_mood_end')
+    show('mood_end', labels('sc_mood_end'))
     picked = labels('sc_mood')
     show('mood', picked)
     left = [n for n in ('Liked', 'Downloaded', 'Local', 'Replay') if n in picked]
