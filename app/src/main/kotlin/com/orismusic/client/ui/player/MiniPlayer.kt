@@ -314,31 +314,26 @@ fun MiniPlayer(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // The failure takes the artist's line rather than adding a third one. A third line
+                // grew the pill taller than its own cover, which left the artwork a short block in
+                // a tall bar instead of the bar's leading end.
+                val needsSignIn by com.orismusic.client.utils.PlaybackDiagnostic.guestRefusal.collectAsState()
+                val failureLine = if (error != null && diagForCurrent) {
+                    if (needsSignIn) "Sign in to play"
+                    else diagFailure?.let { com.orismusic.client.utils.diagnosticShort(it) } ?: "Playback error"
+                } else null
                 Text(
-                    (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
-                    color = onPill.copy(alpha = 0.72f),
+                    failureLine ?: (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
+                    color = if (failureLine != null) MaterialTheme.colorScheme.error else onPill.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = if (failureLine != null && needsSignIn) Modifier.clickable { onSignIn() } else Modifier,
                     // One line, cut with an ellipsis. The marquee made the second line drift on its
                     // own while the title stood still, which read as two things moving at once in a
                     // bar the height of a thumb.
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                androidx.compose.animation.AnimatedVisibility(visible = error != null && diagForCurrent) {
-                    val needsSignIn by com.orismusic.client.utils.PlaybackDiagnostic.guestRefusal.collectAsState()
-                    Text(
-                        // A genuinely short label: the pill clips even a first sentence. When the
-                        // refusal was the service asking for a sign-in, the label says so and the
-                        // tap opens the sign-in, because "Couldn't play" leaves nowhere to go.
-                        if (needsSignIn) "Sign in to play"
-                        else diagFailure?.let { com.orismusic.client.utils.diagnosticShort(it) } ?: "Playback error",
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (needsSignIn) Modifier.clickable { onSignIn() } else Modifier,
-                    )
-                }
+
             }
             // One bare play at the trailing end: no disc, no fill, no second transport mark. The
             // pill is a bar with a cover, a song and one way to start it.
