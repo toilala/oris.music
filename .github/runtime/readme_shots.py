@@ -1,36 +1,30 @@
 #!/usr/bin/env python3
 """The screenshots for the README gallery, from the app as it is.
 
-No seeding, no fixtures, no debug surfaces: the feed, the library, search and settings are
-whatever the app shows on a phone with no account. Full resolution screencaps, no scaling and
-no crops, so the files are exactly what the phone drew.
+No seeding, no fixtures, no debug surfaces: the feed, search and settings are whatever the app
+shows on a phone with no account. Full resolution screencaps, no scaling and no crops, so the
+files are exactly what the phone drew.
+
+The theme is switched on the app's own Theme & colors page. Writing the appearance preference
+file before launch did not take, and the page is the surface a person actually uses.
 """
 import re
 import time
 
-from nav_shots import prefs, MAIN
+from nav_shots import MAIN
 from playback_check import adb, screen, tree, wait_label, PKG
-
-MODE = 'Light'
-
-
-def set_mode(mode):
-    """Stop the app first: a running app flushes its own prefs over the file we write."""
-    adb('shell', 'am', 'force-stop', PKG)
-    time.sleep(2)
-    prefs(mode, 0)
-    adb('shell', 'cmd', 'uimode', 'night', 'no' if mode == 'Light' else 'yes')
-    time.sleep(1)
 
 
 def launch(seconds=90):
+    adb('shell', 'am', 'force-stop', PKG)
+    time.sleep(2)
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=seconds)
     # The shelves fill their covers from the network; a frame taken early shows empty cards.
     time.sleep(10)
 
 
-def tap_label(label, timeout=12):
+def tap_label(label, timeout=15):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         for n in tree().iter('node'):
@@ -51,6 +45,27 @@ def edit_field():
     return None
 
 
+def pref_dump():
+    try:
+        return adb('shell', 'run-as', PKG, 'cat', 'shared_prefs/appearance.xml').decode('utf-8', 'replace').strip()
+    except Exception as err:
+        return 'unreadable %s' % err
+
+
+def set_theme(label):
+    """Switch the app's own theme, then come back out to the Library tab."""
+    launch()
+    tap_label('Library')
+    tap_label('Settings')
+    tap_label('Theme & colors')
+    tap_label(label)
+    time.sleep(2)
+    print('README_PREF ' + pref_dump(), flush=True)
+    for _ in range(3):
+        adb('shell', 'input', 'keyevent', '4')
+        time.sleep(1.2)
+
+
 def shot(name, fn):
     try:
         fn()
@@ -59,20 +74,15 @@ def shot(name, fn):
         print('README_SHOT_FAILED %s %s %s' % (name, type(err).__name__, str(err)[:140]), flush=True)
 
 
-def home():
-    launch()
-    screen('readme_home_' + MODE.lower())
-
-
-def library():
-    launch()
-    tap_label('Library')
-    tap_label('Playlists')
-    screen('readme_library_playlists_' + MODE.lower())
+def home(name):
+    def go():
+        tap_label('Home')
+        time.sleep(6)
+        screen(name)
+    return go
 
 
 def search():
-    launch()
     tap_label('Search')
     time.sleep(2)
     spot = edit_field()
@@ -84,28 +94,21 @@ def search():
     time.sleep(2)
     adb('shell', 'input', 'keyevent', '66')
     time.sleep(8)
-    screen('readme_search_' + MODE.lower() + '_typing')
-    # Back closes the keyboard first and leaves the page where it is, so the results fill the frame.
-    adb('shell', 'input', 'keyevent', '4')
-    time.sleep(2)
-    screen('readme_search_' + MODE.lower())
+    screen('readme_search_dark')
 
 
 def settings():
-    launch()
     tap_label('Library')
     tap_label('Settings')
-    screen('readme_settings_' + MODE.lower())
+    time.sleep(1)
+    screen('readme_settings_dark')
 
 
-for MODE in ('Light', 'Dark'):
-    set_mode(MODE)
-    if MODE == 'Light':
-        shot('home_light', home)
-    else:
-        shot('home_dark', home)
-        shot('library_playlists_dark', library)
-        shot('search_dark', search)
-        shot('settings_dark', settings)
+shot('theme_light', lambda: set_theme('Light'))
+shot('home_light', home('readme_home_light'))
+shot('theme_dark', lambda: set_theme('Dark'))
+shot('home_dark', home('readme_home_dark'))
+shot('search_dark', search)
+shot('settings_dark', settings)
 
 print('README_SHOTS_DONE', flush=True)
