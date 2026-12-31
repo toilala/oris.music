@@ -14,8 +14,16 @@ from playback_check import adb, screen, tree, wait_label, PKG
 MODE = 'Light'
 
 
-def launch(seconds=90):
+def set_mode(mode):
+    """Stop the app first: a running app flushes its own prefs over the file we write."""
     adb('shell', 'am', 'force-stop', PKG)
+    time.sleep(2)
+    prefs(mode, 0)
+    adb('shell', 'cmd', 'uimode', 'night', 'no' if mode == 'Light' else 'yes')
+    time.sleep(1)
+
+
+def launch(seconds=90):
     adb('shell', 'am', 'start', '-n', MAIN)
     wait_label('Home', seconds=seconds)
     # The shelves fill their covers from the network; a frame taken early shows empty cards.
@@ -71,8 +79,15 @@ def search():
     assert spot is not None, 'no search field'
     adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
     time.sleep(1)
-    adb('shell', 'input', 'text', 'the weeknd')
-    time.sleep(6)
+    # A space has to travel as %s through adb shell input text.
+    adb('shell', 'input', 'text', 'the%sweeknd')
+    time.sleep(2)
+    adb('shell', 'input', 'keyevent', '66')
+    time.sleep(8)
+    screen('readme_search_' + MODE.lower() + '_typing')
+    # Back closes the keyboard first and leaves the page where it is, so the results fill the frame.
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(2)
     screen('readme_search_' + MODE.lower())
 
 
@@ -84,9 +99,7 @@ def settings():
 
 
 for MODE in ('Light', 'Dark'):
-    prefs(MODE, 0)
-    adb('shell', 'am', 'force-stop', PKG)
-    time.sleep(3)
+    set_mode(MODE)
     if MODE == 'Light':
         shot('home_light', home)
     else:
