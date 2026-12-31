@@ -11,6 +11,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,11 +72,37 @@ fun LoginScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
     }
 
+    // A pasted cookie is the same sign-in by another road: it ends in finish() with the same
+    // stored fields, so there is no second flow and no second place a session can live. The two
+    // ids the WebView reads out of the page are inside the cookie itself.
+    var pasting by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf("") }
+    var pasteError by remember { mutableStateOf("") }
+
+    fun cookieValue(raw: String, key: String): String =
+        Regex("(?:^|;\\s*)" + Regex.escape(key) + "=([^;]+)").find(raw)?.groupValues?.get(1)?.trim().orEmpty()
+
+    fun usePaste() {
+        val raw = pasted.trim()
+        val signedIn = raw.contains("SAPISID") || raw.contains("__Secure-3PSID") || raw.contains("LOGIN_INFO")
+        if (!signedIn) {
+            pasteError = "That does not look like a signed-in cookie: it has no SAPISID, __Secure-3PSID or LOGIN_INFO."
+            return
+        }
+        pasteError = ""
+        captured.value = Pair(cookieValue(raw, "VISITOR_INFO1_LIVE"), cookieValue(raw, "DATASYNC_ID").substringBefore("||"))
+        finish(raw)
+    }
+
     Column(Modifier.fillMaxSize().stableStatusBarsPadding()) {
         ScreenHeader(
             "Sign in",
             leading = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
         )
+        androidx.compose.material3.TextButton(
+            onClick = { pasting = !pasting; pasteError = "" },
+            modifier = Modifier.padding(start = 8.dp),
+        ) { Text(if (pasting) "Use Google sign-in instead" else "Paste a cookie instead") }
         Box(Modifier.fillMaxSize()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -154,6 +181,44 @@ fun LoginScreen(onBack: () -> Unit, onDone: () -> Unit) {
                     }
                 },
             )
+            if (pasting) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(20.dp),
+                ) {
+                    Text(
+                        "Paste a cookie",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                    Text(
+                        "Sign in to music.youtube.com in a browser, copy that site's cookie header and paste it here. " +
+                            "It stays on this phone and is used exactly as the sign-in above is.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = pasted,
+                        onValueChange = { pasted = it; pasteError = "" },
+                        label = { Text("Cookie") },
+                        minLines = 5,
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    )
+                    if (pasteError.isNotEmpty()) Text(
+                        pasteError,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    androidx.compose.material3.Button(
+                        onClick = { usePaste() },
+                        enabled = pasted.isNotBlank() && !finishing,
+                        modifier = Modifier.padding(top = 14.dp),
+                    ) { Text("Sign in with this cookie") }
+                }
+            }
             if (finishing) {
                 Column(
                     Modifier.fillMaxSize().padding(24.dp),
