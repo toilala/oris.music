@@ -321,6 +321,9 @@ fun EchoGridItem(
     ink: Color? = null,
 ) {
     val haptic = LocalHapticFeedback.current
+    // PROBE, removed after the frame run: names the card and the ink it was actually given, so
+    // the log says which composable draws a shelf's words instead of leaving it to a guess.
+    android.util.Log.d("HOME_INK", "card=" + title.take(28) + " ink=" + (ink?.toString() ?: "theme"))
     val cover = com.orismusic.client.settings.HomeSettings.coverSize.dp(EchoDims.Grid.value.toInt())
     Column(
         modifier.combinedClickable(
