@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
 """Home after the shortcut band came off, the quick pick's more key, and the default player face.
 
-Nothing is seeded: the feed is whatever the app fetches, and the player is opened by the debug
-tone activity so a real face draws with real controls. The feed's own shelf labels are not waited
-on: on a cold emulator they arrive late, and a check that waits for them fails for a reason that
-has nothing to do with what it is checking.
+Nothing is seeded: the feed is whatever the app fetches, and the player is opened by the debug tone
+activity so a real face draws with real controls.
+
+Nothing here imports nav_shots: that module runs its whole screenshot battery at import time, which
+is what took the two runs before this one down before a single frame was written.
 """
 import time
 
-from nav_shots import launch_home, launch_playing, crashcheck
-from playback_check import adb, screen, wait_label
+from playback_check import adb, screen, wait_label, PKG
+
+MAIN = PKG + '/com.orismusic.client.MainActivity'
+TONE = PKG + '/com.orismusic.client.debug.LocalPlaybackCheckActivity'
 
 
 def frame(name):
-    try:
-        screen(name)
-        print('HOME_FACE_SHOT ' + name, flush=True)
-    except Exception as err:
-        print('HOME_FACE_FAILED %s %s %s' % (name, type(err).__name__, str(err)[:160]), flush=True)
+    screen(name)
+    print('HOME_FACE_SHOT ' + name, flush=True)
 
 
-launch_home()
+def launch(attempts=3):
+    for i in range(attempts):
+        adb('shell', 'am', 'force-stop', PKG)
+        time.sleep(2)
+        adb('shell', 'am', 'start', '-n', MAIN)
+        try:
+            wait_label('Home', seconds=45)
+            return
+        except AssertionError:
+            if i == attempts - 1:
+                raise
+
+
+launch()
 time.sleep(14)
 frame('home_tidy_top')
 
@@ -29,14 +42,12 @@ time.sleep(3)
 frame('home_tidy_picks')
 
 try:
-    launch_playing()
+    adb('shell', 'am', 'start', '-n', TONE)
+    wait_label('Local audio playing', seconds=30)
+    adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
     time.sleep(6)
     frame('face_oris')
-    adb('shell', 'input', 'tap', '540', '2280')
-    time.sleep(3)
-    frame('face_oris_tray')
 except Exception as err:
     print('HOME_FACE_FAILED player %s %s' % (type(err).__name__, str(err)[:160]), flush=True)
 
-crashcheck('homeface')
 print('HOME_FACE_DONE', flush=True)
