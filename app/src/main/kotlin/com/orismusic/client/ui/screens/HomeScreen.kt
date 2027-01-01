@@ -633,10 +633,14 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
+                    // The bar's own backing: opaque at the top, still opaque most of the way down,
+                    // then a short tail into the feed. At 0.55 a scrolled shelf read straight
+                    // through the header, so "Home" sat on top of the shelf title behind it.
                     Box(Modifier.matchParentSize().drawBehind {
                         drawRect(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to pageColor.copy(alpha = 0.55f),
+                                0f to pageColor,
+                                0.62f to pageColor.copy(alpha = 0.97f),
                                 1f to androidx.compose.ui.graphics.Color.Transparent,
                             ),
                             alpha = barFade,
