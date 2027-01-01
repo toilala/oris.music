@@ -228,14 +228,33 @@ private fun QuickPickRow(
     onBlockArtist: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
-    EchoGridItem(
-        title = song.title,
-        subtitle = song.artists.joinToString { it.name },
-        thumbnail = song.thumbnail,
-        modifier = modifier,
-        onLongClick = { menu = true },
-        onClick = onClick,
-    )
+    // The card carries its own more key: a long press was the only way in, and nothing on the card
+    // said so. It sits on the cover's top corner, on a scrim dark enough for a pale sleeve.
+    androidx.compose.foundation.layout.Box(modifier) {
+        EchoGridItem(
+            title = song.title,
+            subtitle = song.artists.joinToString { it.name },
+            thumbnail = song.thumbnail,
+            modifier = Modifier,
+            onLongClick = { menu = true },
+            onClick = onClick,
+        )
+        IconButton(
+            onClick = { menu = true },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+                .size(30.dp)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f), androidx.compose.foundation.shape.CircleShape),
+        ) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = "More",
+                tint = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
     if (menu) {
         com.orismusic.client.ui.components.SongActionsSheet(
             title = song.title,
