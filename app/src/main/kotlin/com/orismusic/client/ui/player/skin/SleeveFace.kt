@@ -346,6 +346,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                     )
                 }
                 BareMark(state.onOpenQueue, "Up next") { FootMark(FootMarkKind.QUEUE, ink, page, 24) }
+                // The three dots: the sleeve's small row stopped at like and up next, so this face
+                // had no way into the player's own menu at all.
+                BareMark(state.onOpenTray, "More") { FootMark(FootMarkKind.MORE, ink, page, 24) }
             }
             Spacer(Modifier.weight(1f))
         }

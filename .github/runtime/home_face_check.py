@@ -45,7 +45,11 @@ try:
     adb('shell', 'am', 'start', '-n', TONE)
     wait_label('Local audio playing', seconds=30)
     adb('shell', 'am', 'start', '-n', MAIN, '-f', '0x04000000')
-    time.sleep(6)
+    time.sleep(5)
+    # The intent does not always raise the player over a running Home: the mini player is the
+    # surface that is definitely there, so open it the way a person does.
+    adb('shell', 'input', 'tap', '540', '1995')
+    time.sleep(4)
     frame('face_oris')
 except Exception as err:
     print('HOME_FACE_FAILED player %s %s' % (type(err).__name__, str(err)[:160]), flush=True)
