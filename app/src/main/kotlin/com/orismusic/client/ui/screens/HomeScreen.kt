@@ -484,6 +484,10 @@ fun HomeScreen(
                         return@LazyColumn
                     }
                     if (heroSongs.isNotEmpty()) item(key = "hero") {
+                        // The card's menu was an empty lambda: a long press on the hero did nothing.
+                        var heroPick by androidx.compose.runtime.remember {
+                            androidx.compose.runtime.mutableStateOf<SongItem?>(null)
+                        }
                         EchoHeroCarousel(
                             heroSongs, Modifier.animateItem(),
                             onPlay = { song ->
@@ -524,8 +528,36 @@ fun HomeScreen(
                                 }
                                 com.orismusic.client.ui.navigation.PlayerLaunch.maybeOpen()
                             },
-                            onMenu = {},
+                            onMenu = { heroPick = it },
                         )
+                        heroPick?.let { song ->
+                            com.orismusic.client.ui.components.SongActionsSheet(
+                                title = song.title,
+                                subtitle = song.artists.joinToString { it.name },
+                                thumbnail = song.thumbnail,
+                                actions = mutableListOf<com.orismusic.client.ui.components.SongAction>().apply {
+                                    playerConnection?.let { c ->
+                                        add(com.orismusic.client.ui.components.SongAction("Play next") {
+                                            c.playNext(song.toMediaItem()); heroPick = null
+                                        })
+                                        add(com.orismusic.client.ui.components.SongAction("Add to queue") {
+                                            c.addToQueue(song.toMediaItem()); heroPick = null
+                                        })
+                                    }
+                                    add(com.orismusic.client.ui.components.SongAction("Start radio") {
+                                        playerConnection?.let { c ->
+                                            scope.launch { c.playQueue(MusicRadioQueue("Picked for you", heroSongs, song.id)) }
+                                        }
+                                        heroPick = null
+                                    })
+                                    add(com.orismusic.client.ui.components.SongAction("Hide song") {
+                                        filterStore.hide(FilteredSong(song.id, song.title, song.artists.joinToString { it.name }))
+                                        heroPick = null
+                                    })
+                                },
+                                onDismiss = { heroPick = null },
+                            )
+                        }
                     }
                     when (val state = feed) {
                         HomeFeedState.Loading -> item(key = "loading") { HomeSkeleton() }

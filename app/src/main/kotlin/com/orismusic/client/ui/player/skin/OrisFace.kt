@@ -166,9 +166,11 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
             FaceTransportRow(state, ink, Color(0xFF101010))
             Spacer(Modifier.height(12.dp))
+            // The full row: like, the words, up next and the three dots. The face used to carry
+            // two of the four, so the player had no way into the words or into its own menu.
             FaceFoot(
                 state, ink, Color(0xFF101010),
-                lyrics = false, more = false, markSize = 24, spacing = 22.dp,
+                lyrics = true, more = true, markSize = 24, spacing = 22.dp,
             )
         }
     }
