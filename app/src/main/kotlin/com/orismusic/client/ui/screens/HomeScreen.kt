@@ -640,7 +640,7 @@ fun HomeScreen(
                         drawRect(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 0f to pageColor,
-                                0.62f to pageColor.copy(alpha = 0.97f),
+                                0.84f to pageColor,
                                 1f to androidx.compose.ui.graphics.Color.Transparent,
                             ),
                             alpha = barFade,
