@@ -57,6 +57,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -606,20 +608,25 @@ fun SongRow(
                 if (onLongClick == null) Modifier.pressClickable(onClick, 0.98f)
                 else Modifier.pressCombinedClickable(onClick, onLongClick, 0.98f),
             )
-            .padding(horizontal = if (brutalist) 0.dp else 8.dp, vertical = if (brutalist) 14.dp else 8.dp),
+            .padding(horizontal = if (brutalist) 0.dp else 8.dp, vertical = if (brutalist) 14.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The Look's list is type on rules: no cover in the row, the way Home reads.
         if (!brutalist) {
-            Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.Thumb, px = 300)
-            Spacer(Modifier.width(14.dp))
+            Artwork(thumbnail, thumbModifier.size(OrisDimens.ListThumb), OrisShapes.RowThumb, px = 300)
+            Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(
                 title,
                 style = if (brutalist) MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                ) else MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                ) else MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 14.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.42).sp,
+                ),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = titleColor ?: if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
@@ -635,8 +642,15 @@ fun SongRow(
                 )
             } else {
                 Text(
-                    subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-0.24).sp,
+                    ),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = subtitleColor ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 )
             }
         }

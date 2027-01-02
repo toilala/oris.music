@@ -16,6 +16,9 @@ object OrisShapes {
         get() = RoundedCornerShape(if (square()) 0.dp else 6.dp)
     val Row: RoundedCornerShape
         get() = RoundedCornerShape(if (square()) 0.dp else 14.dp)
+    /** The cover in a list row: the row's own 14dp radius, so a cover sits in its line. */
+    val RowThumb: RoundedCornerShape
+        get() = RoundedCornerShape(if (square()) 0.dp else 14.dp)
     val Card: RoundedCornerShape
         get() = RoundedCornerShape(if (square()) 0.dp else 12.dp)
     val Sheet: RoundedCornerShape

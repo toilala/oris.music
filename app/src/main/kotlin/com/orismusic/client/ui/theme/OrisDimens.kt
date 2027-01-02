@@ -8,8 +8,8 @@ object OrisDimens {
     val AppBarHeight = 64.dp
     val NavBarHeight = 80.dp
     val MiniPlayerHeight = 64.dp
-    val ListRowHeight = 64.dp
-    val ListThumb = 48.dp
+    val ListRowHeight = 54.dp
+    val ListThumb = 42.dp
     val GridCard = 164.dp
     val ContentMargin = 16.dp
 }
