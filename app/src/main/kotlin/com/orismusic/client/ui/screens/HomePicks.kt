@@ -250,11 +250,14 @@ private fun QuickPickRow(
         )
         IconButton(
             onClick = { menu = true },
+            // The card draws the cover inside its own 12dp padding, so the mark is inset by the
+            // same amount plus a little: pinned to the box's corner it sat on a disc hanging off
+            // the artwork, which read as a smudge on the page rather than a control on the card.
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(10.dp)
-                .size(30.dp)
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f), androidx.compose.foundation.shape.CircleShape),
+                .padding(top = 20.dp, end = 20.dp)
+                .size(28.dp)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.34f), androidx.compose.foundation.shape.CircleShape),
         ) {
             Icon(
                 Icons.Rounded.MoreVert,
