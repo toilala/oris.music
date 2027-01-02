@@ -274,23 +274,28 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             // 5. The transport: bare marks, one big play. The skips are smaller than the play and
             //    carry no disc, so the row has one loud thing in it.
             Spacer(Modifier.height(10.dp))
+            // The three keys are one cluster in the middle of the page, not three marks pinned to
+            // its edges: the play key is what the thumb goes to, so it is the biggest thing in the
+            // row and the skips sit within reach of it rather than at the screen's corners.
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = side + 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = side),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Center,
             ) {
                 BareMark(state.onPrevious, "Previous", enabled = state.canPrevious) {
                     SleeveSkip(back = true, ink = ink, px = 34)
                 }
+                Spacer(Modifier.width(26.dp))
                 Press(state.onPlayPause) {
                     Box(
-                        Modifier.size(44.dp).clip(CircleShape)
+                        Modifier.size(64.dp).clip(CircleShape)
                             .then(if (PLAY_HAS_DISC) Modifier.background(key) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         SleevePlay(state.playing, if (PLAY_HAS_DISC) page else ink)
                     }
                 }
+                Spacer(Modifier.width(26.dp))
                 BareMark(state.onNext, "Next", enabled = state.canNext) {
                     SleeveSkip(back = false, ink = ink, px = 34)
                 }
@@ -320,9 +325,12 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Text(
                     line,
                     color = ink.copy(alpha = 0.92f),
-                    fontSize = 15.sp,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -331,8 +339,8 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             //    the air below them rather than between them and the words above.
             Spacer(Modifier.height(14.dp))
             Row(
-                Modifier.fillMaxWidth().padding(start = side, end = side),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().padding(start = side + 8.dp, end = side + 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BareMark(state.onToggleLike, if (state.liked) "Liked" else "Like") {
