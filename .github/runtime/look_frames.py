@@ -176,6 +176,26 @@ safe('queue', queue_step)
 back(2)
 time.sleep(2)
 
+# The customization screen, and the bar mid-melt on its own stage. The stage's tabs carry the
+# same names the bar gives them, so the middle one is found the way a person would tap it.
+def customization_step():
+    tap_label('Library')
+    tap_label('Settings')
+    tap_label('Customization')
+    time.sleep(3)
+    frame('look_customization')
+    spot = on_screen('Search')
+    if spot is not None:
+        adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+        # Straight after the tap, so the frame lands while the drop is still travelling.
+        frame('look_custom_melt')
+    back(3)
+    tap_label('Home')
+    time.sleep(4)
+
+
+safe('customization', customization_step)
+
 def looks_step():
     looks_page()
     frame('look_looks_page')
