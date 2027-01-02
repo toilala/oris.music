@@ -138,18 +138,21 @@ fun OrisFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
             Text(
                 state.title,
                 color = ink,
-                fontSize = if (state.title.length > 24) 25.sp else 30.sp,
-                lineHeight = if (state.title.length > 24) 29.sp else 34.sp,
+                fontSize = 24.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.6).sp,
+                letterSpacing = (-0.72).sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 state.artist.ifBlank { "Unknown artist" },
-                color = soft,
-                fontSize = 15.sp,
+                color = ink.copy(alpha = 0.55f),
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.24).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.artistTap(state),

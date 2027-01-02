@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.components
 
+import com.orismusic.client.ui.glass.glassRim
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,48 +69,57 @@ fun SongActionsSheet(
             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f)
         else androidx.compose.material3.BottomSheetDefaults.ContainerColor,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // The rim the glass look draws on every other surface: a hairline across the top edge and
+        // a short sheen under it, so the sheet reads as a pane laid over the page, not a hole cut
+        // in it. Only under the glass look; the plain Look's sheet is painted, not translucent.
+        Column(
+            Modifier.fillMaxWidth().then(
+                if (glass) Modifier.glassRim(OrisShapes.Sheet, alpha = 0.7f) else Modifier,
+            ),
         ) {
-            Artwork(thumbnail, Modifier.size(52.dp), OrisShapes.Row, title, px = 160)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!subtitle.isNullOrBlank()) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(thumbnail, Modifier.size(52.dp), OrisShapes.Row, title, px = 160)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (!meta.isNullOrBlank()) {
-                    Text(meta, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!meta.isNullOrBlank()) {
+                        Text(meta, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
-        }
-        Column(
-            Modifier.heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(top = 14.dp, bottom = 12.dp)
-        ) {
-            actions.forEach { action ->
-                val tint = action.tint ?: MaterialTheme.colorScheme.onSurface
-                Row(
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .alpha(if (action.enabled) 1f else 0.4f)
-                        .clickable(enabled = action.enabled) { action.onClick() }
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (action.icon != null) {
-                        Icon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(14.dp))
+            Column(
+                Modifier.heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(top = 14.dp, bottom = 12.dp)
+            ) {
+                actions.forEach { action ->
+                    val tint = action.tint ?: MaterialTheme.colorScheme.onSurface
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .alpha(if (action.enabled) 1f else 0.4f)
+                            .clickable(enabled = action.enabled) { action.onClick() }
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (action.icon != null) {
+                            Icon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(14.dp))
+                        }
+                        Text(action.label, style = MaterialTheme.typography.bodyLarge, color = tint)
                     }
-                    Text(action.label, style = MaterialTheme.typography.bodyLarge, color = tint)
                 }
             }
         }

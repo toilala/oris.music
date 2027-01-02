@@ -223,8 +223,11 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     state.artist.ifBlank { "Unknown artist" },
-                    color = ink.copy(alpha = 0.72f),
-                    fontSize = 16.sp,
+                    color = ink.copy(alpha = 0.55f),
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.24).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().artistTap(state),
