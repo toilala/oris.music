@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One frame per piece for review: Home, the pill, the Sleeve player, Material You, Liquid Glass.
+"""One frame per piece for review: Home, the pill, the Sleeve player, and the three looks.
 
 Everything is drawn by the running app: the feed is whatever it fetches, the player is opened by
 the debug tone activity, and the looks are switched on the Looks page the way a person switches
@@ -46,14 +46,24 @@ def launch():
     time.sleep(12)
 
 
-def switch_look(name):
-    """Settings, Looks, the named look, then back to Home."""
+def looks_page():
     tap_label('Library')
     tap_label('Settings')
     tap_label('Looks')
-    time.sleep(1.5)
+    time.sleep(2)
+
+
+def switch_look(name):
+    """The Looks page, the named tile, then back out to Home."""
+    looks_page()
+    # The three looks are pictures of the app, one to a row, so the third one is below the fold.
+    for _ in range(3):
+        if any((n.get('text') or '') == name for n in tree().iter('node')):
+            break
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '1100', '400')
+        time.sleep(1.5)
     tap_label(name)
-    time.sleep(2.5)
+    time.sleep(3)
     back(3)
     tap_label('Home')
     time.sleep(6)
@@ -79,10 +89,15 @@ frame('look_sleeve')
 back()
 time.sleep(2)
 
+looks_page()
+frame('look_looks_page')
+back(3)
+
 switch_look('Material You')
 frame('look_materialyou')
 switch_look('Liquid Glass')
 frame('look_liquidglass')
+frame('look_liquidglass_pill')
 switch_look('Default')
 frame('look_default_again')
 
