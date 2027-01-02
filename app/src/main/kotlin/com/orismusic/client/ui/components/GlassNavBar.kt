@@ -115,12 +115,9 @@ fun GlassNavBar(
             )
             .height(height)
             .clip(shape)
-            .then(
-                if (glass) Modifier
-                else Modifier.background(
-                    foundation.copy(alpha = if (v.style == SurfaceStyle.Plain) 1f else tintAlpha),
-                ),
-            ),
+            // The body is painted first and the glass goes over it, so the bar is a surface even on
+            // a phone that cannot blur, and never a rim with nothing inside it.
+            .background(foundation.copy(alpha = if (v.style == SurfaceStyle.Plain) 1f else tintAlpha)),
     ) {
         if (glass) {
             GlassPillBackground(
