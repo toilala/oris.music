@@ -178,8 +178,8 @@ fun QuickPicksSection(
     Column(modifier.fillMaxWidth()) {
         EchoTitle(
             title = "Quick picks",
-            // A short row is honest about why, rather than filled with songs he never played.
-            subtitle = if (thin) "Keep playing and this gets better" else null,
+            // No subtitle. "Keep playing and this gets better" was a note to the developer that
+            // shipped as a note to the listener.
             onPlayAll = if (songs.isNotEmpty()) ({ playFrom(0) }) else null,
         )
         if (songs.isEmpty()) {
@@ -191,11 +191,17 @@ fun QuickPicksSection(
             )
             return@Column
         }
-        LazyRow {
+        LazyRow(
+            // The row starts at the page's own margin. It used to start at the screen edge, so the
+            // first cover was cut in half on every Home the app ever drew.
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             // The index comes from the list, not from a search inside every item.
             itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
                 QuickPickRow(
                     song = song,
+                    cardWidth = 208.dp,
                     onClick = { playFrom(index) },
                     onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
                     onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
@@ -219,6 +225,7 @@ fun QuickPicksSection(
 private fun QuickPickRow(
     song: SongItem,
     modifier: Modifier = Modifier,
+    cardWidth: androidx.compose.ui.unit.Dp = 208.dp,
     onClick: () -> Unit,
     onPlayNext: (() -> Unit)?,
     onAddToQueue: (() -> Unit)?,
@@ -235,6 +242,8 @@ private fun QuickPickRow(
             title = song.title,
             subtitle = song.artists.joinToString { it.name },
             thumbnail = song.thumbnail,
+            cardWidth = cardWidth,
+            titleLines = 2,
             modifier = Modifier,
             onLongClick = { menu = true },
             onClick = onClick,

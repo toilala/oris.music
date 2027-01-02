@@ -185,7 +185,9 @@ fun EchoTitle(
     onPlayAll: (() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        // One margin for every section on the page, and room above the words so a shelf reads as
+        // its own thing rather than as a caption on the shelf before it.
+        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -315,13 +317,17 @@ fun EchoGridItem(
     onLongClick: (() -> Unit)? = null,
     thumbModifier: Modifier = Modifier,
     onClick: () -> Unit,
+    // A row can ask for a wider card than the grid's default: the lead shelf needs covers that
+    // read from across a room, and a thumbnail size there is what made the page feel like a list.
+    cardWidth: androidx.compose.ui.unit.Dp? = null,
+    titleLines: Int = 1,
     // The card's words, when the page they sit on decides them. On Home the page is the cover's
     // own colour, and the theme's ink there read as grey next to the same card above it: one
     // element wearing two inks on one page. Null keeps the theme, for every page that is a page.
     ink: Color? = null,
 ) {
     val haptic = LocalHapticFeedback.current
-    val cover = com.orismusic.client.settings.HomeSettings.coverSize.dp(EchoDims.Grid.value.toInt())
+    val cover = cardWidth ?: com.orismusic.client.settings.HomeSettings.coverSize.dp(EchoDims.Grid.value.toInt())
     Column(
         modifier.combinedClickable(
             onClick = onClick,
@@ -339,7 +345,7 @@ fun EchoGridItem(
         Text(
             title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
             color = ink ?: Color.Unspecified,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
+            maxLines = titleLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
         )
         if (!subtitle.isNullOrEmpty()) Text(
             subtitle, style = MaterialTheme.typography.bodyMedium,
