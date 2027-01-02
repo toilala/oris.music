@@ -91,7 +91,7 @@ fun CustomizationScreen(onBack: () -> Unit) {
 
             SettingsGroup("Style") {
                 ChoiceRow(
-                    "Surface style", SurfaceStyle.entries, v.style, { it.label },
+                    "Surface style", SurfaceStyle.offered, v.style, { it.label },
                     icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary,
                     detail = "What every bar, sheet and pill is made of.",
                 ) { style -> CustomSettings.set { it.copy(style = style) } }
@@ -214,7 +214,8 @@ private fun SliderRow(title: String, value: Int, range: IntRange, unit: String, 
             value = value.toFloat(),
             onValueChange = { onChange(it.roundToInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            // No steps: a track of tick marks reads as a ruler, and these are values, not a scale.
+            steps = 0,
         )
     }
 }

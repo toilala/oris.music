@@ -11,7 +11,13 @@ import org.json.JSONObject
 enum class SurfaceStyle(val label: String) {
     Plain("Plain"),
     LiquidGlass("Liquid Glass"),
-    Expressive("Material 3 Expressive"),
+    Expressive("Material 3 Expressive");
+
+    companion object {
+        /** The styles the app can draw today, in the order the screen offers them. Expressive joins
+         *  the list when its bar exists: a style that drew the glass bar would be a lie. */
+        val offered: List<SurfaceStyle> get() = listOf(Plain, LiquidGlass)
+    }
 }
 
 /**
