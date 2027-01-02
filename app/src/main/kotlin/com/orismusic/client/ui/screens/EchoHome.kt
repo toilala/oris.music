@@ -644,12 +644,16 @@ fun EchoGlassBackdrop(
             1f to Color.Transparent,
         )
     }
+    // Under the glass look this strip is a surface with the page behind it, not a painted band
+    // over the page: the foundation drops to a thin tint and the scrim over it to about a fifth,
+    // which is what lets the covers frost as they pass under the bar on every screen that uses it.
+    val glass = com.orismusic.client.ui.theme.LocalGlassLook.current
     Box(modifier) {
         Box(Modifier.matchParentSize().graphicsLayer { alpha = fade() }) {
             com.orismusic.client.ui.glass.GlassPillBackground(
                 state = state,
                 blurRadius = { 50f * fade() },
-                foundationColor = pageColor,
+                foundationColor = if (glass) pageColor.copy(alpha = 0.20f) else pageColor,
                 mask = mask,
                 progressive = if (android.os.Build.VERSION.SDK_INT >= 33) com.orismusic.client.ui.glass.BlurDirection.BottomToTop else null,
                 modifier = Modifier.fillMaxSize(),
@@ -658,7 +662,7 @@ fun EchoGlassBackdrop(
         Box(Modifier.matchParentSize().drawBehind {
             drawRect(
                 Brush.verticalGradient(
-                    0f to pageColor.copy(alpha = 0.55f),
+                    0f to pageColor.copy(alpha = if (glass) 0.22f else 0.55f),
                     1f to Color.Transparent,
                 ),
                 alpha = fade(),
