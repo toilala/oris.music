@@ -490,3 +490,13 @@ fun GlassPillBackground(
 }
 
 enum class BlurDirection { TopToBottom, BottomToTop }
+
+/**
+ * The glass state of the page on screen. A screen records its own content with glassRoot; the
+ * pill and the dock are drawn outside that screen, in the scaffold, so the glass they paint has
+ * no way to reach the recording unless the page leaves this handle behind. One page is visible at
+ * a time, so one handle is enough.
+ */
+object PageGlass {
+    var current: GlassState? = null
+}

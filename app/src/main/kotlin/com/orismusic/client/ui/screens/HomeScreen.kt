@@ -354,6 +354,9 @@ fun HomeScreen(
     }
     val homeArt = heldArt ?: chosenArt
     val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
+    // The pill and the dock are drawn outside this screen, so the glass they paint samples the
+    // feed through this handle rather than through a second recording of its own.
+    com.orismusic.client.ui.glass.PageGlass.current = homeGlass
     // Home wears what is playing: the same lifted page colour the player builds from the cover, so
     // the page and the player are one surface rather than two themes.
     val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(homeArt)

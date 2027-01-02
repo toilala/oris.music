@@ -271,7 +271,10 @@ fun MiniPlayer(
                 ),
             )
             .then(
-                if (embedded) Modifier
+                // In the Liquid Glass look the pill carries no opaque body at all: what is behind it
+                // is blurred and tinted, which is the difference between glass and a see-through
+                // rectangle.
+                if (embedded || com.orismusic.client.ui.theme.LocalGlassLook.current) Modifier
                 else when (miniStyle) {
                     // The pill is opaque in every style: the look's own surface, not a window onto
                     // the list behind it. A translucent bar over a bright cover was the one place
@@ -285,6 +288,16 @@ fun MiniPlayer(
             )
             .pressTiltClickable(onExpand, pressedScale = 0.97f, maxTiltDegrees = 6f),
     ) {
+        if (com.orismusic.client.ui.theme.LocalGlassLook.current && !embedded) {
+            com.orismusic.client.ui.glass.GlassPillBackground(
+                state = com.orismusic.client.ui.glass.PageGlass.current
+                    ?: remember { com.orismusic.client.ui.glass.GlassState() },
+                blurRadius = { 34f },
+                tint = pillColor.copy(alpha = 0.34f),
+                shape = pillShape,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         Row(
             // A taller bar with the cover inset: the artwork reads as an object on the pill rather
             // than as the pill's own edge, and the two lines of type get room to breathe.
