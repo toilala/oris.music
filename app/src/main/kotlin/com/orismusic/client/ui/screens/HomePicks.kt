@@ -206,10 +206,11 @@ private fun QuickPickDeck(
                     Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
-                        .width(44.dp)
+                        .width(64.dp)
                         .background(
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
                                 0f to pageColor.copy(alpha = 0f),
+                                0.45f to pageColor.copy(alpha = 0.88f),
                                 1f to pageColor,
                             ),
                         ),
@@ -260,7 +261,7 @@ private fun QuickPickHero(
             // The lead arrives like everything else on the page: it is the first thing the eye
             // lands on, so it cannot be the one element that is simply already there.
             .entrance(0)
-            .aspectRatio(3f / 4f)
+            .aspectRatio(1f)
             .clip(shape)
             .pressClickable(onClick, 0.985f),
     ) {

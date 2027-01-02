@@ -100,7 +100,7 @@ fun HomeMasthead(line: String, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Column(
         modifier
             .fillMaxWidth()
-            .padding(start = 36.dp, end = 36.dp, top = 10.dp, bottom = 4.dp),
+            .padding(start = 36.dp, end = 36.dp, top = 4.dp, bottom = 2.dp),
     ) {
         Text(
             "Made for you",
