@@ -234,7 +234,7 @@ fun MiniPlayer(
                 )
             }
             // One height for the whole stack: the pill and the dock are the same instrument.
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             // Nothing inside the pill may leave its outline, the progress line included.
             .clip(pillShape)
             .drawWithContent {
@@ -286,14 +286,16 @@ fun MiniPlayer(
             .pressTiltClickable(onExpand, pressedScale = 0.97f, maxTiltDegrees = 6f),
     ) {
         Row(
-            modifier = Modifier.height(56.dp).padding(end = 14.dp),
+            // A taller bar with the cover inset: the artwork reads as an object on the pill rather
+            // than as the pill's own edge, and the two lines of type get room to breathe.
+            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The cover is the pill's leading end, not a thumbnail sitting in it: full height, no
             // gap, its own corners taken from the pill's, so the artwork and the bar are one object.
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxHeight().width(56.dp).graphicsLayer {
+                modifier = Modifier.height(48.dp).width(48.dp).clip(RoundedCornerShape(14.dp)).graphicsLayer {
                     val d = offX.value
                     translationX = d * 0.3f
                     rotationZ = d * 0.12f
@@ -301,7 +303,7 @@ fun MiniPlayer(
                     scaleX = k; scaleY = k
                 }.onGloballyPositioned { onCoverBounds(it.boundsInRoot()) },
             ) {
-                Artwork(artwork, Modifier.fillMaxSize(), RectangleShape, metadata.title?.toString(), px = 300, share = true)
+                Artwork(artwork, Modifier.fillMaxSize(), RoundedCornerShape(14.dp), metadata.title?.toString(), px = 300, share = true)
             }
             Spacer(Modifier.width(14.dp))
             Column(
@@ -316,7 +318,10 @@ fun MiniPlayer(
                 Text(
                     (tagOverride?.title ?: metadata.title?.toString().orEmpty()),
                     color = onPill,
-                    style = MaterialTheme.typography.titleSmall,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -330,8 +335,9 @@ fun MiniPlayer(
                 } else null
                 Text(
                     failureLine ?: (tagOverride?.artist ?: metadata.artist?.toString().orEmpty()),
-                    color = if (failureLine != null) MaterialTheme.colorScheme.error else onPill.copy(alpha = 0.72f),
-                    style = MaterialTheme.typography.bodySmall,
+                    color = if (failureLine != null) MaterialTheme.colorScheme.error else onPill.copy(alpha = 0.70f),
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
                     modifier = if (failureLine != null && needsSignIn) Modifier.clickable { onSignIn() } else Modifier,
                     // One line, cut with an ellipsis. The marquee made the second line drift on its
                     // own while the title stood still, which read as two things moving at once in a
@@ -341,8 +347,19 @@ fun MiniPlayer(
                 )
 
             }
-            // One bare play at the trailing end: no disc, no fill, no second transport mark. The
-            // pill is a bar with a cover, a song and one way to start it.
+            // Skip, then play. The pill had one mark and a swipe for the rest, so the only way
+            // forward was a gesture nothing on the bar mentioned.
+            Box(
+                Modifier.size(40.dp).pressClickable({ pillTick(); connection.seekToNext() }, 0.90f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    androidx.compose.material.icons.Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = onPill.copy(alpha = 0.86f),
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             val ended = playbackState == Player.STATE_ENDED
             Box(
                 Modifier.size(44.dp).pressClickable({
