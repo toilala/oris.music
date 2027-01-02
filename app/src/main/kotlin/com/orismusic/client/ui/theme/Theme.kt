@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.orismusic.client.settings.AppearanceSettings
+import com.orismusic.client.settings.LookStyle
 import com.orismusic.client.settings.ThemeMode
 
 /**
@@ -35,7 +36,11 @@ fun OrisTheme(
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
     }
-    val useDynamic = AppearanceSettings.dynamicColor && Build.VERSION.SDK_INT >= 31
+    val look = AppearanceSettings.look
+    // Material You means real dynamic colour: the platform's own palette from the wallpaper, and
+    // on a phone that cannot do that, the same scheme derived from the colour in hand.
+    val useDynamic = (AppearanceSettings.dynamicColor || look == LookStyle.MaterialYou) &&
+        Build.VERSION.SDK_INT >= 31
     val amoledOn = AppearanceSettings.amoled
 
     val baseColorScheme = if (useDynamic) {
@@ -115,7 +120,12 @@ fun OrisTheme(
         label = "artwork accent",
     )
     val artOn = artRaw != null
-    val colorScheme = if (AppearanceSettings.brutalist) {
+    val colorScheme = if (look == LookStyle.MaterialYou && !useDynamic) {
+        // No platform palette on this phone, so the scheme is built here from the one colour we
+        // have: the playing cover if there is one, otherwise the accent seed. Same roles, same
+        // relationships, different source.
+        materialYouScheme(darkTheme, artColor)
+    } else if (AppearanceSettings.brutalist) {
         // The brutalist language paints a page: paper, ink, and one loud colour. No cover tint,
         // no containers, no tonal steps, because a card is exactly what this look refuses.
         lightColorScheme(
@@ -243,6 +253,7 @@ fun OrisTheme(
         }
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.foundation.LocalIndication provides pressInk,
+            LocalGlassLook provides (look == LookStyle.LiquidGlass),
         ) {
             ProvideTextStyle(
                 value = typography.bodyLarge,
@@ -251,3 +262,87 @@ fun OrisTheme(
         }
     }
 }
+
+/**
+ * A Material You scheme built from one colour, for the phones and the moments where the platform
+ * will not supply one. The roles keep Material's relationships: a tonal ramp around the seed's
+ * hue, low chroma for surfaces, high chroma for the accent, and ink that flips with the light.
+ * It is derived, not painted by hand, which is the difference between Material You and a fixed
+ * palette wearing its name.
+ */
+internal fun materialYouScheme(dark: Boolean, seed: Color): androidx.compose.material3.ColorScheme {
+    val hsl = rgbToHsl(seed)
+    fun tone(l: Float, chroma: Float = 1f): Color =
+        hslToColor(hsl[0], (hsl[1] * chroma).coerceIn(0f, 1f), l)
+    return if (dark) {
+        androidx.compose.material3.darkColorScheme(
+            primary = tone(0.80f, 0.45f), onPrimary = tone(0.16f, 0.6f),
+            primaryContainer = tone(0.30f, 0.55f), onPrimaryContainer = tone(0.92f, 0.30f),
+            secondary = tone(0.72f, 0.28f), onSecondary = tone(0.16f, 0.4f),
+            secondaryContainer = tone(0.26f, 0.32f), onSecondaryContainer = tone(0.90f, 0.22f),
+            tertiary = tone(0.74f, 0.36f), onTertiary = tone(0.16f, 0.4f),
+            tertiaryContainer = tone(0.28f, 0.40f), onTertiaryContainer = tone(0.92f, 0.26f),
+            background = tone(0.06f, 0.18f), onBackground = tone(0.92f, 0.10f),
+            surface = tone(0.07f, 0.16f), onSurface = tone(0.92f, 0.10f),
+            surfaceVariant = tone(0.16f, 0.18f), onSurfaceVariant = tone(0.80f, 0.14f),
+            surfaceContainerLowest = tone(0.04f, 0.14f), surfaceContainerLow = tone(0.09f, 0.16f),
+            surfaceContainer = tone(0.11f, 0.16f), surfaceContainerHigh = tone(0.14f, 0.17f),
+            surfaceContainerHighest = tone(0.18f, 0.18f),
+            outline = tone(0.50f, 0.22f), outlineVariant = tone(0.26f, 0.20f),
+        )
+    } else {
+        androidx.compose.material3.lightColorScheme(
+            primary = tone(0.34f, 0.65f), onPrimary = tone(0.99f, 0.10f),
+            primaryContainer = tone(0.88f, 0.45f), onPrimaryContainer = tone(0.20f, 0.60f),
+            secondary = tone(0.42f, 0.40f), onSecondary = tone(0.99f, 0.10f),
+            secondaryContainer = tone(0.90f, 0.32f), onSecondaryContainer = tone(0.24f, 0.40f),
+            tertiary = tone(0.40f, 0.50f), onTertiary = tone(0.99f, 0.10f),
+            tertiaryContainer = tone(0.90f, 0.36f), onTertiaryContainer = tone(0.24f, 0.45f),
+            background = tone(0.97f, 0.16f), onBackground = tone(0.12f, 0.25f),
+            surface = tone(0.98f, 0.14f), onSurface = tone(0.12f, 0.25f),
+            surfaceVariant = tone(0.92f, 0.18f), onSurfaceVariant = tone(0.34f, 0.20f),
+            surfaceContainerLowest = tone(0.99f, 0.10f), surfaceContainerLow = tone(0.96f, 0.14f),
+            surfaceContainer = tone(0.94f, 0.16f), surfaceContainerHigh = tone(0.92f, 0.18f),
+            surfaceContainerHighest = tone(0.89f, 0.20f),
+            outline = tone(0.55f, 0.22f), outlineVariant = tone(0.80f, 0.18f),
+        )
+    }
+}
+
+/** Hue, saturation and lightness of a colour, 0..1. */
+private fun rgbToHsl(c: Color): FloatArray {
+    val r = c.red; val g = c.green; val b = c.blue
+    val max = maxOf(r, g, b); val min = minOf(r, g, b)
+    val l = (max + min) / 2f
+    if (max == min) return floatArrayOf(0f, 0f, l)
+    val d = max - min
+    val s = if (l > 0.5f) d / (2f - max - min) else d / (max + min)
+    val h = when (max) {
+        r -> ((g - b) / d + if (g < b) 6f else 0f)
+        g -> ((b - r) / d + 2f)
+        else -> ((r - g) / d + 4f)
+    } / 6f
+    return floatArrayOf(h, s, l)
+}
+
+/** The inverse, so a tone keeps the seed's hue and carries its own lightness. */
+private fun hslToColor(h: Float, s: Float, l: Float): Color {
+    if (s == 0f) return Color(l, l, l)
+    val q = if (l < 0.5f) l * (1f + s) else l + s - l * s
+    val p = 2f * l - q
+    fun hue(t0: Float): Float {
+        var t = t0
+        if (t < 0f) t += 1f
+        if (t > 1f) t -= 1f
+        return when {
+            t < 1f / 6f -> p + (q - p) * 6f * t
+            t < 1f / 2f -> q
+            t < 2f / 3f -> p + (q - p) * (2f / 3f - t) * 6f
+            else -> p
+        }
+    }
+    return Color(hue(h + 1f / 3f), hue(h), hue(h - 1f / 3f))
+}
+
+/** True while the Liquid Glass look is on, so any surface can ask instead of guessing. */
+val LocalGlassLook = androidx.compose.runtime.staticCompositionLocalOf { false }

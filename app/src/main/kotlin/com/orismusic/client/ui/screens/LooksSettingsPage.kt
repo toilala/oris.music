@@ -57,7 +57,16 @@ private data class Look(val name: String, val builtin: Boolean, val data: Map<St
 // A look is a whole language, not a colourway: two of these are the same app in different
 // colours, and listing those beside a language made the list read as three of one thing.
 private fun presetLooks(): List<Look> = listOf(
-    Look("Oris", true, mapOf("appearance" to mapOf(
+    Look("Default", true, mapOf("appearance" to mapOf(
+        "look" to "s:Default",
+        "theme" to "s:System", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
+        "mode" to "s:Gradient", "accent" to "s:Rose", "artwork_color" to "b:true", "hide_status" to "b:false"))),
+    Look("Material You", true, mapOf("appearance" to mapOf(
+        "look" to "s:MaterialYou",
+        "theme" to "s:System", "dynamic" to "b:true", "amoled" to "b:false", "adaptive" to "b:true",
+        "mode" to "s:Gradient", "accent" to "s:Rose", "artwork_color" to "b:true", "hide_status" to "b:false"))),
+    Look("Liquid Glass", true, mapOf("appearance" to mapOf(
+        "look" to "s:LiquidGlass",
         "theme" to "s:System", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
         "mode" to "s:Gradient", "accent" to "s:Rose", "artwork_color" to "b:true", "hide_status" to "b:false"))),
 )

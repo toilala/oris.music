@@ -15,6 +15,16 @@ enum class BackgroundMode(val label: String) {
 }
 
 /** Light, dark, or following the phone. Follow-phone is the default. */
+/** How the whole app is dressed, player included.
+ *  Default is the Oris palette. Material You takes its colours from the phone's wallpaper and,
+ *  when a song is playing, from that song's cover. Liquid Glass keeps the Oris palette and puts
+ *  every bar, pill, sheet and card behind real backdrop blur. */
+enum class LookStyle(val label: String) {
+    Default("Default"),
+    MaterialYou("Material You"),
+    LiquidGlass("Liquid Glass"),
+}
+
 enum class ThemeMode(val label: String) {
     System("Follow phone"),
     Light("Light"),
@@ -55,6 +65,8 @@ object AppearanceSettings {
 
     /** Light, dark or following the phone. */
     var themeMode by mutableStateOf(ThemeMode.System)
+    /** The whole-app look. */
+    var look by mutableStateOf(LookStyle.Default)
     /** Use the Android wallpaper (Material You) colours instead of the Oris palette. */
     var dynamicColor by mutableStateOf(false)
     var appFont by mutableStateOf("default")
@@ -80,6 +92,7 @@ object AppearanceSettings {
         val prefs = context.applicationContext.getSharedPreferences("appearance", Context.MODE_PRIVATE)
         store = prefs
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", "") } ?: ThemeMode.System
+        look = LookStyle.entries.firstOrNull { it.name == prefs.getString("look", "") } ?: LookStyle.Default
         dynamicColor = prefs.getBoolean("dynamic", false)
         appFont = prefs.getString("app_font", "default").orEmpty().ifBlank { "default" }
         amoled = prefs.getBoolean("amoled", false)
@@ -90,7 +103,7 @@ object AppearanceSettings {
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
         artworkColor = prefs.getBoolean("artwork_color", true)
-        brutalist = false
+        brutalist = prefs.getBoolean("brutalist", false)
         NavSettings.init(context)
         MotionSettings.init(context)
         ProfileSettings.init(context)
@@ -112,6 +125,7 @@ object AppearanceSettings {
     fun save() {
         store?.edit()
             ?.putString("theme", themeMode.name)
+            ?.putString("look", look.name)
             ?.putBoolean("dynamic", dynamicColor)
             ?.putString("app_font", appFont)
             ?.putBoolean("amoled", amoled)
