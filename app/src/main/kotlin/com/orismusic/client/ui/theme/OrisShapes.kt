@@ -11,18 +11,21 @@ import androidx.compose.ui.unit.dp
  *  screen having to know about the language. */
 object OrisShapes {
     private fun square(): Boolean = com.orismusic.client.settings.AppearanceSettings.brutalist
+    /** The chosen style's corners. */
+    private val tokens get() = StyleTokens.of()
 
     val Thumb: RoundedCornerShape
         get() = RoundedCornerShape(if (square()) 0.dp else 6.dp)
     val Row: RoundedCornerShape
-        get() = RoundedCornerShape(if (square()) 0.dp else 14.dp)
-    /** The cover in a list row: the row's own 14dp radius, so a cover sits in its line. */
+        get() = RoundedCornerShape(if (square()) 0.dp else tokens.rowRadius)
+    /** The cover in a list row: the row's own radius, so a cover sits in its line. */
     val RowThumb: RoundedCornerShape
-        get() = RoundedCornerShape(if (square()) 0.dp else 14.dp)
+        get() = RoundedCornerShape(if (square()) 0.dp else tokens.rowRadius)
     val Card: RoundedCornerShape
-        get() = RoundedCornerShape(if (square()) 0.dp else 12.dp)
+        get() = RoundedCornerShape(if (square()) 0.dp else tokens.cardRadius)
     val Sheet: RoundedCornerShape
-        get() = if (square()) RoundedCornerShape(0.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        get() = if (square()) RoundedCornerShape(0.dp)
+        else RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
     val Panel: RoundedCornerShape
-        get() = RoundedCornerShape(if (square()) 0.dp else 24.dp)
+        get() = RoundedCornerShape(if (square()) 0.dp else tokens.sheetRadius)
 }
