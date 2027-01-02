@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -243,8 +244,28 @@ fun <E> EchoChips(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
 ) {
+    val ribbon = rememberScrollState()
+    val reduced = com.orismusic.client.ui.components.rememberReducedMotion()
+    // A ribbon that drifts on its own, the way Aether's mood capsules do (ui/home/Home.kt:303+):
+    // slow enough to read as it passes, stopping the moment a finger is on it and easing back into
+    // the drift after. With five chips it never gets far, so it walks to the end and back rather
+    // than looping - a jump back to the start would read as a glitch, not a drift.
+    val held by ribbon.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(chips.size, held, reduced) {
+        if (reduced || held) return@LaunchedEffect
+        while (true) {
+            if (ribbon.maxValue > 0) {
+                ribbon.animateScrollTo(ribbon.maxValue, androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing))
+                delay(1400)
+                ribbon.animateScrollTo(0, androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing))
+                delay(1400)
+            } else {
+                delay(600)
+            }
+        }
+    }
     Row(
-        modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).horizontalScroll(rememberScrollState()),
+        modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).horizontalScroll(ribbon),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(20.dp))
