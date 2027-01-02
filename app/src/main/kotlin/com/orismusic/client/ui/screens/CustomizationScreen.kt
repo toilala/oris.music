@@ -2,16 +2,21 @@ package com.orismusic.client.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +40,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +50,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.orismusic.client.settings.CustomPresets
@@ -73,6 +82,9 @@ fun CustomizationScreen(onBack: () -> Unit) {
     var stageTab by remember { mutableIntStateOf(0) }
     var naming by remember { mutableStateOf(false) }
     var askingToLeave by remember { mutableStateOf(false) }
+    // The comparison: the look the app wears on the left of the line, the draft on the right.
+    var comparing by remember { mutableStateOf(false) }
+    var split by remember { mutableFloatStateOf(0.5f) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val changed = draft != applied
@@ -98,7 +110,12 @@ fun CustomizationScreen(onBack: () -> Unit) {
         }
         Unit
     }
-    val discardLook: () -> Unit = { draft = applied }
+    val discardLook: () -> Unit = {
+        draft = applied
+        comparing = false
+    }
+    // Nothing to compare once the draft is the app's own look.
+    LaunchedEffect(changed) { if (!changed) comparing = false }
 
     // Leaving with an unapplied draft asks which way to leave, the way their garage does.
     BackHandler(enabled = changed) { askingToLeave = true }
@@ -133,21 +150,72 @@ fun CustomizationScreen(onBack: () -> Unit) {
         ) {
             // The live stage. The real bar over the page's own colour, with the page's own glass
             // behind it, so the blur and the rim are the ones the app will draw, from the draft.
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().height(132.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-                contentAlignment = Alignment.BottomCenter,
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .pointerInput(comparing) {
+                        if (!comparing) return@pointerInput
+                        // A drag anywhere on the stage moves the line; a tap still reaches the bar.
+                        detectHorizontalDragGestures { change, _ ->
+                            split = (change.position.x / size.width.toFloat()).coerceIn(0.03f, 0.97f)
+                        }
+                    },
             ) {
-                GlassNavBar(
-                    count = tabs.size,
-                    selected = stageTab,
-                    label = { tabs[it] },
-                    icon = { marks[it] },
-                    onSelect = { stageTab = it },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                    values = draft,
-                )
+                val full = maxWidth
+                if (comparing) {
+                    Box(
+                        Modifier.align(Alignment.BottomStart).fillMaxHeight().width(full * split)
+                            .clipToBounds(),
+                    ) {
+                        Box(Modifier.align(Alignment.BottomStart).width(full)) {
+                            GlassNavBar(
+                                count = tabs.size, selected = stageTab, label = { tabs[it] },
+                                icon = { marks[it] }, onSelect = { stageTab = it },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                values = applied,
+                            )
+                        }
+                    }
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).fillMaxHeight().width(full * (1f - split))
+                            .clipToBounds(),
+                    ) {
+                        Box(Modifier.align(Alignment.BottomEnd).width(full)) {
+                            GlassNavBar(
+                                count = tabs.size, selected = stageTab, label = { tabs[it] },
+                                icon = { marks[it] }, onSelect = { stageTab = it },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                values = draft,
+                            )
+                        }
+                    }
+                    Box(
+                        Modifier.align(Alignment.CenterStart).offset(x = full * split - 1.dp)
+                            .width(2.dp).fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)),
+                    )
+                    Text(
+                        "Before", modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Now", modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    GlassNavBar(
+                        count = tabs.size,
+                        selected = stageTab,
+                        label = { tabs[it] },
+                        icon = { marks[it] },
+                        onSelect = { stageTab = it },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp),
+                        values = draft,
+                    )
+                }
             }
             Text(
                 if (changed) {
@@ -158,6 +226,21 @@ fun CustomizationScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (changed) {
+                Surface(
+                    onClick = { comparing = !comparing },
+                    color = if (comparing) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        if (comparing) "Hide the comparison" else "Compare with the look the app wears",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
 
             SettingsGroup("Presets") {
                 // The built-ins are the styles themselves, then whatever was kept. Picking one
