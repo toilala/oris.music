@@ -282,18 +282,26 @@ fun QueueScreen(
                     }
                 }
                 @androidx.compose.runtime.Composable
-                fun Header(text: String) = Text(
-                    if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) text.uppercase() else text,
-                    style = if (inSheet) MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleSmall,
-                    color = if (inSheet) androidx.compose.ui.graphics.Color.White
-                        else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFFC6321B)
-                        else MaterialTheme.colorScheme.primary,
-                    fontFamily = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontFamily.Monospace else null,
-                    fontWeight = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                    fontSize = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                    letterSpacing = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 2.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                    modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 20.dp else 14.dp, bottom = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 8.dp else 4.dp),
-                )
+                fun Header(text: String) {
+                    // Outside the player sheet a queue section is the app's section line, at the
+                    // queue's own 20dp row inset rather than the shelf's 36dp.
+                    if (!inSheet && !com.orismusic.client.settings.AppearanceSettings.brutalist) {
+                        EchoTitle(title = text, pageInset = 8.dp)
+                        return
+                    }
+                    Text(
+                        if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) text.uppercase() else text,
+                        style = if (inSheet) MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else MaterialTheme.typography.titleSmall,
+                        color = if (inSheet) androidx.compose.ui.graphics.Color.White
+                            else if (com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.graphics.Color(0xFFC6321B)
+                            else MaterialTheme.colorScheme.primary,
+                        fontFamily = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontFamily.Monospace else null,
+                        fontWeight = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        fontSize = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 10.5.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                        letterSpacing = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 2.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                        modifier = Modifier.padding(start = if (inSheet) 26.dp else 16.dp, end = 16.dp, top = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 20.dp else 14.dp, bottom = if (!inSheet && com.orismusic.client.settings.AppearanceSettings.brutalist) 8.dp else 4.dp),
+                    )
+                }
                 // Where every draggable row sits, so a drop lands on the row under the finger
                 // instead of on a count of rows travelled. Shared by both sections below.
                 val rowTops = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Float>() }
@@ -361,7 +369,7 @@ fun QueueScreen(
                                     // In the player sheet the backdrop is the artwork wash, never the app
                                     // theme: the rows wear the player's white like every other player page.
                                     titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White else null,
-                                    subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else null,
+                                    subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f) else null,
                                     trailing = {
                                         if (item.mediaId in selection) {
                                             Icon(
@@ -531,7 +539,7 @@ fun QueueScreen(
                                         thumbnail = item.mediaMetadata.artworkUri?.toString(),
                                         onClick = { connection.service.playAutomixItem(item) },
                                         titleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else null,
-                                        subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f) else null,
+                                        subtitleColor = if (inSheet) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f) else null,
                                         trailing = {
                                             // Dragging a pick up past the queue boundary puts it in the queue.
                                             Box(

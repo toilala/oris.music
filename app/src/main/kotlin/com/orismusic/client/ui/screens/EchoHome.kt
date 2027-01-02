@@ -75,8 +75,8 @@ import kotlinx.coroutines.delay
  */
 object EchoDims {
     val Grid = 128.dp
-    val ListItem = 64.dp
-    val ListThumb = 48.dp
+    val ListRow = 54.dp
+    val ListThumb = 42.dp
     val Thumb = 6.dp
     val AppBar = 64.dp
     val Hero = 360.dp
@@ -185,6 +185,8 @@ fun EchoTitle(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onPlayAll: (() -> Unit)? = null,
+    /** Where the page edge is on this screen: the words start 12dp inside it. */
+    pageInset: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
     Row(
         // One margin for every section on the page, and room above the words so a shelf reads as
@@ -192,7 +194,7 @@ fun EchoTitle(
         // The section line, measured the way Mochy measures it (HomeCards.kt 121-183): the words
         // start on the 36dp page inset, the tap area bleeds 12dp past them, and the line sits close
         // to its shelf rather than floating between two of them.
-        modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp),
+        modifier.fillMaxWidth().padding(start = pageInset, end = pageInset, top = 18.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -453,7 +455,7 @@ fun EchoBigCard(
     }
 }
 
-/** A 64dp song row as Echo lays it out: 48dp cover, bold title, secondary line, optional trailing slot. */
+/** A song row on the shared ramp: 54dp tall, 42dp cover at the row's 14dp radius, 14/17 title over a 12/15 line. */
 @Composable
 fun EchoListItem(
     title: String,
@@ -473,19 +475,26 @@ fun EchoListItem(
                 onClick = onClick,
                 onLongClick = onLongClick?.let { l -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); l() } },
             )
-            .height(EchoDims.ListItem),
+            .height(EchoDims.ListRow),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.padding(start = 12.dp, top = 6.dp, end = 6.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
-            Artwork(thumbnail, Modifier.size(EchoDims.ListThumb), RoundedCornerShape(EchoDims.Thumb), title, px = 160)
+            Artwork(thumbnail, Modifier.size(EchoDims.ListThumb), com.orismusic.client.ui.theme.OrisShapes.RowThumb, title, px = 160)
         }
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
             Text(
-                title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+                title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.42).sp,
+                ),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrEmpty()) Text(
-                subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.24).sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
