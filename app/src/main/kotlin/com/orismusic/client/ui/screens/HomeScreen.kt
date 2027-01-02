@@ -363,6 +363,12 @@ fun HomeScreen(
     // Home wears what is playing: the same lifted page colour the player builds from the cover, so
     // the page and the player are one surface rather than two themes.
     val pageColor = com.orismusic.client.ui.player.skin.rememberContentPage(homeArt)
+    // The two covers the top of the page is about to play, sampled for the corner wash.
+    val glowCovers = quickPicks?.songs?.take(2)?.map { it.thumbnail }.orEmpty()
+    val glowToneA = com.orismusic.client.ui.player.skin.rememberCoverTone(glowCovers.getOrNull(0), null)
+    val glowToneB = com.orismusic.client.ui.player.skin.rememberCoverTone(glowCovers.getOrNull(1), null)
+    val glowLeft = if (glowCovers.isNotEmpty()) glowToneA.dominant else pageColor
+    val glowRight = if (glowCovers.size > 1) glowToneB.dominant else glowLeft
     // One ink for every card on the page, taken from the page the way the player takes it.
     val homeInk = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageColor)
     Scaffold(
@@ -627,6 +633,16 @@ fun HomeScreen(
                     1f to androidx.compose.ui.graphics.Color.Transparent,
                 )
             }
+            // The top of the page wears the colour of what it is about to play: the first two
+            // quick picks tint the two top corners, and the wash fades out as the feed scrolls
+            // under the bar. Ported from Mochy's HomeTopGlow (see HomeGlow.kt).
+            HomeTopGlow(
+                left = glowLeft,
+                right = glowRight,
+                depth = 150.dp,
+                visibility = { 1f - barFade.coerceIn(0f, 1f) },
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(190.dp),
+            )
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
                 if (barFade > 0.01f) {
                     Box(Modifier.matchParentSize().graphicsLayer { alpha = barFade }) {
