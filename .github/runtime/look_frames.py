@@ -179,8 +179,15 @@ time.sleep(2)
 # The customization screen, and the bar mid-melt on its own stage. The stage's tabs carry the
 # same names the bar gives them, so the middle one is found the way a person would tap it.
 def customization_step():
+    # A step of its own starts from the app, at Home: after the queue step the app may be in the
+    # player, where there is no Library to tap and the step would die before its frame.
+    adb('shell', 'am', 'start', '-n', MAIN)
+    wait_label('Home', seconds=45)
+    time.sleep(5)
     tap_label('Library')
+    time.sleep(2)
     tap_label('Settings')
+    time.sleep(3)
     # The row is a little way down the list, so it is scrolled to before it is tapped: a label in
     # the tree is not the same as a label on the screen.
     spot = None
