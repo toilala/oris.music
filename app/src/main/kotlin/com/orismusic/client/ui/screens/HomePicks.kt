@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -175,6 +176,7 @@ private fun QuickPickDeck(
     songs: List<SongItem>,
     onPlay: (Int) -> Unit,
     onMenu: (Int) -> Unit,
+    pageColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
 ) {
     val pages = songs.take(5)
     val pager = androidx.compose.foundation.pager.rememberPagerState { pages.size }
@@ -183,6 +185,7 @@ private fun QuickPickDeck(
             // The next card shows a third of itself past the page's inset, which is what makes a
             // deck read as a deck rather than as a card that happens to be swipeable.
             val cardWidth = maxWidth - 96.dp
+            androidx.compose.foundation.layout.Box {
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pager,
                 pageSize = androidx.compose.foundation.pager.PageSize.Fixed(cardWidth),
@@ -195,6 +198,23 @@ private fun QuickPickDeck(
                     onMenu = { onMenu(index) },
                     modifier = Modifier,
                 )
+            }
+            // The peek dissolves into the page instead of being cut off: a chopped word at the
+            // screen edge reads as a bug, a fade reads as "there is more".
+            if (pageColor != androidx.compose.ui.graphics.Color.Unspecified) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(44.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                0f to pageColor.copy(alpha = 0f),
+                                1f to pageColor,
+                            ),
+                        ),
+                )
+            }
             }
         }
         if (pages.size > 1) {
@@ -240,7 +260,7 @@ private fun QuickPickHero(
             // The lead arrives like everything else on the page: it is the first thing the eye
             // lands on, so it cannot be the one element that is simply already there.
             .entrance(0)
-            .aspectRatio(4f / 5f)
+            .aspectRatio(3f / 4f)
             .clip(shape)
             .pressClickable(onClick, 0.985f),
     ) {
@@ -330,6 +350,8 @@ fun QuickPicksSection(
     onBlockArtist: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     thin: Boolean = false,
+    // The page's own colour, so the deck's fade dissolves into the page rather than into a guess.
+    pageColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
 ) {
     fun playFrom(index: Int) {
         connection ?: return
@@ -365,6 +387,7 @@ fun QuickPicksSection(
                 songs = songs,
                 onPlay = { index -> playFrom(index) },
                 onMenu = { heroMenu = true },
+                pageColor = pageColor,
             )
             if (heroMenu) {
                 com.orismusic.client.ui.components.SongActionsSheet(

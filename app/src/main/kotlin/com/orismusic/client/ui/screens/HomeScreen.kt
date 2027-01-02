@@ -607,6 +607,7 @@ fun HomeScreen(
                                         onBlockArtist = { name -> filterStore.blockArtist(name) },
                                         modifier = Modifier.animateItem(),
                                         thin = picks.thin,
+                                        pageColor = pageColor,
                                     )
                                 }
                             }
