@@ -197,8 +197,8 @@ fun EchoTitle(
             Text(
                 title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 19.sp,
-                lineHeight = 23.sp,
+                fontSize = 21.sp,
+                lineHeight = 26.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp,
                 maxLines = 1,

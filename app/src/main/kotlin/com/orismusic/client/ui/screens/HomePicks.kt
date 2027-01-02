@@ -2,12 +2,14 @@ package com.orismusic.client.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.music.innertube.YouTube
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
@@ -156,6 +159,101 @@ suspend fun loadQuickPicks(page: HomePage, filters: DiscoveryFilters, taste: com
 private fun mmss(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
 
 /** Quick picks as one row of large cover cards. */
+/**
+ * The shelf's lead: one song, the size of the page. A row of equal thumbnails tells the listener
+ * nothing about where to start, so the first pick is drawn as the thing to play, with the label
+ * that says why it is there, and the rest of the shelf follows under it.
+ */
+@Composable
+private fun QuickPickHero(
+    song: SongItem,
+    onClick: () -> Unit,
+    onMenu: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .aspectRatio(4f / 5f)
+            .clip(shape)
+            .pressClickable(onClick, 0.985f),
+    ) {
+        Artwork(song.thumbnail, Modifier.fillMaxSize(), shape, song.title, px = 900, deletterbox = true)
+        // The art is the page here, so the words sit on it: a scrim only where they are, never a
+        // card behind them, and the top of the picture stays clean.
+        Box(
+            Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0.42f to androidx.compose.ui.graphics.Color.Transparent,
+                    0.74f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.34f),
+                    1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.76f),
+                ),
+            ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 90.dp, bottom = 18.dp)) {
+            Text(
+                "MADE FOR YOU",
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f),
+                fontSize = 11.sp,
+                letterSpacing = 1.5.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                song.title,
+                color = androidx.compose.ui.graphics.Color.White,
+                fontSize = 28.sp,
+                lineHeight = 32.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                letterSpacing = (-0.7).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                song.artists.joinToString { it.name },
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f),
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+                .size(54.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(androidx.compose.ui.graphics.Color.White)
+                .pressClickable(onClick, 0.92f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.PlayArrow,
+                contentDescription = "Play",
+                tint = androidx.compose.ui.graphics.Color(0xFF101010),
+                modifier = Modifier.size(30.dp),
+            )
+        }
+        IconButton(
+            onClick = onMenu,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+                .size(32.dp)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.34f), androidx.compose.foundation.shape.CircleShape),
+        ) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = "More",
+                tint = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun QuickPicksSection(
@@ -191,6 +289,43 @@ fun QuickPicksSection(
             )
             return@Column
         }
+        // The first pick is the page's lead; the rest of the shelf follows it as cards.
+        val rest = if (songs.size > 1) songs.drop(1) else emptyList()
+        if (rest.isNotEmpty()) {
+            val lead = songs.first()
+            var heroMenu by remember { mutableStateOf(false) }
+            QuickPickHero(
+                song = lead,
+                onClick = { playFrom(0) },
+                onMenu = { heroMenu = true },
+            )
+            if (heroMenu) {
+                com.orismusic.client.ui.components.SongActionsSheet(
+                    title = lead.title,
+                    subtitle = lead.artists.joinToString { it.name },
+                    thumbnail = lead.thumbnail,
+                    actions = mutableListOf<com.orismusic.client.ui.components.SongAction>().apply {
+                        connection?.let { c ->
+                            add(com.orismusic.client.ui.components.SongAction("Play next") {
+                                c.playNext(lead.toMediaItem()); heroMenu = false
+                            })
+                            add(com.orismusic.client.ui.components.SongAction("Add to queue") {
+                                c.addToQueue(lead.toMediaItem()); heroMenu = false
+                            })
+                        }
+                        add(com.orismusic.client.ui.components.SongAction("Start radio") {
+                            connection?.let { c ->
+                                scope.launch { c.playQueue(MusicRadioQueue("Quick picks", songs, lead.id)) }
+                            }
+                            heroMenu = false
+                        })
+                        add(com.orismusic.client.ui.components.SongAction("Hide song") { onHide(lead); heroMenu = false })
+                    },
+                    onDismiss = { heroMenu = false },
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
         LazyRow(
             // The row starts at the page's own margin. It used to start at the screen edge, so the
             // first cover was cut in half on every Home the app ever drew.
@@ -198,11 +333,11 @@ fun QuickPicksSection(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // The index comes from the list, not from a search inside every item.
-            itemsIndexed(songs, key = { _, s -> s.id }) { index, song ->
+            itemsIndexed(if (rest.isEmpty()) songs else rest, key = { _, s -> s.id }) { index, song ->
                 QuickPickRow(
                     song = song,
                     cardWidth = 208.dp,
-                    onClick = { playFrom(index) },
+                    onClick = { playFrom(if (rest.isEmpty()) index else index + 1) },
                     onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
                     onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
                     onStartRadio = connection?.let { c ->
