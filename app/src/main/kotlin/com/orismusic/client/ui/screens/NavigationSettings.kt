@@ -75,7 +75,7 @@ fun NavigationSettings(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                OrisDock(3, previewTab, { names[it] }, { icons[it] }, { previewTab = it; })
+                com.orismusic.client.ui.components.GlassNavBar(3, previewTab, { names[it] }, { icons[it] }, { previewTab = it; })
             }
             Text("Tap the bar above to try it. Changes apply to the whole app straight away.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

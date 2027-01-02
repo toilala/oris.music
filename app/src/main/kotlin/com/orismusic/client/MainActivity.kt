@@ -201,6 +201,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         com.orismusic.client.settings.AppearanceSettings.init(this)
+        // The customization's numbers, before the first screen asks for them.
+        com.orismusic.client.settings.CustomSettings.load(this)
         com.orismusic.client.settings.AppIcons.migrate(this)
 
         // player notification (and background survival) never depends on a dialog shown once.
@@ -954,7 +956,7 @@ private fun ComingSoonTab(title: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun OrisDockSample(modifier: Modifier = Modifier) {
     val tabs = MainTab.entries.filter { it != MainTab.Queue && it != MainTab.Replay }
-    com.orismusic.client.ui.components.OrisDock(
+    com.orismusic.client.ui.components.GlassNavBar(
         count = tabs.size,
         selected = 0,
         label = { tabs[it].label },
@@ -999,7 +1001,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
             )
             return
         }
-        com.orismusic.client.ui.components.OrisDock(
+        com.orismusic.client.ui.components.GlassNavBar(
             count = tabs.size,
             selected = tabs.indexOfFirst { it.ordinal == selected },
             label = { tabs[it].label },
@@ -1046,7 +1048,7 @@ private fun FloatingNav(selected: Int, collapsed: Boolean, tint: androidx.compos
                 modifier = Modifier.stableNavigationBarsPadding(),
                 label = { tabs[it].label },
             )
-        } else com.orismusic.client.ui.components.OrisDock(
+        } else com.orismusic.client.ui.components.GlassNavBar(
             count = tabs.size,
             selected = tabs.indexOfFirst { it.ordinal == selected },
             label = { tabs[it].label },
