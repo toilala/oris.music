@@ -14,9 +14,9 @@ enum class SurfaceStyle(val label: String) {
     Expressive("Material 3 Expressive");
 
     companion object {
-        /** The styles the app can draw today, in the order the screen offers them. Expressive joins
-         *  the list when its bar exists: a style that drew the glass bar would be a lie. */
-        val offered: List<SurfaceStyle> get() = listOf(Plain, LiquidGlass)
+        /** The styles the app can draw, in the order the screen offers them. A style is only listed
+         *  once its own bar draws itself: one that wore another style's bar would be a lie. */
+        val offered: List<SurfaceStyle> get() = listOf(Plain, LiquidGlass, Expressive)
     }
 }
 
@@ -63,6 +63,23 @@ data class CustomValues(
     val songTint: Int = 55,
     /** 0 red, 1 white, 2 off. */
     val progressRing: Int = 0,
+    // Material 3 Expressive's own numbers, from their ExpressiveLook: the bar's fill and the shape
+    // behind the open tab, its size, spacing, icons, how far off the edge it sits, its shadow, its
+    // springs and its light. They do nothing to the other styles.
+    /** 0 auto, 1 soft, 2 tinted, 3 vivid. */
+    val expressiveFill: Int = 0,
+    /** 0 a shape on every tab, then Cookie, Flower, Clover, Sun, Square, Circle. */
+    val expressiveShape: Int = 0,
+    val expressiveSpin: Boolean = true,
+    val expressiveCorners: Int = 100,
+    val expressiveSize: Int = 100,
+    val expressiveSpread: Int = 100,
+    val expressiveIcons: Int = 100,
+    val expressiveGap: Int = 8,
+    val expressiveShadow: Int = 50,
+    val expressiveBounce: Int = 50,
+    val expressiveSpeed: Int = 100,
+    val expressiveGlow: Int = 100,
 ) {
     companion object {
         /** Every value the customization screen shows, with the range it may be set in. */
@@ -86,6 +103,15 @@ data class CustomValues(
             "dropSize" to 100..150,
             "songHeightDp" to 48..64,
             "songTint" to 0..100,
+            "expressiveCorners" to 0..100,
+            "expressiveSize" to 80..115,
+            "expressiveSpread" to 80..125,
+            "expressiveIcons" to 80..125,
+            "expressiveGap" to 0..40,
+            "expressiveShadow" to 0..100,
+            "expressiveBounce" to 0..100,
+            "expressiveSpeed" to 60..160,
+            "expressiveGlow" to 0..100,
         )
     }
 }
@@ -149,6 +175,18 @@ object CustomSettings {
         put("songHeightDp", v.songHeightDp)
         put("songTint", v.songTint)
         put("progressRing", v.progressRing)
+        put("expressiveFill", v.expressiveFill)
+        put("expressiveShape", v.expressiveShape)
+        put("expressiveSpin", v.expressiveSpin)
+        put("expressiveCorners", v.expressiveCorners)
+        put("expressiveSize", v.expressiveSize)
+        put("expressiveSpread", v.expressiveSpread)
+        put("expressiveIcons", v.expressiveIcons)
+        put("expressiveGap", v.expressiveGap)
+        put("expressiveShadow", v.expressiveShadow)
+        put("expressiveBounce", v.expressiveBounce)
+        put("expressiveSpeed", v.expressiveSpeed)
+        put("expressiveGlow", v.expressiveGlow)
     }
 
     internal fun decode(o: JSONObject): CustomValues {
@@ -181,6 +219,18 @@ object CustomSettings {
             songHeightDp = o.optInt("songHeightDp", d.songHeightDp),
             songTint = o.optInt("songTint", d.songTint),
             progressRing = o.optInt("progressRing", d.progressRing),
+            expressiveFill = o.optInt("expressiveFill", d.expressiveFill),
+            expressiveShape = o.optInt("expressiveShape", d.expressiveShape),
+            expressiveSpin = o.optBoolean("expressiveSpin", d.expressiveSpin),
+            expressiveCorners = o.optInt("expressiveCorners", d.expressiveCorners),
+            expressiveSize = o.optInt("expressiveSize", d.expressiveSize),
+            expressiveSpread = o.optInt("expressiveSpread", d.expressiveSpread),
+            expressiveIcons = o.optInt("expressiveIcons", d.expressiveIcons),
+            expressiveGap = o.optInt("expressiveGap", d.expressiveGap),
+            expressiveShadow = o.optInt("expressiveShadow", d.expressiveShadow),
+            expressiveBounce = o.optInt("expressiveBounce", d.expressiveBounce),
+            expressiveSpeed = o.optInt("expressiveSpeed", d.expressiveSpeed),
+            expressiveGlow = o.optInt("expressiveGlow", d.expressiveGlow),
         )
     }
 }

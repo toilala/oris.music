@@ -78,6 +78,11 @@ fun GlassNavBar(
     values: com.orismusic.client.settings.CustomValues = CustomSettings.values,
 ) {
     if (count <= 0) return
+    // The Expressive style is a different bar, not this one in other colours: it draws its own.
+    if (values.style == SurfaceStyle.Expressive) {
+        ExpressiveNavBar(count, selected, label, icon, onSelect, modifier, values)
+        return
+    }
     val v = values
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f

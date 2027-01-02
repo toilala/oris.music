@@ -289,6 +289,54 @@ fun CustomizationScreen(onBack: () -> Unit) {
                 ) { on -> edit { it.copy(lightweight = on) } }
             }
 
+            SettingsGroup("Expressive") {
+                // Material 3 Expressive's own surface: the toolbar and the shape behind the open tab.
+                // These do nothing to the other styles, and the screen says so by being a group.
+                ChoiceRow(
+                    "Fill", listOf(0, 1, 2, 3), v.expressiveFill,
+                    { listOf("Auto", "Soft", "Tinted", "Vivid")[it] },
+                    icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.primary,
+                    detail = "How much colour the bar itself carries.",
+                ) { fill -> edit { it.copy(expressiveFill = fill) } }
+                ChoiceRow(
+                    "Shape", listOf(0, 1, 2, 3, 4, 5, 6), v.expressiveShape,
+                    { listOf("Mix", "Cookie", "Flower", "Clover", "Sun", "Square", "Circle")[it] },
+                    icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary,
+                    detail = "The shape behind the open tab.",
+                ) { shape -> edit { it.copy(expressiveShape = shape) } }
+                ToggleRow(
+                    "Spin", "The shape turns as it travels between the tabs.",
+                    v.expressiveSpin, icon = Icons.Rounded.Tune, tint = MaterialTheme.colorScheme.secondary,
+                ) { on -> edit { it.copy(expressiveSpin = on) } }
+                SliderRow("Roundness", v.expressiveCorners, CustomValues.RANGES.getValue("expressiveCorners"), "%") { n ->
+                    edit { it.copy(expressiveCorners = n) }
+                }
+                SliderRow("Bar size", v.expressiveSize, CustomValues.RANGES.getValue("expressiveSize"), "%") { n ->
+                    edit { it.copy(expressiveSize = n) }
+                }
+                SliderRow("Spacing", v.expressiveSpread, CustomValues.RANGES.getValue("expressiveSpread"), "%") { n ->
+                    edit { it.copy(expressiveSpread = n) }
+                }
+                SliderRow("Icon size", v.expressiveIcons, CustomValues.RANGES.getValue("expressiveIcons"), "%") { n ->
+                    edit { it.copy(expressiveIcons = n) }
+                }
+                SliderRow("Height above the edge", v.expressiveGap, CustomValues.RANGES.getValue("expressiveGap"), "dp") { n ->
+                    edit { it.copy(expressiveGap = n) }
+                }
+                SliderRow("Shadow", v.expressiveShadow, CustomValues.RANGES.getValue("expressiveShadow"), "%") { n ->
+                    edit { it.copy(expressiveShadow = n) }
+                }
+                SliderRow("Bounce", v.expressiveBounce, CustomValues.RANGES.getValue("expressiveBounce"), "%") { n ->
+                    edit { it.copy(expressiveBounce = n) }
+                }
+                SliderRow("Speed", v.expressiveSpeed, CustomValues.RANGES.getValue("expressiveSpeed"), "%") { n ->
+                    edit { it.copy(expressiveSpeed = n) }
+                }
+                SliderRow("Light", v.expressiveGlow, CustomValues.RANGES.getValue("expressiveGlow"), "%") { n ->
+                    edit { it.copy(expressiveGlow = n) }
+                }
+            }
+
             SettingsGroup("Glass") {
                 SliderRow("Blur", v.blurDp, CustomValues.RANGES.getValue("blurDp"), "dp") { n ->
                     edit { it.copy(blurDp = n) }
