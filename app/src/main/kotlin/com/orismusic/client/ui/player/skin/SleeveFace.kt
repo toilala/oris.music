@@ -457,7 +457,9 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
     Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
         if (playing) {
             Canvas(Modifier.size(52.dp)) {
-                val bar = size.width * 0.34f
+                // Two bars with air between them, not two slabs: at a third of the mark's width the
+                // pause read as a rounded block with a slit in it.
+                val bar = size.width * 0.23f
                 drawRoundRect(
                     ink,
                     topLeft = Offset(0f, 0f),
