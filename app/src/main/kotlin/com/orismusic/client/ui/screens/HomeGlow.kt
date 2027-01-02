@@ -96,14 +96,18 @@ private fun DrawScope.glow(colour: Color, centre: Offset, height: Float) {
  * that gives way to a compact bar. Ours is type and the cover wash, not a film loop.
  */
 @Composable
-fun HomeMasthead(line: String, modifier: Modifier = Modifier) {
+fun HomeMasthead(
+    line: String,
+    modifier: Modifier = Modifier,
+    title: String = "Made for you",
+) {
     androidx.compose.foundation.layout.Column(
         modifier
             .fillMaxWidth()
             .padding(start = 36.dp, end = 36.dp, top = 4.dp, bottom = 2.dp),
     ) {
         Text(
-            "Made for you",
+            title,
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 34.sp,
             lineHeight = 40.sp,
