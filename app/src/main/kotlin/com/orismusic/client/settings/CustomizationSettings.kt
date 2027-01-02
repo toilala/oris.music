@@ -40,6 +40,8 @@ data class CustomValues(
     val colorBoost: Int = 125,
     val clearEdges: Int = 55,
     val edgeColors: Int = 50,
+    /** How bright the light around the surfaces is, in percent. */
+    val edgeGlow: Int = 60,
     val shadow: Int = 50,
     val bottomBlur: Boolean = true,
     val edgeOnly: Boolean = false,
@@ -71,6 +73,7 @@ data class CustomValues(
             "colorBoost" to 50..200,
             "clearEdges" to 0..100,
             "edgeColors" to 0..100,
+            "edgeGlow" to 0..100,
             "shadow" to 0..100,
             "barHeightDp" to 56..80,
             "sideMarginDp" to 0..24,
@@ -128,6 +131,7 @@ object CustomSettings {
         put("colorBoost", v.colorBoost)
         put("clearEdges", v.clearEdges)
         put("edgeColors", v.edgeColors)
+        put("edgeGlow", v.edgeGlow)
         put("shadow", v.shadow)
         put("bottomBlur", v.bottomBlur)
         put("edgeOnly", v.edgeOnly)
@@ -159,6 +163,7 @@ object CustomSettings {
             colorBoost = o.optInt("colorBoost", d.colorBoost),
             clearEdges = o.optInt("clearEdges", d.clearEdges),
             edgeColors = o.optInt("edgeColors", d.edgeColors),
+            edgeGlow = o.optInt("edgeGlow", d.edgeGlow),
             shadow = o.optInt("shadow", d.shadow),
             bottomBlur = o.optBoolean("bottomBlur", d.bottomBlur),
             edgeOnly = o.optBoolean("edgeOnly", d.edgeOnly),

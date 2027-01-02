@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
@@ -160,6 +161,32 @@ fun CustomizationScreen(onBack: () -> Unit) {
                 }
                 SliderRow("Size while pressed", v.dropSize, CustomValues.RANGES.getValue("dropSize"), "%") { n ->
                     CustomSettings.set { it.copy(dropSize = n) }
+                }
+            }
+
+            SettingsGroup("Mini player") {
+                SliderRow("Song bar height", v.songHeightDp, CustomValues.RANGES.getValue("songHeightDp"), "dp") { n ->
+                    CustomSettings.set { it.copy(songHeightDp = n) }
+                }
+                SliderRow("Song bar tint", v.songTint, CustomValues.RANGES.getValue("songTint"), "%") { n ->
+                    CustomSettings.set { it.copy(songTint = n) }
+                }
+                ChoiceRow(
+                    "Progress ring", listOf(0, 1, 2), v.progressRing,
+                    { listOf("Red", "White", "Off")[it] },
+                    icon = Icons.Rounded.PlayCircle, tint = MaterialTheme.colorScheme.secondary,
+                ) { ring -> CustomSettings.set { it.copy(progressRing = ring) } }
+            }
+
+            SettingsGroup("Light and edges") {
+                SliderRow("Shadow", v.shadow, CustomValues.RANGES.getValue("shadow"), "%") { n ->
+                    CustomSettings.set { it.copy(shadow = n) }
+                }
+                SliderRow("Edge colours", v.edgeColors, CustomValues.RANGES.getValue("edgeColors"), "%") { n ->
+                    CustomSettings.set { it.copy(edgeColors = n) }
+                }
+                SliderRow("Edge glow", v.edgeGlow, CustomValues.RANGES.getValue("edgeGlow"), "%") { n ->
+                    CustomSettings.set { it.copy(edgeGlow = n) }
                 }
             }
 
