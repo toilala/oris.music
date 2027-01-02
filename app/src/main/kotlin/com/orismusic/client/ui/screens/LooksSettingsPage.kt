@@ -60,10 +60,6 @@ private fun presetLooks(): List<Look> = listOf(
     Look("Oris", true, mapOf("appearance" to mapOf(
         "theme" to "s:System", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:true",
         "mode" to "s:Gradient", "accent" to "s:Rose", "artwork_color" to "b:true", "hide_status" to "b:false"))),
-    Look("Brutalist", true, mapOf("appearance" to mapOf(
-        "theme" to "s:Light", "dynamic" to "b:false", "amoled" to "b:false", "adaptive" to "b:false",
-        "mode" to "s:Solid", "accent" to "s:Amber", "artwork_color" to "b:false", "hide_status" to "b:false",
-        "brutalist" to "b:true"))),
 )
 
 private fun readSavedLooks(context: android.content.Context): List<Look> {

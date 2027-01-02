@@ -90,7 +90,7 @@ object AppearanceSettings {
         hideStatusBar = prefs.getBoolean("hide_status", false)
         accent = AccentSeed.entries.firstOrNull { it.name == prefs.getString("accent", "") } ?: AccentSeed.Rose
         artworkColor = prefs.getBoolean("artwork_color", true)
-        brutalist = prefs.getBoolean("brutalist", false)
+        brutalist = false
         NavSettings.init(context)
         MotionSettings.init(context)
         ProfileSettings.init(context)
