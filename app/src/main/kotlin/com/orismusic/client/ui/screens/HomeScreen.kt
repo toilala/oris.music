@@ -354,6 +354,9 @@ fun HomeScreen(
     }
     val homeArt = heldArt ?: chosenArt
     val homeGlass = androidx.compose.runtime.remember { com.orismusic.client.ui.glass.GlassState() }
+    // The Liquid Glass look needs a backdrop even at the top of Home, where the bar has not faded
+    // in yet and recording used to be off: without this the pill had no body and no glass.
+    val glassAlways = com.orismusic.client.ui.theme.LocalGlassLook.current
     // The pill and the dock are drawn outside this screen, so the glass they paint samples the
     // feed through this handle rather than through a second recording of its own.
     com.orismusic.client.ui.glass.PageGlass.current = homeGlass
@@ -389,7 +392,7 @@ fun HomeScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize()
                         // recording stops with the bar, so a long feed holds no stale snapshot
-                        .glassRoot(homeGlass, isActive = { barFade > 0.01f }),
+                        .glassRoot(homeGlass, isActive = { barFade > 0.01f || glassAlways }),
                     // The list has to clear the whole stack at the foot: the pill, the gap and the
                     // dock, plus the system bar. Without this the last row sits under the dock.
                     contentPadding = PaddingValues(
