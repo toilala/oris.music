@@ -175,6 +175,9 @@ private fun QuickPickHero(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
+            // The lead arrives like everything else on the page: it is the first thing the eye
+            // lands on, so it cannot be the one element that is simply already there.
+            .entrance(0)
             .aspectRatio(4f / 5f)
             .clip(shape)
             .pressClickable(onClick, 0.985f),
@@ -203,10 +206,10 @@ private fun QuickPickHero(
             Text(
                 song.title,
                 color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 28.sp,
-                lineHeight = 32.sp,
+                fontSize = 30.sp,
+                lineHeight = 34.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                letterSpacing = (-0.7).sp,
+                letterSpacing = (-0.8).sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

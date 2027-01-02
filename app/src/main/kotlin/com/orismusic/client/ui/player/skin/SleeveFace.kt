@@ -273,6 +273,9 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
 
             // 5. The transport: bare marks, one big play. The skips are smaller than the play and
             //    carry no disc, so the row has one loud thing in it.
+            // Air above the cluster as well as below it, so the transport, the line and the small
+            // row read as one block placed on the page rather than pinned under the seek bar.
+            Spacer(Modifier.weight(0.5f))
             Spacer(Modifier.height(10.dp))
             // The three keys are one cluster in the middle of the page, not three marks pinned to
             // its edges: the play key is what the thumb goes to, so it is the biggest thing in the
@@ -283,12 +286,12 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.Center,
             ) {
                 BareMark(state.onPrevious, "Previous", enabled = state.canPrevious) {
-                    SleeveSkip(back = true, ink = ink, px = 34)
+                    SleeveSkip(back = true, ink = ink, px = 38)
                 }
                 Spacer(Modifier.width(26.dp))
                 Press(state.onPlayPause) {
                     Box(
-                        Modifier.size(64.dp).clip(CircleShape)
+                        Modifier.size(72.dp).clip(CircleShape)
                             .then(if (PLAY_HAS_DISC) Modifier.background(key) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -297,7 +300,7 @@ fun SleeveFace(state: PlayerFaceState, modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.width(26.dp))
                 BareMark(state.onNext, "Next", enabled = state.canNext) {
-                    SleeveSkip(back = false, ink = ink, px = 34)
+                    SleeveSkip(back = false, ink = ink, px = 38)
                 }
             }
 
@@ -451,9 +454,9 @@ private const val PLAY_HAS_DISC = false
 private fun SleevePlay(playing: Boolean, ink: Color) {
     // The loud row: bigger than anything else on the page, so the play key is found first. With no
     // disc behind it the mark itself carries the weight, so it is drawn large.
-    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
         if (playing) {
-            Canvas(Modifier.size(44.dp)) {
+            Canvas(Modifier.size(52.dp)) {
                 val bar = size.width * 0.34f
                 drawRoundRect(
                     ink,
@@ -469,7 +472,7 @@ private fun SleevePlay(playing: Boolean, ink: Color) {
                 )
             }
         } else {
-            Canvas(Modifier.size(44.dp)) {
+            Canvas(Modifier.size(52.dp)) {
                 val r = size.width * 0.16f
                 val shape = Path().apply {
                     moveTo(r, 0f)
