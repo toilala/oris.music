@@ -741,7 +741,9 @@ fun SearchScreen(
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    // The page inset every other screen uses, so the field lines up with the type
+                    // above and below it instead of floating on a margin of its own.
+                    .padding(horizontal = 36.dp, vertical = 6.dp),
                 placeholder = { Text("Songs, albums, artists") },
                 leadingIcon = { Icon(com.orismusic.client.ui.theme.OrisIcons.Search, null) },
                 trailingIcon = {
@@ -751,9 +753,10 @@ fun SearchScreen(
                     }) { Icon(Icons.Filled.Clear, "Clear search") }
                 },
                 singleLine = true,
-                // The field is a line on the page, not a filled pill: a rounded container here was
-                // the heaviest object on the surface and it read as a box laid on the artwork's colour.
-                shape = RoundedCornerShape(0.dp),
+                // A hairline capsule, the same edge as the mood chips: 1dp of ink at 14%, no fill,
+                // 17dp radius. The field is part of the page's language now rather than a form
+                // control sitting on top of it.
+                shape = RoundedCornerShape(17.dp),
                 colors = if (com.orismusic.client.settings.AppearanceSettings.brutalist)
                     OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = androidx.compose.ui.graphics.Color(0xFFF7F4EE),
@@ -766,8 +769,8 @@ fun SearchScreen(
                 else OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -776,14 +779,12 @@ fun SearchScreen(
                     },
                 ),
             )
-            if (!com.orismusic.client.settings.AppearanceSettings.brutalist) Box(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)),
-            )
+            // The rule under the field is gone: the capsule carries its own edge now, and a line
+            // under a bordered field drew the same boundary twice.
 
             androidx.compose.animation.AnimatedVisibility(visible = submittedQuery.isNotBlank() && barFade < 0.5f) {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 36.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SearchTab.entries.forEach { option ->
