@@ -398,6 +398,43 @@ internal fun DownscaledBlur(
     }
 }
 
+/**
+ * The rim that turns a blurred rectangle into a surface: a hairline edge that is bright where the
+ * light would catch it and dead at the opposite corner, plus a short sheen under the top edge.
+ * Drawn over the glass, so it belongs to the surface rather than sitting behind it. Without this
+ * a glass pill reads as a translucent block no matter how good the blur behind it is.
+ */
+fun Modifier.glassRim(shape: Shape, alpha: Float = 1f): Modifier = this
+    .clip(shape)
+    .drawWithContent {
+        drawContent()
+        if (alpha <= 0.01f) return@drawWithContent
+        val w = size.width
+        val h = size.height
+        // The edge: one hairline, brightest at the top left, almost gone at the bottom right.
+        drawRect(
+            brush = Brush.linearGradient(
+                0f to Color.White.copy(alpha = 0.38f * alpha),
+                0.45f to Color.White.copy(alpha = 0.11f * alpha),
+                1f to Color.White.copy(alpha = 0.04f * alpha),
+                start = Offset.Zero,
+                end = Offset(w, h),
+            ),
+            size = androidx.compose.ui.geometry.Size(w, h),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        )
+        // The sheen: a hand's width of light just under the top edge, gone by the middle.
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.14f * alpha),
+                1f to Color.Transparent,
+                startY = 0f,
+                endY = h * 0.52f,
+            ),
+            size = androidx.compose.ui.geometry.Size(w, h * 0.52f),
+        )
+    }
+
 @Composable
 fun GlassPillBackground(
     state: GlassState,

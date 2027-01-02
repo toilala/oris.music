@@ -80,6 +80,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.orismusic.client.ui.glass.glassRim
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import com.orismusic.client.playback.PlayerConnection
@@ -297,6 +298,9 @@ fun MiniPlayer(
                 shape = pillShape,
                 modifier = Modifier.matchParentSize(),
             )
+            // The rim is what makes the pill a surface rather than a hole: a caught-light edge and
+            // a sheen under the top, drawn on the glass itself.
+            Box(Modifier.matchParentSize().glassRim(pillShape))
         }
         Row(
             // A taller bar with the cover inset: the artwork reads as an object on the pill rather

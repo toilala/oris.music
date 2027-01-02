@@ -73,16 +73,21 @@ def switch_look(name):
     """
     looks_page()
     spot = on_screen(name)
-    for _ in range(5):
-        if spot is not None:
+    for _ in range(6):
+        if spot is not None and spot[1] - 210 > 300 and spot[1] < 1900:
             break
-        adb('shell', 'input', 'swipe', '540', '1750', '540', '1050', '400')
-        time.sleep(1.5)
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '1000', '400')
+        time.sleep(1.8)
         spot = on_screen(name)
-    if spot is None:
+    if spot is None or spot[1] - 210 <= 300:
         raise AssertionError('no visible tile for ' + name)
-    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
+    # The caption sits on the tile's bottom edge, with the next tile's picture starting right
+    # under it, so a tap on the caption can land on the wrong look - which is how the Liquid
+    # Glass switch kept doing nothing while the page still showed the look before it. The
+    # picture above the caption is unambiguously this tile, and the tile is what is clickable.
+    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1] - 210))
     time.sleep(3)
+    frame('look_pick_' + name.lower().replace(' ', '_'))
     time.sleep(3)
     back(3)
     tap_label('Home')
@@ -111,6 +116,11 @@ time.sleep(2)
 
 looks_page()
 frame('look_looks_page')
+# The third tile starts below the fold, so the page is captured twice: the set has to show all
+# three looks, and a preview that is only visible after a scroll is still part of the page.
+adb('shell', 'input', 'swipe', '540', '1700', '540', '1000', '400')
+time.sleep(2)
+frame('look_looks_bottom')
 back(3)
 
 switch_look('Material You')
