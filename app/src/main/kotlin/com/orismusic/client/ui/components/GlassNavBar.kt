@@ -48,7 +48,6 @@ import com.orismusic.client.ui.glass.GlassPillBackground
 import com.orismusic.client.ui.glass.GlassState
 import com.orismusic.client.ui.glass.PageGlass
 import com.orismusic.client.ui.glass.glassRim
-import com.orismusic.client.ui.theme.LocalGlassLook
 import kotlin.math.abs
 
 /**
@@ -97,7 +96,9 @@ fun GlassNavBar(
     // there is one, at the strength the setting names.
     val foundation = tint?.let { lerp(scheme.surfaceContainerHigh, it, 0.24f) } ?: scheme.surfaceContainerHigh
     val tintAlpha = (v.tintStrength / 100f) * if (dark) 0.62f else 0.88f
-    val glass = v.style == SurfaceStyle.LiquidGlass && LocalGlassLook.current && !embedded
+    // The customization decides the body, not the old Look switch: Liquid Glass means the glass is
+    // drawn, on any phone that can blur.
+    val glass = v.style == SurfaceStyle.LiquidGlass && !embedded
     // The mark: light on a dark page, ink on a light one, at the chosen shade.
     val markColor = if (dark) Color.White.copy(alpha = (0.16f * v.selectionShade / 100f).coerceIn(0f, 0.5f))
     else Color.Black.copy(alpha = (0.10f * v.selectionShade / 100f).coerceIn(0f, 0.4f))

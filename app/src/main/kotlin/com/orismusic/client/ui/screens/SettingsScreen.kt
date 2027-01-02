@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.TouchApp
@@ -67,6 +68,7 @@ fun SettingsScreen(
             when (openPage) {
                 SettingsFolder.Profile -> ProfilePage(onBack = { openPage = SettingsFolder.None }, accountSection = { AccountCard(onSignIn = { openPage = SettingsFolder.Account }) })
                 SettingsFolder.Account -> LoginScreen(onBack = { openPage = SettingsFolder.Profile }, onDone = { openPage = SettingsFolder.Profile })
+                SettingsFolder.Customization -> CustomizationScreen(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Looks -> LooksSettingsPage(onBack = { openPage = SettingsFolder.None })
                 SettingsFolder.Theme -> AppearanceSettingsPage(onBack = { openPage = SettingsFolder.None }, connection = connection)
                 SettingsFolder.TextIcons -> TextIconsSettingsPage(onBack = { openPage = SettingsFolder.None })
@@ -233,6 +235,7 @@ private data class SettingEntry(val folder: SettingsFolder, val title: String, v
 
 // Every row in the pages above, so the settings home search can find it.
 private val settingsIndex = listOf(
+    SettingEntry(SettingsFolder.Customization, "Surface style"),
     SettingEntry(SettingsFolder.Looks, "Save this look"),
     SettingEntry(SettingsFolder.Theme, "App theme", "dark light theme colour color mode"),
     SettingEntry(SettingsFolder.Theme, "Pure black", "amoled black oled dark battery"),
@@ -336,6 +339,7 @@ private enum class SettingsFolder(val title: String, val detail: String, val ico
     None("", "", null, 0),
     Profile("Your orbit", "Your name, your listening and your stats", com.orismusic.client.ui.theme.OrisIcons.Home, 0),
     Account("Sign in", "Your YouTube Music account", Icons.Rounded.AccountCircle, 0),
+    Customization("Customization", "The bar's style, glass, shape and selection", Icons.Rounded.Tune, 1),
     Looks("Looks", "Saved looks: switch the whole app's style with one tap", Icons.Rounded.Style, 1),
     Theme("Theme & colors", "App theme, accents and the player background", com.orismusic.client.ui.theme.OrisIcons.Palette, 1),
     TextIcons("Text & icons", "App icon and navigation labels", Icons.Rounded.TextFields, 1),
