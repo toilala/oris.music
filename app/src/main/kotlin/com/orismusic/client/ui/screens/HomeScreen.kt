@@ -633,7 +633,11 @@ fun HomeScreen(
                         com.orismusic.client.ui.glass.GlassPillBackground(
                             state = homeGlass,
                             blurRadius = { 50f * barFade },
-                            foundationColor = pageColor,
+                            // In the glass look the bar must not sit on an opaque page colour: the
+                            // foundation is what the blur is drawn over, and a solid one there turns
+                            // glass back into a painted bar. A thin tint keeps the words readable
+                            // while the covers still frost as they pass underneath.
+                            foundationColor = if (glassAlways) pageColor.copy(alpha = 0.20f) else pageColor,
                             mask = barMask,
                             progressive = if (android.os.Build.VERSION.SDK_INT >= 33) com.orismusic.client.ui.glass.BlurDirection.BottomToTop else null,
                             modifier = Modifier.fillMaxSize(),
@@ -649,7 +653,9 @@ fun HomeScreen(
                                 0.84f to pageColor,
                                 1f to androidx.compose.ui.graphics.Color.Transparent,
                             ),
-                            alpha = barFade,
+                            // The same backing thins out under the glass look, so the bar is a
+                            // surface with something behind it instead of a lid on the page.
+                            alpha = barFade * (if (glassAlways) 0.30f else 1f),
                         )
                     })
                 }

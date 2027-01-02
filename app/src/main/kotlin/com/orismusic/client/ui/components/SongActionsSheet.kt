@@ -57,9 +57,16 @@ fun SongActionsSheet(
     meta: String? = null,
     onDismiss: () -> Unit,
 ) {
+    val glass = com.orismusic.client.ui.theme.LocalGlassLook.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = OrisShapes.Sheet,
+        // Under the glass look the sheet is a translucent surface, not a painted one. A sheet
+        // draws in its own window, so the page behind it cannot be blurred with the engine that
+        // blurs the bar and the pill; the surface carries the look with tint and an edge instead.
+        containerColor = if (glass)
+            MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f)
+        else androidx.compose.material3.BottomSheetDefaults.ContainerColor,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
