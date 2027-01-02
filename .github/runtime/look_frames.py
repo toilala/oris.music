@@ -158,12 +158,18 @@ def library_step():
 safe('library', library_step)
 
 def queue_step():
-    tap_label('Queue')
+    # The queue has no door in the nav or the default library: a person reaches it from the player,
+    # which is open under the pill. Tap the pill, then the queue mark on the player.
+    adb('shell', 'input', 'tap', '540', '2050')
     time.sleep(4)
+    tap_label('Queue')
+    time.sleep(3.5)
     frame('look_queue')
     adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400')
     time.sleep(2.5)
     frame('look_queue_scroll')
+    back(2)
+    time.sleep(2)
 
 
 safe('queue', queue_step)
