@@ -181,7 +181,18 @@ time.sleep(2)
 def customization_step():
     tap_label('Library')
     tap_label('Settings')
-    tap_label('Customization')
+    # The row is a little way down the list, so it is scrolled to before it is tapped: a label in
+    # the tree is not the same as a label on the screen.
+    spot = None
+    for _ in range(5):
+        spot = on_screen('Customization')
+        if spot is not None:
+            break
+        adb('shell', 'input', 'swipe', '540', '1700', '540', '1000', '400')
+        time.sleep(1.5)
+    if spot is None:
+        raise AssertionError('no visible Customization row')
+    adb('shell', 'input', 'tap', str(spot[0]), str(spot[1]))
     time.sleep(3)
     frame('look_customization')
     spot = on_screen('Search')

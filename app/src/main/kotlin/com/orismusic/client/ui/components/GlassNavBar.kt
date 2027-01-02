@@ -95,7 +95,9 @@ fun GlassNavBar(
     // The bar's material: the page's own surface, nudged towards the playing song's colour when
     // there is one, at the strength the setting names.
     val foundation = tint?.let { lerp(scheme.surfaceContainerHigh, it, 0.24f) } ?: scheme.surfaceContainerHigh
-    val tintAlpha = (v.tintStrength / 100f) * if (dark) 0.62f else 0.88f
+    // The setting is how much of the bar is its own material, so it maps straight onto the tint's
+    // alpha: at the default 55 the body is a surface you can see, not a pane you look through.
+    val tintAlpha = ((v.tintStrength / 100f) * if (dark) 0.95f else 0.9f).coerceIn(0f, 0.92f)
     // The customization decides the body, not the old Look switch: Liquid Glass means the glass is
     // drawn, on any phone that can blur.
     val glass = v.style == SurfaceStyle.LiquidGlass && !embedded
