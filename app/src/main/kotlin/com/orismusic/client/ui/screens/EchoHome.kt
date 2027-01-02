@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.launch.launchMarkTarget
 import com.orismusic.client.ui.utils.stableStatusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -235,36 +236,49 @@ fun <E> EchoChips(
     leading: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()),
+        modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(20.dp))
         if (leading != null) {
             leading()
             Spacer(Modifier.width(8.dp))
         }
         chips.forEach { (value, label) ->
             val selected = current == value
-            FilterChip(
-                label = { Text(label) },
-                selected = selected,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    selectedContainerColor = MaterialTheme.colorScheme.onSurface,
-                    selectedLabelColor = MaterialTheme.colorScheme.surface,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
-                ),
-                onClick = { onUpdate(value) },
-                leadingIcon = if (selected) {
-                    { Icon(com.orismusic.client.ui.theme.OrisIcons.Done, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
-                } else null,
-                shape = RoundedCornerShape(12.dp),
-                border = null,
-                modifier = Modifier.animateContentSize(
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                ),
+            val bg by androidx.compose.animation.animateColorAsState(
+                if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                animationSpec = androidx.compose.animation.core.tween(180), label = "chip bg",
             )
-            Spacer(Modifier.width(8.dp))
+            val ink by androidx.compose.animation.animateColorAsState(
+                if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.74f),
+                animationSpec = androidx.compose.animation.core.tween(180), label = "chip ink",
+            )
+            val edge by androidx.compose.animation.animateColorAsState(
+                if (selected) Color.Transparent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                animationSpec = androidx.compose.animation.core.tween(180), label = "chip edge",
+            )
+            Box(
+                Modifier
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
+                    .background(bg)
+                    .border(1.dp, edge, RoundedCornerShape(17.dp))
+                    .pressClickable(onClick = { onUpdate(value) })
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    letterSpacing = (-0.1).sp,
+                    color = ink,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
         }
     }
 }
