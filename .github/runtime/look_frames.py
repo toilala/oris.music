@@ -131,6 +131,45 @@ def sleeve_step():
 
 safe('sleeve', sleeve_step)
 
+# The rest of the app, so a set is the app rather than one screen: search with a query typed, the
+# library, and the queue with a song actually playing. Each is its own step, so one dead tap does
+# not cost the frames after it.
+def search_step():
+    tap_label('Search')
+    time.sleep(3)
+    frame('look_search')
+    tap_label('Songs, albums, artists')
+    time.sleep(1.5)
+    adb('shell', 'input', 'text', 'a')
+    time.sleep(5)
+    frame('look_search_rows')
+    adb('shell', 'input', 'keyevent', '4')
+    time.sleep(1.5)
+
+
+safe('search', search_step)
+
+def library_step():
+    tap_label('Library')
+    time.sleep(4)
+    frame('look_library')
+
+
+safe('library', library_step)
+
+def queue_step():
+    tap_label('Queue')
+    time.sleep(4)
+    frame('look_queue')
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400')
+    time.sleep(2.5)
+    frame('look_queue_scroll')
+
+
+safe('queue', queue_step)
+back(2)
+time.sleep(2)
+
 def looks_step():
     looks_page()
     frame('look_looks_page')
@@ -181,5 +220,16 @@ def default_step():
 
 
 safe('default', default_step)
+
+# The song menu sheet, last so a tap that lands somewhere else cannot spoil the frames before it.
+def sheet_step():
+    adb('shell', 'input', 'swipe', '540', '980', '540', '980', '900')
+    time.sleep(3)
+    frame('look_sheet')
+    back()
+    time.sleep(1.5)
+
+
+safe('sheet', sheet_step)
 
 print('LOOK_FRAMES_DONE', flush=True)
