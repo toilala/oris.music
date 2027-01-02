@@ -174,7 +174,7 @@ private fun QuickPickHero(
     androidx.compose.foundation.layout.Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 36.dp)
             // The lead arrives like everything else on the page: it is the first thing the eye
             // lands on, so it cannot be the one element that is simply already there.
             .entrance(0)
@@ -206,10 +206,10 @@ private fun QuickPickHero(
             Text(
                 song.title,
                 color = androidx.compose.ui.graphics.Color.White,
-                fontSize = 30.sp,
-                lineHeight = 34.sp,
+                fontSize = 24.sp,
+                lineHeight = 28.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                letterSpacing = (-0.8).sp,
+                letterSpacing = (-1.44).sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -332,14 +332,14 @@ fun QuickPicksSection(
         LazyRow(
             // The row starts at the page's own margin. It used to start at the screen edge, so the
             // first cover was cut in half on every Home the app ever drew.
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = 36.dp, end = 36.dp),
+            horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
             // The index comes from the list, not from a search inside every item.
             itemsIndexed(if (rest.isEmpty()) songs else rest, key = { _, s -> s.id }) { index, song ->
                 QuickPickRow(
                     song = song,
-                    cardWidth = 208.dp,
+                    cardWidth = 137.dp,
                     onClick = { playFrom(if (rest.isEmpty()) index else index + 1) },
                     onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
                     onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },

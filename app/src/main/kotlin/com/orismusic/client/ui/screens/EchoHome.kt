@@ -188,42 +188,50 @@ fun EchoTitle(
     Row(
         // One margin for every section on the page, and room above the words so a shelf reads as
         // its own thing rather than as a caption on the shelf before it.
-        modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
+        // The section line, measured the way Mochy measures it (HomeCards.kt 121-183): the words
+        // start on the 36dp page inset, the tap area bleeds 12dp past them, and the line sits close
+        // to its shelf rather than floating between two of them.
+        modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            // The player's own scale, not the theme's: a section title is a quiet line of type on
-            // the page, the same weight and tracking as the words under the cover.
-            Text(
-                title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 21.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.Center) {
+            // A small label over the title, at 45% ink, then the title at 16/19 bold and -0.06em:
+            // a shelf announces itself in two weights instead of one shout.
+            if (subtitle != null) Text(
+                subtitle,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.24).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle != null) Text(
-                subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.1).sp,
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.69f),
+                fontSize = 16.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.96).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (onPlayAll != null) FilledIconButton(
-            onClick = onPlayAll,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            modifier = Modifier.size(36.dp),
-        ) { Icon(com.orismusic.client.ui.theme.OrisIcons.PlayArrow, contentDescription = "Play all", Modifier.size(20.dp)) }
+        // No filled disc at the end of a section line: a bare mark, the same weight as the chevron
+        // Mochy puts there, so the line stays type and not a toolbar.
+        if (onPlayAll != null) Box(
+            Modifier.size(28.dp).pressClickable(onClick = onPlayAll),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                com.orismusic.client.ui.theme.OrisIcons.PlayArrow,
+                contentDescription = "Play all",
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -355,15 +363,26 @@ fun EchoGridItem(
             if (circle) CircleShape else RoundedCornerShape(EchoDims.Thumb), title, px = 400,
             deletterbox = true,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
+        // Card type from Mochy's home frames (HomeCards.kt 78-86): SemiBold 14/17 at -0.03em over a
+        // Medium 12/15 at -0.02em. Two tight lines under a cover read as one block of information;
+        // the theme's bodyLarge at a theme weight was what made every shelf look assembled.
         Text(
-            title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+            title,
             color = ink ?: Color.Unspecified,
+            fontSize = 14.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.42).sp,
             maxLines = titleLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
         )
         if (!subtitle.isNullOrEmpty()) Text(
-            subtitle, style = MaterialTheme.typography.bodyMedium,
+            subtitle,
             color = ink?.copy(alpha = 0.72f) ?: MaterialTheme.colorScheme.secondary,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-0.24).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
