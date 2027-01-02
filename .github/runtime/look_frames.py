@@ -158,6 +158,10 @@ safe('material you', material_step)
 def glass_step():
     switch_look('Liquid Glass')
     frame('look_liquidglass')
+    # The bar is the other glass surface, and it only shows glass once the feed moves under it.
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '900', '400')
+    time.sleep(1.6)
+    frame('look_liquidglass_scroll')
     # Glass is only glass when there is something behind it. Over the flat page the pill blurs a
 # single colour and reads as a solid bar, which is exactly what it is not. These three frames
 # walk the feed up a little at a time until a row of covers sits behind the pill, and one of
