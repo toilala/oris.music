@@ -178,6 +178,12 @@ fun MiniPlayer(
     val accent = onPill
 
     val miniStyle = com.orismusic.client.settings.NavSettings.miniStyle
+    // The mini player wears the same style as the bar: one customization, one surface language. A
+    // glass bar beside a painted player would be two apps on one screen.
+    val custom = com.orismusic.client.settings.CustomSettings.values
+    val glassStyle = custom.style == com.orismusic.client.settings.SurfaceStyle.LiquidGlass
+    val bodyTint = (custom.songTint / 100f).coerceIn(0f, 1f)
+    val density = androidx.compose.ui.platform.LocalDensity.current
     // Alone at the foot of the page the pill is a capsule. Sitting against the dock its ends have
     // to be square, or a round end meets a straight bar and looks like a mistake. The radius is
     // animated between the two so it settles instead of snapping, on the app's own spring.
@@ -275,7 +281,11 @@ fun MiniPlayer(
                 // In the Liquid Glass look the pill carries no opaque body at all: what is behind it
                 // is blurred and tinted, which is the difference between glass and a see-through
                 // rectangle.
-                if (embedded || com.orismusic.client.ui.theme.LocalGlassLook.current) Modifier
+                if (embedded) Modifier
+                // Under the glass style the body is still painted, at the strength the customization
+                // names, and the glass goes over it: a blurred backdrop alone leaves a hole wherever
+                // there is nothing behind it to blur.
+                else if (glassStyle) Modifier.background(pillColor.copy(alpha = bodyTint), pillShape)
                 else when (miniStyle) {
                     // The pill is opaque in every style: the look's own surface, not a window onto
                     // the list behind it. A translucent bar over a bright cover was the one place
@@ -289,12 +299,12 @@ fun MiniPlayer(
             )
             .pressTiltClickable(onExpand, pressedScale = 0.97f, maxTiltDegrees = 6f),
     ) {
-        if (com.orismusic.client.ui.theme.LocalGlassLook.current && !embedded) {
+        if (glassStyle && !embedded) {
             com.orismusic.client.ui.glass.GlassPillBackground(
                 state = com.orismusic.client.ui.glass.PageGlass.current
                     ?: remember { com.orismusic.client.ui.glass.GlassState() },
-                blurRadius = { 34f },
-                tint = pillColor.copy(alpha = 0.34f),
+                blurRadius = { with(density) { custom.blurDp.dp.toPx() } },
+                tint = pillColor.copy(alpha = bodyTint),
                 shape = pillShape,
                 modifier = Modifier.matchParentSize(),
             )
@@ -305,7 +315,7 @@ fun MiniPlayer(
         Row(
             // A taller bar with the cover inset: the artwork reads as an object on the pill rather
             // than as the pill's own edge, and the two lines of type get room to breathe.
-            modifier = Modifier.height(64.dp).padding(start = 8.dp, end = 8.dp),
+            modifier = Modifier.height(custom.songHeightDp.dp).padding(start = 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The cover is the pill's leading end, not a thumbnail sitting in it: full height, no
