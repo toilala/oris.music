@@ -3,6 +3,13 @@ package com.orismusic.client.ui.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -76,6 +83,42 @@ private fun DrawScope.glow(colour: Color, centre: Offset, height: Float) {
                 center = centre,
                 radius = height,
             ),
+        )
+    }
+}
+
+/**
+ * The page's opening statement. Not a second title: the bar already names the app, so this says
+ * what the page is for, at display size, once — the way an editorial home opens with a sentence
+ * rather than a list. It scrolls away with the feed and the bar takes over.
+ *
+ * The idea is Aether's masthead (ui/home/Home.kt:261-302): an opening block sized off the window
+ * that gives way to a compact bar. Ours is type and the cover wash, not a film loop.
+ */
+@Composable
+fun HomeMasthead(line: String, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Column(
+        modifier
+            .fillMaxWidth()
+            .padding(start = 36.dp, end = 36.dp, top = 10.dp, bottom = 4.dp),
+    ) {
+        Text(
+            "Made for you",
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-1.2).sp,
+            maxLines = 1,
+        )
+        Text(
+            line,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-0.24).sp,
+            maxLines = 1,
         )
     }
 }

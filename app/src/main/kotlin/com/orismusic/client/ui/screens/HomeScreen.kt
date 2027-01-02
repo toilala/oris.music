@@ -368,6 +368,11 @@ fun HomeScreen(
     val glowToneA = com.orismusic.client.ui.player.skin.rememberCoverTone(glowCovers.getOrNull(0), null)
     val glowToneB = com.orismusic.client.ui.player.skin.rememberCoverTone(glowCovers.getOrNull(1), null)
     val glowLeft = if (glowCovers.isNotEmpty()) glowToneA.dominant else pageColor
+    // What the page is, said once at the top: the picks it actually has, not a slogan.
+    val mastheadLine = quickPicks?.let { p ->
+        val n = p.songs.size
+        if (n > 0) (if (p.thin) "$n picks to start with" else "$n picks from your listening") else null
+    } ?: "Your feed"
     val glowRight = if (glowCovers.size > 1) glowToneB.dominant else glowLeft
     // One ink for every card on the page, taken from the page the way the player takes it.
     val homeInk = com.orismusic.client.ui.player.skin.WashColour.inkFor(pageColor)
@@ -410,7 +415,12 @@ fun HomeScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy((com.orismusic.client.settings.HomeSettings.density.gap / 2).dp),
                 ) {
-                    item(key = "bar") { Spacer(Modifier.stableStatusBarsPadding().height(EchoDims.AppBar)) }
+                    item(key = "bar") {
+                        androidx.compose.foundation.layout.Column(Modifier.stableStatusBarsPadding()) {
+                            Spacer(Modifier.height(EchoDims.AppBar))
+                            HomeMasthead(mastheadLine)
+                        }
+                    }
                     // The moods are the tiles below, so there is no second row of them up here: one
                     // row, one way in. What stays is the way back out of a picked shelf, because a
                     // shelf replaces the feed and the back gesture was the only way home, and the

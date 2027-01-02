@@ -160,6 +160,68 @@ private fun mmss(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds 
 
 /** Quick picks as one row of large cover cards. */
 /**
+ * The picks as a deck you swipe, not one card you look at.
+ *
+ * The single lead card was the whole shelf's front page and it told the listener nothing about
+ * what came next; the row underneath then repeated the same shape at a third of the size. A deck
+ * with the next card peeking says both things at once, and it is the one part of Home that moves
+ * sideways under a thumb. Taken from Aeri's hero pager (ui/home/Hero.kt:197-246): a fixed-width
+ * page, 16dp of inset, 12dp between pages, dots under it. Ours: the 36dp page inset, a wider peek,
+ * and Oris's own card.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun QuickPickDeck(
+    songs: List<SongItem>,
+    onPlay: (Int) -> Unit,
+    onMenu: (Int) -> Unit,
+) {
+    val pages = songs.take(5)
+    val pager = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+    androidx.compose.foundation.layout.Column {
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            // The next card shows a third of itself past the page's inset, which is what makes a
+            // deck read as a deck rather than as a card that happens to be swipeable.
+            val cardWidth = maxWidth - 96.dp
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pager,
+                pageSize = androidx.compose.foundation.pager.PageSize.Fixed(cardWidth),
+                contentPadding = PaddingValues(start = 36.dp, end = 36.dp),
+                pageSpacing = 15.dp,
+            ) { index ->
+                QuickPickHero(
+                    song = pages[index],
+                    onClick = { onPlay(index) },
+                    onMenu = { onMenu(index) },
+                    modifier = Modifier,
+                )
+            }
+        }
+        if (pages.size > 1) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                pages.indices.forEach { i ->
+                    val on = pager.currentPage == i
+                    Box(
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(5.dp)
+                            .width(if (on) 18.dp else 5.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = if (on) 0.85f else 0.22f),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * The shelf's lead: one song, the size of the page. A row of equal thumbnails tells the listener
  * nothing about where to start, so the first pick is drawn as the thing to play, with the label
  * that says why it is there, and the rest of the shelf follows under it.
@@ -169,12 +231,12 @@ private fun QuickPickHero(
     song: SongItem,
     onClick: () -> Unit,
     onMenu: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(18.dp)
     androidx.compose.foundation.layout.Box(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .padding(horizontal = 36.dp)
             // The lead arrives like everything else on the page: it is the first thing the eye
             // lands on, so it cannot be the one element that is simply already there.
             .entrance(0)
@@ -293,13 +355,15 @@ fun QuickPicksSection(
             return@Column
         }
         // The first pick is the page's lead; the rest of the shelf follows it as cards.
-        val rest = if (songs.size > 1) songs.drop(1) else emptyList()
-        if (rest.isNotEmpty()) {
+        // The deck owns the first five; the row under it is what is left, so the same five covers
+        // are not shown twice on one page.
+        val rest = if (songs.size > 5) songs.drop(5) else emptyList()
+        if (songs.isNotEmpty()) {
             val lead = songs.first()
             var heroMenu by remember { mutableStateOf(false) }
-            QuickPickHero(
-                song = lead,
-                onClick = { playFrom(0) },
+            QuickPickDeck(
+                songs = songs,
+                onPlay = { index -> playFrom(index) },
                 onMenu = { heroMenu = true },
             )
             if (heroMenu) {
@@ -329,18 +393,18 @@ fun QuickPicksSection(
             }
             Spacer(Modifier.height(16.dp))
         }
-        LazyRow(
+        if (rest.isNotEmpty()) LazyRow(
             // The row starts at the page's own margin. It used to start at the screen edge, so the
             // first cover was cut in half on every Home the app ever drew.
             contentPadding = PaddingValues(start = 36.dp, end = 36.dp),
             horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
             // The index comes from the list, not from a search inside every item.
-            itemsIndexed(if (rest.isEmpty()) songs else rest, key = { _, s -> s.id }) { index, song ->
+            itemsIndexed(rest, key = { _, s -> s.id }) { index, song ->
                 QuickPickRow(
                     song = song,
                     cardWidth = 137.dp,
-                    onClick = { playFrom(if (rest.isEmpty()) index else index + 1) },
+                    onClick = { playFrom(index + 5) },
                     onPlayNext = connection?.let { c -> { c.playNext(song.toMediaItem()) } },
                     onAddToQueue = connection?.let { c -> { c.addToQueue(song.toMediaItem()) } },
                     onStartRadio = connection?.let { c ->
