@@ -94,6 +94,19 @@ def switch_look(name):
     time.sleep(6)
 
 
+def safe(label, step):
+    """Run one step of the set, and keep going if it fails.
+
+    A frame run is one shot at a build that takes eleven minutes to make, and a single tap that
+    lands on nothing - the player failing to open, a tile that never scrolls into view - used to
+    throw away every frame after it. What a step can record is worth more than a clean exit.
+    """
+    try:
+        step()
+    except Exception as e:  # noqa: BLE001 - the point is to survive any of them
+        print('STEP_FAILED', label, repr(e), flush=True)
+
+
 launch()
 frame('look_home_top')
 adb('shell', 'input', 'swipe', '540', '1500', '540', '950', '400')
@@ -108,35 +121,61 @@ time.sleep(5)
 frame('look_pill')
 
 # The Sleeve player, opened the way a person opens it.
-adb('shell', 'input', 'tap', '540', '2050')
-time.sleep(4)
-frame('look_sleeve')
-back()
-time.sleep(2)
+def sleeve_step():
+    adb('shell', 'input', 'tap', '540', '2050')
+    time.sleep(4)
+    frame('look_sleeve')
+    back()
+    time.sleep(2)
 
-looks_page()
-frame('look_looks_page')
+
+safe('sleeve', sleeve_step)
+
+def looks_step():
+    looks_page()
+    frame('look_looks_page')
+
+
+safe('looks page', looks_step)
 # The third tile starts below the fold, so the page is captured twice: the set has to show all
 # three looks, and a preview that is only visible after a scroll is still part of the page.
-adb('shell', 'input', 'swipe', '540', '1700', '540', '1000', '400')
-time.sleep(2)
-frame('look_looks_bottom')
-back(3)
+def looks_bottom_step():
+    adb('shell', 'input', 'swipe', '540', '1700', '540', '1000', '400')
+    time.sleep(2)
+    frame('look_looks_bottom')
+    back(3)
 
-switch_look('Material You')
-frame('look_materialyou')
-switch_look('Liquid Glass')
-frame('look_liquidglass')
-# Glass is only glass when there is something behind it. Over the flat page the pill blurs a
+
+safe('looks bottom', looks_bottom_step)
+
+def material_step():
+    switch_look('Material You')
+    frame('look_materialyou')
+
+
+safe('material you', material_step)
+
+def glass_step():
+    switch_look('Liquid Glass')
+    frame('look_liquidglass')
+    # Glass is only glass when there is something behind it. Over the flat page the pill blurs a
 # single colour and reads as a solid bar, which is exactly what it is not. These three frames
 # walk the feed up a little at a time until a row of covers sits behind the pill, and one of
 # them lands with the artwork under it.
-for i in range(3):
-    adb('shell', 'input', 'swipe', '540', '1500', '540', '1330', '260')
-    time.sleep(1.3)
-    frame('look_liquidglass_pill_%d' % (i + 1))
-frame('look_liquidglass_pill')
-switch_look('Default')
-frame('look_default_again')
+    for i in range(3):
+        adb('shell', 'input', 'swipe', '540', '1500', '540', '1330', '260')
+        time.sleep(1.3)
+        frame('look_liquidglass_pill_%d' % (i + 1))
+    frame('look_liquidglass_pill')
+
+
+safe('liquid glass', glass_step)
+
+def default_step():
+    switch_look('Default')
+    frame('look_default_again')
+
+
+safe('default', default_step)
 
 print('LOOK_FRAMES_DONE', flush=True)
