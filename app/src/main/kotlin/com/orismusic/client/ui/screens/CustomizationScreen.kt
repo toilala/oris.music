@@ -1,5 +1,6 @@
 package com.orismusic.client.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,58 +10,121 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.orismusic.client.settings.CustomPresets
 import com.orismusic.client.settings.CustomSettings
 import com.orismusic.client.settings.CustomValues
 import com.orismusic.client.settings.SurfaceStyle
 import com.orismusic.client.ui.components.GlassNavBar
-import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.components.SettingsPageHeader
+import com.orismusic.client.ui.components.pressClickable
 import com.orismusic.client.ui.theme.OrisIcons
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
  * The customization, in one place: the style the app wears, and every value behind it.
  *
- * The bar at the top is the real bar, drawn by the app's own code with the settings as they are,
- * over the page's own colour - so a change here shows itself immediately rather than after a
- * restart, and what is previewed is what the app draws. The ranges and the defaults are the ones
+ * Nothing here is stored as it is touched. The screen keeps a draft of the look and draws it, so
+ * the bar at the top is the real bar over the page's own colour with the values as they are being
+ * changed; the app itself only takes them when Apply is pressed, and Undo puts the last look back.
+ * Leaving with changes still in the draft asks first. The ranges and the defaults are the ones
  * southstar21-patches' glass look uses, so a value means here what it means there.
  */
 @Composable
 fun CustomizationScreen(onBack: () -> Unit) {
-    val v = CustomSettings.values
+    val applied = CustomSettings.values
+    var draft by remember { mutableStateOf(applied) }
     var stageTab by remember { mutableIntStateOf(0) }
+    var naming by remember { mutableStateOf(false) }
+    var askingToLeave by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val changed = draft != applied
+    val v = draft
+    val edit: ((CustomValues) -> CustomValues) -> Unit = { update -> draft = update(draft) }
     val tabs = listOf("Home", "Search", "Library")
     val marks = listOf(OrisIcons.Home, OrisIcons.Search, Icons.Rounded.LibraryMusic)
+
+    val applyLook: () -> Unit = {
+        val before = applied
+        CustomSettings.set { draft }
+        scope.launch {
+            val answer = snackbar.showSnackbar(
+                message = "Applied",
+                actionLabel = "Undo",
+                withDismissAction = false,
+                duration = SnackbarDuration.Short,
+            )
+            if (answer == SnackbarResult.ActionPerformed) {
+                CustomSettings.set { before }
+                draft = before
+            }
+        }
+        Unit
+    }
+    val discardLook: () -> Unit = { draft = applied }
+
+    // Leaving with an unapplied draft asks which way to leave, the way their garage does.
+    BackHandler(enabled = changed) { askingToLeave = true }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { SettingsPageHeader("Customization", onBack) },
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (changed) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+                    Row(
+                        Modifier.fillMaxWidth().navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedButton(onClick = discardLook, modifier = Modifier.weight(1f)) {
+                            Text("Discard")
+                        }
+                        Button(onClick = applyLook, modifier = Modifier.weight(1f)) {
+                            Text("Apply")
+                        }
+                    }
+                }
+            }
+        },
     ) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState())
@@ -68,7 +132,7 @@ fun CustomizationScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // The live stage. The real bar over the page's own colour, with the page's own glass
-            // behind it, so the blur and the rim are the ones the app will draw.
+            // behind it, so the blur and the rim are the ones the app will draw, from the draft.
             Box(
                 Modifier.fillMaxWidth().height(132.dp)
                     .clip(RoundedCornerShape(22.dp))
@@ -82,65 +146,104 @@ fun CustomizationScreen(onBack: () -> Unit) {
                     icon = { marks[it] },
                     onSelect = { stageTab = it },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    values = draft,
                 )
             }
             Text(
-                "This is the real bar, drawn by the app's own code with the values below. Tap it to try the selection.",
+                if (changed) {
+                    "This is the real bar, drawn with the values below. The app takes them when you press Apply."
+                } else {
+                    "This is the real bar, drawn by the app's own code with the values below. Tap it to try the selection."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            SettingsGroup("Presets") {
+                // The built-ins are the styles themselves, then whatever was kept. Picking one
+                // fills the draft with that whole look rather than patching the current one.
+                val names = listOf("Plain", "Liquid Glass") + CustomPresets.saved.map { it.name }
+                ChoiceRow(
+                    "Look", names, currentPresetName(v),
+                    { it }, icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.secondary,
+                ) { picked ->
+                    when (picked) {
+                        "Plain" -> edit { it.copy(style = SurfaceStyle.Plain) }
+                        "Liquid Glass" -> edit { it.copy(style = SurfaceStyle.LiquidGlass) }
+                        else -> CustomPresets.saved.firstOrNull { it.name == picked }
+                            ?.let { preset -> draft = preset.values }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Row)
+                        .pressClickable({ naming = true }, 0.98f)
+                        .padding(horizontal = 4.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SettingsRowIcon(Icons.Rounded.Add, MaterialTheme.colorScheme.tertiary)
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("Save this look", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Keeps every value on this screen under a name of its own.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text("Save", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                }
+            }
 
             SettingsGroup("Style") {
                 ChoiceRow(
                     "Surface style", SurfaceStyle.offered, v.style, { it.label },
                     icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary,
                     detail = "What every bar, sheet and pill is made of.",
-                ) { style -> CustomSettings.set { it.copy(style = style) } }
+                ) { style -> edit { it.copy(style = style) } }
                 ToggleRow(
                     "Lightweight glass",
                     "One blur and painted shading, without the full refraction. The calmer of the two.",
                     v.lightweight, icon = Icons.Rounded.Tune, tint = MaterialTheme.colorScheme.secondary,
-                ) { on -> CustomSettings.set { it.copy(lightweight = on) } }
+                ) { on -> edit { it.copy(lightweight = on) } }
             }
 
             SettingsGroup("Glass") {
                 SliderRow("Blur", v.blurDp, CustomValues.RANGES.getValue("blurDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(blurDp = n) }
+                    edit { it.copy(blurDp = n) }
                 }
                 SliderRow("Tint strength", v.tintStrength, CustomValues.RANGES.getValue("tintStrength"), "%") { n ->
-                    CustomSettings.set { it.copy(tintStrength = n) }
+                    edit { it.copy(tintStrength = n) }
                 }
                 SliderRow("Refraction", v.refraction, CustomValues.RANGES.getValue("refraction"), "%") { n ->
-                    CustomSettings.set { it.copy(refraction = n) }
+                    edit { it.copy(refraction = n) }
                 }
                 SliderRow("Clear edges", v.clearEdges, CustomValues.RANGES.getValue("clearEdges"), "%") { n ->
-                    CustomSettings.set { it.copy(clearEdges = n) }
+                    edit { it.copy(clearEdges = n) }
                 }
                 SliderRow("Shadow", v.shadow, CustomValues.RANGES.getValue("shadow"), "%") { n ->
-                    CustomSettings.set { it.copy(shadow = n) }
+                    edit { it.copy(shadow = n) }
                 }
                 ToggleRow(
                     "Blur along the bottom",
                     "The page fades into the bar instead of stopping under it.",
                     v.bottomBlur, icon = Icons.Rounded.Tune, tint = MaterialTheme.colorScheme.tertiary,
-                ) { on -> CustomSettings.set { it.copy(bottomBlur = on) } }
+                ) { on -> edit { it.copy(bottomBlur = on) } }
             }
 
             SettingsGroup("Shape") {
                 SliderRow("Height", v.barHeightDp, CustomValues.RANGES.getValue("barHeightDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(barHeightDp = n) }
+                    edit { it.copy(barHeightDp = n) }
                 }
                 SliderRow("Space at the sides", v.sideMarginDp, CustomValues.RANGES.getValue("sideMarginDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(sideMarginDp = n) }
+                    edit { it.copy(sideMarginDp = n) }
                 }
                 SliderRow("Space below", v.bottomGapDp, CustomValues.RANGES.getValue("bottomGapDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(bottomGapDp = n) }
+                    edit { it.copy(bottomGapDp = n) }
                 }
                 SliderRow("Roundness", v.roundness, CustomValues.RANGES.getValue("roundness"), "%") { n ->
-                    CustomSettings.set { it.copy(roundness = n) }
+                    edit { it.copy(roundness = n) }
                 }
                 SliderRow("Space at the ends", v.tabInsetDp, CustomValues.RANGES.getValue("tabInsetDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(tabInsetDp = n) }
+                    edit { it.copy(tabInsetDp = n) }
                 }
             }
 
@@ -149,44 +252,44 @@ fun CustomizationScreen(onBack: () -> Unit) {
                     "Liquid drop",
                     "The mark melts from one tab to the next, leaving a piece of itself behind.",
                     v.liquidDrop, icon = Icons.Rounded.Style, tint = MaterialTheme.colorScheme.tertiary,
-                ) { on -> CustomSettings.set { it.copy(liquidDrop = on) } }
+                ) { on -> edit { it.copy(liquidDrop = on) } }
                 SliderRow("Shade", v.selectionShade, CustomValues.RANGES.getValue("selectionShade"), "%") { n ->
-                    CustomSettings.set { it.copy(selectionShade = n) }
+                    edit { it.copy(selectionShade = n) }
                 }
                 SliderRow("Extra width", v.selectionWidthDp, CustomValues.RANGES.getValue("selectionWidthDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(selectionWidthDp = n) }
+                    edit { it.copy(selectionWidthDp = n) }
                 }
                 SliderRow("Space above and below", v.selectionInsetDp, CustomValues.RANGES.getValue("selectionInsetDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(selectionInsetDp = n) }
+                    edit { it.copy(selectionInsetDp = n) }
                 }
                 SliderRow("Size while pressed", v.dropSize, CustomValues.RANGES.getValue("dropSize"), "%") { n ->
-                    CustomSettings.set { it.copy(dropSize = n) }
+                    edit { it.copy(dropSize = n) }
                 }
             }
 
             SettingsGroup("Mini player") {
                 SliderRow("Song bar height", v.songHeightDp, CustomValues.RANGES.getValue("songHeightDp"), "dp") { n ->
-                    CustomSettings.set { it.copy(songHeightDp = n) }
+                    edit { it.copy(songHeightDp = n) }
                 }
                 SliderRow("Song bar tint", v.songTint, CustomValues.RANGES.getValue("songTint"), "%") { n ->
-                    CustomSettings.set { it.copy(songTint = n) }
+                    edit { it.copy(songTint = n) }
                 }
                 ChoiceRow(
                     "Progress ring", listOf(0, 1, 2), v.progressRing,
                     { listOf("Red", "White", "Off")[it] },
                     icon = Icons.Rounded.PlayCircle, tint = MaterialTheme.colorScheme.secondary,
-                ) { ring -> CustomSettings.set { it.copy(progressRing = ring) } }
+                ) { ring -> edit { it.copy(progressRing = ring) } }
             }
 
             SettingsGroup("Light and edges") {
                 SliderRow("Shadow", v.shadow, CustomValues.RANGES.getValue("shadow"), "%") { n ->
-                    CustomSettings.set { it.copy(shadow = n) }
+                    edit { it.copy(shadow = n) }
                 }
                 SliderRow("Edge colours", v.edgeColors, CustomValues.RANGES.getValue("edgeColors"), "%") { n ->
-                    CustomSettings.set { it.copy(edgeColors = n) }
+                    edit { it.copy(edgeColors = n) }
                 }
                 SliderRow("Edge glow", v.edgeGlow, CustomValues.RANGES.getValue("edgeGlow"), "%") { n ->
-                    CustomSettings.set { it.copy(edgeGlow = n) }
+                    edit { it.copy(edgeGlow = n) }
                 }
             }
 
@@ -195,13 +298,13 @@ fun CustomizationScreen(onBack: () -> Unit) {
                     "Vibrate on a new tab",
                     "A short tick as the mark lands.",
                     v.haptics, icon = Icons.Rounded.Vibration, tint = MaterialTheme.colorScheme.secondary,
-                ) { on -> CustomSettings.set { it.copy(haptics = on) } }
+                ) { on -> edit { it.copy(haptics = on) } }
             }
 
             SettingsGroup("Reset") {
                 Row(
                     Modifier.fillMaxWidth().clip(com.orismusic.client.ui.theme.OrisShapes.Row)
-                        .pressClickable({ CustomSettings.reset() }, 0.98f)
+                        .pressClickable({ draft = CustomValues() }, 0.98f)
                         .padding(horizontal = 4.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -209,7 +312,7 @@ fun CustomizationScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f).padding(end = 8.dp)) {
                         Text("Reset customization", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Puts every value back to the one it shipped with.",
+                            "Puts every value back to the one it shipped with, in the draft.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -219,7 +322,64 @@ fun CustomizationScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
         }
+
+        if (naming) {
+            var name by remember { mutableStateOf("") }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { naming = false },
+                title = { Text("Save this look") },
+                text = {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = name, onValueChange = { name = it },
+                        singleLine = true, label = { Text("Name") },
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        CustomPresets.save(name, draft)
+                        naming = false
+                    }) { Text("Save") }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { naming = false }) { Text("Cancel") }
+                },
+            )
+        }
+
+        if (askingToLeave) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { askingToLeave = false },
+                title = { Text("Apply your changes?") },
+                text = { Text("The look below is not the one the app is wearing yet.") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        askingToLeave = false
+                        applyLook()
+                        onBack()
+                    }) { Text("Apply") }
+                },
+                dismissButton = {
+                    Row {
+                        androidx.compose.material3.TextButton(onClick = {
+                            askingToLeave = false
+                            discardLook()
+                            onBack()
+                        }) { Text("Discard", color = MaterialTheme.colorScheme.error) }
+                        androidx.compose.material3.TextButton(onClick = { askingToLeave = false }) {
+                            Text("Keep editing")
+                        }
+                    }
+                },
+            )
+        }
     }
+}
+
+/** The name of the look that matches these values exactly, when one does. */
+private fun currentPresetName(v: CustomValues): String {
+    if (v == CustomValues().copy(style = SurfaceStyle.Plain)) return "Plain"
+    if (v == CustomValues()) return "Liquid Glass"
+    return CustomPresets.saved.firstOrNull { it.values == v }?.name ?: "Custom"
 }
 
 /** One value, its range and its unit, with the number beside it so a setting reads as a value. */

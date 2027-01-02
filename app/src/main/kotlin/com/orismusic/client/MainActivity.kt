@@ -203,6 +203,7 @@ class MainActivity : ComponentActivity() {
         com.orismusic.client.settings.AppearanceSettings.init(this)
         // The customization's numbers, before the first screen asks for them.
         com.orismusic.client.settings.CustomSettings.load(this)
+        com.orismusic.client.settings.CustomPresets.load(this)
         com.orismusic.client.settings.AppIcons.migrate(this)
 
         // player notification (and background survival) never depends on a dialog shown once.

@@ -75,9 +75,10 @@ fun GlassNavBar(
     tint: Color? = null,
     embedded: Boolean = false,
     wide: Boolean = false,
+    values: com.orismusic.client.settings.CustomValues = CustomSettings.values,
 ) {
     if (count <= 0) return
-    val v = CustomSettings.values
+    val v = values
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     val height = v.barHeightDp.dp

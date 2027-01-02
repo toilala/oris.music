@@ -122,7 +122,7 @@ object CustomSettings {
 
     fun reset() = set { CustomValues() }
 
-    private fun encode(v: CustomValues): JSONObject = JSONObject().apply {
+    internal fun encode(v: CustomValues): JSONObject = JSONObject().apply {
         put("style", v.style.name)
         put("lightweight", v.lightweight)
         put("blurDp", v.blurDp)
@@ -151,7 +151,7 @@ object CustomSettings {
         put("progressRing", v.progressRing)
     }
 
-    private fun decode(o: JSONObject): CustomValues {
+    internal fun decode(o: JSONObject): CustomValues {
         val d = CustomValues()
         return CustomValues(
             style = runCatching { SurfaceStyle.valueOf(o.optString("style", d.style.name)) }
