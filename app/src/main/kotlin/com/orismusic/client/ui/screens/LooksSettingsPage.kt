@@ -243,18 +243,31 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelet
     val brutalist = appearance["brutalist"] == "b:true"
     val accentName = appearance["accent"]?.removePrefix("s:")
     val seed = com.orismusic.client.settings.AccentSeed.entries.firstOrNull { it.label == accentName }
+    // The preview has to be the look it is selling. Three tiles that draw the same picture tell the
+    // listener nothing on the one page whose whole job is to show the difference, so the paper, the
+    // accent and the ink come from the look itself.
+    val kind = appearance["look"]?.removePrefix("s:") ?: "Default"
     val accent = when {
+        kind == "MaterialYou" -> androidx.compose.ui.graphics.Color(0xFF6750A4)
+        kind == "LiquidGlass" -> androidx.compose.ui.graphics.Color(0xFF9EC5FF)
         brutalist -> androidx.compose.ui.graphics.Color(0xFFC6321B)
         seed == null -> androidx.compose.ui.graphics.Color(0xFF9A8F86)
         dark -> seed.accent
         else -> seed.lightAccent
     }
     val paper = when {
+        kind == "MaterialYou" -> androidx.compose.ui.graphics.Color(0xFFF3EDF7)
+        kind == "LiquidGlass" -> androidx.compose.ui.graphics.Color(0xFF11141B)
         brutalist -> androidx.compose.ui.graphics.Color(0xFFF7F4EE)
         dark -> androidx.compose.ui.graphics.Color(0xFF121114)
         else -> androidx.compose.ui.graphics.Color(0xFFF7F4F1)
     }
-    val ink = if (dark && !brutalist) androidx.compose.ui.graphics.Color(0xFFF2EFE9) else androidx.compose.ui.graphics.Color(0xFF101010)
+    val ink = when {
+        kind == "LiquidGlass" -> androidx.compose.ui.graphics.Color(0xFFF3F6FC)
+        kind == "MaterialYou" -> androidx.compose.ui.graphics.Color(0xFF1D1B20)
+        dark && !brutalist -> androidx.compose.ui.graphics.Color(0xFFF2EFE9)
+        else -> androidx.compose.ui.graphics.Color(0xFF101010)
+    }
     val soft = ink.copy(alpha = 0.55f)
     val mono = androidx.compose.ui.text.font.FontFamily.Monospace
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
@@ -265,7 +278,14 @@ private fun LookTile(look: Look, selected: Boolean, onClick: () -> Unit, onDelet
     var drawnH by remember { mutableStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(
-        Modifier.fillMaxWidth().height(360.dp).clickable(onClick = onClick).background(paper)
+        Modifier.fillMaxWidth().height(360.dp).clickable(onClick = onClick).background(
+            if (kind == "LiquidGlass") androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(
+                    androidx.compose.ui.graphics.Color(0xFF2B3A55),
+                    androidx.compose.ui.graphics.Color(0xFF11141B),
+                ),
+            ) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(paper, paper)),
+        )
             .border(1.dp, if (selected) accent else ink.copy(alpha = 0.16f)),
     ) {
         // The whole picture, fitted to the box. Nothing here scrolls and nothing is cut off: a
