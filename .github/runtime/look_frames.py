@@ -127,6 +127,14 @@ switch_look('Material You')
 frame('look_materialyou')
 switch_look('Liquid Glass')
 frame('look_liquidglass')
+# Glass is only glass when there is something behind it. Over the flat page the pill blurs a
+# single colour and reads as a solid bar, which is exactly what it is not. These three frames
+# walk the feed up a little at a time until a row of covers sits behind the pill, and one of
+# them lands with the artwork under it.
+for i in range(3):
+    adb('shell', 'input', 'swipe', '540', '1500', '540', '1330', '260')
+    time.sleep(1.3)
+    frame('look_liquidglass_pill_%d' % (i + 1))
 frame('look_liquidglass_pill')
 switch_look('Default')
 frame('look_default_again')
