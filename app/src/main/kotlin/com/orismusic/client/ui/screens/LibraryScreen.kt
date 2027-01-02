@@ -301,9 +301,9 @@ fun LibraryScreen(
         LibItem("@replay", "Replay", "Your listening recap", null, icon = com.orismusic.client.ui.theme.OrisIcons.Replay),
         LibItem("@new", "New playlist", "Kept on this phone", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Plus),
         LibItem("@import", "Import playlist", "CSV, paste or m3u", null, icon = com.orismusic.client.ui.theme.LibraryIcons.Import),
-        // In the Look the queue is a row with the other doors: nothing floats over the page.
-        if (com.orismusic.client.settings.AppearanceSettings.brutalist)
-            LibItem("@queue", "Queue", "What plays next", null, icon = com.orismusic.client.ui.theme.OrisIcons.QueueMusic) else null,
+        // The queue is a screen, so it gets a door here in every look. It used to be reachable only
+        // from the player, which meant a queue with nothing playing could not be opened at all.
+        LibItem("@queue", "Queue", "What plays next", null, icon = com.orismusic.client.ui.theme.OrisIcons.QueueMusic),
     ) else emptyList()
     val songs = when {
         section == 0 -> sortedLiked
@@ -1172,8 +1172,13 @@ fun LibraryScreen(
             Box(Modifier.fillMaxWidth().clipToBounds()) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
+                        .then(
+                            // Six pills do not fit a phone, so the strip scrolls the way Home's
+                            // ribbon does. The Look keeps its spread-out labels on rules.
+                            if (lookNow) Modifier else Modifier.horizontalScroll(rememberScrollState()),
+                        )
                         .padding(horizontal = if (lookNow) 10.dp else 16.dp, vertical = if (lookNow) 6.dp else 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = if (lookNow) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LibraryTab("Playlists", playlists.size, section == 2) { pickTab(2) }
@@ -1187,8 +1192,7 @@ fun LibraryScreen(
         }
             }
         }
-        // No floating way into the queue here: the queue lives in the player, one place, and a
-        // second route to it from the library was a door the design had already closed.
+        // The queue's door is in the shortcut block above, in every look.
         // Local files opens as a page over the library, like a drill-in.
         if (localOpen) {
             Box(Modifier.fillMaxSize().background(pageColor)) {
@@ -1884,25 +1888,23 @@ internal fun PillTab(text: String, selected: Boolean, onClick: () -> Unit) {
         }
         return
     }
-    // The same family as the faces and the brutalist switcher: a bare label, and the active one
-    // carries a rule under it. No pill, no fill, nothing rounded.
-    androidx.compose.foundation.layout.Column(
-        Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    // The app's chip, the same shape as the sort and filter controls beside it: a hairline capsule
+    // that fills when it is the one you are on. A bare label with a rule under it read as a heading
+    // with nothing to press.
+    val ink = MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.Row(
+        Modifier.clip(RoundedCornerShape(50))
+            .border(1.dp, ink.copy(alpha = if (selected) 0.55f else 0.22f), RoundedCornerShape(50))
+            .background(if (selected) ink.copy(alpha = 0.07f) else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text,
-            color = if (selected) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            letterSpacing = (-0.2).sp,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) ink else ink.copy(alpha = 0.82f),
             maxLines = 1,
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
-        Box(
-            Modifier.width(if (selected) 18.dp else 0.dp).height(2.dp)
-                .background(if (selected) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent),
         )
     }
 }
