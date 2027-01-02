@@ -593,6 +593,12 @@ fun LibraryScreen(
                 onPin = { pin(section, it.key) },
                 header = {
                     Column {
+                        // The library opens the same way Home does: a statement and a real number,
+                        // at the display size, on the page inset. Only on the playlists tab, which is
+                        // the one this screen opens on and the only count in scope here.
+                        if (section == 2) {
+                            HomeMasthead(title = "Your library", line = "${playlists.size} playlists")
+                        }
                         when (section) {
                             2 -> Column {
                                 LibraryTools(
